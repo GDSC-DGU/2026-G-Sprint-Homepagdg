@@ -31,7 +31,8 @@ class FirestoreProjectRepository implements ProjectRepository {
 
     /**
      * 같음 조건 두 개만 쓰므로 복합 색인 없이 동작한다(Firestore가 단일 필드 색인을 합쳐 처리).
-     * isPublic · deleted 필드가 없는 문서는 결과에 나오지 않는다. 등록(PRJ-004)은 두 필드를 항상 저장해야 한다.
+     * isPublic · deleted 필드가 없는 문서는 결과에 나오지 않는다. 등록(PRJ-006)은 두 필드를 항상 저장하고,
+     * 공개 전환(PRJ-008) · 삭제(PRJ-009)도 boolean 값으로 바꿔야 한다.
      */
     @Override
     public List<Project> findAllPublic() {
