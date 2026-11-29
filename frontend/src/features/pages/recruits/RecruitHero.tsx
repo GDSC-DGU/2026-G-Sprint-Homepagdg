@@ -1,4 +1,4 @@
-import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { Crumbs } from '@/features/dcamp/Crumbs'
 import k from './recruitHero.module.css'
 
@@ -17,6 +17,36 @@ export function RecruitHero({ trail, title, accent, intro, status, action }: { t
   const lines = typeof title === 'string' ? [title] : title
   const glow = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
+  const heroRef = useRef<HTMLElement>(null)
+
+  /**
+   * 스크롤 (2026-11-29):
+   *  - 아래 ↓ 안내는 조금이라도 내리면 사라진다 (data-scrolled)
+   *  - 내려갈수록 가운데 글이 위로 밀리며 작아지고 흐려진다 (--p: 0 ~ 1, 첫 화면 높이 기준)
+   * 동작 줄이기면 ↓ 만 사라지고 글은 그대로.
+   */
+  useEffect(() => {
+    const hero = heroRef.current
+    if (!hero) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let raf = 0
+    const on = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const y = window.scrollY
+        if (y > 24) hero.dataset.scrolled = 'true'
+        else delete hero.dataset.scrolled
+        if (!still) hero.style.setProperty('--p', Math.min(Math.max(y / hero.offsetHeight, 0), 1).toFixed(3))
+      })
+    }
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', on)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
   const follow = (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse' || !glow.current) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -34,11 +64,11 @@ export function RecruitHero({ trail, title, accent, intro, status, action }: { t
     glow.current?.style.removeProperty('transform')
   }
   return (
-    <section className={`on-dark ${k.hero}`} data-band="dark" data-recruit-hero aria-labelledby="page-title" onPointerMove={follow} onPointerLeave={rest}>
+    <section ref={heroRef} className={`on-dark ${k.hero}`} data-band="dark" data-recruit-hero aria-labelledby="page-title" onPointerMove={follow} onPointerLeave={rest}>
       <div ref={glow} className={k.follow} aria-hidden="true" />
       <div className={`container ${k.inner}`}>
         <Crumbs trail={trail} tone="dark" />
-        <div className={k.center}>
+        <div className={`${k.center} ${k.recede}`}>
           <h1 id="page-title" className={k.title} aria-label={lines.join(' ')}>
             {lines.map((line, i) => (
               <span key={i} className={k.line} style={{ '--d': `${i * 120}ms` } as CSSProperties} aria-hidden="true">
@@ -63,6 +93,12 @@ export function RecruitHero({ trail, title, accent, intro, status, action }: { t
             </div>
           )}
         </div>
+        {/* 스크롤 안내: 통통 튀다가 내리기 시작하면 사라진다 */}
+        <span className={k.cue} aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
       </div>
     </section>
   )
@@ -87,6 +123,10 @@ function Letters({ text, accent }: { text: string; accent?: string }) {
               {Array.from(word).map((ch, ci) => {
                 const idx = start + ci
                 const on = at >= 0 && idx >= at && idx < at + accent!.length
+                // 기수 숫자('5기'의 5)는 한 칸으로 묶어 1 → 5 로 넘긴다. 나머지 숫자 글자는 건너뛴다
+                const lead = accent ? (accent.match(/^\d+/)?.[0] ?? '') : ''
+                if (lead && idx === at) return <GenCount key={ci} to={Number(lead)} />
+                if (lead && idx > at && idx < at + lead.length) return null
                 return (
                   <span key={ci} className={k.char} data-accent={on || undefined}>
                     {ch}
@@ -99,5 +139,41 @@ function Letters({ text, accent }: { text: string; accent?: string }) {
         )
       })}
     </>
+  )
+}
+
+/**
+ * 기수 숫자 넘기기 (2026-11-29): 첫 화면이 뜨면 1기 → 2기 → … → 5기 로 숫자가 빠르게 넘어가다 멈춘다 (마지막은 조금 느리게).
+ * 그리는 값은 처음부터 끝 숫자라(스크립트 없음 · 동작 줄이기면 그대로), 넘기는 동안만 글자를 잠시 바꾼다.
+ * 숫자가 바뀔 때마다 아래에서 올라온다 (transform · opacity).
+ */
+function GenCount({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || to <= 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const from = Math.max(1, to - 4)
+    const timers: number[] = []
+    el.textContent = String(from)
+    let at = 500
+    for (let n = from + 1; n <= to; n++) {
+      const last = n === to
+      timers.push(
+        window.setTimeout(() => {
+          el.textContent = String(n)
+          el.animate?.([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: last ? 420 : 160, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+        }, at),
+      )
+      at += last ? 0 : n >= to - 1 ? 230 : 160
+    }
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t))
+      el.textContent = String(to)
+    }
+  }, [to])
+  return (
+    <span ref={ref} className={`${k.char} ${k.genNum} num`} data-accent>
+      {to}
+    </span>
   )
 }

@@ -49,8 +49,12 @@
     opacity 0.6s var(--ease-soft);
 }
 .item:hover {
-  transform: translateY(-8px);
+  transform: perspective(900px) translateY(-8px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   border-color: var(--brand);
+  transition:
+    transform 0.25s var(--ease-out),
+    border-color 0.6s var(--ease-soft),
+    opacity 0.6s var(--ease-soft);
 }
 .list:has(.item:hover) .item:not(:hover) {
   opacity: 0.45;
@@ -304,4 +308,15 @@
     width: 112px;
     height: 112px;
   }
+}
+
+/* 제목 글자 차오르기 (2026-11-29): 아직 안 찬 글자는 옅게, 찬 글자는 흰색 (motion.ts useScrollFill) */
+.titleLine {
+  display: block;
+}
+.ch {
+  transition: opacity 300ms var(--ease-out);
+}
+.title[data-fill] .ch:not([data-lit]) {
+  opacity: 0.22;
 }

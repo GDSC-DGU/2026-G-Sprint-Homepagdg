@@ -511,12 +511,16 @@
   color: var(--white);
 }
 /* 새 글: 글자 '새 글' 하나 (주황은 '지금 기수' 에만 쓴다: DESIGN 4장) */
+/* 새 글: 주황 동그라미 안 흰 'N' (2026-11-29, 'N 새 글' 관례) */
 .newTag {
-  display: inline-flex;
-  align-items: center;
-  font: 600 13px/20px var(--font-kr);
-  color: var(--ink-900);
-  white-space: nowrap;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gen);
+  font: 800 11px/1 var(--font-num);
+  color: var(--white);
 }
 .avatar {
   display: inline-grid;
@@ -1769,5 +1773,287 @@ fieldset.field > .label {
   .switchTrack::before,
   .switchTrack::after {
     transition: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+ * 목록 디테일 12가지 (2026-11-29). 움직임은 transform · opacity 만,
+ * '동작 줄이기'면 모두 멈춘 모습 (맨 아래 묶음).
+ * ════════════════════════════════════════════════════════════════ */
+
+/* 1. 새 글: 글 줄이 떠오른 뒤 한 번 톡 커졌다 돌아온다 */
+@media (prefers-reduced-motion: no-preference) {
+  .row .newTag {
+    animation: newPop 600ms var(--ease-spring) backwards;
+    animation-delay: calc(var(--i, 0) * 40ms + 320ms);
+  }
+}
+@keyframes newPop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+/* 2. 마감 임박: 검정 칸이 천천히 옅어졌다 진해진다 (숨쉬기) */
+@media (prefers-reduced-motion: no-preference) {
+  .deadline[data-soon] {
+    animation: breathe 2.4s var(--ease-in-out) infinite;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* 3. 댓글 아이콘: 글에 마우스를 올리면 말풍선이 까딱 (댓글이 있을 때만) */
+.comments .statIcon {
+  transform-origin: 50% 80%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .row:hover .comments:not([data-zero]) .statIcon {
+    animation: nod 600ms var(--ease-in-out);
+  }
+}
+@keyframes nod {
+  25% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(10deg);
+  }
+}
+
+/* 4. 작성자 말풍선: 이름 동그라미에 마우스를 올리면 위에 작은 검정 말풍선 */
+.avatarWrap {
+  position: relative;
+  display: inline-flex;
+}
+.authorTip {
+  position: absolute;
+  z-index: 3;
+  right: 50%;
+  bottom: calc(100% + 8px);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink-900);
+  font: 500 12px/16px var(--font-kr);
+  color: var(--white);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(50%, 4px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform var(--dur-short) var(--ease-out);
+}
+.authorTip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--ink-900);
+}
+@media (hover: hover) {
+  .avatarWrap:hover .authorTip {
+    opacity: 1;
+    transform: translate(50%, 0);
+  }
+}
+
+/* 5. 목록 → 글 보기: 누른 제목이 글 보기의 큰 제목 자리로 옮겨 가며 커진다 (TeamsPostPage 의 h1 과 같은 이름) */
+::view-transition-group(teams-post-title) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* 6. 파트 칩: 고르면 ✓ 가 톡 나타나고, 누르는 순간 살짝 눌린다 */
+.partBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: transform 160ms var(--ease-out);
+}
+.partBtn:active {
+  transform: scale(0.94);
+}
+.partCheck {
+  width: 14px;
+  height: 14px;
+  margin-left: -2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .partCheck {
+    animation: checkIn 380ms var(--ease-spring) backwards;
+  }
+}
+@keyframes checkIn {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+}
+
+/* 7. 스위치: 손잡이 스프링(원래) + 누르는 동안 손잡이가 옆으로 살짝 늘어난다 */
+.switch:active .switchTrack::after {
+  transform: scaleX(1.2);
+}
+.switch:active input:checked + .switchTrack::after {
+  transform: translateX(16px) scaleX(1.2);
+}
+
+/* 8. 검색어 형광펜: 찾은 낱말에 노란 펜이 왼쪽에서 오른쪽으로 칠해진다 */
+.mark {
+  position: relative;
+  z-index: 0;
+  background: none;
+  box-shadow: none;
+}
+.mark::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -1px;
+  right: -1px;
+  bottom: 1px;
+  height: 60%;
+  border-radius: 2px;
+  background: var(--tone-yellow-bg);
+  box-shadow: inset 0 -2px 0 var(--g-yellow);
+  transform-origin: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mark::before {
+    animation: markSweep 600ms var(--ease-out) 250ms backwards;
+  }
+}
+@keyframes markSweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* 9. 결과 없음: 돋보기가 두리번거린다 */
+.emptyLens {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  fill: none;
+  stroke: var(--ink-500);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emptyLens {
+    animation: lookAround 2.6s var(--ease-in-out) infinite;
+  }
+}
+@keyframes lookAround {
+  30% {
+    transform: translateX(-5px) rotate(-12deg);
+  }
+  60% {
+    transform: translateX(5px) rotate(10deg);
+  }
+}
+.emptyTitle {
+  font: 600 17px/26px var(--font-kr);
+  color: var(--ink-900);
+}
+.emptySub {
+  font: var(--t-meta);
+  color: var(--ink-500);
+}
+.emptyActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-top: 8px;
+}
+
+/* 10. 글쓰기: 마우스를 올리면 연필이 글씨 쓰듯 까딱인다 */
+.writeBtn .icon {
+  transform-origin: 20% 80%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .writeBtn:hover .icon {
+    animation: scribble 700ms var(--ease-in-out) infinite;
+  }
+}
+@keyframes scribble {
+  30% {
+    transform: rotate(-12deg) translate(-1px, 1px);
+  }
+  60% {
+    transform: rotate(6deg) translate(1px, -1px);
+  }
+}
+
+/* 11. 쪽 번호: 지금 쪽 검정 칸(.pageInd)이 고른 번호로 미끄러져 간다 */
+.pager {
+  position: relative;
+}
+.pageInd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--ink-900);
+  opacity: 0;
+  pointer-events: none;
+}
+.pager[data-ind] .pageInd {
+  opacity: 1;
+}
+.pageInd[data-ready] {
+  transition:
+    transform 420ms var(--ease-out),
+    width 420ms var(--ease-out);
+}
+.pageBtn {
+  position: relative;
+  z-index: 1;
+  transition: color var(--dur-short) var(--ease-out);
+}
+.pager[data-ind] .pageBtn[aria-current='page'] {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* 12. 인기글 순위: 1~3위만 먹색, 줄에 마우스를 올리면 순위 숫자가 톡 튄다 */
+.rank[data-top] {
+  color: var(--ink-900);
+  font-weight: 800;
+}
+.rank {
+  display: inline-block;
+  transition: transform 420ms var(--ease-spring);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .sideLink:hover .rank {
+    transform: translateY(-3px) scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partBtn,
+  .rank,
+  .authorTip,
+  .pageInd[data-ready] {
+    transition: none;
+  }
+  .partBtn:active,
+  .switch:active .switchTrack::after {
+    transform: none;
   }
 }

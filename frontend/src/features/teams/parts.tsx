@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { DEMO_ACCOUNT } from './data/sampleSeed'
 import { errorText } from './data/repository'
 import { EMPTY_CRED, closingSoon, credReady, deadlineLabel, initials, isPin, isStudentId, pageWindow, partShort } from './data/rules'
@@ -45,10 +45,12 @@ export function DeadlineTag({ endDate, status, today }: { endDate: string; statu
   )
 }
 
-/** 새 글 (24시간 안) */
+/** 새 글 (올린 지 24시간 안, rules.isNew): 주황 동그라미 'N' (2026-11-29). 화면 읽기 프로그램은 '새 글'로 읽는다 */
 export function NewTag() {
   return (
-    <span className={s.newTag}>새 글</span>
+    <span className={s.newTag} aria-label="새 글" role="img">
+      N
+    </span>
   )
 }
 
@@ -95,10 +97,28 @@ export function SampleNotice({ compact = false }: { compact?: boolean }) {
 }
 
 /** 쪽 번호: 이전 · 숫자 다섯 · 다음 */
+/**
+ * 쪽 번호. 지금 쪽의 검정 칸은 번호마다 따로 칠하지 않고 하나(.pageInd)가 고른 번호로 미끄러져 간다 (2026-11-29).
+ * 처음 자리 잡을 때는 움직이지 않는다. 스크립트가 없거나 재기 전에는 번호 칸 자체가 검정(aria-current)으로 보인다.
+ */
 export function Pagination({ page, pageCount, onPage }: { page: number; pageCount: number; onPage: (n: number) => void }) {
+  const navRef = useRef<HTMLElement>(null)
+  const indRef = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const ind = indRef.current
+    if (!nav || !ind) return
+    const on = nav.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!on) return
+    ind.style.transform = `translateX(${on.offsetLeft}px)`
+    ind.style.width = `${on.offsetWidth}px`
+    nav.dataset.ind = 'true'
+    if (!ind.dataset.ready) requestAnimationFrame(() => (ind.dataset.ready = 'true'))
+  }, [page, pageCount])
   if (pageCount <= 1) return null
   return (
-    <nav className={s.pager} aria-label="쪽 번호">
+    <nav ref={navRef} className={s.pager} aria-label="쪽 번호">
+      <span ref={indRef} className={s.pageInd} aria-hidden="true" />
       <button type="button" className={s.pageBtn} onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="이전 쪽">
         <Chevron dir="left" />
       </button>

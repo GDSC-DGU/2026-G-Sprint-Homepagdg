@@ -155,6 +155,11 @@ export function TeamsListPage() {
               <div className={s.partFilter} role="group" aria-label="구하는 파트">
                 {[undefined, ...TEAM_PARTS.map((p) => p.id)].map((id) => (
                   <button key={id ?? 'all'} type="button" className={s.partBtn} aria-pressed={query.part === id} onClick={() => update({ part: id })} lang={id ? 'en' : undefined}>
+                    {query.part === id && (
+                      <svg viewBox="0 0 24 24" aria-hidden="true" className={s.partCheck}>
+                        <path d="M5 12.5l4.5 4.5L19 7.5" />
+                      </svg>
+                    )}
                     {id ? TEAM_PARTS.find((p) => p.id === id)!.short : '모든 파트'}
                   </button>
                 ))}
@@ -204,10 +209,21 @@ export function TeamsListPage() {
             ) : data && data.total === 0 ? (
               filtered ? (
                 <div className={s.state}>
-                  <p>조건에 맞는 글이 없습니다.</p>
-                  <button type="button" className="link" onClick={() => setParams(new URLSearchParams(), { preventScrollReset: true })}>
-                    거르기와 검색어 지우기
-                  </button>
+                  {/* 결과 없음: 돋보기가 두리번거린다 (2026-11-29) */}
+                  <svg viewBox="0 0 48 48" aria-hidden="true" className={s.emptyLens}>
+                    <circle cx="21" cy="21" r="12" />
+                    <path d="M30 30l10 10" />
+                  </svg>
+                  <p className={s.emptyTitle}>조건에 맞는 글이 없습니다.</p>
+                  <p className={s.emptySub}>다른 낱말로 찾아보거나, 직접 모집 글을 올려 보세요.</p>
+                  <div className={s.emptyActions}>
+                    <button type="button" className="link" onClick={() => setParams(new URLSearchParams(), { preventScrollReset: true })}>
+                      거르기와 검색어 지우기
+                    </button>
+                    <Link to="/teams/write" className="link-go">
+                      글쓰기
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className={s.state}>
@@ -276,7 +292,16 @@ function PostRow({ post: p, index, from, today, now, q }: { post: TeamPost; inde
   const preview = previewText(p.content)
   return (
     <li className={s.rowItem} style={{ '--i': index } as CSSProperties}>
-      <Link to={`/teams/${p.id}`} state={{ from } satisfies FromList} className={s.row} data-tone={CATEGORY_TONE[p.category]} data-closed={p.status === '마감' || undefined} data-q={q ? true : undefined}>
+      <Link
+        to={`/teams/${p.id}`}
+        state={{ from } satisfies FromList}
+        // 누른 글의 제목만 이름을 달아, 글 보기의 큰 제목 자리로 이어지게 한다 (styles: teams-post-title)
+        onClick={(e) => {
+          const t = e.currentTarget.querySelector<HTMLElement>(`.${s.rowTitleText}`)
+          if (t) t.style.viewTransitionName = 'teams-post-title'
+        }}
+        className={s.row}
+        data-tone={CATEGORY_TONE[p.category]} data-closed={p.status === '마감' || undefined} data-q={q ? true : undefined}>
         <span className={s.rowMain}>
           <span className={s.rowTags}>
             <CategoryTag category={p.category} />
@@ -307,7 +332,13 @@ function PostRow({ post: p, index, from, today, now, q }: { post: TeamPost; inde
         </span>
         <span className={s.rowSide}>
           <span className={s.rowAuthor}>
-            <Avatar author={p.author} size={28} />
+            <span className={s.avatarWrap}>
+              <Avatar author={p.author} size={28} />
+              {/* 작성자 말풍선: 동그라미에 마우스를 올리면 '이름 · 기수 · 쓴 날' (2026-11-29) */}
+              <span className={s.authorTip} aria-hidden="true">
+                {authorLabel(p.author)} · {timeAgo(p.createdAt, now)} 작성
+              </span>
+            </span>
             <span className={s.rowName}>{authorLabel(p.author)}</span>
           </span>
           <span className={s.rowStats}>
@@ -315,7 +346,7 @@ function PostRow({ post: p, index, from, today, now, q }: { post: TeamPost; inde
             <span aria-label={`조회 ${p.views}`}>
               <EyeIcon /> <span className="num">{p.views}</span>
             </span>
-            <span aria-label={`댓글 ${p.commentCount}`} data-zero={p.commentCount === 0 || undefined}>
+            <span className={s.comments} aria-label={`댓글 ${p.commentCount}`} data-zero={p.commentCount === 0 || undefined}>
               <ChatIcon /> <span className="num">{p.commentCount}</span>
             </span>
           </span>
@@ -339,7 +370,11 @@ function SideBox({ title, items, empty, from, render, below, ranked = false }: {
           {items.map((p, i) => (
             <li key={p.id}>
               <Link to={`/teams/${p.id}`} state={{ from } satisfies FromList} className={s.sideLink}>
-                {ranked && <span className={`${s.rank} num`}>{i + 1}</span>}
+                {ranked && (
+                  <span className={`${s.rank} num`} data-top={i < 3 || undefined}>
+                    {i + 1}
+                  </span>
+                )}
                 <span className={s.sideText}>{p.title}</span>
                 {render(p)}
                 {below?.(p)}

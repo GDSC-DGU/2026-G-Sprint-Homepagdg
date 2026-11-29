@@ -160,3 +160,37 @@
     transform: scaleY(1);
   }
 }
+
+/* 지금 여기 (2026-11-29): 지금 단계 번호 둘레로 주황 물결이 퍼지고, 번호 오른쪽 위에 '지금' */
+.n[data-now]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--gen-text);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .n[data-now]::after {
+    animation: nowRing 1.6s var(--ease-out) infinite;
+  }
+}
+@keyframes nowRing {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+.now {
+  position: absolute;
+  left: 40px;
+  top: -6px;
+  padding: 2px 7px;
+  border-radius: var(--r-tag);
+  background: var(--gen-text);
+  font: 700 11px/14px var(--font-kr);
+  color: var(--white);
+}

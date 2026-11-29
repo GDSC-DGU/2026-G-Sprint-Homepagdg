@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, type PointerEvent } from 'react'
 import { useStaggerReveal } from '@/hooks/useStaggerReveal'
+import { useScrollFill } from './motion'
 import k from './values.module.css'
 
 /**
@@ -98,17 +99,27 @@ export function Values({ generation, name }: { generation: number; name: string 
   // 세 칸이 화면에 들어올 때 차례로 떠오른다 (2026-11-28)
   const listRef = useRef<HTMLUListElement>(null)
   useStaggerReveal(listRef)
+  // 제목 글자가 스크롤에 맞춰 차오른다 (2026-11-29)
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useScrollFill(titleRef)
+  const lines = [`${generation}기 ${name}가`, '함께 성장하고 싶은 사람이에요']
   return (
     <section className={`on-dark ${k.section}`} data-band="dark" aria-labelledby="values-title">
       <div className={`container ${k.inner}`}>
-        <h2 id="values-title" className={k.title}>
-          {generation}기 {name}가
-          <br />
-          함께 성장하고 싶은 사람이에요
+        <h2 ref={titleRef} id="values-title" className={k.title} aria-label={lines.join(' ')}>
+          {lines.map((line, li) => (
+            <span key={li} className={k.titleLine} aria-hidden="true">
+              {Array.from(line).map((ch, ci) => (
+                <span key={ci} data-ch className={k.ch}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          ))}
         </h2>
         <ul ref={listRef} className={k.list}>
           {VALUES.map((v, i) => (
-            <li key={v.id} className={k.item}>
+            <li key={v.id} className={k.item} onPointerMove={tilt} onPointerLeave={untilt}>
               <ValueIcon id={v.id} />
               <span className={`${k.no} num`} aria-hidden="true">
                 {String(i + 1).padStart(2, '0')}
@@ -121,4 +132,21 @@ export function Values({ generation, name }: { generation: number; name: string 
       </div>
     </section>
   )
+}
+
+/**
+ * 카드 기울기 (2026-11-29): 마우스 위치에 따라 카드가 최대 8° 입체로 기운다 (--rx · --ry, values.module.css).
+ * 마우스만 (손가락 화면 · 동작 줄이기는 기울지 않는다).
+ */
+function tilt(e: PointerEvent<HTMLLIElement>) {
+  if (e.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const b = e.currentTarget.getBoundingClientRect()
+  const x = (e.clientX - b.left) / b.width - 0.5
+  const y = (e.clientY - b.top) / b.height - 0.5
+  e.currentTarget.style.setProperty('--ry', `${(x * 16).toFixed(2)}deg`)
+  e.currentTarget.style.setProperty('--rx', `${(-y * 16).toFixed(2)}deg`)
+}
+function untilt(e: PointerEvent<HTMLLIElement>) {
+  e.currentTarget.style.removeProperty('--rx')
+  e.currentTarget.style.removeProperty('--ry')
 }
