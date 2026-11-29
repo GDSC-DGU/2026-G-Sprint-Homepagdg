@@ -88,3 +88,152 @@
   font: var(--t-meta);
   color: var(--band-ink-3);
 }
+
+/* ════════════════════════════════════════════════════════════════
+ * 지원하기 디테일 (2026-11-29). 움직임은 transform · opacity 만, '동작 줄이기'면 멈춘 모습.
+ * 주황(--gen)은 '지금 기수' 색이라, 이번 모집을 가리키는 곳(버튼 · 진행 · 제목 줄)에만 쓴다.
+ * ════════════════════════════════════════════════════════════════ */
+.root {
+  display: contents;
+}
+
+/* 11. 맨 위 진행 막대 */
+.progress {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--gen);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+/* 3. 켜진 '지원하기': 둘레에 주황 테두리가 천천히 퍼지고, 마우스를 올리면 → 가 밀려 나온다 */
+.live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--gen);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live::after {
+    animation: liveRing 2.2s var(--ease-out) 1.6s infinite;
+  }
+}
+@keyframes liveRing {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.28, 1.5);
+  }
+}
+.liveArrow {
+  display: inline-block;
+  margin-left: -6px;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity var(--dur-short) var(--ease-out),
+    transform 320ms var(--ease-out),
+    margin 320ms var(--ease-out);
+}
+@media (hover: hover) {
+  .live:hover .liveArrow {
+    margin-left: 0;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 5. 마감 임박: 깜빡이는 주황 점 + 굵은 글자 */
+.urgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.urgentDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .urgentDot {
+    animation: urgentBlink 1s var(--ease-in-out) infinite;
+  }
+}
+@keyframes urgentBlink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+/* 10. 섹션 제목 아래 짧은 주황 줄 (motion.ts useTitleUnderlines) */
+.root h2[data-ul-wait]::after {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 3px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: var(--gen);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.7s var(--ease-out) 0.15s;
+}
+.root h2[data-ul-wait='center']::after {
+  margin-inline: auto;
+  transform-origin: center;
+}
+.root h2[data-ul='on']::after {
+  transform: scaleX(1);
+}
+
+/* 12. 소식 받기 종: 마우스를 올리면 딸랑 */
+.bell {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-origin: 50% 10%;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .notify:hover .bell {
+    animation: bellRing 0.9s var(--ease-in-out);
+  }
+}
+@keyframes bellRing {
+  20% {
+    transform: rotate(18deg);
+  }
+  40% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(9deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liveArrow,
+  .root h2[data-ul-wait]::after {
+    transition: none;
+  }
+}

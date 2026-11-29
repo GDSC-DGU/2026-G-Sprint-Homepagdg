@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PLACE_BY_ID } from '@/config/places'
 import { DEV_SWITCH, SITE, SPRINT } from '@/config/site'
@@ -11,9 +12,12 @@ import { Process, type ProcessStep } from '@/features/dcamp/Process'
 import { InfoCards, type InfoCard } from '@/features/dcamp/ProgramHero'
 import { StickyCta } from '@/features/dcamp/StickyCta'
 import { useToday } from '@/hooks/useToday'
+import { daysUntil } from '@/lib/date'
 import { useHashScroll } from './community/useHashScroll'
 import { Section, StateLine } from './PageParts'
 import { RecruitHero } from './recruits/RecruitHero'
+import { DaysLeft } from './recruits/DaysLeft'
+import { ScrollProgress, useTitleUnderlines } from './recruits/motion'
 import { DevSwitch } from './recruits/DevSwitch'
 import { Values } from './recruits/Values'
 import { applyView, readPreview, type Preview } from './recruits/view'
@@ -56,6 +60,16 @@ const ACTIVITIES: DarkCard[] = [
   { id: 'joint', icon: 'people', title: '연합 행사', lines: [`${GLOSSARY['dong-hong'].term}: ${GLOSSARY['dong-hong'].short}`, '동지톤'] },
 ]
 
+/**
+ * 모집 과정의 '지금 여기': 오늘이 들어 있는 단계 번호 (없으면 undefined).
+ * 지금은 지난 기수 일정을 보여 주므로 보통 없고, 개발 화면의 '모집 중' 보기에서는 예시로 두 번째 단계를 가리킨다.
+ */
+const STEPS_RAW = LAST_STEPS
+function currentStep(steps: readonly { start: string; end?: string }[], today: string) {
+  const i = steps.findIndex((st) => st.start <= today && today <= (st.end ?? st.start))
+  return i >= 0 ? i : undefined
+}
+
 /** 모집 과정 (지난 기수 실제 일정) */
 const STEPS: ProcessStep[] = LAST_STEPS.map((st) => ({ id: st.id, title: st.label, when: <span className="num">{span(st.start, st.end)}</span>, note: st.note }))
 
@@ -70,16 +84,23 @@ const OPEN_FAQ = ['when-recruit']
  */
 function ApplyButton({ st, mode, preview }: { st: RecruitStatus; mode: 'form' | 'closed'; preview: Preview }) {
   const target = applyTarget(st)
+  // 켜진 버튼: 둘레에 주황 테두리가 천천히 퍼지고, 마우스를 올리면 → 가 밀려 나온다 (2026-11-29, recruits.module.css .live)
   if (mode === 'form')
     return (
-      <Link className="btn-primary" to={preview === 'open' ? `${APPLY_PATH}?preview=open` : APPLY_PATH}>
+      <Link className={`btn-primary ${r.live}`} to={preview === 'open' ? `${APPLY_PATH}?preview=open` : APPLY_PATH}>
         지원하기
+        <span className={r.liveArrow} aria-hidden="true">
+          →
+        </span>
       </Link>
     )
   if (target?.external)
     return (
-      <a className="btn-primary" href={target.href} target="_blank" rel="noreferrer">
+      <a className={`btn-primary ${r.live}`} href={target.href} target="_blank" rel="noreferrer">
         지원하기
+        <span className={r.liveArrow} aria-hidden="true">
+          →
+        </span>
         <span className="visually-hidden"> ({st.generation}기 지원서, 새 창)</span>
       </a>
     )
@@ -93,7 +114,11 @@ function ApplyButton({ st, mode, preview }: { st: RecruitStatus; mode: 'form' | 
 /** '{gen}기 소식 받기' (인스타그램, 새 창): 모집 기간이 아닐 때 첫 화면의 두 번째 버튼 */
 function NotifyLink({ st }: { st: RecruitStatus }) {
   return (
-    <a className="btn-secondary" href={st.channelUrl} target="_blank" rel="noreferrer">
+    <a className={`btn-secondary ${r.notify}`} href={st.channelUrl} target="_blank" rel="noreferrer">
+      {/* 종: 마우스를 올리면 딸랑 흔들린다 (2026-11-29) */}
+      <svg viewBox="0 0 24 24" aria-hidden="true" className={r.bell}>
+        <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0" />
+      </svg>
       {st.generation}기 소식 받기
       <span className="visually-hidden"> (인스타그램 {SITE.links.instagramHandle}, 새 창)</span>
     </a>
@@ -123,6 +148,9 @@ export function RecruitsPage() {
   // 지금 활동 중인 기수 = 가장 최근에 모집한 기수 (recruiting.json history)
   const semesterGen = LAST?.generation ?? st.generation - 1
   useHashScroll(true)
+  // 섹션 제목 아래 짧은 주황 줄: 제목이 화면에 들어올 때 왼쪽에서 그어진다 (2026-11-29)
+  const rootRef = useRef<HTMLDivElement>(null)
+  useTitleUnderlines(rootRef)
 
   const who = faqA('who')
   const cards: InfoCard[] = [
@@ -136,18 +164,32 @@ export function RecruitsPage() {
     { id: 'how', icon: 'doc', title: '지원 방법', value: faqA('how-to-apply') ?? '모집 공지에서 알려 드립니다.' },
   ]
 
-  // 첫 화면 상태 한 줄: '5기 모집 중 · 03.10 마감 · D-5' / '5기 모집은 아직 열리지 않았습니다'
+  // 남은 일수 (2026-11-28: 'D-5' 대신 '마감까지 5일', 처음 보일 때 기간 전체 일수에서 줄어든다)
+  const daysLeft =
+    st.state === 'open' && st.deadline
+      ? { days: daysUntil(st.deadline, today), from: st.opensAt ? daysUntil(st.deadline, st.opensAt) : daysUntil(st.deadline, today) + 7, what: '마감까지' }
+      : st.state === 'soon' && st.opensAt
+        ? { days: daysUntil(st.opensAt, today), from: daysUntil(st.opensAt, today) + 7, what: '열리기까지' }
+        : null
+  // 첫 화면 상태 한 줄: '5기 모집 중 · 03.10 마감 · 마감까지 5일' / '5기 모집은 아직 열리지 않았습니다'
   const heroStatus =
     preview === 'open' ? (
-      `${st.generation}기 모집 중 (개발 화면 예시)`
+      <>
+        <Urgent /> {st.generation}기 모집 중 (개발 화면 예시) · <DaysLeft days={2} from={14} what="마감까지" />
+      </>
     ) : (
       <>
+        {daysLeft && daysLeft.what === '마감까지' && daysLeft.days <= 3 && (
+          <>
+            <Urgent />{' '}
+          </>
+        )}
         {view.title}
         {view.titleSub && ` · ${view.titleSub}`}
-        {view.dday && (
+        {daysLeft && (
           <>
             {' · '}
-            <span className="num">{view.dday.label}</span>
+            <DaysLeft {...daysLeft} />
           </>
         )}
       </>
@@ -160,10 +202,12 @@ export function RecruitsPage() {
         : `모집이 열리면 버튼이 켜집니다. 일정은 인스타그램 ${SITE.links.instagramHandle}에 가장 먼저 알립니다.`
 
   return (
-    <>
+    <div ref={rootRef} className={r.root}>
+      <ScrollProgress />
       <RecruitHero
         trail={[PLACE_BY_ID.recruits.label]}
-        title={`같이 만들고 배울 ${st.generation}기를 찾습니다`}
+        title={['같이 만들고 배울', `${st.generation}기를 찾습니다`]}
+        accent={`${st.generation}기`}
         intro={['GDGoC DGU는 동국대학교 개발자 커뮤니티입니다.', '매주 화요일 파트별로 모이고, 한 학기 동안 팀을 짜서 서비스를 만듭니다.']}
         status={heroStatus}
         action={
@@ -186,7 +230,7 @@ export function RecruitsPage() {
           <h2 id="guide-title" className={r.guideTitle}>
             지원 안내
           </h2>
-          <InfoCards cards={cards} headingLevel={3} />
+          <InfoCards cards={cards} headingLevel={3} accent reveal />
         </div>
       </section>
 
@@ -204,6 +248,8 @@ export function RecruitsPage() {
 
       {STEPS.length > 0 && (
         <Process
+          reveal
+          current={preview === 'open' ? 1 : currentStep(STEPS_RAW, today)}
           title="Process"
           steps={STEPS}
           note={`${LAST?.generation}기 모집 기준입니다. ${st.generation}기 일정은 정해지면 인스타그램 ${SITE.links.instagramHandle}에 공지합니다.`}
@@ -221,6 +267,7 @@ export function RecruitsPage() {
       </div>
 
       <StickyCta
+        hideOver="[data-recruit-hero]"
         label={
           <>
             {SITE.shortName} <span className="dark">{st.generation}기</span>
@@ -231,6 +278,16 @@ export function RecruitsPage() {
       </StickyCta>
 
       {DEV_SWITCH && <DevSwitch mode={mode} />}
-    </>
+    </div>
+  )
+}
+
+/** 마감 임박(3일 안): 깜빡이는 주황 점 + '마감 임박' (2026-11-29) */
+function Urgent() {
+  return (
+    <span className={r.urgent}>
+      <span className={r.urgentDot} aria-hidden="true" />
+      마감 임박
+    </span>
   )
 }

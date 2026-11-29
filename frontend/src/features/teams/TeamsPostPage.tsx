@@ -121,7 +121,8 @@ function PostView({ post, listPath, from }: { post: TeamPost; listPath: string; 
             <CategoryTag category={post.category} />
             <StatusTag status={post.status} />
           </p>
-          <h1 id="post-title" className={s.postTitle}>
+          {/* 목록에서 누른 제목이 이 자리로 이어진다 (View Transitions, 이름: teams-post-title) */}
+          <h1 id="post-title" className={s.postTitle} style={{ viewTransitionName: 'teams-post-title' }}>
             {post.title}
           </h1>
           <div className={s.postMeta}>
