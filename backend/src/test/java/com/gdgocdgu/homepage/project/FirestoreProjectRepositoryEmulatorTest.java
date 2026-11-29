@@ -61,6 +61,21 @@ class FirestoreProjectRepositoryEmulatorTest {
         assertThat(project.members()).containsExactly("테스트 회원1", "테스트 회원2");
         assertThat(project.links()).containsExactly(new Project.Link("GitHub", "https://github.com/example/repo"));
         assertThat(project.createdAt()).isEqualTo(Instant.parse("2026-10-01T00:00:00Z"));
+        assertThat(project.createdBy()).isEqualTo("usr_admin01");
+        assertThat(project.updatedAt()).isEqualTo(Instant.parse("2026-10-02T03:04:05Z"));
+        assertThat(project.updatedBy()).isEqualTo("usr_admin02");
+    }
+
+    @Test
+    void 관리자_목록_후보는_삭제되지_않은_문서만_공개_비공개_모두_읽는다() throws Exception {
+        save("prj_public", projectDoc(true, false));
+        save("prj_private", projectDoc(false, false));
+        save("prj_deleted", projectDoc(true, true));
+
+        List<Project> projects = repository.findAllNotDeleted();
+
+        assertThat(projects).extracting(Project::projectId)
+                .containsExactlyInAnyOrder("prj_public", "prj_private");
     }
 
     @Test
@@ -81,6 +96,9 @@ class FirestoreProjectRepositoryEmulatorTest {
         assertThat(project.links()).isEmpty();
         assertThat(project.cohort()).isNull();
         assertThat(project.createdAt()).isNull();
+        assertThat(project.createdBy()).isNull();
+        assertThat(project.updatedAt()).isNull();
+        assertThat(project.updatedBy()).isNull();
     }
 
     private void save(String id, Map<String, Object> doc) throws Exception {
@@ -98,6 +116,9 @@ class FirestoreProjectRepositoryEmulatorTest {
         doc.put("isPublic", isPublic);
         doc.put("deleted", deleted);
         doc.put("createdAt", Timestamp.parseTimestamp("2026-10-01T00:00:00Z"));
+        doc.put("createdBy", "usr_admin01");
+        doc.put("updatedAt", Timestamp.parseTimestamp("2026-10-02T03:04:05Z"));
+        doc.put("updatedBy", "usr_admin02");
         return doc;
     }
 }

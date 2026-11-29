@@ -32,9 +32,10 @@ class ProjectControllerTest {
                     new Project("prj_a1b2c3", "동국 식단 알리미", "학식 메뉴를 매일 알려주는 서비스", "설명", "4",
                             List.of("테스트 회원"),
                             List.of(new Project.Link("GitHub", "https://github.com/example/repo")),
-                            true, false, Instant.parse("2026-10-01T00:00:00Z")),
+                            true, false, Instant.parse("2026-10-01T00:00:00Z"), null, null, null),
                     new Project("prj_private", "비공개 프로젝트", "요약", "설명", "4",
-                            List.of(), List.of(), false, false, Instant.parse("2026-11-01T00:00:00Z")));
+                            List.of(), List.of(), false, false, Instant.parse("2026-11-01T00:00:00Z"),
+                            null, null, null));
         }
     }
 

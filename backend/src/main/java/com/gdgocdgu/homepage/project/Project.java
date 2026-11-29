@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.project;
 
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -11,6 +12,9 @@ import java.util.List;
  * @param members   참여자 표시 이름
  * @param isPublic  공개 화면(PRJ-001 · 002)에 보일지 운영진이 정한 값
  * @param deleted   soft delete 여부
+ * @param createdBy 등록한 운영진의 userId. 등록(PRJ-006) 전 데이터는 null
+ * @param updatedAt 마지막 수정 시각. 없으면 null
+ * @param updatedBy 마지막으로 수정한 운영진의 userId. 없으면 null
  */
 public record Project(
         String projectId,
@@ -22,7 +26,18 @@ public record Project(
         List<Link> links,
         boolean isPublic,
         boolean deleted,
-        Instant createdAt) {
+        Instant createdAt,
+        String createdBy,
+        Instant updatedAt,
+        String updatedBy) {
+
+    /**
+     * 목록 정렬(공개 · 관리자 공통): 최신 등록순. createdAt이 같으면 ID 순으로 고정해 페이지 사이 순서가 바뀌지 않게 한다.
+     * createdAt이 없으면 맨 뒤.
+     */
+    static final Comparator<Project> NEWEST_FIRST =
+            Comparator.comparing(Project::createdAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                    .thenComparing(Project::projectId);
 
     /** 외부 링크 (GitHub, 배포 주소 등). */
     public record Link(String label, String url) {

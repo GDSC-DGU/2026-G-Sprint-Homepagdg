@@ -20,7 +20,7 @@ public class ProjectController {
 
     /** API-PRJ-001 프로젝트 목록 · 검색. page · size 기본값과 범위 검사는 service가 한다. */
     @GetMapping
-    public ApiResponse<ProjectPageResponse> list(
+    public ApiResponse<ProjectPageResponse<ProjectSummaryResponse>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
