@@ -57,8 +57,20 @@
   gap: 10px;
   min-height: 44px;
 }
+/*
+ * Google 버튼 자리 (LoginPage · waitForButtonFrame). 진짜 버튼(iframe)이 나올 때까지 숨기고,
+ * 임시 버튼이 커져도 자리를 넘지 않게 높이를 고정한다. 끝내 안 나오면(failed) 자리를 접고 안내만 보인다.
+ */
 .googleSlot {
-  min-height: 44px;
+  height: 44px;
+  overflow: hidden;
+  visibility: hidden;
+}
+.googleSlot[data-state='ready'] {
+  visibility: visible;
+}
+.googleSlot[data-state='failed'] {
+  display: none;
 }
 
 .examples,
