@@ -16,6 +16,11 @@ record InMemoryProjectRepository(List<Project> projects) implements ProjectRepos
     }
 
     @Override
+    public List<Project> findAllNotDeleted() {
+        return projects.stream().filter(project -> !project.deleted()).toList();
+    }
+
+    @Override
     public Optional<Project> findById(String projectId) {
         return projects.stream().filter(project -> project.projectId().equals(projectId)).findFirst();
     }

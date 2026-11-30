@@ -13,6 +13,9 @@ public interface ProjectRepository {
      */
     List<Project> findAllPublic();
 
+    /** 관리자 목록(PRJ-003) 후보: deleted == false 인 프로젝트 전부(공개 · 비공개 모두). 순서는 보장하지 않는다. */
+    List<Project> findAllNotDeleted();
+
     /** 공개 여부 · 삭제 여부와 관계없이 ID로 찾는다. 보여 줄지는 service가 판단한다. */
     Optional<Project> findById(String projectId);
 }

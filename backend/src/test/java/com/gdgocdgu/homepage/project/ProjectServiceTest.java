@@ -16,19 +16,19 @@ class ProjectServiceTest {
     static Project project(String id, String title, String summary, String createdAt) {
         return new Project(id, title, summary, "설명", "4", List.of("테스트 회원"),
                 List.of(new Project.Link("GitHub", "https://github.com/example/repo")),
-                true, false, createdAt == null ? null : Instant.parse(createdAt));
+                true, false, createdAt == null ? null : Instant.parse(createdAt), null, null, null);
     }
 
     static Project hidden(String id, boolean isPublic, boolean deleted) {
         return new Project(id, "숨김", "숨김", "설명", "4", List.of(), List.of(),
-                isPublic, deleted, Instant.parse("2027-01-01T00:00:00Z"));
+                isPublic, deleted, Instant.parse("2027-01-01T00:00:00Z"), null, null, null);
     }
 
     static ProjectService serviceWith(Project... projects) {
         return new ProjectService(InMemoryProjectRepository.of(projects));
     }
 
-    static List<String> ids(ProjectPageResponse response) {
+    static List<String> ids(ProjectPageResponse<ProjectSummaryResponse> response) {
         return response.content().stream().map(ProjectSummaryResponse::projectId).toList();
     }
 
@@ -39,7 +39,7 @@ class ProjectServiceTest {
                 hidden("prj_private", false, false),
                 hidden("prj_deleted", true, true));
 
-        ProjectPageResponse response = service.list(null, null, null);
+        ProjectPageResponse<ProjectSummaryResponse> response = service.list(null, null, null);
 
         assertThat(ids(response)).containsExactly("prj_a");
         assertThat(response.totalElements()).isEqualTo(1);
@@ -53,7 +53,7 @@ class ProjectServiceTest {
                 project("prj_b", "같은 시각 B", "요약", "2026-10-01T00:00:00Z"),
                 project("prj_a", "같은 시각 A", "요약", "2026-10-01T00:00:00Z"));
 
-        ProjectPageResponse response = service.list(null, null, null);
+        ProjectPageResponse<ProjectSummaryResponse> response = service.list(null, null, null);
 
         assertThat(ids(response)).containsExactly("prj_a", "prj_b", "prj_old", "prj_none");
     }
@@ -74,7 +74,7 @@ class ProjectServiceTest {
     void 검색_결과가_없으면_빈_목록과_0을_준다() {
         ProjectService service = serviceWith(project("prj_a", "식단", "요약", "2026-10-01T00:00:00Z"));
 
-        ProjectPageResponse response = service.list("없는검색어", null, null);
+        ProjectPageResponse<ProjectSummaryResponse> response = service.list("없는검색어", null, null);
 
         assertThat(response.content()).isEmpty();
         assertThat(response.totalElements()).isZero();
@@ -91,9 +91,9 @@ class ProjectServiceTest {
                 .toArray(Project[]::new);
         ProjectService service = serviceWith(projects);
 
-        ProjectPageResponse first = service.list(null, null, null);
-        ProjectPageResponse second = service.list(null, 1, null);
-        ProjectPageResponse beyond = service.list(null, 5, null);
+        ProjectPageResponse<ProjectSummaryResponse> first = service.list(null, null, null);
+        ProjectPageResponse<ProjectSummaryResponse> second = service.list(null, 1, null);
+        ProjectPageResponse<ProjectSummaryResponse> beyond = service.list(null, 5, null);
 
         assertThat(first.content()).hasSize(12);
         assertThat(first.content().getFirst().projectId()).isEqualTo("prj_13");

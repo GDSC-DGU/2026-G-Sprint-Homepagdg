@@ -2,9 +2,9 @@ package com.gdgocdgu.homepage.project;
 
 import java.util.List;
 
-/** API-PRJ-001 응답 data. page는 0부터 센다. */
-public record ProjectPageResponse(
-        List<ProjectSummaryResponse> content,
+/** 프로젝트 목록 응답 data (PRJ-001 · 003). page는 0부터 센다. */
+public record ProjectPageResponse<T>(
+        List<T> content,
         int page,
         int size,
         long totalElements,
