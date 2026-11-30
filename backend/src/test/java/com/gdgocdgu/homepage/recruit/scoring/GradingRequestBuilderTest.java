@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.GradingRequest;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.AnswerValue;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoringInput;
 import java.util.List;
 import java.util.Map;

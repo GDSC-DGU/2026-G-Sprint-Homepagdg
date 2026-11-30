@@ -107,6 +107,8 @@ graph TD
 | `createdAt` · `createdBy` | | |
 
 - 저장할 때마다 새 버전을 만들고 `recruitments.currentCriteriaVersion`을 올립니다(같은 트랜잭션).
+- 항목의 `questionIds`는 `publishedFormVersion`의 폼에 있는 문항이어야 하고, 게시본이 없으면(게시 전) `latestFormVersion`의 폼으로 검사합니다. 길이 · 개수 제한은 AI `/grading` 요청과 같습니다.
+- RCT-013 응답의 `needsRescore`는 같은 회차에서 삭제되지 않았고 `scoring.criteriaVersion`이 새 버전보다 낮은 지원서 전부의 수입니다(`count()` 집계). 채점 상태는 따지지 않습니다. RCT-028은 지원서에 저장된 버전으로만 채점하므로 `PENDING` · `RUNNING` · `FAILED` · `DONE` 모두 RCT-014 재채점이 필요합니다. 저장 뒤에 집계가 실패하면 저장은 성공으로 두고 `null`을 돌려줍니다.
 
 ### 3-4. `recruitments/{rid}/applicationKeys/{keyId}` — 중복 지원 방지
 
@@ -179,6 +181,7 @@ PENDING ──(028 시작: runId · startedAt 기록)──▶ RUNNING ──(�
  └──────┘
 ```
 
+- **RCT-014 재채점**은 `scoring`을 새 기준 버전의 `PENDING`으로 되돌리면서 `runId` · `startedAt` · `error` · 이전 결과를 비우고(`items`는 제출 때와 같은 `[]`, `totalScore` · `model` · `promptVersion` · `instructionIgnored` · `scoredAt`은 `null`) `attempts`를 0으로 하고 지원서의 `updatedAt`을 갱신합니다(이전 버전 점수가 새 버전 점수처럼 남지 않게). 현재 버전으로 이미 `PENDING` · `RUNNING`이면 `SCORING_IN_PROGRESS`, 회차 `stages.DOCUMENT.confirmed` · 지원서 `stages.DOCUMENT.resultFixed` · `currentStage = INTERVIEW`이면 `STAGE_CONFIRMED`입니다.
 - `RUNNING`을 그대로 다시 넣으면 RCT-028이 "이미 RUNNING"으로 건너뛰므로, 다시 넣을 때는 항상 `PENDING`으로 바꾼다.
 - `PENDING`으로 되돌릴 때는 `runId = null`, `requestedAt = 지금`으로 바꾼다. 늦게 끝난 이전 실행의 결과는 `runId`가 달라 버려진다.
 - 실패 코드: `attempts`는 두 경우가 함께 쓰는 하나의 값이다. 3을 넘게 만든 것이 RCT-028 일시 실패면 `AI_UNAVAILABLE`, RCT-031의 `RUNNING` 복구면 `SCORING_TIMEOUT`.
@@ -268,7 +271,7 @@ stages: {
 |---|---|---|
 | RCT-005 제출 | 회차 읽기(접수 가능 · `publishedFormVersion == formVersion`) → 키 2개 확인 → 지원서 + 키 2개 생성 | 채점 작업 등록(Cloud Tasks). 실패해도 RCT-031이 다시 넣음 |
 | RCT-011 게시 | 기준 버전 확인 → 폼 버전 `PUBLISHED` → 회차 `publishedFormVersion` 갱신 | |
-| RCT-013 기준 저장 | 새 기준 버전 생성 → 회차 `currentCriteriaVersion` 갱신 | `needsRescore`는 저장 후 집계 |
+| RCT-013 기준 저장 | 회차 읽기 → 문항 검사용 폼 읽기 → 새 기준 버전 생성 → 회차 `currentCriteriaVersion` 갱신 | `needsRescore`는 저장 후 집계 |
 | RCT-019 일괄 결과 | 최대 500건이라 **배치 쓰기**를 나눠 실행. 건별로 지원서 갱신 + 이력 | 건별 성공 · 제외를 모아 응답 |
 | RCT-028 채점 시작 | `PENDING`이면 `RUNNING` + 새 `runId` · `startedAt` 기록. 이미 `RUNNING`이면 건너뜀 | |
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
@@ -290,6 +293,7 @@ stages: {
 |---|---|---|---|
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.requestedAt` ASC | RCT-031 멈춘 `PENDING` 찾기 | 반영됨 |
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.startedAt` ASC | RCT-031 멈춘 `RUNNING` 찾기 | 반영됨 |
+| `applications` | `rid` ASC, `deleted` ASC, `scoring.criteriaVersion` ASC | RCT-013 `needsRescore` count | 반영됨 |
 | `applications` | `rid` ASC, `deleted` ASC, `submittedAt` DESC | RCT-015 목록 기본 조회 | 초안 |
 | `applications` | `rid` ASC, `stages.INTERVIEW.interview.interviewerIds` CONTAINS | RCT-021 면접관 일정 겹침 | 초안 |
 
