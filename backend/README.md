@@ -82,6 +82,14 @@ dev · prod 프로필은 Cloud Run 서비스 계정(ADC)으로 각 GCP 프로젝
 - `PENDING`(`requestedAt`) 5분 초과, `RUNNING`(`startedAt`) 10분 초과 지원서를 상태별로 최대 100건씩 찾아, 트랜잭션에서 여전히 멈춘 상태인지 확인한 뒤 `PENDING`으로 되돌리고 큐에 다시 등록합니다. `RUNNING`에서 되돌리면 시도 1회로 세고, 3회를 넘으면 `FAILED`(`SCORING_TIMEOUT`)로 저장하고 등록하지 않습니다. 삭제된 지원서(`deleted=true`)는 조회에서 제외하고, `scoring.criteriaVersion`이 없으면 `CRITERIA_NOT_FOUND`, 숫자가 아니면 `APPLICATION_INVALID`로 `FAILED` 저장해 다음 조회 묶음을 계속 차지하지 않게 합니다.
 - 두 조회에 복합 색인이 필요합니다(`infra/firebase/firestore.indexes.json`). **에뮬레이터는 색인을 검사하지 않으므로 dev 배포 전에 색인을 먼저 배포해야 합니다.** 색인이 없으면 dev에서 이 API가 500을 돌려줍니다.
 
+### 평가 기준 · 재채점 (API-RCT-012 · 013 · 014)
+
+- 세 API 모두 운영진 전용(`@AdminOnly`)입니다. 토큰이 없으면 401, 일반 회원이면 403입니다.
+- 013은 저장할 때마다 새 기준 버전을 만들고, 같은 트랜잭션에서 회차의 `currentCriteriaVersion`을 올립니다. 항목이 참조하는 문항은 `publishedFormVersion`의 폼(게시 전이면 `latestFormVersion`의 폼)에 있어야 하고, 길이 · 개수 제한은 AI `/grading` 요청과 같습니다(`GradingLimits`).
+- 013 응답의 `needsRescore`는 `count()` 집계라 복합 색인 `applications (rid, deleted, scoring.criteriaVersion)`이 필요합니다. 색인이 없으면 저장은 성공하고 `needsRescore`만 `null`이 됩니다.
+- 014는 지원서를 현재 기준 버전의 `PENDING`으로 되돌리고 이전 결과를 비운 뒤(`items: []`, 나머지 `null`) 채점 작업을 등록하고 202를 돌려줍니다. 늦게 도착한 이전 버전 작업은 RCT-028이 `SKIPPED_STALE`로 버립니다.
+- 409 조건 등 세부 규칙: [RCT 데이터 모델](./docs/rct-data-model.md)
+
 ### 필요한 것
 
 - **Java 17 이상**이 PC에 하나 설치되어 있어야 합니다. `./gradlew` 자체를 실행하는 데 씁니다.
