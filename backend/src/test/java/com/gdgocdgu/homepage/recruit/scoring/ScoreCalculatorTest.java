@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.GradingResponse;
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.GradingResponse.ItemResult;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoredResult;
 import java.util.List;
 import org.junit.jupiter.api.Test;

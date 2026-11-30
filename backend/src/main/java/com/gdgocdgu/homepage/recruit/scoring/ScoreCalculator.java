@@ -1,7 +1,6 @@
 package com.gdgocdgu.homepage.recruit.scoring;
 
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.GradingResponse;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoredItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoredResult;
 import java.util.ArrayList;

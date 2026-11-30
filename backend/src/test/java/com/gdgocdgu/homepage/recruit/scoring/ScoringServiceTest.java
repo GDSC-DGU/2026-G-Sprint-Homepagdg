@@ -12,7 +12,6 @@ import com.gdgocdgu.homepage.recruit.scoring.GradingClient.Permanent;
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.Success;
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.Transient;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.AnswerValue;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoringInput;
 import java.util.ArrayList;
 import java.util.List;
