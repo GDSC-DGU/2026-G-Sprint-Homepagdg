@@ -87,6 +87,7 @@
   }
 }
 .sq {
+  transition: transform 0.6s var(--ease-spring);
   display: grid;
   place-items: center;
   width: 44px;
@@ -165,5 +166,12 @@
   }
   .card:hover {
     transform: none;
+  }
+}
+
+/* 주요 활동 카드 (2026-11-29): 마우스를 올리면 네모 아이콘이 커지며 살짝 기운다 (사진 대신 아이콘 확대) */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .card:hover .sq {
+    transform: scale(1.18) rotate(-6deg);
   }
 }
