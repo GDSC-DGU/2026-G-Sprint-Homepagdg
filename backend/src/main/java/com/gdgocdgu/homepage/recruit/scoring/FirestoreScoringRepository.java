@@ -1,7 +1,6 @@
 package com.gdgocdgu.homepage.recruit.scoring;
 
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.AnswerValue;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.Finished;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.RequeueOutcome;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.RequeueResult;
@@ -13,6 +12,7 @@ import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.StartResult;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.Started;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.StuckApplication;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.StuckKind;
+import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
@@ -199,8 +199,7 @@ class FirestoreScoringRepository implements ScoringRepository {
                 tx.update(ref, fields);
                 return RetryResult.FAILED;
             }
-            fields.put("scoring.status", "PENDING");
-            fields.put("scoring.requestedAt", Timestamp.now());
+            fields.putAll(ScoringPendingFields.of(Timestamp.now()));
             fields.put("scoring.error", errorCode);
             tx.update(ref, fields);
             return RetryResult.RETRY;
@@ -276,8 +275,7 @@ class FirestoreScoringRepository implements ScoringRepository {
                     return new RequeueResult(RequeueOutcome.FAILED, 0);
                 }
             }
-            fields.put("scoring.status", "PENDING");
-            fields.put("scoring.requestedAt", toTimestamp(now));
+            fields.putAll(ScoringPendingFields.of(toTimestamp(now)));
             tx.update(ref, fields);
             return new RequeueResult(RequeueOutcome.REQUEUED, criteriaVersion.intValue());
         });
@@ -319,25 +317,11 @@ class FirestoreScoringRepository implements ScoringRepository {
     }
 
     private static List<CriteriaItem> readItems(DocumentSnapshot criteria) {
-        List<Map<String, Object>> raw = mapList(criteria.get("items"), "CRITERIA_INVALID");
-        if (raw.isEmpty()) {
+        try {
+            return CriteriaDocumentReader.readItems(criteria);
+        } catch (IllegalArgumentException e) {
             throw new MalformedDocumentException("CRITERIA_INVALID");
         }
-        List<CriteriaItem> items = new ArrayList<>();
-        for (Map<String, Object> map : raw) {
-            Object weight = map.get("weight");
-            if (!(weight instanceof Number number) || number.doubleValue() != Math.rint(number.doubleValue())
-                    || number.longValue() < 0 || number.longValue() > 100) {
-                throw new MalformedDocumentException("CRITERIA_INVALID");
-            }
-            items.add(new CriteriaItem(
-                    requiredString(map, "itemId", "CRITERIA_INVALID"),
-                    requiredString(map, "name", "CRITERIA_INVALID"),
-                    stringList(map.get("questionIds"), "CRITERIA_INVALID"),
-                    requiredString(map, "guide", "CRITERIA_INVALID"),
-                    number.intValue()));
-        }
-        return items;
     }
 
     private static List<AnswerValue> readAnswers(DocumentSnapshot app) {
@@ -409,20 +393,7 @@ class FirestoreScoringRepository implements ScoringRepository {
         }
     }
 
-    /** 트랜잭션을 실행한다. 충돌하면 Firestore가 함수를 다시 실행하므로 함수 안에서는 외부 호출을 하지 않는다. */
     private <T> T inTransaction(Transaction.Function<T> function) {
-        try {
-            return firestore.runTransaction(function).get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Firestore 채점 처리가 중단됐습니다.");
-        } catch (ExecutionException e) {
-            for (Throwable cause = e.getCause(); cause != null; cause = cause.getCause()) {
-                if (cause instanceof IllegalStateException illegalState) {
-                    throw illegalState;
-                }
-            }
-            throw new IllegalStateException("Firestore 채점 처리에 실패했습니다: " + (e.getCause() == null ? "unknown" : e.getCause().getClass().getSimpleName()));
-        }
+        return FirestoreFutures.runTransaction(firestore, function);
     }
 }

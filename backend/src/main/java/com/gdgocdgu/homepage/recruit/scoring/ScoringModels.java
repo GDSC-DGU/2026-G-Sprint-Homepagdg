@@ -9,10 +9,6 @@ final class ScoringModels {
     private ScoringModels() {
     }
 
-    /** 평가 기준 항목. {@code weight}는 정수 가중치(항목 가중치의 합 100). */
-    record CriteriaItem(String itemId, String name, List<String> questionIds, String guide, int weight) {
-    }
-
     /** 지원서의 답. 단답 · 서술은 {@code value}, 선택형은 {@code values}. */
     record AnswerValue(String questionId, String value, List<String> values) {
     }

@@ -15,7 +15,13 @@ public enum RecruitErrorCode implements ErrorCode {
     COHORT_LOCKED(HttpStatus.CONFLICT, "합격자 등록 후에는 기수를 바꿀 수 없습니다."),
     INVALID_STATUS_TRANSITION(HttpStatus.CONFLICT, "현재 상태에서 바꿀 수 없는 상태입니다."),
     /** RCT-008 DRAFT → SCHEDULED. 응답 code는 RCT-002와 같은 FORM_NOT_PUBLISHED지만 상태는 409다. */
-    FORM_NOT_PUBLISHED_FOR_SCHEDULE("FORM_NOT_PUBLISHED", HttpStatus.CONFLICT, "지원폼을 먼저 게시해주세요.");
+    FORM_NOT_PUBLISHED_FOR_SCHEDULE("FORM_NOT_PUBLISHED", HttpStatus.CONFLICT, "지원폼을 먼저 게시해주세요."),
+    /** 저장된 평가 기준이 없다(RCT-011 게시 · RCT-014 재채점). */
+    CRITERIA_NOT_READY(HttpStatus.CONFLICT, "평가 기준을 먼저 저장해주세요."),
+    /** 현재 기준 버전으로 이미 채점 대기 · 진행 중이다(RCT-014). */
+    SCORING_IN_PROGRESS(HttpStatus.CONFLICT, "채점이 진행 중입니다."),
+    /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). */
+    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다.");
 
     private final String code;
     private final HttpStatus status;

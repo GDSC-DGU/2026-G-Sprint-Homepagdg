@@ -2,7 +2,6 @@ package com.gdgocdgu.homepage.recruit.scoring;
 
 import com.gdgocdgu.homepage.recruit.scoring.GradingClient.GradingRequest;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.AnswerValue;
-import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.CriteriaItem;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringModels.ScoringInput;
 import java.util.ArrayList;
 import java.util.HashMap;
