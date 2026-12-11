@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { applyFormLiveFrom } from '@/config/site'
 import { applyTarget, APPLY_PATH, recruitStatus, type RecruitingCurrent } from '@/content/recruitingStatus'
 import { joinPrimary } from '@/features/common/joinData'
 import { statusView } from '@/features/pages/recruits/status'
@@ -238,5 +239,14 @@ describe('지원하기: 모집 중(지원하기 → 지원서 페이지) 또는 
     expect(readPreview('zz', true)).toBeNull()
     expect(applyView(closed, 'open', false)).toBe('form')
     expect(applyView(open, 'closed', true)).toBe('closed')
+  })
+})
+
+describe('사이트 안 지원서 스위치 (VITE_APPLY_FORM)', () => {
+  it('live 일 때만 실제 API 로 접수한다', () => {
+    expect(applyFormLiveFrom({ VITE_APPLY_FORM: 'live' })).toBe(true)
+    expect(applyFormLiveFrom({})).toBe(false)
+    expect(applyFormLiveFrom({ VITE_APPLY_FORM: '' })).toBe(false)
+    expect(applyFormLiveFrom({ VITE_APPLY_FORM: 'true' })).toBe(false)
   })
 })

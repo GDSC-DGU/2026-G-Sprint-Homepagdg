@@ -32,7 +32,7 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/archive` | 아카이브 (예전 `/projects`, 그 주소는 여기로 옮김): 제목 + 큰 행사 사진 → 보기 탭 프로젝트 · 세미나. 프로젝트 = 기수 탭 → 전시실(대표 작품 크게 + 나머지 목록, 누르면 자세히 보기 창, `?p=<id>` 로 공유) → 4기 G-Sprint 띠. 세미나(`?view=seminars`) = 기수 탭 · 찾기 → 날짜별 묶음(날짜 · 그날 세션 이름 · 그날 사진 | 발표 카드) |
 | `/about` | 소개 (예전 `/community`, 그 주소는 여기로 옮김): 제목 + 큰 행사 사진 → 우리는(1기부터 지금 기수까지 · 정기 세션 · G-Sprint · 연합 행사 · 그룹 멤버) → 다가오는 일정(매주 화요일 정기 세션 포함, 달력으로 보기) → 기수별 기록(사진이 있는 기수는 사진) |
 | `/recruits` | 지원하기: 첫 화면(화면 꽉 채움, 검정 + 주황 빛(마우스를 천천히 따라옴), 큰 한 문장 · 짧은 소개 · 모집 상태 · '지원하기') → 지원 안내(대상 · 방법) → 인재상(자유 · 열정 · 끈기, 검정 면 · 주황 선 아이콘) → 파트 → 주요 활동 → 모집 과정(마우스를 올린 단계까지 선이 차오름) → 자주 묻는 질문. 모집 중이면 '지원하기'가 지원서 페이지로, 아니면 꺼지고 '5기 소식 받기'. 개발 화면(`npm run dev`)에서는 왼쪽 아래 '개발' 버튼으로 두 상태를 오간다 |
-| `/recruits/apply` | 지원서: API 명세(`docs/api/openapi.yaml`) RCT-001 · 002 · 003 · 005 그대로. 기본 정보(이름 · 학번 · 학과 · 이메일 · 연락처) → 지원 파트(tracks) → 문항(SHORT_TEXT · LONG_TEXT · SINGLE_CHOICE · MULTI_CHOICE · URL, trackOnly) → 동의 → 제출 확인 → 접수 완료(aid · submittedAt). 학번을 다 적으면 중복 지원 미리 확인. 쓰던 답은 브라우저에 임시 보관, `?part=frontend` 면 파트를 미리 고름. 지원할 수 없으면(canApply false) 안내. API 붙기 전에는 예시(`config/site.ts` 의 `APPLY_FORM_LIVE`, true 면 `/api/v1/recruitments/...` 호출) |
+| `/recruits/apply` | 지원서: API 명세(`docs/api/openapi.yaml`) RCT-001 · 002 · 003 · 005 그대로. 기본 정보(이름 · 학번 · 학과 · 이메일 · 연락처) → 지원 파트(tracks) → 문항(SHORT_TEXT · LONG_TEXT · SINGLE_CHOICE · MULTI_CHOICE · URL, trackOnly) → 동의 → 제출 확인 → 접수 완료(aid · submittedAt). 학번을 다 적으면 중복 지원 미리 확인. 쓰던 답은 브라우저에 임시 보관, `?part=frontend` 면 파트를 미리 고름. 지원할 수 없으면(canApply false) 안내. 환경변수 `VITE_APPLY_FORM=live` 면 `/api/v1/recruitments/...` 호출, 비우면 예시 지원서(`config/site.ts` 의 `APPLY_FORM_LIVE`) |
 | `/teams` | 제목 + 큰 행사 사진 → 팀원 찾기는 준비하고 있습니다(열리면 생길 것 세 줄) |
 | `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아감. 앱 안 브라우저면 외부 브라우저 안내. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼 |
 | `/privacy` | 개인정보 처리방침 (P-COM-008): 시행일 · 목차 · 조항. 꼬리말 · 로그인 화면 · 지원서 동의란에서 링크하고, Google 로그인 동의 화면에 이 주소를 등록함. 내용은 `src/content/privacy.ts` |
@@ -92,7 +92,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 프로젝트 그림 추가 | 팀 저장소 그림을 webp 로 줄여 `public/project-images/` 에 두고 `projects.json` 의 `cover` · `images` 에 적기 ([CONTENT.md](docs/CONTENT.md)) |
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
-| 사이트 안 지원서로 실제 지원 받기 | 지원서 API 를 붙이고(`features/apply/data/applyRepo.ts`) `config/site.ts` 의 `APPLY_FORM_LIVE` 를 `true` 로. `applyUrl` 을 적으면 그 주소(Google Forms 등)가 먼저 |
+| 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. `applyUrl` 을 적으면 그 주소(Google Forms 등)가 먼저 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
 | 개인정보 처리방침 고치기 | `src/content/privacy.ts` (시행일도 새로, [CONTENT.md](docs/CONTENT.md)) |
 | 장소 이름 · 설명 · 색 | `src/config/places.ts` |
