@@ -100,6 +100,8 @@
 
 .field {
   display: grid;
+  /* 옆 칸에 오류 문구가 생겨 줄 높이가 커져도, 이름표 · 입력칸을 위에 붙여 둔다 (늘어난 높이를 나눠 갖지 않게) */
+  align-content: start;
   gap: 8px;
   min-width: 0;
   margin: 0;
