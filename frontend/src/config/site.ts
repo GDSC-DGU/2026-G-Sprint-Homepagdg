@@ -76,11 +76,14 @@ export const DEV_SWITCH = import.meta.env.DEV || import.meta.env.VITE_DEV_SWITCH
  * → 게시판 · 관리자에 '예시 화면' 안내가 다시 붙는다. 백엔드가 붙으면 이 값 대신 실제 데이터가 그 자리를 채운다.
  */
 /**
- * 사이트 안 지원서(/recruits/apply)로 실제 지원을 받는지. 백엔드 지원서 API 가 붙으면 true 로.
+ * 사이트 안 지원서(/recruits/apply)로 실제 지원을 받는지. 환경변수 VITE_APPLY_FORM=live 일 때만 켠다.
+ * 코드에 박지 않고 환경변수로 둔 까닭: Vercel Preview(dev.gdgoc-dgu.com, dev 백엔드)에서 먼저 켜고,
+ * Production 은 운영 백엔드가 배포된 뒤에 따로 켜기 위해서다 (2026-12-11).
  * false 인 동안 /recruits/apply 는 '예시 지원서'(제출해도 접수되지 않음)이고, 사이트의 '지원서 쓰기' 버튼은 그리로 가지 않는다.
  * true 이고 recruiting.json 의 applyUrl 이 비어 있으면, 모집 중일 때 '지원서 쓰기'가 사이트 안 지원서로 간다.
  * (applyUrl 을 적으면 그 주소(Google Forms 등)가 먼저다: content/recruitingStatus.ts 의 applyTarget)
  */
-export const APPLY_FORM_LIVE = false
+export const applyFormLiveFrom = (env: { VITE_APPLY_FORM?: string }): boolean => env.VITE_APPLY_FORM === 'live'
+export const APPLY_FORM_LIVE = applyFormLiveFrom(import.meta.env)
 
 export const PROTOTYPE = import.meta.env.DEV || import.meta.env.VITE_PROTOTYPE !== 'false'

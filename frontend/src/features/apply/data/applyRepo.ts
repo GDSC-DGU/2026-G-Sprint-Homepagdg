@@ -10,7 +10,7 @@ import type { ApplicationRequest } from './types'
  * 지원서 API 를 어디서 받을지.
  *  - APPLY_FORM_LIVE (config/site.ts) 가 true 면 실제 API (httpRepository: docs/api/openapi.yaml 의 /api/v1/recruitments/...)
  *  - false 면 예시 저장소 (sampleRepository: 이 탭의 메모리). 화면 위에 '예시' 안내가 붙고, 제출해도 접수되지 않는다.
- * 백엔드 RCT-001 · 002 · 003 · 005 가 배포되면 APPLY_FORM_LIVE 를 true 로 바꾸면 된다 (코드 다른 곳은 그대로).
+ * 켜고 끄는 건 환경변수 VITE_APPLY_FORM=live (config/site.ts). Vercel Preview(dev)에서 먼저 켜고, 운영은 백엔드 배포 뒤 Production 에 켠다.
  */
 export const APPLY_SAMPLE = !APPLY_FORM_LIVE
 
