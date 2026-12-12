@@ -414,13 +414,6 @@ img {
   }
 }
 
-/* rough-notation 선 긋기 (common/RoughMark.tsx: 라이브러리가 끼워 넣던 <style> 대신, CSP 때문에) */
-@keyframes rough-notation-dash {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 /* 장소 표식: 8px 네모 (색은 style 로 --c). 이야기 섹션 이름표 안에서는 10px (common/story.module.css) */
 .mark {
   display: inline-block;
