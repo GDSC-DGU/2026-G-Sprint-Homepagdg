@@ -160,6 +160,8 @@ GitHub 숫자와 그림 (모두 선택. 없으면 화면이 알아서 줄입니�
 **5기 모집이 정해지면: `opensAt` · `deadline` · `applyUrl` 세 칸만 채우면 홈 · 머리말 · 지원 안내가 같이 바뀝니다.**
 모집 상태는 손으로 바꾸지 않습니다. 날짜를 보고 화면이 알아서 정합니다 (`src/content/recruitingStatus.ts` 의 `recruitStatus(today)`).
 
+> 사이트 안 지원서를 켠 배포(`VITE_APPLY_FORM=live`)에서는 이 날짜 · `applyUrl` 대신 서버의 현재 모집(API-RCT-001)이 상태를 정합니다 (`serverRecruitStatus`, F-RCT-001 규칙 2: 서버 시각 기준). 그때도 `channel` · `history` 는 여기 값을 씁니다.
+
 ```json
 "current": {
   "generation": 5,

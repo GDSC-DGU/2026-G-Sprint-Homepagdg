@@ -1,6 +1,7 @@
 import { SITE } from '@/config/site'
 import { HOME_JOIN } from '@/content/home'
-import { applyTarget, recruitStatus } from '@/content/recruitingStatus'
+import { applyTarget } from '@/content/recruitingStatus'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { HomeHead, MoreLink } from './HomeHead'
 import { fill } from './homeData'
@@ -14,7 +15,7 @@ import s from './joinPanel.module.css'
  */
 export function JoinPanel() {
   const today = useToday()
-  const st = recruitStatus(today)
+  const st = useRecruitStatus(today)
   const apply = applyTarget(st)
   return (
     <section className={s.section} aria-labelledby="join-title">

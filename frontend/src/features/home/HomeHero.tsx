@@ -1,12 +1,12 @@
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { EVENTS, GENERATIONS, PHOTOS } from '@/content'
 import { HOME_CAROUSEL, HOME_SLIDES } from '@/content/home'
-import { recruitStatus } from '@/content/recruitingStatus'
 import { HERO } from '@/content/story'
 import { withoutStalePlans } from '@/content/plan'
 import { useSchedule } from '@/data/queries'
 import type { EventPhoto } from '@/domain/types'
 import { assetUrl } from '@/features/pages/projects/exhibit'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { fill } from './homeData'
 import { carouselFaces, cylinder, dotDate, nextHighlight, recruitSlideText, wrapIndex } from './landing'
@@ -38,12 +38,13 @@ const SWIPE = 40
 function useSlides(): Slide[] {
   const today = useToday()
   const { data } = useSchedule()
+  const recruitSt = useRecruitStatus(today)
   return useMemo(() => {
     const gens = [...GENERATIONS].sort((a, b) => a.n - b.n)
     const current = gens.find((g) => g.current) ?? gens[gens.length - 1]
     const start = gens[0]?.start?.slice(0, 4) ?? ''
     const next = nextHighlight(withoutStalePlans(data ?? EVENTS, today), today)
-    const recruit = recruitSlideText(recruitStatus(today))
+    const recruit = recruitSlideText(recruitSt)
     const c = HOME_SLIDES
     const list: (Omit<Slide, 'photo'> & { photoId: string })[] = [
       { id: 'community', cate: c.community.cate, photoId: c.community.photo, title: fill(c.community.title, { gen: current?.n ?? '' }), body: fill(c.community.body, { start }), action: c.community.action, to: c.community.to },
@@ -55,7 +56,7 @@ function useSlides(): Slide[] {
       const photo = photoById(photoId)
       return photo ? [{ ...rest, photo }] : []
     })
-  }, [data, today])
+  }, [data, today, recruitSt])
 }
 
 /**

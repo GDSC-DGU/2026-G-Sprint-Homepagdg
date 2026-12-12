@@ -5,7 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_API_BASE?: string
   /** 로그인 방식. 'google' 이면 실제 Google 로그인, 'example' 이면 예시 계정. 비우면 VITE_DATA_SOURCE 를 따른다 (http → google) */
   readonly VITE_AUTH?: 'google' | 'example'
-  /** 'live' 이면 사이트 안 지원서가 실제 API(/api/v1/recruitments/...)로 지원을 받는다. 그 밖에는 예시 지원서 (config/site.ts APPLY_FORM_LIVE) */
+  /** 'live' 이면 사이트 안 지원서가 실제 API(/api/v1/recruitments/...)로 지원을 받고, 모집 상태도 서버의 현재 모집을 따른다. 그 밖에는 예시 지원서 · recruiting.json 날짜 (config/site.ts APPLY_FORM_LIVE) */
   readonly VITE_APPLY_FORM?: 'live'
   /** Google 로그인 버튼의 웹 클라이언트 ID (공개 값. 로그인 방식이 google 일 때 쓴다) */
   readonly VITE_GOOGLE_CLIENT_ID?: string

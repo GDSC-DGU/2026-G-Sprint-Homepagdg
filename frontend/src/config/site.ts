@@ -80,8 +80,8 @@ export const DEV_SWITCH = import.meta.env.DEV || import.meta.env.VITE_DEV_SWITCH
  * 코드에 박지 않고 환경변수로 둔 까닭: Vercel Preview(dev.gdgoc-dgu.com, dev 백엔드)에서 먼저 켜고,
  * Production 은 운영 백엔드가 배포된 뒤에 따로 켜기 위해서다 (2026-12-11).
  * false 인 동안 /recruits/apply 는 '예시 지원서'(제출해도 접수되지 않음)이고, 사이트의 '지원서 쓰기' 버튼은 그리로 가지 않는다.
- * true 이고 recruiting.json 의 applyUrl 이 비어 있으면, 모집 중일 때 '지원서 쓰기'가 사이트 안 지원서로 간다.
- * (applyUrl 을 적으면 그 주소(Google Forms 등)가 먼저다: content/recruitingStatus.ts 의 applyTarget)
+ * true 면 머리말 · 홈 · 지원 안내의 모집 상태도 recruiting.json 날짜 대신 서버의 현재 모집(API-RCT-001)을 따르고,
+ * 모집 중일 때 '지원서 쓰기'가 사이트 안 지원서로 간다 (recruiting.json 의 applyUrl 은 쓰지 않음. hooks/useRecruitStatus.ts).
  */
 export const applyFormLiveFrom = (env: { VITE_APPLY_FORM?: string }): boolean => env.VITE_APPLY_FORM === 'live'
 export const APPLY_FORM_LIVE = applyFormLiveFrom(import.meta.env)

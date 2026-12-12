@@ -4,12 +4,13 @@ import { DEV_SWITCH, SITE, SPRINT } from '@/config/site'
 import { CHAPTER, FAQS, PUBLIC_PROJECTS, RECRUITING, SEMINARS } from '@/content'
 import { GLOSSARY } from '@/content/glossary'
 import { BAND } from '@/content/story'
-import { APPLY_PATH, applyTarget, recruitStatus, type RecruitStatus } from '@/content/recruitingStatus'
+import { APPLY_PATH, applyTarget, type RecruitStatus } from '@/content/recruitingStatus'
 import { StorySection } from '@/features/common'
 import { DarkProgram, type DarkCard, type GlassStat } from '@/features/dcamp/DarkProgram'
 import { Process, type ProcessStep } from '@/features/dcamp/Process'
 import { InfoCards, type InfoCard } from '@/features/dcamp/ProgramHero'
 import { StickyCta } from '@/features/dcamp/StickyCta'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { useHashScroll } from './community/useHashScroll'
 import { Section, StateLine } from './PageParts'
@@ -115,7 +116,7 @@ export function RecruitsPage() {
   usePageTitle(PLACE_BY_ID.recruits.label)
   const today = useToday()
   const [params] = useSearchParams()
-  const st = recruitStatus(today)
+  const st = useRecruitStatus(today)
   const view = statusView(st, today, SITE.links.instagramHandle)
   const preview = readPreview(params.get('preview'), DEV_SWITCH)
   const mode = applyView(st, preview)
@@ -140,6 +141,9 @@ export function RecruitsPage() {
   const heroStatus =
     preview === 'open' ? (
       `${st.generation}기 모집 중 (개발 화면 예시)`
+    ) : st.checking ? (
+      // 서버에 묻는 동안: '아직 열리지 않았다'고 먼저 말했다가 바뀌지 않게
+      '모집 상태를 확인하고 있습니다'
     ) : (
       <>
         {view.title}
@@ -172,7 +176,7 @@ export function RecruitsPage() {
               <ApplyButton st={st} mode={mode} preview={preview} />
               {mode === 'closed' && !external && <NotifyLink st={st} />}
             </span>
-            {mode === 'closed' && !external && (
+            {mode === 'closed' && !external && !st.checking && (
               <p id="apply-closed-why" className={r.closedWhy}>
                 {closedWhy}
               </p>
