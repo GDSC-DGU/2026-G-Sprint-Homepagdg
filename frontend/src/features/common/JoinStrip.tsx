@@ -1,11 +1,11 @@
-import { useMemo, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { PLACE_BY_ID } from '@/config/places'
 import { SITE } from '@/config/site'
 import { FAQS } from '@/content'
-import { recruitStatus } from '@/content/recruitingStatus'
 import { CLOSING } from '@/content/story'
 import { closingStatusLine, fill, pickFaqs } from '@/features/home/homeData'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { StoryHead } from './StorySection'
 import { TEAMS_JOIN, TEAMS_WILL_HAVE, joinPrimary } from './joinData'
@@ -33,7 +33,7 @@ export interface JoinStripProps {
  */
 export function JoinStrip({ variant = 'default', id = 'join', title, sub }: JoinStripProps) {
   const today = useToday()
-  const status = useMemo(() => recruitStatus(today), [today])
+  const status = useRecruitStatus(today)
   const handle = SITE.links.instagramHandle
   const gen = status.generation
   const primary = joinPrimary(status)
@@ -44,7 +44,8 @@ export function JoinStrip({ variant = 'default', id = 'join', title, sub }: Join
 
   const head = teams
     ? { title: TEAMS_JOIN.title, sub: fill(TEAMS_JOIN.sub, { handle }) }
-    : { title: fill(CLOSING.title, { gen }), sub: closingStatusLine(status, CLOSING.status, handle) }
+    : // 서버에 모집 상태를 묻는 동안(checking)은 상태 문장을 쓰지 않는다 (아직 모르는 것을 '정해지지 않았다'고 말하지 않게)
+      { title: fill(CLOSING.title, { gen }), sub: status.checking ? undefined : closingStatusLine(status, CLOSING.status, handle) }
 
   return (
     <section id={id} className="story field" aria-labelledby={titleId}>

@@ -92,7 +92,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 프로젝트 그림 추가 | 팀 저장소 그림을 webp 로 줄여 `public/project-images/` 에 두고 `projects.json` 의 `cover` · `images` 에 적기 ([CONTENT.md](docs/CONTENT.md)) |
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
-| 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. `applyUrl` 을 적으면 그 주소(Google Forms 등)가 먼저 |
+| 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. 켜면 홈 · 지원 안내의 모집 상태도 서버의 현재 모집(API-RCT-001)을 따르고 `recruiting.json` 의 날짜 · `applyUrl` 은 쓰지 않음 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
 | 개인정보 처리방침 고치기 | `src/content/privacy.ts` (시행일도 새로, [CONTENT.md](docs/CONTENT.md)) |
 | 장소 이름 · 설명 · 색 | `src/config/places.ts` |

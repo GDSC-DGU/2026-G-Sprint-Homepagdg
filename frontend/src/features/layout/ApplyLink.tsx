@@ -1,8 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import { APPLY_PLACE, PLACE_BY_ID, SOON_LABEL, SOON_PLACES } from '@/config/places'
-import { RECRUITING } from '@/content'
-import { applyTarget, recruitStatus } from '@/content/recruitingStatus'
+import { applyTarget } from '@/content/recruitingStatus'
 import type { PlaceId } from '@/domain/types'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { daysUntil, monthDay } from '@/lib/date'
 import s from './layout.module.css'
@@ -10,7 +10,6 @@ import s from './layout.module.css'
 type Where = 'wide' | 'bar' | 'sheet'
 
 const place = PLACE_BY_ID[APPLY_PLACE]
-const generation = RECRUITING.current.generation
 
 /** '10.31 마감' · 오늘이면 '오늘 마감' */
 function dueLabel(deadline: string | undefined, today: string): string | null {
@@ -19,7 +18,7 @@ function dueLabel(deadline: string | undefined, today: string): string | null {
 }
 
 /**
- * 머리말 · 폰 메뉴의 지원 행동. 모집 상태(content/recruitingStatus.ts)를 따른다.
+ * 머리말 · 폰 메뉴의 지원 행동. 모집 상태(hooks/useRecruitStatus.ts)를 따른다.
  * 모양은 두 번째 버튼(옅은 면) 작은 크기. 지원 안내 페이지에 있으면 먹색 바탕 · 흰 글자로 '지금 여기'.
  * - 모집 중(open): '지원서 쓰기' + 마감일 (머리말은 두 번째 버튼, 폰 메뉴 시트만 먹색). 지원서 주소가 있으면 바로 지원서(새 창), 사이트 안 지원서가 열려 있으면 /recruits/apply, 둘 다 아니면 지원 안내 페이지 (applyTarget)
  * - 그 밖(unscheduled · soon · ended): '지원 안내'. 상태 점(장소색 네모)을 달지 않는다
@@ -28,7 +27,8 @@ function dueLabel(deadline: string | undefined, today: string): string | null {
  */
 export function ApplyLink({ where, onHover, onClick }: { where: Where; onHover?: (id: PlaceId | null) => void; onClick?: () => void }) {
   const today = useToday()
-  const st = recruitStatus(today)
+  const st = useRecruitStatus(today)
+  const generation = st.generation
   const open = st.state === 'open'
   const due = open ? dueLabel(st.deadline, today) : null
 

@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { APPLY_FORM_LIVE } from '@/config/site'
 import { createHttpApplyRepository } from './httpRepository'
+import { applyKeys } from './keys'
 import type { ApplyRepository } from './repository'
 import { createSampleApplyRepository } from './sampleRepository'
 import type { ApplicationRequest } from './types'
@@ -20,11 +21,7 @@ const APPLY_REPO: ApplyRepository = APPLY_FORM_LIVE ? createHttpApplyRepository(
 export const ApplyRepoContext = createContext<ApplyRepository>(APPLY_REPO)
 export const useApplyRepo = () => useContext(ApplyRepoContext)
 
-export const applyKeys = {
-  all: ['apply'] as const,
-  current: ['apply', 'current'] as const,
-  form: (rid: string) => ['apply', 'form', rid] as const,
-}
+export { applyKeys }
 
 /** API-RCT-001 현재 모집 안내 */
 export function useCurrentRecruitment() {
