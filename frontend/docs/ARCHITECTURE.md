@@ -12,7 +12,7 @@
 | 불러오기 · 캐시 | `data/queries.ts` | TanStack Query |
 | 검색 방법 (키워드 → Gemini) | `services/search/`, `SearchService` | Strategy |
 | 건물 지붕 모양 | `features/campus/roofs/` | Strategy + Registry |
-| 지도 놓을 자리 | `features/home/HeroSection.tsx` 의 `getLayout` | 배치와 장면 분리 |
+| 지도 놓을 자리 | `features/campus/CampusPreview.tsx` 의 `getLayout` | 배치와 장면 분리 |
 | 하위 페이지 머리 장면 · 건물 상태 | `features/placehero/` (`frame.ts` 자리, `look.ts` 상태) | 같은 장면을 다른 viewBox 로, 상태는 데이터에서 계산 |
 | 프로젝트 그림 · GitHub 숫자 | `content/projects.json` 의 `cover` · `images` · `languages` … | 내용과 코드 분리 |
 | 아직 안 만든 페이지 | `config/pages.ts` → 라우터가 자동 연결 | 설정에서 라우트 만들기 |
@@ -91,7 +91,7 @@ flowchart LR
 
 ## 9. 장면은 화면 배치를 모른다: 가리면 안 되는 것만 지킨다
 
-첫 화면(HeroSection)은 지도 띠의 크기와 피할 자리만 알려주고(`getLayout`), 장면 놓기는 `lib/fit.ts` 의 `fitAvoiding` 이 맡습니다.
+지도 화면(`campus/CampusPreview.tsx`)은 지도 띠의 크기와 피할 자리만 알려주고(`getLayout`), 장면 놓기는 `lib/fit.ts` 의 `fitAvoiding` 이 맡습니다.
 
 - 땅 · 나무 · 길은 화면 끝에서 잘려도 됩니다. **건물 · 깃발 · 안내판**만 잘리면 안 됩니다 (`campus/geometry.ts` 의 `sceneTargets`).
 - 큰 배율부터 0.02씩 줄이며, 그 배율에서 가능한 자리 중 '선호 영역' 가운데에 가장 가까운 자리를 고릅니다.
@@ -121,7 +121,6 @@ flowchart LR
 - 장면을 새로 그리지 않습니다. 홈 지도와 같은 격자 · 좌표 · 부품(`campus/StaticBuilding.tsx` 는 `Building` 과 같은 조각을 쓰되 누르기만 뺀 것)을 쓰고, `placehero/frame.ts` 가 viewBox 만 그 건물 쪽으로 옮깁니다. 지도를 고치면 머리도 같이 바뀝니다.
 - 건물 상태는 `placehero/look.ts` 가 실제 데이터에서 정합니다: G-Sprint 기간(`config/site.ts` 의 `SPRINT`)이면 창에 불, 모집이 열렸는지(`content/recruiting.json`)에 따라 문, 팀원 모집은 공사 중. 화면 코드에 날짜를 적지 않습니다.
 - 안내판(목차)은 HTML 이고 장면은 `aria-hidden` 입니다. 화면 읽기 프로그램은 제목 · 리드 · 안내판 링크만 읽습니다.
-- 꼬리말의 작은 지도(`campus/MiniCampus.tsx`)도 같은 부품으로, 지금 주소의 건물만 장소색으로 칠합니다.
 
 ## 13. 하위 페이지의 계산은 화면 밖에서
 

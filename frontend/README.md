@@ -65,7 +65,7 @@ src/
     campus/      지도 (건물, 지붕, 깃발, 안내판, 나무, 걷는 사람, 꼬리말 작은 지도)
     placehero/   하위 페이지 머리: 지도의 그 건물 앞 장면
     common/      시안 E 공통 부품: 이야기 섹션(StorySection) · 페이지 끝(JoinStrip) · 다음 모임 표(Ticket) · 로고 아이콘(IconTile). 쓰는 법은 README.md
-    home/        홈 섹션들 + 장소 미리보기(PlacePopover)
+    home/        홈 섹션들
     now/         장소 미리보기 '지금 4기는' · 커뮤니티 '학기 한눈에 · 달력' (학기 줄, 달력)
     layout/      머리말 · 꼬리말 · 검색 창 · 폰 메뉴
     glossary/    처음 보는 낱말 풀이 (G-Sprint(한 학기 팀 프로젝트))
@@ -106,7 +106,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 
 화면에 지어낸 정보를 넣지 않으려고 비워 둔 자리입니다.
 
-- 공식 로고 SVG (`features/layout/BrandMark.tsx` 자리 표시)
+- 공식 로고 SVG (지금 머리말은 `public/brand/gdg-dgu-logo.png`)
 - 2–4기 활동 사진 (챕터 드라이브에는 1기 사진만 있다. 2–4기 폴더는 신청서뿐)
 - 프로젝트 그림 30장의 팀 확인 (`teamCleared`, 지금은 확인 전이지만 보이게 해 둠)
 - 5기 모집 일정 · 선발 절차

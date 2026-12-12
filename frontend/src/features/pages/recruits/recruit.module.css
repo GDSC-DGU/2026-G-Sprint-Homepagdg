@@ -66,83 +66,6 @@
   -webkit-user-select: all;
 }
 
-/* ── 들어오면 이런 한 해: 세 칸 두 줄, 달 이름 크게, G-Sprint 단계만 표식 ── */
-.months {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  column-gap: 48px;
-  border-top: 2px solid var(--ink-900);
-}
-.month {
-  min-width: 0;
-  padding: 24px 0 32px;
-}
-/* 둘째 줄부터 위 괘선 */
-.month:nth-child(n + 4) {
-  border-top: 1px solid var(--line);
-}
-.monthName {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 12px;
-  margin: 0 0 14px;
-  font: 600 36px/44px var(--font-num);
-  letter-spacing: -0.025em;
-}
-/* 그 달의 흐름 한 낱말 ('팀 꾸리기') */
-.monthCaption {
-  font: 600 16px/24px var(--font-kr);
-  letter-spacing: -0.005em;
-  color: var(--ink-700);
-}
-.mEvent {
-  display: grid;
-  grid-template-columns: 4.4em minmax(0, 1fr);
-  column-gap: 10px;
-  padding: 5px 0;
-}
-.mDate {
-  font-size: 14px;
-  line-height: 24px;
-  font-weight: 500;
-  color: var(--ink-500);
-  white-space: nowrap;
-}
-.mTitle {
-  font: 500 16px/24px var(--font-kr);
-  color: var(--ink-900);
-}
-/* G-Sprint 단계: 장소색 네모 + 굵게 */
-.mEvent[data-sprint] .mTitle {
-  font-weight: 700;
-}
-.mEvent[data-sprint] .mDate {
-  color: var(--ink-900);
-}
-.mMark {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 8px;
-  border-radius: 2px;
-  background: var(--c);
-  vertical-align: 1px;
-}
-.mEvent[data-past] .mTitle {
-  color: var(--ink-700);
-}
-.mEvent[data-rest] .mTitle {
-  color: var(--ink-500);
-}
-
-/* ── 봄 학기 칸: 지난 기수 기록 ── */
-.springLead {
-  margin-bottom: 8px;
-  font: 400 14px/22px var(--font-kr);
-  color: var(--ink-700);
-}
-
 /* ── 네 파트 (시안 E): 옅은 회색 면 위 2 × 2 흰 판 (이름 28 → 맡는 일 → 화요일에 비교하는 것 → 지난 프로젝트 아이콘 줄) ── */
 .parts {
   display: grid;
@@ -302,18 +225,6 @@
     font-size: 24px;
     line-height: 32px;
   }
-  /* 태블릿: 두 칸 세 줄 (세 칸이면 일정 이름이 두세 줄로 꺾인다) */
-  .months {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 32px;
-  }
-  .month:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-  .monthName {
-    font-size: 30px;
-    line-height: 38px;
-  }
   .part {
     padding: 28px 26px 24px;
   }
@@ -334,36 +245,6 @@
   }
   .whoSub {
     margin-top: 4px;
-  }
-  .months {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  /*
-   * 폰: 달 이름 줄('9월 첫 만남') 아래에 일정을 화면 폭 그대로.
-   * (달 이름을 왼쪽 칸에 두면 일정 이름 자리가 320 폭에서 120px 남짓이라 두세 줄로 꺾였다)
-   */
-  .month,
-  .month:nth-child(n + 3) {
-    padding: 16px 0 14px;
-    border-top: 0;
-    border-bottom: 1px solid var(--line);
-  }
-  .monthName {
-    column-gap: 10px;
-    margin: 0 0 6px;
-    font-size: 24px;
-    line-height: 32px;
-  }
-  .monthCaption {
-    font-size: 14px;
-    line-height: 20px;
-  }
-  .mEvent {
-    grid-template-columns: 4.2em minmax(0, 1fr);
-    padding: 3px 0;
-  }
-  .mTitle {
-    font-size: 15px;
   }
   .parts {
     grid-template-columns: minmax(0, 1fr);

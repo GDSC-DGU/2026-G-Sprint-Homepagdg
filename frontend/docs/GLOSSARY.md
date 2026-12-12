@@ -67,12 +67,8 @@ _피함_: 세션 (세션은 그날 모임 전체)
 _피함_: 페이지 id 와 주소를 섞어 부르기 ('about 페이지'는 홈인지 소개인지 모호합니다. 화면 이름으로 부릅니다)
 
 **지도**:
-홈 첫 화면의 캠퍼스 그림. 건물이 곧 메뉴입니다 (`features/campus`, `features/home/HeroSection.tsx`).
+캠퍼스 그림. 건물이 곧 메뉴입니다 (`features/campus`). 홈 첫 화면에서는 2026-11-16 홈 개편 때 빠졌습니다.
 _피함_: 3D 맵, 히어로 이미지
-
-**미리보기**:
-지도 건물을 누르면 열리는 작은 창 (`features/home/PlacePopover.tsx`). 넓은 화면은 떠 있는 창, 폰은 아래에서 올라오는 시트.
-_피함_: 팝업, 팝오버 (코드 이름은 popover 그대로 둔다)
 
 **자세히 보기 창**:
 아카이브에서 프로젝트를 누르면 열리는 창 (`?p=<id>`, `features/pages/projects/ProjectSheet.tsx`).
@@ -139,7 +135,7 @@ _피함_: 변수, 테마값
 4기 Organizer 2026-11-16: 본문 틀은 화면 폭의 90% · 가장 넓을 때 1590 (`--max`, `--side` 5%, 폰 20). 머리말 90 (폰 70, `--header-h`): 로고 · 가운데 메뉴(1024 이상. 평소 붙어 있다가 마우스를 올리면 0.3초 동안 벌어지고 흰 판에 아래 칸이 한꺼번에) · 검색 · 전체 메뉴. 메뉴 칸은 `config/menu.ts`. 전체 메뉴는 화면 가득 먹색 (`layout/SitemapMenu.tsx`), 검색은 뒤를 먹색으로 흐리게. 오른쪽 아래 빠른 메뉴(지원하기 · 인스타그램 · 유튜브 · 모든 링크 · 맨 위로, 폰은 아래 띠, `layout/QuickMenu.tsx`).
 홈 섹션 머리는 그 사이트처럼 제목 위 영문 이름표(`home/HomeHead.tsx`)와 'View More →' 알약(`MoreLink`)을 쓴다 — 이름표 금지 · 링크 뒤 화살표 금지 규칙의 홈 예외.
 
-그 밖에 전부터 있던 움직임: 페이지를 옮길 때의 좌우 밀기(`app/viewTransitions.ts`), 홈 스크롤 이야기(`features/motion`, GSAP), 로고 글자 열림, 지도 손글씨 메모 긋기(rough-notation), 카드 · 그림 hover. 모두 transform · opacity 이고 튕기지 않습니다.
+그 밖에 전부터 있던 움직임: 페이지를 옮길 때의 좌우 밀기(`app/viewTransitions.ts`), 로고 글자 열림, 카드 · 그림 hover. 모두 transform · opacity 이고 튕기지 않습니다.
 _피함_: 애니메이션 (어느 것인지 이름으로 부른다)
 
 **이름표 (eyebrow)**:
