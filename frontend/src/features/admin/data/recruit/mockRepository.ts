@@ -489,8 +489,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
     unlockResult: (id, { stage, reason }) =>
       respond(() => {
         const actor = requireActor(ctx)
-        const role = actor.kind === 'admin' && (actor.role === 'Lead' || actor.role === 'Core') ? actor.role : 'Core'
-        const d = canUnlockApplicantResult({ id: actor.kind === 'admin' ? actor.id : '', role })
+        const d = canUnlockApplicantResult({ id: actor.kind === 'admin' ? actor.id : '', role: 'ADMIN' })
         if (!d.allowed) throw new AdminRepoError('FORBIDDEN', d.reason)
         const a = findApplicant(id)
         if (!a.locked[stage]) throw new AdminRepoError('CONFLICT', '잠긴 단계만 해제할 수 있습니다.')
@@ -519,7 +518,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
       respond(() => {
         const interviewers = ctx.store
           .get('users')
-          .users.filter((u) => u.type === 'Core' && u.status === 'active')
+          .users.filter((u) => u.role === 'ADMIN' && u.isActive)
           .map((u) => ({ userId: u.id, name: u.name }))
         const interviews = live()
           .filter((a) => a.interview && isoToKst(a.interview.startAt).ymd >= from && isoToKst(a.interview.startAt).ymd <= to)
@@ -546,11 +545,11 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         const cores = new Set(
           ctx.store
             .get('users')
-            .users.filter((u) => u.type === 'Core' && u.status === 'active')
+            .users.filter((u) => u.role === 'ADMIN' && u.isActive)
             .map((u) => u.id),
         )
         if (ids.some((x) => !cores.has(x)))
-          throw new AdminRepoError('VALIDATION', '활성 상태의 Core만 면접 담당자로 고를 수 있습니다.', { fields: { interviewerIds: '활성 상태의 Core만 면접 담당자로 고를 수 있습니다.' } })
+          throw new AdminRepoError('VALIDATION', '활성 운영진만 면접 담당자로 고를 수 있습니다.', { fields: { interviewerIds: '활성 운영진만 면접 담당자로 고를 수 있습니다.' } })
         // 저장할 때 겹침을 다시 확인 (두 사람이 동시에 저장하는 경우, F-ARC-039 5)
         const board = live().flatMap((x) => (x.interview ? [{ applicantId: x.id, applicantName: x.name, startAt: x.interview.startAt, endAt: '', interviewerIds: x.interview.interviewerIds }] : []))
         const clash = conflictingInterviewers(board, startAt, ids, a.id)
@@ -728,13 +727,13 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
           }
           return [{ key: a.id, name: a.name, studentId: a.studentId, email: a.email, department: a.department }]
         })
-        // General · PIN 대기 · PIN 설정 메일 · 같은 학번 제외 · 사용자 변경 이력은 사용자 구역 함수가 한 번에 (F-ARC-037 · 038)
-        const r = bulkRegisterUsers(ctx.store, { people, generation, actor, now: ctx.now() })
+        // 일반 회원 · Google 연결 대기 · 초대 메일 · 같은 학번 제외 · 사용자 변경 이력은 사용자 구역 함수가 한 번에 (F-ARC-037 · 038)
+        const r = bulkRegisterUsers(ctx.store, { people, cohort: generation, actor, now: ctx.now() })
         const nameOf = (id: string) => state().applicants.find((a) => a.id === id)?.name ?? '-'
         const changes = new Map<string, { next: Applicant; logs: LogInput[] }>()
         for (const x of r.registered) {
           const a = state().applicants.find((y) => y.id === x.key)!
-          changes.set(a.id, { next: a, logs: [{ actor, content: `사용자 등록 (General · ${generation}기) · PIN 설정 링크 ${x.mail === 'sent' ? '발송 완료' : '발송 실패'}` }] })
+          changes.set(a.id, { next: a, logs: [{ actor, content: `사용자 등록 (일반 회원 · ${generation}기) · 초대 링크 메일 ${x.mail === 'sent' ? '발송 완료' : '발송 실패'}` }] })
         }
         for (const x of r.skipped) {
           const a = state().applicants.find((y) => y.id === x.key)!

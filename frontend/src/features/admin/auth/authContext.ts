@@ -34,7 +34,7 @@ export function useAdminMe(): AdminMe {
 /**
  * 권한 함수에 넘길 '나'. 버튼 · 메뉴를 숨기거나 막을 때:
  *   const actor = useAdminActor()
- *   const d = canEditUser(actor, user)
+ *   const d = canDeactivateUser(actor, user, activeAdmins)
  */
 export function useAdminActor(): PermissionActor {
   const me = useAdminMe()

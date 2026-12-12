@@ -3,7 +3,7 @@
  * 글자 13 이상, 색은 상태 배지(글자 + 모양)로만 말한다.
  */
 
-/* ── 상단 안내: 관리 유형별 권한 | PIN 미설정 ── */
+/* ── 상단 안내: 관리 유형 | Google 연결 대기 ── */
 .summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
@@ -13,14 +13,14 @@
   background: var(--paper);
 }
 .roles,
-.pinSummary {
+.linkSummary {
   display: grid;
   align-content: start;
   gap: 8px;
   padding: 16px 20px;
   min-width: 0;
 }
-.pinSummary {
+.linkSummary {
   border-left: 1px solid var(--line);
   background: var(--field);
   border-radius: 0 var(--r-card) var(--r-card) 0;
@@ -55,15 +55,15 @@
 .roleList dd {
   color: var(--ink-700);
 }
-.pinCount {
+.linkCount {
   font: 700 22px/30px var(--font-kr);
   color: var(--ink-900);
 }
-.pinCount .num,
-.pinCount :global(.num) {
+.linkCount .num,
+.linkCount :global(.num) {
   font-weight: 700;
 }
-.pinBreakdown {
+.linkBreakdown {
   font: 500 14px/20px var(--font-kr);
   color: var(--ink-700);
 }
@@ -142,10 +142,6 @@
 .adminType {
   font-weight: 600;
 }
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 14px;
-}
 .badges {
   display: inline-flex;
   flex-wrap: wrap;
@@ -157,12 +153,6 @@
   font: 500 13px/18px var(--font-kr);
   color: var(--ink-500);
   white-space: nowrap;
-}
-.statusCell {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
 }
 .actions {
   display: inline-flex;
@@ -202,12 +192,6 @@
 }
 .actionLabel {
   font-weight: 600;
-}
-.detail {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
 }
 
 /* ── 팝업 안 ── */
@@ -261,10 +245,6 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.fieldLabel {
-  font: 600 15px/22px var(--font-kr);
-  color: var(--ink-900);
-}
 .note {
   font: 400 14px/21px var(--font-kr);
   color: var(--ink-500);
@@ -302,96 +282,6 @@
   padding: 24px 0;
   font: 500 15px/24px var(--font-kr);
   color: var(--ink-500);
-}
-
-.loginBox {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.boxTitle {
-  font: 700 15px/22px var(--font-kr);
-}
-.idRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: start;
-}
-.idButton {
-  /* 칸 라벨(22) + 간격만큼 내려 입력 칸과 줄을 맞춘다 */
-  margin-top: 26px;
-}
-.okLine {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: -6px;
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.boxActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-.lockedLine {
-  display: grid;
-  gap: 6px;
-}
-.lockedLine p {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font: 400 15px/22px var(--font-kr);
-  color: var(--ink-700);
-}
-
-/* 임시 비밀번호 */
-.credential {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-  border: 1px solid var(--ink-900);
-  border-radius: 12px;
-  background: var(--paper);
-}
-.credentialTitle {
-  font: 700 15px/22px var(--font-kr);
-}
-.copyRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-  margin-top: -4px;
-}
-.readonlyInput {
-  min-width: 0;
-  min-height: 40px;
-  padding: 8px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--field);
-  font-size: 17px;
-  letter-spacing: 0.06em;
-  color: var(--ink-900);
-}
-.readonlyInput:focus {
-  border-color: var(--ink-900);
-}
-.copyStatus {
-  min-height: 20px;
-  margin-top: -4px;
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.copyStatus:empty {
-  min-height: 0;
-  margin-top: -10px;
 }
 
 /* 결과 단계 */
@@ -453,28 +343,11 @@
   color: #fff;
 }
 
-/* 비활성화에서 빠지는 사람 */
-.excluded {
-  display: grid;
-  gap: 6px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--field);
-}
-.excluded ul {
-  display: grid;
-  gap: 4px;
-  padding-left: 18px;
-  list-style: disc;
-  font: 400 14px/21px var(--font-kr);
-  color: var(--ink-700);
-}
-
 @media (max-width: 1023px) {
   .summary {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pinSummary {
+  .linkSummary {
     border-left: 0;
     border-top: 1px solid var(--line);
     border-radius: 0 0 var(--r-card) var(--r-card);

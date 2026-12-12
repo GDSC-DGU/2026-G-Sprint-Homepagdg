@@ -4,6 +4,7 @@ import { PLACE_BY_ID } from '@/config/places'
 import { SITE } from '@/config/site'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useAdminAuth, useAdminMe } from '../auth/authContext'
+import { ROLE_LABEL } from '../data/common/types'
 import { Button } from '../ui'
 import { isGroup, visibleMenu } from './menu'
 import { SampleData } from './SampleData'
@@ -14,7 +15,7 @@ const ADMIN_NARROW_QUERY = '(max-width: 1023px)'
 
 /**
  * 관리자 사이드바 (P-ACM-02, F-ACM-003 · 004).
- * 위: 이름 · 예시 표시 / 가운데: 권한별 메뉴 (지금 메뉴 강조) / 아래: '운영진A · Lead' · [로그아웃] · 홈페이지로 이동.
+ * 위: 이름 · 예시 표시 / 가운데: 권한별 메뉴 (지금 메뉴 강조) / 아래: '운영진A · 운영진' · [로그아웃] · 홈페이지로 이동.
  * 1024 미만에서는 위 띠로 접히고 [메뉴] 버튼으로 연다 (주소가 바뀌면 다시 접는다).
  */
 export function Sidebar() {
@@ -89,10 +90,10 @@ export function Sidebar() {
           </nav>
 
           <div className={s.account}>
-            {/* F-ACM-003 1) 표시 형식: '운영진A · Lead' */}
+            {/* F-ACM-003 1) 표시 형식: '이름 · 관리 유형' */}
             <p className={s.accountName}>
               <span className="visually-hidden">로그인한 계정 </span>
-              {me.name} <span className={s.accountRole}>· {me.role}</span>
+              {me.name} <span className={s.accountRole}>· {ROLE_LABEL[me.role]}</span>
             </p>
             <div className={s.accountActions}>
               <Button variant="secondary" size="xs" busy={leaving} onClick={() => void logout()}>

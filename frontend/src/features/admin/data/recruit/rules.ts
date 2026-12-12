@@ -164,7 +164,7 @@ export function insertAt(text: string, insert: string, start: number, end = star
  * 예시 메일 서비스 (API-ARC-018 흉내, 실제로 보내지 않음). 결과는 주소로 정해진다:
  * - @ 앞이 'bounce' 로 시작: 주소 오류 (주소를 고칠 때까지 실패, F-ARC-016 · 022 2)
  * - @ 앞이 'busy' 로 시작: 처음 한 번만 일시 오류 (재발송하면 성공)
- * 사용자 관리의 PIN 메일 흉내(users/mail.ts)와 같은 규칙.
+ * 사용자 관리의 초대 메일 흉내(users/mail.ts)와 같은 규칙 (bounce).
  */
 export function simulateResultMail(to: string, attempt: number): { ok: true } | { ok: false; reason: string } {
   const local = to.trim().toLowerCase()

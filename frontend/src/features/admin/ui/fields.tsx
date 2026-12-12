@@ -192,7 +192,7 @@ type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'class
   className?: string
 }
 
-/** 체크 하나 ('공개' · '다시 산정' · 'PIN도 초기화하기') */
+/** 체크 하나 ('공개' · '다시 산정' · '새 이메일로 초대 메일 다시 보내기') */
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox({ label, description, compact, className, id, ...input }, ref) {
   const auto = useId()
   const inputId = id ?? auto

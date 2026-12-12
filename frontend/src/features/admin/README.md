@@ -51,7 +51,7 @@ const remove = useMutation({ mutationFn: (ids: string[]) => repos.boards.deleteP
   - 모집 mock 도 모든 API 를 흉내 냅니다. 처음 데이터는 지원자 0명이라, 결과 · 메일 · 채점 흐름 테스트는 `createRecruitSampleSeed`(지원자 25명)를 store 에 넣어 씁니다.
 - seed 모양(필드)을 바꾸면 그 seed.ts 의 `*_SEED_VERSION` 을 1 올립니다 (탭에 남은 옛 데이터가 그 구역만 새 seed 로 바뀜).
 - 처음 데이터는 **공개 사이트와 같은 자료**에서 만듭니다 (지어내지 않기):
-  - Teams 글 · 댓글 · 작성자 = 공개 팀원 찾기의 프로토타입 데이터(`features/teams/data/sampleSeed.ts`), General 사용자 = 그 `SAMPLE_ACCOUNTS`
+  - Teams 글 · 댓글 · 작성자 = 공개 팀원 찾기의 프로토타입 데이터(`features/teams/data/sampleSeed.ts`), 일반 회원 = 그 `SAMPLE_ACCOUNTS`
   - Community 공지 · 세션 · 행사 = 지금 기수의 공개 일정(`content/events.json`), 리뷰 = 홈 Interview(`content/story.ts` voices), 프로젝트 = `content/projects.json`
   - 모집 = `content/recruiting.json` 기준 (5기 모집 전: 지원폼 임시 저장본 · 지원자 0명). 관리자 계정은 `운영진A` 같은 역할 이름, 이메일은 `@example.com`
 - '예시' 표시는 `sample.ts` 의 `ADMIN_SAMPLE`(= `!PROTOTYPE`, 팀원 찾기의 `TEAMS_SAMPLE` 과 같은 규칙)일 때만: 탭 제목 '(예시)' · 사이드바 '예시 화면' · 문구 끝의 '예시 화면이라 …'(`sampleOnly('…')`).
@@ -64,14 +64,14 @@ const remove = useMutation({ mutationFn: (ids: string[]) => repos.boards.deleteP
 
 ```ts
 import { useAdminActor } from '@/features/admin/auth/authContext'
-import { canEditUser, canUnlockApplicantResult } from '@/features/admin/data'
+import { canDeactivateUser } from '@/features/admin/data'
 
-const actor = useAdminActor()                 // { id, role: 'Lead' | 'Core' }
-const d = canEditUser(actor, user)            // { allowed: true } | { allowed: false, reason: 'Core 계정은 …' }
-<Button variant="secondary" size="xs" disabledReason={d.allowed ? undefined : d.reason}>수정</Button>
+const actor = useAdminActor()                                  // { id, role: 'ADMIN' }
+const d = canDeactivateUser(actor, user, activeAdmins)         // { allowed: true } | { allowed: false, reason: '자기 자신은 …' }
+<Button variant="secondary" size="xs" disabledReason={d.allowed ? undefined : d.reason}>비활성화</Button>
 ```
 
-- 막힌 버튼은 숨기지 말고 `disabledReason` (명세: 'Core에게는 버튼 비활성'). 초점이 닿고 이유를 읽습니다. 메뉴째 숨기는 것은 `AREA_ACCESS` (기초 담당).
+- 막힌 버튼은 숨기지 말고 `disabledReason`. 초점이 닿고 이유를 읽습니다. 메뉴째 숨기는 것은 `AREA_ACCESS` (기초 담당).
 - mock 도 같은 함수로 한 번 더 막습니다 (서버처럼): `if (!d.allowed) throw new AdminRepoError('FORBIDDEN', d.reason)`.
 
 ## 5. 부품 (`@/features/admin/ui`)
@@ -141,7 +141,7 @@ toast.error(errorMessage(e))
 <TextArea label="후기" required limit={200} … />
 <SelectField label="기수" placeholder="기수 선택" options={[{ value: '4', label: '4기' }]} … />
 <Checkbox label="공개" description="끄면 홈에서 바로 숨깁니다." checked={isPublic} onChange={…} />
-<RadioGroup legend="관리 유형" name="type" options={[{ value: 'General', label: 'General' }, …]} value={type} onChange={setType} />
+<RadioGroup legend="관리 유형" name="role" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />
 <DateTimeField kind="datetime-local" stepMinutes={10} label="면접 일시" help="10분 단위 · 한국 시간" … />
 <FileDrop label="썸네일" required rule={FILE_RULES.projectThumbnail} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
 ```

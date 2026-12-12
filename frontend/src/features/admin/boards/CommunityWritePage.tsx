@@ -210,7 +210,7 @@ export function CommunityWritePage() {
               작성자 <strong>운영진</strong>
             </span>
             <span>
-              게시한 계정({me.name} · {me.role})은 내부 기록으로만 남습니다.
+              게시한 계정({me.name})은 내부 기록으로만 남습니다.
             </span>
           </p>
         </div>

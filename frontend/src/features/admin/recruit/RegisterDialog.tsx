@@ -46,8 +46,8 @@ function PeopleTable({ caption, rows, note }: { caption: string; rows: FinalPass
 
 /**
  * 최종 합격자 사용자 등록 (P-ARC-09, Figma 07-5-5, F-ARC-036~038).
- * 최종 합격자를 등록 예정 / 이미 등록됨(같은 학번) 으로 나눠 보여 주고, [N명 등록]으로 학번을 아이디로 General 계정을 한 번에 만든다.
- * PIN 설정 안내 메일은 항상 보낸다 (흉내). 사용자 변경 이력 · 지원자별 처리 이력에 남는다. Core 지정은 사용자 관리에서 따로.
+ * 최종 합격자를 등록 예정 / 이미 등록됨(같은 학번) 으로 나눠 보여 주고, [N명 등록]으로 일반 회원 계정을 한 번에 만든다.
+ * Google 계정 연결 초대 메일은 항상 보낸다 (흉내). 사용자 변경 이력 · 지원자별 처리 이력에 남는다. 운영진 지정은 사용자 관리에서 따로.
  */
 export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (r: RegisterResult) => void }) {
   const repos = useAdminRepos()
@@ -93,7 +93,7 @@ export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClo
     return (
       <Dialog open={open} onClose={onClose} size="lg" title="최종 합격자 사용자 등록" footer={<Button onClick={onClose}>닫기</Button>}>
         <h3 ref={resultRef} tabIndex={-1} className={s.batchHeading}>
-          {result.registered.length}명을 General 사용자로 등록했습니다
+          {result.registered.length}명을 일반 회원으로 등록했습니다
         </h3>
         <ul className={s.statTiles} aria-label="등록 결과">
           <li>
@@ -109,10 +109,10 @@ export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClo
             <span className={`num ${s.statValue}`}>{result.failed.length}</span>
           </li>
         </ul>
-        <p className={s.muted}>등록한 사용자에게 PIN 설정 링크 메일을 보냈습니다{sampleOnly(' (예시: 실제로 보내지 않음)')}. PIN 설정 상태는 '대기'입니다.</p>
+        <p className={s.muted}>등록한 사용자에게 Google 계정 연결 초대 메일을 보냈습니다{sampleOnly(' (예시: 실제로 보내지 않음)')}. 연결하기 전까지 Google 계정은 '연결 대기'입니다.</p>
         {mailFailed.length > 0 && (
           <p className={s.warnLine}>
-            <StatusBadge tone="warning">메일 발송 실패 {mailFailed.length}명</StatusBadge> {mailFailed.map((m) => m.name).join(', ')} · 사용자 관리에서 [링크 재발송]으로 다시 보낼 수 있습니다.
+            <StatusBadge tone="warning">메일 발송 실패 {mailFailed.length}명</StatusBadge> {mailFailed.map((m) => m.name).join(', ')} · 사용자 관리에서 [초대 메일 재발송]으로 다시 보낼 수 있습니다.
           </p>
         )}
         {result.failed.length > 0 && (
@@ -128,7 +128,7 @@ export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClo
           </div>
         )}
         <p>
-          <Link to={adminPath.users}>사용자 관리에서 보기</Link> · Core 지정은 사용자 관리에서 따로 합니다.
+          <Link to={adminPath.users}>사용자 관리에서 보기</Link> · 운영진 지정은 사용자 관리에서 따로 합니다.
         </p>
       </Dialog>
     )
@@ -142,7 +142,7 @@ export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClo
       onClose={onClose}
       size="lg"
       title="최종 합격자 사용자 등록"
-      description="전형 결과가 최종 합격인 지원자를 학번을 아이디로 하는 General 사용자로 한 번에 만듭니다. 지원서의 이름 · 학번 · 학과 · 이메일로 등록합니다."
+      description="전형 결과가 최종 합격인 지원자를 일반 회원으로 한 번에 등록합니다. 지원서의 이름 · 학번 · 학과 · 이메일로 등록합니다."
       onSubmit={() => void submit()}
       footer={
         <>
@@ -169,9 +169,9 @@ export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClo
           onChange={(e) => setGeneration(e.target.value)}
         />
         <ul className={s.registerFacts}>
-          <li>관리 유형 General · PIN 설정 상태 '대기'</li>
-          <li>등록하면 PIN 설정 안내 메일을 항상 보냅니다</li>
-          <li>Core 지정은 사용자 관리에서 따로 합니다</li>
+          <li>관리 유형 일반 회원 · Google 계정 '연결 대기'</li>
+          <li>등록하면 Google 계정 연결 초대 메일(72시간 유효)을 항상 보냅니다</li>
+          <li>운영진 지정은 사용자 관리에서 따로 합니다</li>
         </ul>
       </div>
       {rows.isError ? (

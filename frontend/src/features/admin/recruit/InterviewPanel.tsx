@@ -14,7 +14,7 @@ const SLOTS = timeSlots()
 const endText = (iso: string) => isoToKst(new Date(Date.parse(iso) + INTERVIEW_MINUTES * 60_000).toISOString()).hhmm
 
 /**
- * 면접 일정 지정 (F-ARC-039): 서류 합격자의 면접 일시(날짜 · 10분 단위 시각, KST)와 담당자(활성 Core 1명 이상).
+ * 면접 일정 지정 (F-ARC-039): 서류 합격자의 면접 일시(날짜 · 10분 단위 시각, KST)와 담당자(활성 운영진 1명 이상).
  * 고른 담당자에게 겹치는 면접이 있는 시각은 고를 수 없고, 시각을 먼저 고르면 그 시간에 면접이 있는 담당자를 고를 수 없다 (각 30분 기준).
  * 서류 단계가 잠기면(서류 합격 메일 발송) 수정 불가. 저장할 때 서버가 겹침을 다시 확인한다.
  */
@@ -134,7 +134,7 @@ export function InterviewPanel({ a }: { a: ApplicantDetail }) {
           </div>
           <fieldset className={s.questionPick} aria-invalid={errors.ids ? true : undefined} aria-describedby={errors.ids ? `iv-${a.id}-error` : undefined}>
             <legend className={s.optionsLegend}>
-              면접 담당자 (활성 Core)
+              면접 담당자 (활성 운영진)
               <span className={s.req} aria-hidden="true">
                 필수
               </span>
@@ -144,7 +144,7 @@ export function InterviewPanel({ a }: { a: ApplicantDetail }) {
             ) : !board.data ? (
               <p role="status">담당자 일정을 불러오는 중입니다…</p>
             ) : interviewers.length === 0 ? (
-              <p className={s.muted}>활성 상태의 Core가 없습니다. 사용자 관리에서 Core를 지정해 주세요.</p>
+              <p className={s.muted}>활성 운영진이 없습니다. 사용자 관리에서 확인해 주세요.</p>
             ) : (
               <div className={s.questionChecks}>
                 {interviewers.map((iv) => {

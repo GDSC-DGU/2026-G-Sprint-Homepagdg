@@ -41,7 +41,7 @@ export function AdminDataProvider({ value, children }: { value?: AdminDataValue;
         repos,
         resetExampleData: async () => {
           store.reset()
-          // 계정 상태(임시 비밀번호 · 잠김)도 처음으로 돌아가므로 로그인한 관리자를 다시 읽는다
+          // 계정 상태(관리 유형 · 활성)도 처음으로 돌아가므로 로그인한 관리자를 다시 읽는다
           await queryClient.invalidateQueries({ queryKey: adminMeKey })
         },
       },

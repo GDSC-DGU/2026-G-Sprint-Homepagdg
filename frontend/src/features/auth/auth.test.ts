@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ADMIN_ACCOUNT_SEED, EXAMPLE_ACCOUNTS } from '@/features/admin/data/common/accounts'
+import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from '@/features/admin/data/common/accounts'
 import { AuthError, authModeFrom, createExampleAuthApi, createHttpAuthApi, EXAMPLE_MEMBERS, isSignedOutError } from './authApi'
 import { isInAppBrowser, loginPath, newerSession, parseSession, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
 
@@ -171,7 +171,7 @@ describe('예시 로그인 (백엔드 없이 보는 화면)', () => {
   })
   it('예시 운영진은 관리자 예시 데이터의 운영진A 와 같은 사람이다', () => {
     const admin = EXAMPLE_MEMBERS.find((m) => m.role === 'ADMIN')!
-    expect(admin.userId).toBe(EXAMPLE_ACCOUNTS[0].userId)
+    expect(admin.userId).toBe(EXAMPLE_ADMIN_ID)
     expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === admin.userId)?.name).toBe(admin.name)
   })
   it('새로고침(refresh)해도 이어지고, 1시간이 지나면 끝난다 (연장 없음)', async () => {

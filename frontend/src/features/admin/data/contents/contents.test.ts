@@ -16,7 +16,7 @@ async function signedIn() {
   const storage = memoryStorage()
   const store = createAdminStore({ storage, now: () => NOW })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-  await repos.auth.login({ loginId: 'core-b', password: 'example1234' })
+  await repos.auth.enter('user-admin-b')
   const png = (name = '예시.png') => repos.uploads.upload(new File(['png'], name, { type: 'image/png' }), 'introImage')
   return { store, repos, png }
 }

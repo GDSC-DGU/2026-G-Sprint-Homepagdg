@@ -5,7 +5,7 @@ import { adminPath } from '../screens'
 /**
  * 사이드바 메뉴 (F-ACM-003 3): 대시보드, 게시판 관리(Teams · Community), 프로젝트 관리, 홈페이지 콘텐츠,
  * 사용자 관리, 모집 관리(지원폼 작성 · 지원자 관리 · 이메일 템플릿).
- * 권한에 맞는 메뉴만 보인다: data/permissions.ts 의 AREA_ACCESS (명세 v1.2 는 모든 구역이 Lead · Core).
+ * 권한에 맞는 메뉴만 보인다: data/permissions.ts 의 AREA_ACCESS (지금은 모든 구역이 운영진).
  * 하위 주소(글쓰기 · 상세 · 이력 · 평가 기준)에 있어도 그 메뉴가 '지금 메뉴'로 강조된다 (NavLink 가 주소 앞부분으로 맞춤).
  */
 export interface MenuLink {

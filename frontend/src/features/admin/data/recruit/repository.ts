@@ -55,7 +55,7 @@ export interface RecruitRepository {
   history(applicantId: string): Promise<ApplicantHistoryEntry[]>
   /** API-ARC-010 PATCH /api/admin/applicants/{applicantId}/email */
   updateEmail(applicantId: string, email: string): Promise<ApplicantDetail>
-  /** API-ARC-011 POST /api/admin/applicants/{applicantId}/unlock (Lead 만) */
+  /** API-ARC-011 POST /api/admin/applicants/{applicantId}/unlock (운영진 모두) */
   unlockResult(applicantId: string, body: { stage: ResultStage; reason: string }): Promise<ApplicantDetail>
   /** API-ARC-027 POST /api/admin/applicants/{applicantId}/rescore */
   rescore(applicantId: string): Promise<ApplicantDetail>

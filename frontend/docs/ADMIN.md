@@ -30,7 +30,7 @@ src/features/admin/
 | `/admin/boards/teams` · `/community` · `/community/write` | P-ABD-01 · 02 · 03 | 자리 표시 (2단계) |
 | `/admin/projects` · `/projects/write?id=` | P-APJ-01 · 02 | 자리 표시 (2단계) |
 | `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 자리 표시 (2단계) |
-| `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 · 04 · 05 팝업) | 자리 표시 (2단계) |
+| `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 추가 · 수정, P-AMB-04 연결 해제 팝업) | 완료 (예시 데이터, 새 명세 F-AUTH-003 · 007 · 008 · 009) |
 | `/admin/recruit/form` · `/form/criteria` · `/applicants` · `/applicants/:applicantId` · `/templates` | P-ARC-01 · 07 · 02 · 03 · 06 (+ P-ARC-04 · 05 · 08 · 09 · 10 팝업) | 자리 표시 (2단계) |
 | `/admin/boards` · `/admin/recruit` | 메뉴 묶음 주소 → 첫 화면으로 | |
 | 그 밖 `/admin/…` | 관리자 틀 안의 '없는 주소' | |
@@ -63,11 +63,11 @@ src/features/admin/
   - 새로고침해도 같은 탭에서는 남고, 탭을 닫으면 처음으로. 다른 탭 · 다른 사람과 나누지 않습니다.
   - 저장소를 못 쓰면(사생활 보호 창 등) 메모리에만 둡니다.
   - 바뀌면 `AdminDataProvider` 가 `['admin']` 쿼리를 모두 다시 부릅니다 → 저장 · 삭제 뒤 목록 · 대시보드가 저절로 새로 그려집니다.
-- **'예시 데이터 처음으로'** (사이드바): seed 를 지금 시각 기준으로 다시 만듭니다. 로그인은 유지되고, 계정 상태(임시 비밀번호 · 잠김 · 실패 횟수)도 처음으로 돌아갑니다.
+- **'예시 데이터 처음으로'** (사이드바): seed 를 지금 시각 기준으로 다시 만듭니다. 로그인은 유지되고, 계정 상태(관리 유형 · 활성 · Google 연결)도 처음으로 돌아갑니다.
 - **seed**: 시각은 '처음 만든 때'에서 거꾸로 셉니다 ('3시간 전' · '최근 24시간'이 언제 열어도 그럴듯하게). 구역 seed 모양을 바꾸면 그 파일의 `*_SEED_VERSION` 을 올립니다 → 탭에 남은 옛 데이터 중 그 구역만 새 seed 로.
   - 공통 seed: 예시 관리자 계정 4개(`data/common/accounts.ts`), 게시판 글 13 · 댓글 10(대시보드용), 프로젝트는 **저장소의 실제 프로젝트**(`src/content/projects.json`, 공개 정보), 메일 템플릿 기본 4종, 지원폼은 고정 질문만(게시본 없음).
   - 이름 규칙: 사람은 `운영진A` · `예시 멤버 01` · `예시 지원자 01`, 학번 `2026000101`(화면에서는 `2026****01`), 이메일 `@example.com`, 글 · 리뷰 · 답변에 '예시'. 테스트(`screens.test.ts`)가 확인합니다.
-- **'나' 정하기** (`data/auth/`): 운영진이 공개 로그인으로 들어오면 예시 데이터의 **운영진A(Lead)** 로 들어갑니다 (`auth/AdminAuthProvider.tsx`). 처리자 기록 · 권한 판단이 예시 데이터 안에서 맞게 돌기 위해서입니다. sessionStorage(`gdgoc-admin-example-session`)에는 사용자 id 만 둡니다. 관리자 API 를 붙이면 서버가 준 사람으로 바꿉니다.
+- **'나' 정하기** (`data/auth/`): 운영진이 공개 로그인으로 들어오면 예시 데이터의 **운영진A** 로 들어갑니다 (`auth/AdminAuthProvider.tsx`). 처리자 기록 · 권한 판단이 예시 데이터 안에서 맞게 돌기 위해서입니다. sessionStorage(`gdgoc-admin-example-session`)에는 사용자 id 만 둡니다. 관리자 API 를 붙이면 서버가 준 사람으로 바꿉니다.
 - **서버 일 흉내**: 메일 발송 · 파일 업로드 · AI 채점은 진행 표시 → 결과만. 실제 네트워크 요청은 없습니다. 업로드 그림은 object URL 이라 **새로고침하면 그림만 사라집니다**(기록은 남고 `AdminImage` 가 안내를 보여 줌).
 - **실패 흉내**: 기본은 꺼짐. 실패 화면을 보고 싶으면 개발 도구에서 `setMockOptions({ failureRate: 0.3 })` (`data/common/mockContext.ts`).
 - 공개 사이트(홈 · 프로젝트 …)는 이 store 를 읽지 않습니다. 관리자 화면에서 바꾼 것은 공개 화면에 나타나지 않습니다 (서로 독립).
@@ -76,7 +76,19 @@ src/features/admin/
 
 - 관리자 아이디 · 비밀번호 로그인, 임시 비밀번호 변경 팝업(P-ACM-04), 실패 횟수 제한 · 잠김은 기능 명세에서 삭제되어(F-AUTH-004 ~ 006) 화면에서 없앴습니다.
 - 예시 화면의 공개 로그인은 [예시 운영진으로 로그인] (= 운영진A) · [예시 회원으로 로그인] 두 버튼입니다. 회원으로 들어오면 관리자 화면에 못 들어오는 것을 볼 수 있습니다.
-- 남은 일: 사용자 관리 안의 Lead · Core · General 구분, 관리자 아이디 · 비밀번호 칸, 비밀번호 초기화(`canResetPassword`)는 아직 예전 명세 그대로입니다. F-AUTH-007 · 008(ADMIN · GENERAL, 초대 링크 · Google 연결 상태)로 다음 작업에서 바꿉니다. 그 전까지 운영진은 모두 Lead 권한으로 봅니다 (명세상 운영진은 모두 같은 권한).
+- 사용자 관리도 새 명세로 바꿨습니다 (2026-12-12): 관리 유형은 운영진(ADMIN) · 일반 회원(GENERAL) 둘, PIN · 잠금 · 관리자 아이디 · 임시 비밀번호는 없앴습니다. 자세한 것은 아래 '사용자 관리'.
+
+### 사용자 관리 (P-AMB-01 · 02 · 03 · 04, 2026-12-12 새 명세)
+
+- 명세: F-AUTH-003(초대 링크) · 007(관리 유형) · 008(사용자 관리) · 009(변경 이력), API-AUTH-006~013 (`docs/api/openapi.yaml`). 저장소 메서드가 API 와 한 줄씩 맞습니다 (`data/users/repository.ts`).
+- 목록: 관리 유형 탭(전체 · 운영진 · 일반 회원, 인원 수) · 검색(이름 · 학번 · 이메일 · Google 이메일) · 20명씩. 학번은 가려서, 수정 팝업에서만 전체.
+- 사용자 추가: 활성 · Google 연결 대기로 만들고 초대 메일(72시간 · 1회용 링크)을 보냅니다. 메일이 실패해도 등록은 그대로이고 [초대 메일 재발송]으로 다시 보냅니다. 같은 학번은 409 '이미 등록된 학번이에요.'
+- 행마다: [수정] · 연결 대기면 [초대 메일 재발송](같은 사용자 1분 간격, 이전 링크 무효) · 연결됨이면 [연결 해제](로그인 해제 + 연결 대기 + 새 초대 메일).
+- 선택 비활성화 · 재활성화: 하나라도 안 되면 전체를 처리하지 않습니다. 자기 자신 비활성화와 활성 운영진 0명이 되는 변경(비활성화 · 일반 회원으로 바꾸기)은 막습니다 ('활성 운영진이 최소 1명 있어야 해요.').
+- 관리 유형을 바꾸거나 비활성화하면 그 사람의 로그인이 해제됩니다. 예시 데이터에서는 관리자 화면의 '나'가 일반 회원 · 비활성이 되면 다음 확인 때 관리자 화면에서 나가는 것으로 흉내 냅니다.
+- 변경 이력: 종류 10가지(API-AUTH-013 type) · 기간(기본 최근 30일) · 검색 · 20건씩 최신순. 내용에는 이름 · 이메일 같은 개인정보 값을 넣지 않습니다. 개인정보가 삭제된 회원은 '삭제된 회원'.
+- 예시 메일: 주소의 @ 앞이 `bounce` 로 시작하면 발송 실패 (예: `bounce09@example.com`).
+- 명세 API 에 없고 화면이 쓰는 값: 목록 응답의 `counts`(탭 인원) · `activeAdmins` · `pendingLinks`. 서버에 붙일 때 더해 달라고 하거나 다른 요청으로 대신합니다 (`data/users/types.ts`).
 
 ### 대시보드 (P-ACM-03)
 
@@ -88,7 +100,7 @@ src/features/admin/
 
 1. `data/<구역>/repository.ts` 의 인터페이스가 명세 API 와 한 줄씩 맞습니다 (주석에 API ID · 주소). 같은 모양으로 `data/<구역>/httpRepository.ts` 를 만듭니다.
    - `fetch('/api/admin/…', { credentials: 'include' })` → 응답을 화면 모양으로 바꿈(공개 사이트 `data/http/adapters.ts` 처럼 한 줄씩 읽기)
-   - 상태 코드 → `AdminRepoError`: 400 `VALIDATION`(fields) · 401 `UNAUTHORIZED` · 403 `FORBIDDEN` · 404 `NOT_FOUND` · 409 `CONFLICT` · 423 `LOCKED` · 429 `RATE_LIMITED`
+   - 상태 코드 → `AdminRepoError`: 400 `VALIDATION`(fields) · 401 `UNAUTHORIZED` · 403 `FORBIDDEN` · 404 `NOT_FOUND` · 409 `CONFLICT` · 423 `LOCKED` · 429 `RATE_LIMITED` · 502 `MAIL_FAILED`
 2. `data/repositories.ts` 에 `createHttpAdminRepositories(base)` 를 만들고, `data/AdminDataProvider.tsx` 에서 `import.meta.env.VITE_DATA_SOURCE === 'http'` 이면 그것을 씁니다 (공개 사이트 `RepositoryProvider` 와 같은 방식).
 3. http 에서는 store 변경 알림이 없으니 mutation 의 `onSuccess` 에서 `queryClient.invalidateQueries({ queryKey: adminKeys.section('<구역>') })`.
 4. '예시 화면 · 예시 데이터' 표시 · 예시 계정 버튼 · '처음으로'는 http 일 때 숨깁니다 (`SampleData`, `LoginPage`).
@@ -107,25 +119,22 @@ src/features/admin/
 - 다른 구역이 읽는 필드는 이름을 유지합니다: 게시판 글 · 댓글의 기본 필드(대시보드), `UserCore`(인증 · 권한), `recruit.form.published.endDate`(대시보드 마감).
 - 공통(`ui/` · `shell/` · `auth/` · `data/common/` · `data/*.ts` · `screens.ts` · `routes.tsx`)은 고치지 않고, 바랄 점은 자기 폴더 `NOTES.md` 에.
 
-## 5. 권한 표 (Lead / Core / General)
+## 5. 권한 표 (운영진 / 일반 회원)
 
-General 은 관리자 화면에 들어오지 못합니다 (로그인 아이디가 없음). 규칙은 `data/permissions.ts` 한 곳에 함수로 있고(테스트 `permissions.test.ts`), 화면은 버튼을 막고 예시 저장소는 같은 함수로 한 번 더 막습니다.
+관리 유형은 운영진(ADMIN) · 일반 회원(GENERAL) 둘입니다 (F-AUTH-007, 2026-11 회의에서 예전 Lead · Core 를 '운영진' 하나로 합침). 일반 회원은 관리자 화면에 들어오지 못합니다. 운영진끼리는 권한 차이가 없고, 막히는 것은 상태 규칙뿐입니다. 규칙은 `data/permissions.ts` 한 곳에 함수로 있고(테스트 `permissions.test.ts` · `users/users.test.ts`), 화면은 버튼을 막고 예시 저장소는 같은 함수로 한 번 더 막습니다.
 
-| 행동 | 명세 | Lead | Core | 함수 |
+| 행동 | 명세 | 운영진 | 일반 회원 | 함수 |
 |---|---|---|---|---|
-| 관리자 화면 로그인 | F-ACM-001 | 가능 | 가능 | `canUseAdmin` |
-| 메뉴(구역) 보기 · 주소 접근 | F-ACM-003 | 모두 | 모두 | `AREA_ACCESS` · `canAccessPath` · `shell/menu.ts visibleMenu` |
-| 사용자 추가 | F-AMB-006 | 모든 유형 | General만 | `canAddUserOfType` |
-| 사용자 수정 · 재활성화 | F-AMB-009 | 모든 유형 | General만 | `canEditUser` · `canReactivateUser` |
-| 관리 유형 변경 | F-AMB-009 4 | 가능 | 불가 | `canChangeUserType` |
-| 사용자 비활성화 | F-AMB-004 | 자기 자신 · 마지막 활성 Lead 제외 | General만 | `canDeactivateUser` |
-| 관리자 비밀번호 초기화 | F-AMB-010 | Lead · Core 대상 | 불가 | `canResetPassword` |
-| PIN 초기화 | F-AMB-012 | 모든 유형 | General만 | `canResetPin` |
-| 계정 잠금 해제 | F-AMB-015 | 모든 유형 | General만 | `canUnlockUser` |
-| 지원자 결과 잠금 해제 | F-ARC-017 | 가능 | 불가 (버튼 비활성) | `canUnlockApplicantResult` |
-| 그 밖 (게시글 · 댓글 삭제, 관리자 글쓰기, 프로젝트 · 콘텐츠, 지원폼 · 평가 기준, 결과 처리 · 메일 · 면접 일정 · 합격자 등록) | | 가능 | 가능 | — |
+| 관리자 화면 쓰기 | F-AUTH-007 | 가능 | 불가 (홈으로) | `canUseAdmin` |
+| 메뉴(구역) 보기 · 주소 접근 | F-ACM-003 | 모두 | — | `AREA_ACCESS` · `canAccessPath` · `shell/menu.ts visibleMenu` |
+| 사용자 추가 · 수정 | F-AUTH-008 | 가능 | 불가 | — |
+| 관리 유형 변경 | F-AUTH-007 5 | 활성 운영진 0명이 되는 변경 제외 | 불가 | `canChangeRole` |
+| 사용자 비활성화 · 재활성화 | F-AUTH-007 4 · 5 | 자기 자신 · 마지막 활성 운영진 비활성화 제외 | 불가 | `canDeactivateUser` · `canReactivateUser` |
+| 초대 메일 재발송 · Google 연결 해제 | F-AUTH-003 | 가능 (재발송은 활성 · 연결 대기만, 1분 간격) | 불가 | `canResendInvitation` · `canUnlinkGoogle` |
+| 지원자 결과 잠금 해제 | F-ARC-017 | 가능 | 불가 | `canUnlockApplicantResult` |
+| 그 밖 (게시글 · 댓글 삭제, 관리자 글쓰기, 프로젝트 · 콘텐츠, 지원폼 · 평가 기준, 결과 처리 · 메일 · 면접 일정 · 합격자 등록) | | 가능 | 불가 | — |
 
-명세 v1.2 에는 Core 가 들어갈 수 없는 **메뉴**가 없습니다 (모두 'Lead · Core 접근 가능'). 그래서 지금은 Core 에게도 모든 메뉴가 보이고, Core 를 막는 것은 구역 안의 행동입니다. 'Lead 만' 메뉴가 생기면 `AREA_ACCESS` 한 줄만 바꾸면 사이드바에서 사라지고 주소 접근도 막힙니다.
+구역마다 들어갈 관리 유형을 나누게 되면 `AREA_ACCESS` 한 줄만 바꾸면 사이드바에서 사라지고 주소 접근도 막힙니다.
 
 ## 6. 번들 (공개 사이트를 무겁게 하지 않기)
 

@@ -1,14 +1,13 @@
 import { SAMPLE_ACCOUNTS } from '@/features/teams/data/sampleSeed'
-import { ADMIN_ACCOUNT_SEED, freshLoginState, SYSTEM_ACTOR, type UserCore } from '../common/accounts'
-import { maskStudentId } from '../common/mask'
+import { ADMIN_ACCOUNT_SEED, SYSTEM_ACTOR, type UserCore } from '../common/accounts'
 import { seedTools, type SeedContext } from '../common/seedContext'
-import type { ActorRef } from '../common/types'
-import { HISTORY_KIND_OF, PURGED_NAME, statusChangeDetail } from './history'
-import { PIN_LINK_HOURS } from './rules'
-import type { AdminUser, PinStatus, UserHistoryAction, UserHistoryEntry, UsersState } from './types'
+import type { ActorRef, IsoTime } from '../common/types'
+import { contentOf, logActor } from './history'
+import { INVITATION_HOURS } from './rules'
+import type { AdminUser, InvitationState, UserHistoryEntry, UserLogType, UsersState } from './types'
 
-/** seed 모양을 바꾸면 1 올린다 */
-export const USERS_SEED_VERSION = 3
+/** seed 모양을 바꾸면 1 올린다 (4: 2026-12 새 명세 ADMIN · GENERAL · 초대 링크로 바꿈) */
+export const USERS_SEED_VERSION = 4
 
 /** 4기 최종 합격자 일괄 등록으로 들어온 멤버 (SAMPLE_ACCOUNTS 번호) */
 const JOINED_4 = [1, 2, 4, 6, 7, 8, 10, 12, 13]
@@ -17,133 +16,129 @@ type Span = { days?: number; hours?: number; minutes?: number }
 
 /**
  * 사용자 처음 데이터.
- * 맨 앞은 공통 seed 의 관리자 계정 4개(ADMIN_ACCOUNT_SEED, 지우지 않음: 로그인이 쓴다) + 이 구역이 더한 운영진E(Lead) · 운영진F(Core, 잠김).
- * 그 뒤에 General 15명: 공개 팀원 찾기의 작성자들(SAMPLE_ACCOUNTS, 이름 · 학번 · 기수가 같다). 이메일 memberNN@example.com.
- * 상태: 설정 완료 · 대기(한지우) · 초기화됨 · 초기화됨(링크 만료) · 잠김(PIN · 관리자 로그인) · 비활성. /teams 에서 글 · 댓글을 쓴 뒤의 일로 맞춘다.
- * 모두 21명이라 '전체'에서 쪽 나누기(20명씩)가 보인다. 이력도 최근 30일 안에 20건이 넘는다.
+ * 맨 앞은 공통 seed 의 운영진 4명(ADMIN_ACCOUNT_SEED, 지우지 않음) + 이 구역이 더한 운영진E · F.
+ * 그 뒤에 일반 회원 15명: 공개 팀원 찾기의 작성자들(SAMPLE_ACCOUNTS, 이름 · 학번 · 기수가 같다). 이메일 memberNN@example.com.
+ * 상태: Google 연결됨 · 연결 대기(링크 유효 · 만료 · 메일 실패) · 비활성. 모두 21명이라 '전체'에서 쪽 나누기(20명씩)가 보인다.
+ * 이력도 최근 30일 안에 20건이 넘는다.
  */
 export function createUsersSeed(ctx: SeedContext): UsersState {
   const { ago, by } = seedTools(ctx)
-  const self: ActorRef = { kind: 'self', name: '본인' }
   const A = by('A', '').by
   const B = by('B', '').by
 
-  const base = (u: UserCore, extra: Partial<AdminUser>): AdminUser => ({
+  const base = (u: UserCore, extra: Partial<AdminUser> = {}): AdminUser => ({
     ...u,
-    adminLogin: u.adminLogin ? { ...u.adminLogin } : null,
-    pinStatus: 'set',
-    pinLinkExpiresAt: null,
-    pinMailFailed: false,
-    pinMailSentAt: null,
-    pinFailedCount: 0,
-    lockedAt: null,
-    lockReason: null,
+    invitation: null,
     deactivatedAt: null,
     department: null,
     created: by('system', ago({ days: 40 })),
     ...extra,
   })
-
-  /** 링크를 보낸 사용자 (대기 · 초기화됨): 보낸 시각에서 72시간 */
-  const linkSent = (pinStatus: Exclude<PinStatus, 'set'>, sent: Span, failed = false): Partial<AdminUser> => {
+  /** 초대 링크를 보낸 연결 대기 사용자: 보낸 시각에서 72시간 */
+  const invited = (sent: Span, mailFailed = false): InvitationState => {
     const sentAt = ago(sent)
-    return { pinStatus, pinMailSentAt: sentAt, pinLinkExpiresAt: new Date(Date.parse(sentAt) + PIN_LINK_HOURS * 3_600_000).toISOString(), pinMailFailed: failed }
+    return { sentAt, expiresAt: new Date(Date.parse(sentAt) + INVITATION_HOURS * 3_600_000).toISOString(), mailFailed }
   }
 
   const admins: AdminUser[] = [
-    ...ADMIN_ACCOUNT_SEED.map((a) => base(a, a.status === 'inactive' ? { deactivatedAt: ago({ days: 20, hours: 2 }) } : {})),
-    base(
-      { id: 'user-admin-e', name: '운영진E', studentId: '2025000005', email: 'admin-e@example.com', type: 'Lead', generation: 3, status: 'active', loginId: 'leade', adminLogin: freshLoginState() },
-      { created: { by: A, at: ago({ days: 39 }) } },
-    ),
-    base(
-      // 관리자 로그인 5회 실패 → 15분 제한 → 다시 5회 실패로 잠김 (F-ACM-001 4). Lead 만 풀 수 있다 (F-AMB-015 4)
-      { id: 'user-admin-f', name: '운영진F', studentId: '2026000006', email: 'admin-f@example.com', type: 'Core', generation: 4, status: 'locked', loginId: 'coref', adminLogin: { ...freshLoginState(), limitRounds: 1 } },
-      { lockedAt: ago({ hours: 3 }), lockReason: 'password', created: { by: A, at: ago({ days: 38 }) } },
-    ),
+    base(ADMIN_ACCOUNT_SEED[0]),
+    base(ADMIN_ACCOUNT_SEED[1]),
+    // 운영진C: 3일 전에 추가, 첫 링크를 열지 않아 어제 다시 보냈다
+    base(ADMIN_ACCOUNT_SEED[2], { invitation: invited({ hours: 20 }), created: { by: A, at: ago({ days: 3 }) } }),
+    base(ADMIN_ACCOUNT_SEED[3], { deactivatedAt: ago({ days: 20, hours: 2 }) }),
+    base({ id: 'user-admin-e', name: '운영진E', studentId: '2025000005', email: 'admin-e@example.com', role: 'ADMIN', cohort: 3, isActive: true, googleEmail: 'admin-e@gmail.example.com' }, { created: { by: A, at: ago({ days: 39 }) } }),
+    // 운영진F: 일반 회원으로 들어왔다가 27일 전 운영진으로 바뀜
+    base({ id: 'user-admin-f', name: '운영진F', studentId: '2026000006', email: 'admin-f@example.com', role: 'ADMIN', cohort: 4, isActive: true, googleEmail: 'admin-f@gmail.example.com' }, { created: { by: A, at: ago({ days: 38, hours: 1 }) } }),
   ]
 
   /**
-   * General 멤버 = 공개 팀원 찾기(/teams)의 글 · 댓글 작성자(teams/data/sampleSeed.ts SAMPLE_ACCOUNTS). 이름 · 학번 · 기수가 /teams 와 같다.
-   * id 는 그 계정의 번호(user-member-01 … 14, PIN 을 아직 설정하지 않은 한지우는 99).
+   * 일반 회원 = 공개 팀원 찾기(/teams)의 글 · 댓글 작성자(teams/data/sampleSeed.ts SAMPLE_ACCOUNTS). 이름 · 학번 · 기수가 /teams 와 같다.
+   * id 는 그 계정의 번호(user-member-01 … 14, 늦게 들어온 한지우는 99).
    */
-  const member = (n: number, extra: Partial<AdminUser> = {}): AdminUser => {
+  const member = (n: number, extra: Partial<AdminUser> = {}, linked = true): AdminUser => {
     const nn = String(n).padStart(2, '0')
     const a = SAMPLE_ACCOUNTS.find((x) => x.studentId.endsWith(String(100 + n).padStart(3, '0')))!
-    return base({ id: `user-member-${nn}`, name: a.name, studentId: a.studentId, email: `member${nn}@example.com`, type: 'General', generation: a.generation, status: 'active', loginId: null, adminLogin: null }, extra)
+    return base({ id: `user-member-${nn}`, name: a.name, studentId: a.studentId, email: `member${nn}@example.com`, role: 'GENERAL', cohort: a.generation, isActive: true, googleEmail: linked ? `member${nn}@gmail.example.com` : null }, extra)
   }
   /** 4기 최종 합격자 일괄 등록 (38일 전, 운영진A) */
   const joined4 = { created: { by: A, at: ago({ days: 38 }) } }
 
-  // 상태는 /teams 에서 한 일과 맞게: 글 · 댓글을 쓴 사람은 그 뒤에야 잠김 · 초기화 · 비활성이 될 수 있다
   const members: AdminUser[] = [
     member(1, joined4),
     member(2, joined4),
     member(3),
-    member(4, { ...joined4, ...linkSent('reset', { hours: 2 }) }),
-    member(5, { status: 'locked', lockReason: 'pin', lockedAt: ago({ hours: 6 }), pinFailedCount: 5 }),
+    // 2시간 전 휴대폰을 바꿔 운영진B 가 연결 해제 → 새 링크를 아직 열지 않음
+    member(4, { ...joined4, invitation: invited({ hours: 2 }) }, false),
+    member(5),
     member(6, joined4),
     member(7, joined4),
     member(8, joined4),
-    member(9),
+    // 메일 주소가 틀려 초대 메일이 실패 (bounce 로 시작하는 예시 주소: 재발송해도 실패)
+    member(9, { email: 'bounce09@example.com', invitation: invited({ days: 6 }, true), created: { by: B, at: ago({ days: 6 }) } }, false),
     member(10, joined4),
-    member(11, { status: 'inactive', deactivatedAt: ago({ days: 2 }) }),
+    member(11, { deactivatedAt: ago({ days: 2 }), isActive: false }),
     member(12, joined4),
     member(13, joined4),
-    member(14, linkSent('reset', { days: 5 })),
-    // 늦게 들어온 4기: 첫 메일은 실패, 다시 보낸 링크를 아직 열지 않았다 (/teams 에서도 'PIN 을 아직 설정하지 않았습니다')
-    member(99, { ...linkSent('pending', { hours: 20 }), created: { by: B, at: ago({ hours: 26 }) } }),
+    // 5일 전 연결 해제 뒤 링크가 만료됨 (72시간)
+    member(14, { invitation: invited({ days: 5 }) }, false),
+    // 늦게 들어온 4기: 첫 메일은 실패, 다시 보낸 링크를 아직 열지 않았다
+    member(99, { invitation: invited({ hours: 20 }), created: { by: B, at: ago({ hours: 26 }) } }, false),
   ]
   const users = [...admins, ...members]
-  return { users, history: seedHistory(users, ago, { A, B, self }) }
+  return { users, history: seedHistory(users, ago, { A, B }) }
 }
 
-/** 변경 이력 예시 (오래된 것부터). 사용자 상태와 맞게: 대기 · 초기화됨의 발송 시각, 잠김, 비활성화 … */
-function seedHistory(users: readonly AdminUser[], ago: (s: Span) => string, who: { A: ActorRef; B: ActorRef; self: ActorRef }): UserHistoryEntry[] {
-  const { A, B, self } = who
+/** 변경 이력 예시 (오래된 것부터). 사용자 상태와 맞게: 연결 대기의 발송 시각, 비활성화 … */
+function seedHistory(users: readonly AdminUser[], ago: (s: Span) => IsoTime, who: { A: ActorRef; B: ActorRef }): UserHistoryEntry[] {
+  const { A, B } = who
+  const self: ActorRef = { kind: 'self', name: '본인' }
   const m = (n: number) => `user-member-${String(n).padStart(2, '0')}`
   let seq = 0
-  const entry = (at: Span, actor: ActorRef, targetId: string, action: UserHistoryAction, detail: string, mail?: 'sent' | 'failed'): UserHistoryEntry => {
-    const t = targetId === 'purged' ? null : users.find((u) => u.id === targetId)!
+  const entry = (at: Span, actor: ActorRef, targetId: string | null, type: UserLogType, content: string): UserHistoryEntry => {
+    const t = targetId ? users.find((u) => u.id === targetId)! : null
     return {
-      id: `uh-${String(++seq).padStart(2, '0')}`,
-      at: ago(at),
-      actor,
-      target: t ? { userId: t.id, name: t.name, maskedStudentId: maskStudentId(t.studentId) } : { userId: 'user-purged-01', name: PURGED_NAME, maskedStudentId: '-' },
-      kind: HISTORY_KIND_OF[action],
-      action,
-      detail,
-      ...(mail ? { mail } : {}),
+      logId: `uh-${String(++seq).padStart(2, '0')}`,
+      createdAt: ago(at),
+      actor: logActor(actor, t?.id),
+      // 개인정보가 삭제된 회원은 대상 식별 정보가 null (API-AUTH-013)
+      target: t ? { userId: t.id, name: t.name } : { userId: null, name: null },
+      type,
+      content,
     }
   }
   const list: UserHistoryEntry[] = [
-    entry({ days: 39 }, A, 'user-admin-e', 'create', '사용자 추가 (Lead · 3기) · 관리자 아이디 발급 · PIN 설정 링크 발송 완료', 'sent'),
-    entry({ days: 38, hours: 1 }, A, 'user-admin-f', 'create', '사용자 추가 (General · 4기) · PIN 설정 링크 발송 완료', 'sent'),
-    ...JOINED_4.map((n) => entry({ days: 38, minutes: 60 - n }, A, m(n), 'bulk-register', '최종 합격자 일괄 등록 (General · 4기) · PIN 설정 링크 발송 완료', 'sent')),
-    ...JOINED_4.map((n) => entry({ days: 37, hours: 20 - n }, self, m(n), 'pin-set', 'PIN 설정 완료')),
-    entry({ days: 27 }, A, 'user-admin-f', 'type-change', 'General → Core · 관리자 아이디 발급 · 임시 비밀번호 발급'),
-    entry({ days: 26, hours: 2 }, self, 'user-admin-f', 'pin-set', 'PIN 설정 완료'),
-    entry({ days: 22 }, A, m(3), 'update', '정보 수정 (이메일)'),
-    entry({ days: 20, hours: 2 }, A, 'user-admin-d', 'deactivate', statusChangeDetail('inactive', true)),
-    entry({ days: 18 }, B, m(10), 'pin-reset', 'PIN 초기화 · 재설정 링크 발송 완료', 'sent'),
-    entry({ days: 17, hours: 22 }, self, m(10), 'pin-set', 'PIN 재설정 완료'),
-    entry({ days: 15 }, B, m(7), 'pin-reset', 'PIN 초기화 · 재설정 링크 발송 완료', 'sent'),
-    entry({ days: 14, hours: 21 }, self, m(7), 'pin-set', 'PIN 재설정 완료'),
-    // 1년 전에 비활성화된 사용자의 개인정보 자동 삭제 (F-SYS-005): 목록에는 없고 이력에만 '탈퇴한 사용자'로 남는다
-    entry({ days: 12 }, SYSTEM_ACTOR, 'purged', 'purge', '비활성화 1년 경과 · 학번 · 이름 · 이메일 · PIN · 관리자 아이디 삭제'),
-    entry({ days: 10 }, A, 'user-admin-b', 'update', '정보 수정 (이메일)'),
-    entry({ days: 9 }, A, 'user-admin-c', 'password-reset', '관리자 비밀번호 초기화 · 임시 비밀번호 발급'),
-    entry({ days: 7, hours: 4 }, SYSTEM_ACTOR, m(13), 'lock', '학번 + PIN 5회 연속 실패 (15분 제한 뒤 다시 5회)로 잠김'),
-    entry({ days: 7 }, B, m(13), 'unlock', '잠금 해제 · 실패 횟수 0으로 초기화'),
-    entry({ days: 5 }, B, m(14), 'pin-reset', 'PIN 초기화 · 재설정 링크 발송 완료', 'sent'),
-    entry({ hours: 72 }, A, m(12), 'deactivate', statusChangeDetail('inactive', false)),
-    entry({ hours: 68 }, A, m(12), 'reactivate', statusChangeDetail('active', false)),
-    entry({ days: 2 }, A, m(11), 'deactivate', statusChangeDetail('inactive', false)),
-    entry({ hours: 26 }, B, m(99), 'create', '사용자 추가 (General · 4기) · PIN 설정 링크 발송 실패', 'failed'),
-    entry({ hours: 20 }, A, m(99), 'pin-mail', 'PIN 설정 링크 재발송 · 발송 완료', 'sent'),
-    entry({ hours: 6 }, SYSTEM_ACTOR, m(5), 'lock', '학번 + PIN 5회 연속 실패 (15분 제한 뒤 다시 5회)로 잠김'),
-    entry({ hours: 3 }, SYSTEM_ACTOR, 'user-admin-f', 'lock', '관리자 로그인 5회 연속 실패 (15분 제한 뒤 다시 5회)로 잠김'),
-    entry({ hours: 2 }, B, m(4), 'pin-reset', 'PIN 초기화 · 재설정 링크 발송 완료', 'sent'),
+    entry({ days: 39 }, A, 'user-admin-e', 'USER_CREATED', contentOf.created('ADMIN', 3)),
+    entry({ days: 39 }, A, 'user-admin-e', 'INVITATION_SENT', contentOf.invitation(true)),
+    entry({ days: 38, hours: 1 }, A, 'user-admin-f', 'USER_CREATED', contentOf.created('GENERAL', 4)),
+    ...JOINED_4.flatMap((n) => [
+      entry({ days: 38, minutes: 60 - n }, A, m(n), 'USERS_BULK_REGISTERED', contentOf.bulkRegistered(4)),
+      entry({ days: 38, minutes: 60 - n }, A, m(n), 'INVITATION_SENT', contentOf.invitation(true)),
+    ]),
+    ...JOINED_4.map((n) => entry({ days: 37, hours: 20 - n }, self, m(n), 'GOOGLE_ACCOUNT_LINKED', contentOf.linked())),
+    entry({ days: 27 }, A, 'user-admin-f', 'ROLE_CHANGED', contentOf.roleChanged('GENERAL', 'ADMIN')),
+    entry({ days: 25 }, self, m(3), 'GOOGLE_ACCOUNT_LINKED', contentOf.linked()),
+    entry({ days: 24 }, self, m(5), 'GOOGLE_ACCOUNT_LINKED', contentOf.linked()),
+    entry({ days: 20, hours: 2 }, A, 'user-admin-d', 'USER_DEACTIVATED', contentOf.deactivated()),
+    // 1년 전에 비활성화된 회원의 개인정보 삭제: 목록에는 없고 이력에만 남는다 (대상 식별 정보는 지움)
+    // 운영진A 가 잘못 골라 운영진으로 바꿨다가 바로 되돌림
+    entry({ days: 16, hours: 3 }, A, m(13), 'ROLE_CHANGED', contentOf.roleChanged('GENERAL', 'ADMIN')),
+    entry({ days: 16, hours: 2 }, A, m(13), 'ROLE_CHANGED', contentOf.roleChanged('ADMIN', 'GENERAL')),
+    entry({ days: 12 }, SYSTEM_ACTOR, null, 'PERSONAL_DATA_DELETED', contentOf.purged()),
+    entry({ days: 6 }, B, m(9), 'USER_CREATED', contentOf.created('GENERAL', 3)),
+    entry({ days: 6 }, B, m(9), 'INVITATION_SENT', contentOf.invitation(false)),
+    entry({ days: 5 }, B, m(14), 'GOOGLE_ACCOUNT_UNLINKED', contentOf.unlinked()),
+    entry({ days: 5 }, B, m(14), 'INVITATION_SENT', contentOf.invitation(true)),
+    entry({ days: 3 }, A, 'user-admin-c', 'USER_CREATED', contentOf.created('ADMIN', 4)),
+    entry({ days: 3 }, A, 'user-admin-c', 'INVITATION_SENT', contentOf.invitation(true)),
+    entry({ hours: 72 }, A, m(12), 'USER_DEACTIVATED', contentOf.deactivated()),
+    entry({ hours: 68 }, A, m(12), 'USER_REACTIVATED', contentOf.reactivated()),
+    entry({ days: 2 }, A, m(11), 'USER_DEACTIVATED', contentOf.deactivated()),
+    entry({ hours: 26 }, B, m(99), 'USER_CREATED', contentOf.created('GENERAL', 4)),
+    entry({ hours: 26 }, B, m(99), 'INVITATION_SENT', contentOf.invitation(false)),
+    entry({ hours: 20 }, A, m(99), 'INVITATION_RESENT', contentOf.invitation(true)),
+    entry({ hours: 20 }, A, 'user-admin-c', 'INVITATION_RESENT', contentOf.invitation(true)),
+    entry({ hours: 2 }, B, m(4), 'GOOGLE_ACCOUNT_UNLINKED', contentOf.unlinked()),
+    entry({ hours: 2 }, B, m(4), 'INVITATION_SENT', contentOf.invitation(true)),
   ]
-  return list.sort((a, b) => a.at.localeCompare(b.at))
+  return list.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
 }
