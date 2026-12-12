@@ -19,8 +19,8 @@ import type {
   ResultStage,
 } from './types'
 
-/** seed 모양을 바꾸면 1 올린다 (3: 공개 사이트와 맞춤 — 5기 지원폼은 임시 저장(게시 전) · 지원자 0명) */
-export const RECRUIT_SEED_VERSION = 3
+/** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로) */
+export const RECRUIT_SEED_VERSION = 4
 
 /** 고정 질문 (F-ARC-001 · 005): 이름 · 학번 · 학과 · 이메일. 삭제 · 유형 변경 불가 */
 export const FIXED_QUESTIONS: readonly FormQuestion[] = [
@@ -248,7 +248,7 @@ function mailTemplates(ctx: SeedContext, sample: boolean): MailTemplate[] {
       '최종 합격 안내',
       '최종 합격',
       `${subjectMark}GDGoC DGU {{기수}} 최종 합격 안내`,
-      `{{이름}}님, 최종 합격을 축하드립니다.\n\n곧 {{이메일}}로 홈페이지 PIN 설정 링크가 따로 갑니다. 첫 모임 안내도 이어서 보내 드립니다.${sign}`,
+      `{{이름}}님, 최종 합격을 축하드립니다.\n\n곧 {{이메일}}로 홈페이지 Google 계정 연결 링크가 따로 갑니다. 첫 모임 안내도 이어서 보내 드립니다.${sign}`,
     ),
     template(
       'tpl-doc-pass-online',

@@ -8,11 +8,11 @@ import { createAdminStore, memoryStorage } from './store'
 const NOW = Date.parse('2026-11-01T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
 
-async function signedIn(loginId: 'lead-a' | 'core-b' = 'lead-a') {
+async function signedIn(userId: 'user-admin-a' | 'user-admin-b' = 'user-admin-a') {
   const storage = memoryStorage()
   const store = createAdminStore({ storage, now: () => NOW })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-  await repos.auth.login({ loginId, password: 'example1234' })
+  await repos.auth.enter(userId)
   return { store, repos }
 }
 const rejects = (p: Promise<unknown>) => p.then(
@@ -57,7 +57,7 @@ describe('게시판 (API-ABD)', () => {
     const { repos, store } = await signedIn()
     expect(await repos.boards.deletePosts('teams', ['post-23', 'cp-4th-ot'])).toEqual({ deleted: 1 })
     const post = store.get('boards').posts.find((p) => p.id === 'post-23')!
-    expect(post.deleted).toEqual({ by: { kind: 'admin', id: 'user-admin-a', name: '운영진A', role: 'Lead' }, at: new Date(NOW).toISOString() })
+    expect(post.deleted).toEqual({ by: { kind: 'admin', id: 'user-admin-a', name: '운영진A', role: 'ADMIN' }, at: new Date(NOW).toISOString() })
     expect(store.get('boards').comments.filter((c) => c.postId === 'post-23').every((c) => c.deleted)).toBe(true)
     expect((await repos.boards.listComments('teams', {})).items.some((c) => c.postId === 'post-23')).toBe(false)
   })
@@ -94,31 +94,20 @@ describe('홈페이지 콘텐츠 (API-ACT)', () => {
   })
 })
 
-describe('사용자 (API-AMB) — 권한은 permissions.ts 로 한 번 더 막는다', () => {
-  it('Core 는 Lead 를 추가할 수 없고 General 은 추가한다 (PIN 대기 · 이력 기록)', async () => {
-    const { repos, store } = await signedIn('core-b')
-    expect((await rejects(repos.users.create({ name: '예시 멤버 30', studentId: '2026000130', email: 'm30@example.com', type: 'Lead', generation: 4, loginId: 'newlead' }))).code).toBe('FORBIDDEN')
-    const r = await repos.users.create({ name: '예시 멤버 30', studentId: '2026000130', email: 'm30@example.com', type: 'General', generation: 4, loginId: null })
-    expect(r.user).toMatchObject({ pinStatus: 'pending', maskedStudentId: '2026****30' })
-    expect(r.temporaryPassword).toBeNull()
-    expect(store.get('users').history.at(-1)).toMatchObject({ kind: 'add', actor: { name: '운영진B' } })
+describe('사용자 (API-AUTH) — 상태 규칙은 permissions.ts 로 한 번 더 막는다 (자세한 것은 users/users.test.ts)', () => {
+  it('운영진B 도 운영진을 추가할 수 있다 (운영진끼리 권한 차이 없음), 연결 대기 · 이력 기록', async () => {
+    const { repos, store } = await signedIn('user-admin-b')
+    const r = await repos.users.create({ name: '예시 멤버 30', studentId: '2026000130', email: 'm30@example.com', role: 'ADMIN', cohort: 4 })
+    expect(r.invitationEmailSent).toBe(true)
+    expect((await repos.users.list({ keyword: '2026000130' })).items[0]).toMatchObject({ maskedStudentId: '2026****30', role: 'ADMIN', googleConnected: false })
+    expect(store.get('users').history.at(-2)).toMatchObject({ type: 'USER_CREATED', actor: { type: 'ADMIN', name: '운영진B' } })
   })
 
-  it('학번 중복 · 아이디 중복', async () => {
+  it('목록: 학번 가림, 탭별 인원', async () => {
     const { repos } = await signedIn()
-    const dup = await rejects(repos.users.create({ name: '예시 멤버 31', studentId: '2026000101', email: 'm31@example.com', type: 'General', generation: 4, loginId: null }))
-    expect(dup.fields?.studentId).toBe('이미 등록된 학번이에요.')
-    expect(await repos.users.checkLoginId('lead-a')).toMatchObject({ available: false })
-    expect(await repos.users.checkLoginId('newcore01')).toMatchObject({ available: true })
-    expect(await repos.users.checkLoginId('a!')).toMatchObject({ available: false })
-  })
-
-  it('목록: 학번 가림, 탭별 인원, PIN 미설정 인원', async () => {
-    const { repos } = await signedIn()
-    const list = await repos.users.list({ type: 'General' })
-    expect(list.items.every((u) => u.type === 'General' && /\*{4}/.test(u.maskedStudentId))).toBe(true)
+    const list = await repos.users.list({ role: 'GENERAL' })
+    expect(list.items.every((u) => u.role === 'GENERAL' && /\*{4}/.test(u.maskedStudentId))).toBe(true)
     expect(list.items[0]).not.toHaveProperty('studentId')
-    expect(list.counts.all).toBe(list.counts.Lead + list.counts.Core + list.counts.General)
-    expect(list.pinNotSet).toBeGreaterThan(0)
+    expect(list.counts.all).toBe(list.counts.ADMIN + list.counts.GENERAL)
   })
 })

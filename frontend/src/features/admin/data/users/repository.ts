@@ -1,49 +1,26 @@
 import type { Page } from '../common/types'
-import type {
-  IssuedCredential,
-  MailResult,
-  StatusChangeResult,
-  UserCreateInput,
-  UserDetail,
-  UserHistoryEntry,
-  UserHistoryQuery,
-  UserListQuery,
-  UserListResult,
-  UserRow,
-  UserUpdateInput,
-} from './types'
-
-/** 메일을 보낸 동작의 결과: 바뀐 사용자 + 발송 결과 (완료 / 실패) */
-export interface MailOutcome {
-  user: UserRow
-  mail: MailResult
-}
+import type { InvitationResult, UserCreateInput, UserDetail, UserHistoryEntry, UserHistoryQuery, UserListQuery, UserListResult, UserUpdateInput } from './types'
 
 /**
- * 사용자 관리 저장소 (메서드 하나 = 명세서 API 하나). 주인: 2단계 사용자 담당.
- * 권한 · 상태 규칙은 data/permissions.ts + data/users/rules.ts 를 서버처럼 한 번 더 확인한다 (막히면 FORBIDDEN · CONFLICT).
+ * 사용자 관리 저장소 (메서드 하나 = 명세서 API 하나, docs/api/openapi.yaml AUTH 묶음).
+ * 상태 규칙(자기 자신 · 마지막 운영진 · 재발송 1분)은 data/permissions.ts + data/users/rules.ts 를 서버처럼 한 번 더 확인한다.
+ * 실패 code: 학번 중복 CONFLICT · 마지막 운영진 CONFLICT · 자기 자신 FORBIDDEN · 1분 안 재발송 RATE_LIMITED · 메일 실패 MAIL_FAILED.
  */
 export interface UsersRepository {
-  /** API-AMB-001 GET /api/admin/users?type&q&page — 학번 가림, 탭별 인원 · PIN 미설정 인원 */
+  /** API-AUTH-008 GET /api/v1/admin/users?role&keyword&page&pageSize (학번 가림) + 탭 인원 · 활성 운영진 수 */
   list(query: UserListQuery): Promise<UserListResult>
-  /** 수정 팝업용 한 명 (전체 학번 포함, 수정할 수 있는 사람만). 명세 API 에는 없어 서버에서는 GET /api/admin/users/{userId} 를 더하거나 목록 응답으로 대신한다 */
+  /** API-AUTH-009 GET /api/v1/admin/users/{userId} (수정 팝업용, 학번 전체) */
   get(userId: string): Promise<UserDetail>
-  /** API-AMB-002 PATCH /api/admin/users/status { userIds[], status } — 규칙에 걸린 사람은 빼고 바꾼다 */
-  setStatus(userIds: string[], status: 'active' | 'inactive'): Promise<StatusChangeResult>
-  /** API-AMB-003 GET /api/admin/users/history?type&from&to&q&page (20건, 최신순) */
+  /** API-AUTH-010 POST /api/v1/admin/users — 활성 · 연결 대기로 추가하고 초대 메일 발송. 메일이 실패해도 등록은 유지 */
+  create(input: UserCreateInput): Promise<{ userId: string } & InvitationResult>
+  /** API-AUTH-011 PATCH /api/v1/admin/users/{userId} — 바꿀 칸만. 관리 유형을 바꾸면 그 사람의 로그인을 해제 */
+  update(userId: string, input: UserUpdateInput): Promise<UserDetail>
+  /** API-AUTH-012 PATCH /api/v1/admin/users/status { userIds, isActive } — 하나라도 조건에 안 맞으면 전체를 처리하지 않음 */
+  setActive(userIds: string[], isActive: boolean): Promise<void>
+  /** API-AUTH-006 POST /api/v1/admin/users/{userId}/invitations — 새 링크(이전 링크 무효), 1분 간격 */
+  resendInvitation(userId: string): Promise<void>
+  /** API-AUTH-007 DELETE /api/v1/admin/users/{userId}/google-account — 연결 · 로그인 해제, 연결 대기로 돌리고 새 초대 메일 */
+  unlinkGoogle(userId: string): Promise<InvitationResult>
+  /** API-AUTH-013 GET /api/v1/admin/user-change-logs?type&startDate&endDate&keyword&page (20건, 최신순) */
   history(query: UserHistoryQuery): Promise<Page<UserHistoryEntry>>
-  /** API-AMB-004 GET /api/admin/users/login-id/availability?loginId */
-  checkLoginId(loginId: string): Promise<{ available: boolean; message: string }>
-  /** API-AMB-005 POST /api/admin/users — PIN 설정 링크 메일 발송, Lead · Core 는 임시 비밀번호 발급. 학번 중복 409 */
-  create(input: UserCreateInput): Promise<IssuedCredential>
-  /** API-AMB-006 PATCH /api/admin/users/{userId} (학번 변경 불가). General → Lead · Core 면 임시 비밀번호 발급 */
-  update(userId: string, input: UserUpdateInput): Promise<IssuedCredential>
-  /** API-AMB-007 POST /api/admin/users/{userId}/password-reset (Lead 만) */
-  resetPassword(userId: string): Promise<IssuedCredential>
-  /** API-AMB-008 POST /api/admin/users/{userId}/pin-reset — 재설정 링크 발송, 잠겼으면 함께 해제 */
-  resetPin(userId: string): Promise<MailOutcome>
-  /** API-AMB-009 POST /api/admin/users/{userId}/pin-setup-mail (이전 링크 무효, 1분 간격 429) */
-  resendPinMail(userId: string): Promise<MailOutcome>
-  /** API-AMB-010 POST /api/admin/users/{userId}/unlock { resetPin } */
-  unlock(userId: string, options: { resetPin: boolean }): Promise<{ user: UserRow; mail: MailResult | null }>
 }

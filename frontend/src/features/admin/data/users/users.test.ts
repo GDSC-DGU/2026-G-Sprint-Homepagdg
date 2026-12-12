@@ -1,39 +1,27 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { SAMPLE_ACCOUNTS } from '@/features/teams/data/sampleSeed'
 import { createSessionStore } from '../auth/session'
-import { SYSTEM_ACTOR } from '../common/accounts'
 import type { AdminRepoError } from '../common/errors'
 import { setMockOptions } from '../common/mockContext'
-import type { PermissionActor } from '../permissions'
+import { canChangeRole, canDeactivateUser, canReactivateUser, canResendInvitation, canUnlinkGoogle, LAST_ACTIVE_ADMIN, type PermissionActor } from '../permissions'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
-import { HISTORY_KIND_OF, HISTORY_KINDS, PURGED_NAME, purgeExpiredUsers, recordUserHistory } from './history'
-import { simulatePinMail } from './mail'
+import { LOG_TYPES } from './history'
+import { simulateInvitationMail } from './mail'
 import { bulkRegisterUsers } from './registration'
-import {
-  canChangeStatusTo,
-  canChangeTypeTo,
-  canResendPinMail,
-  canResetPasswordOf,
-  canResetPinOf,
-  canUnlockWith,
-  purgeAtOf,
-  recentRange,
-  RESEND_GAP_MS,
-} from './rules'
-import { SAMPLE_ACCOUNTS } from '@/features/teams/data/sampleSeed'
+import { INVITATION_HOURS, purgeAtOf, recentRange, RESEND_GAP_MS, validateUserInput } from './rules'
 import { createUsersSeed } from './seed'
-import type { AdminUser } from './types'
 
 const NOW = Date.parse('2026-11-01T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
 
-/** 시각을 움직일 수 있는 예시 저장소 (1분 간격 제한 확인용) */
-async function signedIn(loginId: 'lead-a' | 'core-b' = 'lead-a') {
+/** 시각을 움직일 수 있는 예시 저장소 (1분 간격 제한 확인용). '나'는 운영진A */
+async function signedIn(userId = 'user-admin-a') {
   const clock = { now: NOW }
   const storage = memoryStorage()
   const store = createAdminStore({ storage, now: () => clock.now })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => clock.now })
-  await repos.auth.login({ loginId, password: 'example1234' })
+  await repos.auth.enter(userId)
   const user = (id: string) => store.get('users').users.find((u) => u.id === id)!
   const lastHistory = (n = 1) => store.get('users').history.slice(-n)
   return { store, repos, clock, user, lastHistory }
@@ -46,329 +34,222 @@ const rejects = (p: Promise<unknown>) =>
     (e: AdminRepoError) => e,
   )
 
-const kstDay = (iso: string) => new Date(Date.parse(iso) + 9 * 3_600_000).toISOString().slice(0, 10)
-const lead: PermissionActor = { id: 'user-admin-a', role: 'Lead' }
-const core: PermissionActor = { id: 'user-admin-b', role: 'Core' }
+const me: PermissionActor = { id: 'user-admin-a', role: 'ADMIN' }
+const target = (id: string, role: 'ADMIN' | 'GENERAL', isActive = true, googleEmail: string | null = 'x@gmail.example.com') => ({ id, role, isActive, googleEmail })
 
-describe('예시 사용자 (seed)', () => {
+describe('사용자 관리 권한 · 상태 규칙 (F-AUTH-007 · 008, F-AUTH-003)', () => {
+  it('비활성화: 자기 자신 · 이미 비활성 · 마지막 활성 운영진은 막는다', () => {
+    expect(canDeactivateUser(me, target('user-admin-a', 'ADMIN'), 3).reason).toBe('자기 자신은 비활성화할 수 없습니다.')
+    expect(canDeactivateUser(me, target('x', 'GENERAL', false), 3).reason).toBe('이미 비활성 상태입니다.')
+    expect(canDeactivateUser(me, target('b', 'ADMIN'), 1).reason).toBe(LAST_ACTIVE_ADMIN)
+    expect(canDeactivateUser(me, target('b', 'ADMIN'), 2).allowed).toBe(true)
+    expect(canDeactivateUser(me, target('x', 'GENERAL'), 1).allowed).toBe(true)
+    expect(canReactivateUser(target('x', 'GENERAL', false)).allowed).toBe(true)
+    expect(canReactivateUser(target('x', 'GENERAL')).allowed).toBe(false)
+  })
+
+  it('관리 유형 변경: 마지막 활성 운영진을 일반 회원으로 바꾸지 못한다', () => {
+    expect(canChangeRole(target('b', 'ADMIN'), 'GENERAL', 1).reason).toBe(LAST_ACTIVE_ADMIN)
+    expect(canChangeRole(target('b', 'ADMIN'), 'GENERAL', 2).allowed).toBe(true)
+    expect(canChangeRole(target('x', 'GENERAL'), 'ADMIN', 1).allowed).toBe(true)
+    expect(canChangeRole(target('b', 'ADMIN'), 'ADMIN', 1).allowed).toBe(true)
+  })
+
+  it('초대 메일 재발송은 활성 · 연결 대기만, 연결 해제는 연결된 사용자만', () => {
+    expect(canResendInvitation(target('x', 'GENERAL', true, null)).allowed).toBe(true)
+    expect(canResendInvitation(target('x', 'GENERAL', false, null)).allowed).toBe(false)
+    expect(canResendInvitation(target('x', 'GENERAL')).allowed).toBe(false)
+    expect(canUnlinkGoogle(target('x', 'GENERAL')).allowed).toBe(true)
+    expect(canUnlinkGoogle(target('x', 'GENERAL', true, null)).allowed).toBe(false)
+  })
+
+  it('칸 검사: 추가는 모두 필수 · 학번 10자리, 수정은 보낸 칸만', () => {
+    expect(validateUserInput({}, 'create')).toEqual({
+      name: '이름을 입력해 주세요.',
+      studentId: '학번은 숫자 10자리로 입력해 주세요.',
+      email: '이메일 형식을 확인해 주세요.',
+      role: '관리 유형을 골라 주세요.',
+      cohort: '기수를 골라 주세요.',
+    })
+    expect(validateUserInput({ name: '예시', studentId: '2026000130', email: 'a@example.com', role: 'GENERAL', cohort: 5 }, 'create')).toEqual({})
+    expect(validateUserInput({ email: 'nope' }, 'update')).toEqual({ email: '이메일 형식을 확인해 주세요.' })
+    expect(validateUserInput({ cohort: 4 }, 'update')).toEqual({})
+  })
+
+  it('보조 계산: 이력 기본 30일 · 개인정보 삭제 예정 · bounce 주소 메일 실패', () => {
+    expect(recentRange(NOW)).toEqual({ startDate: '2026-10-03', endDate: '2026-11-01' })
+    expect(purgeAtOf('2026-01-01T00:00:00.000Z')).toBe('2027-01-01T00:00:00.000Z')
+    expect(simulateInvitationMail('bounce01@example.com')).toBe(false)
+    expect(simulateInvitationMail('member01@example.com')).toBe(true)
+  })
+})
+
+describe('사용자 처음 데이터', () => {
   const seed = createUsersSeed({ now: NOW })
-  const by = (pred: (u: AdminUser) => boolean) => seed.users.filter(pred)
-
-  it('상태가 골고루 섞여 있다 (대기 · 초기화됨 · 링크 만료 · 잠김 · 비활성)', () => {
-    const expired = (u: AdminUser) => !!u.pinLinkExpiresAt && Date.parse(u.pinLinkExpiresAt) <= NOW
-    expect(by((u) => u.pinStatus === 'pending' && !expired(u)).length).toBeGreaterThan(0)
-    expect(by((u) => u.pinStatus === 'reset' && !expired(u)).length).toBeGreaterThan(0)
-    expect(by((u) => u.pinStatus === 'reset' && expired(u)).length).toBeGreaterThan(0)
-    expect(by((u) => u.status === 'locked' && u.lockReason === 'pin').length).toBeGreaterThan(0)
-    expect(by((u) => u.status === 'locked' && u.lockReason === 'password' && u.type !== 'General').length).toBeGreaterThan(0)
-    expect(by((u) => u.status === 'inactive' && !!u.deactivatedAt).length).toBeGreaterThanOrEqual(2)
-    expect(by((u) => u.type === 'Lead' && u.status === 'active').length).toBe(2)
+  it('21명: 운영진 6 (활성 5) + 일반 회원 15, 일반 회원은 공개 팀원 찾기 작성자와 같은 이름 · 학번', () => {
+    expect(seed.users).toHaveLength(21)
+    expect(seed.users.filter((u) => u.role === 'ADMIN')).toHaveLength(6)
+    expect(seed.users.filter((u) => u.role === 'ADMIN' && u.isActive)).toHaveLength(5)
+    for (const a of SAMPLE_ACCOUNTS) expect(seed.users.find((u) => u.studentId === a.studentId)?.name).toBe(a.name)
+    expect(new Set(seed.users.map((u) => u.studentId)).size).toBe(21)
   })
 
-  it('General 멤버 = 공개 팀원 찾기의 계정 (이름 · 학번 · 기수가 같다). PIN 을 설정하지 않은 계정만 대기', () => {
-    const general = by((u) => u.type === 'General')
-    expect(general.map((u) => [u.name, u.studentId, u.generation])).toEqual(SAMPLE_ACCOUNTS.map((a) => [a.name, a.studentId, a.generation]))
-    for (const a of SAMPLE_ACCOUNTS) expect(general.find((u) => u.studentId === a.studentId)!.pinStatus === 'pending', a.name).toBe(a.pin === null)
+  it('연결 대기 사용자만 초대 링크가 있고, 연결된 사용자는 Google 이메일이 있다', () => {
+    for (const u of seed.users) expect(u.invitation === null).toBe(u.googleEmail !== null)
+    const expired = seed.users.filter((u) => u.invitation && Date.parse(u.invitation.expiresAt) < NOW)
+    expect(expired.map((u) => u.id)).toEqual(['user-member-09', 'user-member-14'])
+    expect(seed.users.find((u) => u.id === 'user-member-09')?.invitation?.mailFailed).toBe(true)
   })
 
-  it('학번 · 아이디가 겹치지 않고, 대기 · 초기화됨은 링크 만료 시각이 있다', () => {
-    expect(new Set(seed.users.map((u) => u.studentId)).size).toBe(seed.users.length)
-    const ids = seed.users.flatMap((u) => (u.loginId ? [u.loginId] : []))
-    expect(new Set(ids).size).toBe(ids.length)
-    for (const u of seed.users) {
-      if (u.pinStatus === 'set') expect(u.pinLinkExpiresAt, u.id).toBeNull()
-      else expect(u.pinLinkExpiresAt, u.id).not.toBeNull()
-      expect(!!u.loginId, u.id).toBe(u.type !== 'General')
-    }
-  })
-
-  it('이력: 종류가 탭과 맞고, 최근 30일에 한 쪽(20건)이 넘으며, 이메일 같은 개인정보 값은 남기지 않는다', () => {
-    for (const h of seed.history) {
-      expect(h.kind, h.id).toBe(HISTORY_KIND_OF[h.action])
-      expect(h.detail, h.id).not.toMatch(/@/)
-    }
-    const { from } = recentRange(NOW)
-    expect(seed.history.filter((h) => kstDay(h.at) >= from).length).toBeGreaterThan(20)
-    expect(new Set(seed.history.map((h) => h.kind))).toEqual(new Set(HISTORY_KINDS))
-    expect(seed.history.some((h) => h.actor.kind === 'self') && seed.history.some((h) => h.actor.kind === 'system')).toBe(true)
+  it('이력은 API-AUTH-013 종류만 쓰고, 최근 30일 안에 20건이 넘는다. 개인정보 삭제는 대상이 비어 있다', () => {
+    for (const h of seed.history) expect(LOG_TYPES).toContain(h.type)
+    const { startDate } = recentRange(NOW)
+    expect(seed.history.filter((h) => h.createdAt.slice(0, 10) >= startDate).length).toBeGreaterThan(20)
+    expect(seed.history.find((h) => h.type === 'PERSONAL_DATA_DELETED')?.target).toEqual({ userId: null, name: null })
+    // 내용에 이름 · 이메일을 넣지 않는다
+    for (const h of seed.history) for (const u of seed.users) expect(h.content).not.toContain(u.name)
   })
 })
 
-describe('덧붙인 규칙 (rules.ts)', () => {
-  const t = (id: string, type: AdminUser['type'], status: AdminUser['status'] = 'active', pinStatus: AdminUser['pinStatus'] = 'set') => ({ id, type, status, pinStatus })
-
-  it('관리 유형 변경: Lead 만, 자기 자신은 안 됨, 마지막 활성 Lead 는 다른 유형으로 못 바꿈', () => {
-    expect(canChangeTypeTo(core, t('x', 'General'), 'Core', 2).reason).toBe('관리 유형은 Lead만 바꿀 수 있습니다.')
-    expect(canChangeTypeTo(core, t('x', 'General'), 'General', 2).allowed).toBe(true)
-    expect(canChangeTypeTo(lead, t('user-admin-a', 'Lead'), 'Core', 2).reason).toMatch(/자기 자신/)
-    expect(canChangeTypeTo(lead, t('lead-2', 'Lead'), 'General', 1).reason).toBe('활성 상태의 Lead가 1명 이상 남아야 합니다.')
-    expect(canChangeTypeTo(lead, t('lead-2', 'Lead'), 'Core', 2).allowed).toBe(true)
-  })
-
-  it('수정 팝업의 상태: 비활성화 규칙을 따르고, 잠김은 [잠금 해제]로만 푼다', () => {
-    expect(canChangeStatusTo(lead, t('user-admin-a', 'Lead'), 'inactive', 2).reason).toBe('자기 자신은 비활성화할 수 없습니다.')
-    expect(canChangeStatusTo(core, t('x', 'Core', 'inactive'), 'active', 2).allowed).toBe(false)
-    expect(canChangeStatusTo(core, t('x', 'General', 'inactive'), 'active', 2).allowed).toBe(true)
-    expect(canChangeStatusTo(lead, t('x', 'General', 'locked'), 'active', 2).reason).toMatch(/잠금 해제/)
-  })
-
-  it('PIN 초기화: 설정을 마친 활성 · 잠김 사용자만, Core 는 General 만', () => {
-    expect(canResetPinOf(core, t('x', 'General')).allowed).toBe(true)
-    expect(canResetPinOf(core, t('x', 'Core')).allowed).toBe(false)
-    expect(canResetPinOf(lead, t('x', 'General', 'inactive')).reason).toMatch(/비활성/)
-    expect(canResetPinOf(lead, t('x', 'General', 'active', 'pending')).reason).toMatch(/링크 재발송/)
-    expect(canResetPinOf(lead, t('x', 'General', 'locked')).allowed).toBe(true)
-  })
-
-  it('링크 재발송: 대기 · 초기화됨만, 같은 사용자 1분 간격 (남은 초 안내)', () => {
-    const sent = new Date(NOW - 20_000).toISOString()
-    expect(canResendPinMail({ status: 'active', pinStatus: 'pending', pinMailSentAt: sent }, NOW).reason).toBe('같은 사용자에게는 1분 뒤에 다시 보낼 수 있습니다. 40초 뒤에 다시 시도해 주세요.')
-    expect(canResendPinMail({ status: 'active', pinStatus: 'pending', pinMailSentAt: sent }, NOW - 20_000 + RESEND_GAP_MS).allowed).toBe(true)
-    expect(canResendPinMail({ status: 'active', pinStatus: 'set', pinMailSentAt: null }, NOW).allowed).toBe(false)
-    expect(canResendPinMail({ status: 'inactive', pinStatus: 'reset', pinMailSentAt: null }, NOW).allowed).toBe(false)
-  })
-
-  it('잠금 해제 + PIN도 초기화: Lead · Core 계정은 Lead 만, PIN 이 있어야 함께 초기화', () => {
-    expect(canUnlockWith(core, t('x', 'Core', 'locked'), false).allowed).toBe(false)
-    expect(canUnlockWith(core, t('x', 'General', 'locked'), true).allowed).toBe(true)
-    expect(canUnlockWith(lead, t('x', 'General', 'locked', 'pending'), true).allowed).toBe(false)
-    expect(canUnlockWith(lead, t('x', 'General', 'locked', 'pending'), false).allowed).toBe(true)
-  })
-
-  it('비밀번호 초기화: Lead 만, 비활성 계정은 먼저 재활성화', () => {
-    expect(canResetPasswordOf(core, t('x', 'Core')).allowed).toBe(false)
-    expect(canResetPasswordOf(lead, t('x', 'Core', 'inactive')).allowed).toBe(false)
-    expect(canResetPasswordOf(lead, t('x', 'Core', 'locked')).allowed).toBe(true)
-  })
-
-  it('개인정보 삭제 예정: 비활성화 1년 뒤 처음 오는 0시(KST)', () => {
-    // 2026-11-01 12:00 KST 비활성화 → 2027-11-02 00:00 KST
-    expect(purgeAtOf('2026-11-01T03:00:00.000Z')).toBe('2027-11-01T15:00:00.000Z')
-    // 0시(KST) 정각이면 그때
-    expect(purgeAtOf('2026-10-31T15:00:00.000Z')).toBe('2027-10-31T15:00:00.000Z')
-    expect(purgeAtOf(null)).toBeNull()
-  })
-
-  it('최근 30일 = 오늘을 포함한 30일 (한국 날짜)', () => {
-    expect(recentRange(NOW)).toEqual({ from: '2026-10-03', to: '2026-11-01' })
-    expect(recentRange(Date.parse('2026-10-31T16:30:00Z'), 7)).toEqual({ from: '2026-10-26', to: '2026-11-01' })
-  })
-})
-
-describe('사용자 목록 (API-AMB-001 · 002)', () => {
-  it('Lead → Core → General · 이름순, 20명씩, 탭 인원 · PIN 미설정 · 활성 Lead 수', async () => {
+describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
+  it('목록: 탭 인원 · 검색(이름 · 학번 · 이메일 · Google 이메일) · 학번 가림 · 20명씩', async () => {
     const { repos } = await signedIn()
     const all = await repos.users.list({})
-    expect(all.pageSize).toBe(20)
-    expect(all.totalPages).toBe(2)
-    expect(all.items.slice(0, 2).map((u) => u.type)).toEqual(['Lead', 'Lead'])
-    expect(all.counts).toEqual({ all: 21, Lead: 2, Core: 4, General: 15 })
-    expect(all.activeLeads).toBe(2)
-    expect(all.pinNotSet).toBe(all.pin.pending + all.pin.reset)
-    expect(all.pin).toMatchObject({ expired: 1, mailFailed: 0 })
+    expect(all.total).toBe(21)
+    expect(all.items).toHaveLength(20)
+    expect(all.counts).toEqual({ all: 21, ADMIN: 6, GENERAL: 15 })
+    expect(all.activeAdmins).toBe(5)
+    expect(all.pendingLinks).toBe(5)
+    expect(all.items[0]).toEqual({ userId: 'user-admin-a', name: '운영진A', maskedStudentId: '2026****01', email: 'admin-a@example.com', googleEmail: 'admin-a@gmail.example.com', role: 'ADMIN', cohort: 4, isActive: true, googleConnected: true })
+    expect((await repos.users.list({ role: 'ADMIN' })).total).toBe(6)
+    expect((await repos.users.list({ keyword: 'member03@gmail' })).items.map((r) => r.userId)).toEqual(['user-member-03'])
+    expect((await repos.users.list({ keyword: '2026000001' })).items.map((r) => r.userId)).toEqual(['user-admin-a'])
+    expect((await repos.users.get('user-admin-a')).studentId).toBe('2026000001')
   })
 
-  it('검색: 이름 · 전체 학번 · 이메일 · 관리자 아이디 (화면에는 가린 학번만)', async () => {
-    const { repos } = await signedIn()
-    expect((await repos.users.list({ q: '2025000105' })).items.map((u) => u.name)).toEqual(['장하윤'])
-    expect((await repos.users.list({ q: 'COREF' })).items.map((u) => u.name)).toEqual(['운영진F'])
-    expect((await repos.users.list({ q: 'member12@' })).total).toBe(1)
-    expect((await repos.users.list({ q: '없는 사람' })).total).toBe(0)
-    expect((await repos.users.list({ q: '김민준', type: 'Core' })).total).toBe(0)
-  })
-
-  it('수정 팝업의 전체 학번은 수정할 수 있는 사람만 (Core 는 Lead · Core 를 못 본다)', async () => {
-    const { repos } = await signedIn('core-b')
-    expect((await repos.users.get('user-member-01')).studentId).toBe('2026000101')
-    expect((await rejects(repos.users.get('user-admin-a'))).code).toBe('FORBIDDEN')
-  })
-
-  it('선택 비활성화: 규칙에 걸린 사람은 빼고, 이력 · 삭제 예정일을 남긴다 (F-AMB-004)', async () => {
-    const { repos, user, lastHistory } = await signedIn('core-b')
-    const r = await repos.users.setStatus(['user-member-01', 'user-admin-b', 'user-admin-e', 'user-member-11'], 'inactive')
-    expect(r.changed).toBe(1)
-    expect(r.skipped.map((x) => x.reason)).toEqual(['자기 자신은 비활성화할 수 없습니다.', 'Core 계정은 General 사용자만 비활성화할 수 있습니다.', '이미 비활성 상태입니다.'])
-    expect(user('user-member-01')).toMatchObject({ status: 'inactive', deactivatedAt: new Date(NOW).toISOString() })
-    expect(lastHistory()[0]).toMatchObject({ action: 'deactivate', kind: 'deactivate', actor: { name: '운영진B' }, target: { maskedStudentId: '2026****01' } })
-    const row = (await repos.users.list({ q: '김민준' })).items[0]
-    expect(row.purgeAt).toBe(purgeAtOf(new Date(NOW).toISOString()))
-  })
-})
-
-describe('사용자 추가 · 수정 (API-AMB-004~007)', () => {
-  it('Lead · Core 추가: 아이디 형식 · 중복, 임시 비밀번호 한 번, PIN 대기 + 메일 발송 + 이력', async () => {
-    const { repos, user, lastHistory } = await signedIn()
-    const base = { name: '예시 멤버 40', studentId: '2026000140', email: 'm40@example.com', type: 'Core' as const, generation: 5 }
-    expect((await rejects(repos.users.create({ ...base, loginId: 'core-b' }))).fields?.loginId).toBe('영문 · 숫자 4~20자로 입력해 주세요.')
-    expect((await rejects(repos.users.create({ ...base, loginId: 'LeadE' }))).fields?.loginId).toBe('이미 사용 중인 아이디입니다.')
-    expect((await rejects(repos.users.create({ ...base, studentId: '20260001', loginId: 'core40' }))).fields?.studentId).toBe('학번은 숫자 10자리로 입력해 주세요.')
-    const r = await repos.users.create({ ...base, loginId: 'core40' })
-    expect(r.temporaryPassword).toMatch(/^[a-z]{6}\d{4}$/)
-    expect(r.mail).toBe('sent')
-    expect(r.user).toMatchObject({ loginId: 'core40', pinStatus: 'pending', mustChangePassword: true, pinLinkExpired: false })
-    expect(r.user.pinLinkExpiresAt).toBe(new Date(NOW + 72 * 3_600_000).toISOString())
-    // 임시 비밀번호는 저장하지 않는다 (표시만)
-    expect(JSON.stringify(user(r.user.id))).not.toContain(r.temporaryPassword!)
-    expect(lastHistory()[0]).toMatchObject({ action: 'create', detail: '사용자 추가 (Core · 5기) · 관리자 아이디 발급 · 임시 비밀번호 발급 · PIN 설정 링크 발송 완료', mail: 'sent' })
-    expect(await repos.users.checkLoginId('core40')).toEqual({ available: false, message: '이미 사용 중인 아이디입니다.' })
-  })
-
-  it("메일 발송 실패 흉내 (주소가 bounce…): 'PIN 설정 상태 옆에 실패' 표시 (F-AMB-011 2)", async () => {
-    expect(simulatePinMail('bounce01@example.com')).toBe('failed')
-    const { repos } = await signedIn()
-    const r = await repos.users.create({ name: '예시 멤버 41', studentId: '2026000141', email: 'bounce41@example.com', type: 'General', generation: 4, loginId: null })
-    expect(r).toMatchObject({ mail: 'failed', user: { pinMailFailed: true } })
-  })
-
-  it('관리 유형 변경은 Lead 만: General → Core 면 아이디 · 임시 비밀번호, Core → General 이면 관리자 로그인 계정 비활성', async () => {
-    const core = await signedIn('core-b')
-    const m2 = { name: '이서연', email: 'member02@example.com', generation: 4, loginId: 'newcore', status: undefined }
-    expect((await rejects(core.repos.users.update('user-member-02', { ...m2, type: 'Core' }))).code).toBe('FORBIDDEN')
-
-    const { repos, user, lastHistory } = await signedIn()
-    expect((await rejects(repos.users.update('user-member-02', { ...m2, type: 'Core', loginId: null }))).fields?.loginId).toBe('아이디를 입력해 주세요.')
-    const up = await repos.users.update('user-member-02', { ...m2, type: 'Core' })
-    expect(up.temporaryPassword).toBeTruthy()
-    expect(user('user-member-02')).toMatchObject({ type: 'Core', loginId: 'newcore', adminLogin: { temporaryPassword: true } })
-    expect(lastHistory()[0]).toMatchObject({ action: 'type-change', kind: 'type', detail: 'General → Core · 관리자 아이디 발급 · 임시 비밀번호 발급' })
-
-    const down = await repos.users.update('user-admin-b', { name: '운영진B', email: 'admin-b@example.com', generation: 4, type: 'General', loginId: null })
-    expect(down.temporaryPassword).toBeNull()
-    expect(user('user-admin-b')).toMatchObject({ type: 'General', loginId: null, adminLogin: null })
-    expect(lastHistory()[0].detail).toBe('Core → General · 관리자 로그인 계정 비활성')
-  })
-
-  it('정보 수정 · 재활성화: 바뀐 칸만 이력에 (값 대신 칸 이름), 바뀐 게 없으면 이력 없음', async () => {
-    const { repos, user, store, lastHistory } = await signedIn()
-    const before = store.get('users').history.length
-    await repos.users.update('user-member-11', { name: '신예은', email: 'member11@example.com', generation: 2, type: 'General', loginId: null })
-    expect(store.get('users').history.length).toBe(before)
-    await repos.users.update('user-member-11', { name: '신예은', email: 'new11@example.com', generation: 3, type: 'General', loginId: null, status: 'active' })
-    expect(user('user-member-11')).toMatchObject({ status: 'active', deactivatedAt: null, email: 'new11@example.com' })
-    expect(lastHistory(2).map((h) => [h.action, h.detail])).toEqual([
-      ['update', '정보 수정 (이메일 · 기수 2기 → 3기)'],
-      ['reactivate', '비활성 → 활성 · 개인정보 삭제 일정 취소'],
+  it('추가: 연결 대기로 들어가고 초대 메일을 보낸다. 학번 중복은 409, 메일이 실패해도 등록은 유지', async () => {
+    const { repos, user, lastHistory, store } = await signedIn()
+    const r = await repos.users.create({ name: '예시 멤버 30', studentId: '2026000130', email: 'm30@example.com', role: 'GENERAL', cohort: 5 })
+    expect(r.invitationEmailSent).toBe(true)
+    expect(user(r.userId)).toMatchObject({ role: 'GENERAL', cohort: 5, isActive: true, googleEmail: null, invitation: { mailFailed: false } })
+    expect(Date.parse(user(r.userId).invitation!.expiresAt) - NOW).toBe(INVITATION_HOURS * 3_600_000)
+    expect(lastHistory(2).map((h) => [h.type, h.actor.name])).toEqual([
+      ['USER_CREATED', '운영진A'],
+      ['INVITATION_SENT', '운영진A'],
     ])
+    const dup = await rejects(repos.users.create({ name: '다른 사람', studentId: '2026000130', email: 'x@example.com', role: 'GENERAL', cohort: 5 }))
+    expect([dup.code, dup.message]).toEqual(['CONFLICT', '이미 등록된 학번이에요.'])
+    const bad = await repos.users.create({ name: '예시 멤버 31', studentId: '2026000131', email: 'bounce31@example.com', role: 'ADMIN', cohort: 5 })
+    expect(bad.invitationEmailSent).toBe(false)
+    expect(store.get('users').users.some((u) => u.id === bad.userId)).toBe(true)
+    expect((await rejects(repos.users.create({ name: '', studentId: '1', email: 'x', role: 'GENERAL', cohort: 5 }))).code).toBe('VALIDATION')
   })
 
-  it('비밀번호 초기화는 Lead 만, 기존 비밀번호 무효 · 다음 로그인 때 변경', async () => {
-    const core = await signedIn('core-b')
-    expect((await rejects(core.repos.users.resetPassword('user-admin-c'))).code).toBe('FORBIDDEN')
+  it('수정: 학번은 바뀌지 않고, 관리 유형 변경만 이력에 남는다', async () => {
+    const { repos, lastHistory, store } = await signedIn()
+    const before = store.get('users').history.length
+    const d = await repos.users.update('user-member-01', { name: '예시 이름', email: 'new01@example.com', cohort: 4 })
+    expect(d.email).toBe('new01@example.com')
+    expect(store.get('users').history.length).toBe(before)
+    await repos.users.update('user-member-01', { role: 'ADMIN' })
+    expect(lastHistory()[0]).toMatchObject({ type: 'ROLE_CHANGED', content: '관리 유형을 일반 회원에서 운영진으로 바꾸고 로그인을 해제함', target: { userId: 'user-member-01' } })
+  })
+
+  it('일괄 비활성화 · 재활성화: 하나라도 안 되면 전체를 처리하지 않는다', async () => {
     const { repos, user, lastHistory } = await signedIn()
-    const r = await repos.users.resetPassword('user-admin-b')
-    expect(r.temporaryPassword).toBeTruthy()
-    expect(user('user-admin-b').adminLogin?.temporaryPassword).toBe(true)
-    expect(lastHistory()[0]).toMatchObject({ action: 'password-reset', kind: 'pin' })
+    const self = await rejects(repos.users.setActive(['user-member-01', 'user-admin-a'], false))
+    expect([self.code, self.message]).toEqual(['FORBIDDEN', '자기 자신은 비활성화할 수 없습니다.'])
+    expect(user('user-member-01').isActive).toBe(true)
+    expect((await rejects(repos.users.setActive(['user-member-01', 'user-member-11'], false))).code).toBe('CONFLICT')
+    await repos.users.setActive(['user-member-01', 'user-member-02'], false)
+    expect(user('user-member-01')).toMatchObject({ isActive: false, deactivatedAt: new Date(NOW).toISOString() })
+    expect(lastHistory(2).map((h) => h.type)).toEqual(['USER_DEACTIVATED', 'USER_DEACTIVATED'])
+    await repos.users.setActive(['user-member-01'], true)
+    expect(user('user-member-01')).toMatchObject({ isActive: true, deactivatedAt: null })
+    expect((await rejects(repos.users.setActive([], true))).code).toBe('VALIDATION')
+    expect((await rejects(repos.users.setActive(['nope'], true))).code).toBe('NOT_FOUND')
   })
-})
 
-describe('PIN · 잠금 (API-AMB-008~010)', () => {
-  it('링크 재발송: 새 링크 72시간, 같은 사용자 1분 간격(429), 결과를 이력에', async () => {
+  it('마지막 활성 운영진은 일반 회원으로 바꾸지 못한다 (409 LAST_ACTIVE_ADMIN)', async () => {
+    const { repos } = await signedIn()
+    await repos.users.setActive(['user-admin-b', 'user-admin-c', 'user-admin-e'], false)
+    // 활성 운영진: 나(운영진A) · 운영진F
+    await repos.users.update('user-admin-f', { role: 'GENERAL' })
+    const last = await rejects(repos.users.update('user-admin-a', { role: 'GENERAL' }))
+    expect([last.code, last.message]).toEqual(['CONFLICT', LAST_ACTIVE_ADMIN])
+    expect((await repos.users.list({})).activeAdmins).toBe(1)
+  })
+
+  it('초대 메일 재발송: 1분 간격, 연결된 사용자 · 비활성은 막고, 실패하면 502', async () => {
     const { repos, clock, user, lastHistory } = await signedIn()
-    const r = await repos.users.resendPinMail('user-member-99')
-    expect(r.mail).toBe('sent')
-    expect(r.user).toMatchObject({ pinLinkExpired: false, pinMailFailed: false })
-    expect(r.user.pinMailRetryAt).toBe(new Date(NOW + RESEND_GAP_MS).toISOString())
-    expect(lastHistory()[0]).toMatchObject({ action: 'pin-mail', detail: 'PIN 설정 링크 재발송 · 발송 완료', mail: 'sent' })
-    clock.now = NOW + 30_000
-    expect((await rejects(repos.users.resendPinMail('user-member-99'))).code).toBe('RATE_LIMITED')
-    clock.now = NOW + RESEND_GAP_MS
-    await repos.users.resendPinMail('user-member-99')
-    expect(user('user-member-99').pinMailSentAt).toBe(new Date(NOW + RESEND_GAP_MS).toISOString())
-    expect((await rejects(repos.users.resendPinMail('user-member-01'))).code).toBe('CONFLICT')
+    await repos.users.resendInvitation('user-member-14')
+    expect(lastHistory()[0].type).toBe('INVITATION_RESENT')
+    expect(Date.parse(user('user-member-14').invitation!.expiresAt) - NOW).toBe(INVITATION_HOURS * 3_600_000)
+    expect((await rejects(repos.users.resendInvitation('user-member-14'))).code).toBe('RATE_LIMITED')
+    clock.now += RESEND_GAP_MS
+    await repos.users.resendInvitation('user-member-14')
+    expect((await rejects(repos.users.resendInvitation('user-member-01'))).code).toBe('CONFLICT')
+    const fail = await rejects(repos.users.resendInvitation('user-member-09'))
+    expect(fail.code).toBe('MAIL_FAILED')
+    expect(user('user-member-09').invitation?.mailFailed).toBe(true)
+    await repos.users.setActive(['user-member-99'], false)
+    expect((await rejects(repos.users.resendInvitation('user-member-99'))).code).toBe('FORBIDDEN')
   })
 
-  it('PIN 초기화: 초기화됨 + 재설정 링크, 잠긴 계정이면 잠금도 해제 (이력 2건). Core 는 General 만', async () => {
-    const core = await signedIn('core-b')
-    expect((await rejects(core.repos.users.resetPin('user-admin-e'))).code).toBe('CONFLICT')
+  it('Google 연결 해제: 연결 대기로 돌리고 새 초대 메일, 이력 두 줄', async () => {
     const { repos, user, lastHistory } = await signedIn()
-    const r = await repos.users.resetPin('user-member-05')
-    expect(r.user).toMatchObject({ pinStatus: 'reset', status: 'active', lockedAt: null, pinFailedCount: 0 })
-    expect(lastHistory(2).map((h) => h.action)).toEqual(['pin-reset', 'unlock'])
-    expect(user('user-member-05').pinLinkExpiresAt).toBe(new Date(NOW + 72 * 3_600_000).toISOString())
+    expect(await repos.users.unlinkGoogle('user-member-01')).toEqual({ invitationEmailSent: true })
+    expect(user('user-member-01')).toMatchObject({ googleEmail: null, invitation: { mailFailed: false } })
+    expect(lastHistory(2).map((h) => h.type)).toEqual(['GOOGLE_ACCOUNT_UNLINKED', 'INVITATION_SENT'])
+    expect((await rejects(repos.users.unlinkGoogle('user-member-01'))).code).toBe('CONFLICT')
   })
 
-  it('잠금 해제: 실패 횟수 0, Lead · Core 계정은 Lead 만, PIN도 초기화하기', async () => {
-    const core = await signedIn('core-b')
-    expect((await rejects(core.repos.users.unlock('user-admin-f', { resetPin: false }))).code).toBe('FORBIDDEN')
-    const { repos, user, lastHistory } = await signedIn()
-    const r = await repos.users.unlock('user-admin-f', { resetPin: false })
-    expect(r).toMatchObject({ mail: null, user: { status: 'active', lockReason: null } })
-    expect(user('user-admin-f').adminLogin).toMatchObject({ failedCount: 0, limitRounds: 0, limitedUntil: null })
-    const r2 = await repos.users.unlock('user-member-05', { resetPin: true })
-    expect(r2).toMatchObject({ mail: 'sent', user: { pinStatus: 'reset', status: 'active' } })
-    expect(lastHistory(2).map((h) => h.action)).toEqual(['unlock', 'pin-reset'])
-    expect((await rejects(repos.users.unlock('user-member-05', { resetPin: false }))).code).toBe('CONFLICT')
+  it('비활성이 된 운영진은 다음 확인 때 관리자 화면에서 나간다 (로그인 해제 흉내)', async () => {
+    const { repos, store } = await signedIn('user-admin-b')
+    expect(await repos.auth.me()).toMatchObject({ id: 'user-admin-b' })
+    store.set('users', (s) => ({ ...s, users: s.users.map((u) => (u.id === 'user-admin-b' ? { ...u, isActive: false } : u)) }))
+    expect(await repos.auth.me()).toBeNull()
   })
-})
 
-describe('변경 이력 (API-AMB-003, F-AMB-005 · 014)', () => {
-  it('최신순 20건씩, 기본 최근 30일, 종류 · 기간 · 검색(대상 이름 · 전체 학번 · 처리자)', async () => {
+  it('변경 이력: 기본 최근 30일 · 종류 · 검색 · 20건씩 최신순, 날짜는 둘 다 있거나 둘 다 없거나', async () => {
     const { repos } = await signedIn()
     const page1 = await repos.users.history({})
     expect(page1.pageSize).toBe(20)
     expect(page1.total).toBeGreaterThan(20)
-    expect(page1.items.map((h) => h.at)).toEqual([...page1.items.map((h) => h.at)].sort().reverse())
-    const { from } = recentRange(NOW)
-    expect(page1.items.every((h) => kstDay(h.at) >= from)).toBe(true)
-    const wide = await repos.users.history({ from: '2025-01-01', to: '2026-11-01' })
-    expect(wide.total).toBeGreaterThan(page1.total)
-    expect((await repos.users.history({ kind: 'lock' })).items.every((h) => h.kind === 'lock')).toBe(true)
-    expect((await repos.users.history({ q: '2026000113' })).items.map((h) => h.action).sort()).toEqual(['lock', 'unlock'])
-    expect((await repos.users.history({ q: '시스템' })).items.every((h) => h.actor.kind === 'system')).toBe(true)
-    expect((await repos.users.history({ q: '운영진B · Core' })).items.every((h) => h.actor.name === '운영진B')).toBe(true)
-  })
-
-  it('이력은 고치거나 지우는 창구가 없다 (덧붙이기만)', async () => {
-    const { repos } = await signedIn()
-    const methods = Object.keys(repos.users)
-    expect(methods.filter((m) => /history/i.test(m))).toEqual(['history'])
+    expect(page1.items[0].createdAt >= page1.items[1].createdAt).toBe(true)
+    const unlinked = await repos.users.history({ type: 'GOOGLE_ACCOUNT_UNLINKED' })
+    expect(unlinked.items.map((h) => h.target.userId)).toEqual(['user-member-04', 'user-member-14'])
+    expect((await repos.users.history({ keyword: '운영진B' })).items.every((h) => h.actor.name === '운영진B' || h.target.name === '운영진B')).toBe(true)
+    const old = await repos.users.history({ startDate: '2026-09-20', endDate: '2026-09-30' })
+    expect(old.items.some((h) => h.type === 'USERS_BULK_REGISTERED')).toBe(true)
+    expect((await rejects(repos.users.history({ startDate: '2026-10-01' }))).code).toBe('VALIDATION')
+    expect((await rejects(repos.users.history({ startDate: '2026-10-05', endDate: '2026-10-01' }))).code).toBe('VALIDATION')
   })
 })
 
-describe('다른 구역이 쓰는 입구', () => {
-  it('recordUserHistory: 대상 학번을 가려 덧붙이고 남긴 이력을 돌려준다', () => {
-    const store = createAdminStore({ now: () => NOW })
-    const before = store.get('users').history.length
-    const target = store.get('users').users.find((u) => u.id === 'user-member-01')!
-    const [h] = recordUserHistory(store, { actor: SYSTEM_ACTOR, target, action: 'bulk-register', detail: '최종 합격자 일괄 등록 (5기)', mail: 'sent' }, new Date(NOW).toISOString())
-    expect(h).toMatchObject({ kind: 'add', target: { name: '김민준', maskedStudentId: '2026****01' }, mail: 'sent' })
-    expect(store.get('users').history.length).toBe(before + 1)
-  })
-
-  it('bulkRegisterUsers: General · PIN 대기 · 메일, 같은 학번은 제외, 형식 오류는 실패 (F-ARC-037)', () => {
-    const store = createAdminStore({ now: () => NOW })
-    const actor = { kind: 'admin' as const, id: 'user-admin-a', name: '운영진A', role: 'Lead' as const }
+describe('최종 합격자 일괄 등록 (F-ARC-037)', () => {
+  it('일반 회원 · 연결 대기 · 초대 메일, 같은 학번은 제외, 형식 오류는 실패', async () => {
+    const { store } = await signedIn()
+    const actor = { kind: 'admin' as const, id: 'user-admin-a', name: '운영진A', role: 'ADMIN' as const }
     const r = bulkRegisterUsers(store, {
-      generation: 5,
+      people: [
+        { key: 'a', name: '예시 합격자 01', studentId: '2027000101', email: 'p01@example.com', department: '컴퓨터공학과' },
+        { key: 'b', name: '예시 합격자 02', studentId: '2027000102', email: 'bounce02@example.com' },
+        { key: 'c', name: '중복', studentId: '2026000001', email: 'dup@example.com' },
+        { key: 'd', name: '형식 오류', studentId: '12', email: 'x@example.com' },
+      ],
+      cohort: 5,
       actor,
       now: NOW,
-      people: [
-        { key: 'a1', name: '예시 지원자 01', studentId: '2026000201', email: 'applicant01@example.com', department: '예시학과' },
-        { key: 'a2', name: '예시 지원자 02', studentId: '2026000101', email: 'applicant02@example.com' },
-        { key: 'a3', name: '예시 지원자 03', studentId: '123', email: 'applicant03@example.com' },
-        { key: 'a4', name: '예시 지원자 04', studentId: '2026000201', email: 'applicant04@example.com' },
-      ],
     })
-    expect(r.registered.map((x) => x.key)).toEqual(['a1'])
-    expect(r.skipped.map((x) => x.key)).toEqual(['a2', 'a4'])
-    expect(r.failed.map((x) => x.key)).toEqual(['a3'])
-    const u = store.get('users').users.find((x) => x.id === r.registered[0].userId)!
-    expect(u).toMatchObject({ type: 'General', generation: 5, pinStatus: 'pending', department: '예시학과', loginId: null })
-    expect(store.get('users').history.at(-1)).toMatchObject({ action: 'bulk-register', kind: 'add', actor: { name: '운영진A' } })
-  })
-
-  it('purgeExpiredUsers: 비활성 1년이 지나면 목록에서 지우고 이력의 이름을 탈퇴한 사용자로 (F-SYS-005)', () => {
-    const seed = createUsersSeed({ now: NOW })
-    // 가장 먼저 비활성화된 사람 (삭제 예정일이 가장 이르다)
-    const target = seed.users.filter((u) => u.deactivatedAt).sort((a, b) => a.deactivatedAt!.localeCompare(b.deactivatedAt!))[0]
-    const later = Date.parse(purgeAtOf(target.deactivatedAt)!)
-    expect(purgeExpiredUsers(seed, later - 1).purged).toBe(0)
-    const { state, purged } = purgeExpiredUsers(seed, later)
-    expect(purged).toBe(1)
-    expect(state.users.some((u) => u.id === target.id)).toBe(false)
-    const mine = state.history.filter((h) => h.target.userId === target.id)
-    expect(mine.every((h) => h.target.name === PURGED_NAME && h.target.maskedStudentId === '-')).toBe(true)
-    expect(mine.at(-1)).toMatchObject({ action: 'purge', actor: { kind: 'system' } })
+    expect(r.registered.map((x) => [x.key, x.mail])).toEqual([
+      ['a', 'sent'],
+      ['b', 'failed'],
+    ])
+    expect(r.skipped).toEqual([{ key: 'c', reason: '이미 등록됨 · 제외' }])
+    expect(r.failed).toEqual([{ key: 'd', reason: '학번 형식이 올바르지 않습니다.' }])
+    const a = store.get('users').users.find((u) => u.studentId === '2027000101')!
+    expect(a).toMatchObject({ role: 'GENERAL', cohort: 5, isActive: true, googleEmail: null, department: '컴퓨터공학과' })
+    expect(store.get('users').history.slice(-4).map((h) => h.type)).toEqual(['USERS_BULK_REGISTERED', 'INVITATION_SENT', 'USERS_BULK_REGISTERED', 'INVITATION_SENT'])
   })
 })

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROTOTYPE } from '@/config/site'
 import { voices } from '@/content/story'
 import { SAMPLE_ACCOUNTS } from '@/features/teams/data/sampleSeed'
-import { ADMIN_ACCOUNT_SEED, EXAMPLE_ACCOUNTS } from './data/common/accounts'
+import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from './data/common/accounts'
 import { createAdminSeed } from './data/seed'
 import { ADMIN_SCREENS, adminPath } from './screens'
 import { ADMIN_SAMPLE } from './sample'
@@ -95,10 +95,8 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
     expect(seed.recruit.applicants).toEqual([])
   })
 
-  it('예시 계정 버튼 3개는 seed 의 관리자 계정이고, 사용자 seed 맨 앞에 있다', () => {
-    expect(EXAMPLE_ACCOUNTS).toHaveLength(3)
-    for (const a of EXAMPLE_ACCOUNTS) expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === a.userId)?.loginId).toBe(a.loginId)
+  it("예시 '나'(운영진A)는 활성 운영진이고, 공통 운영진 seed 가 사용자 seed 맨 앞에 있다", () => {
+    expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === EXAMPLE_ADMIN_ID)).toMatchObject({ role: 'ADMIN', isActive: true })
     expect(seed.users.users.slice(0, ADMIN_ACCOUNT_SEED.length).map((u) => u.id)).toEqual(ADMIN_ACCOUNT_SEED.map((u) => u.id))
-    expect(seed.users.users.find((u) => u.loginId === 'core-c')?.adminLogin?.temporaryPassword).toBe(true)
   })
 })

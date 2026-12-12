@@ -8,7 +8,7 @@ import s from './layout.module.css'
  * 관리자 페이지 머리: (← 돌아가기) · 제목(h1) · 설명 · 기준 줄 | 오른쪽 주 행동.
  * 브라우저 탭 제목도 같이 바꾼다. 주 버튼(variant primary)은 한 화면에 하나.
  *
- *   <PageHeader title="사용자 관리" description="Lead · Core · General 사용자와 관리 권한을 관리합니다."
+ *   <PageHeader title="사용자 관리" description="운영진 · 일반 회원과 Google 계정 연결 상태를 관리합니다."
  *     actions={<Button onClick={openAdd}>사용자 추가</Button>} />
  *   <PageHeader back={{ to: '/admin/users', label: '사용자 관리' }} title="사용자 변경 이력" />
  */

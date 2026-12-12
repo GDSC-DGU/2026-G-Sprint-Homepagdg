@@ -45,7 +45,7 @@ function StageMail({ mail, onResend, resendable }: { mail: MailRecord | undefine
 /**
  * 전형 결과 처리 (F-ARC-014): 서류 전형(서류 합격 / 서류 불합격) · 면접 전형(최종 합격 / 면접 불합격, 서류 합격자만) + 메모.
  * 각 단계는 결과 메일이 발송 완료되면 잠긴다 ('결과 메일이 발송되어 결과가 잠겼어요.'), 발송 실패는 잠기지 않는다.
- * 잠금 해제는 Lead 만 (P-ARC-08, Core 에게는 버튼 비활성).
+ * 잠금 해제는 운영진 모두 (P-ARC-08. 예전 명세의 'Lead 만'은 운영진이 하나로 합쳐져 없어짐, data/permissions.ts).
  */
 export function ResultPanel({ a, onResend }: { a: ApplicantDetail; onResend: () => void }) {
   const repos = useAdminRepos()
@@ -216,7 +216,7 @@ export function ResultPanel({ a, onResend }: { a: ApplicantDetail; onResend: () 
 }
 
 /**
- * 결과 잠금 해제 (P-ARC-08, Figma 07-5-4, F-ARC-017): Lead 만. 잠긴 단계만 고를 수 있고 사유는 필수.
+ * 결과 잠금 해제 (P-ARC-08, Figma 07-5-4, F-ARC-017). 잠긴 단계만 고를 수 있고 사유는 필수.
  * 이미 보낸 메일은 취소되지 않으며, 정정 메일 발송은 관리자가 판단한다.
  */
 export function UnlockDialog({ a, open, onClose, onUnlocked }: { a: ApplicantDetail; open: boolean; onClose: () => void; onUnlocked: (stage: ResultStage) => void }) {

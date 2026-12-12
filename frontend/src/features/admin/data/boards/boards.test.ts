@@ -21,7 +21,7 @@ async function signedIn(sample = false) {
   const storage = memoryStorage()
   const store = createAdminStore({ storage, now: () => NOW, seed: (ctx) => createAdminSeed({ ...ctx, sample }) })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-  await repos.auth.login({ loginId: 'core-b', password: 'example1234' })
+  await repos.auth.enter('user-admin-b')
   return { store, repos }
 }
 const rejects = (p: Promise<unknown>) =>
@@ -74,7 +74,7 @@ describe('게시판 seed', () => {
   it('작성자는 모두 사용자 목록에 있는 사람 (관리자 글은 운영진)', () => {
     for (const sample of [false, true]) {
       const all = createAdminSeed({ now: NOW, sample })
-      const names = new Set(all.users.users.map((u) => `${u.name}|${u.generation}`))
+      const names = new Set(all.users.users.map((u) => `${u.name}|${u.cohort}`))
       for (const x of [...all.boards.posts, ...all.boards.comments]) {
         if ('byAdmin' in x && x.byAdmin) continue
         expect(names.has(`${x.authorName}|${x.authorGeneration}`), `${x.id} ${x.authorName}`).toBe(true)
@@ -175,7 +175,7 @@ describe('게시글 · 댓글 삭제 (F-ABD-003 · 005 · 009 · 012)', () => {
     expect(await repos.boards.deletePosts('community', ['cp-4th-ot', 'cp-4th-git', 'post-21'])).toEqual({ deleted: 2 })
     const posts = store.get('boards').posts
     expect(posts).toHaveLength(before)
-    expect(posts.find((p) => p.id === 'cp-4th-ot')?.deleted).toEqual({ by: { kind: 'admin', id: 'user-admin-b', name: '운영진B', role: 'Core' }, at: new Date(NOW).toISOString() })
+    expect(posts.find((p) => p.id === 'cp-4th-ot')?.deleted).toEqual({ by: { kind: 'admin', id: 'user-admin-b', name: '운영진B', role: 'ADMIN' }, at: new Date(NOW).toISOString() })
     expect(posts.find((p) => p.id === 'post-21')?.deleted).toBeNull()
     // 다시 지워도 셈에 들어가지 않는다
     expect(await repos.boards.deletePosts('community', ['cp-4th-ot'])).toEqual({ deleted: 0 })
@@ -224,7 +224,7 @@ describe('관리자 게시글 작성 (F-ABD-010 · 013, API-ABD-005)', () => {
   it("'운영진' 이름으로 게시, 게시한 계정 기록, 기간은 세션 · 행사만 저장", async () => {
     const { repos } = await signedIn()
     const notice = await repos.boards.createCommunityPost(input({ startDate: '2026-11-10', endDate: '2026-11-11' }))
-    expect(notice).toMatchObject({ authorName: '운영진', byAdmin: true, pinned: true, startDate: null, endDate: null, posted: { by: { name: '운영진B', role: 'Core' } } })
+    expect(notice).toMatchObject({ authorName: '운영진', byAdmin: true, pinned: true, startDate: null, endDate: null, posted: { by: { name: '운영진B', role: 'ADMIN' } } })
     const event = await repos.boards.createCommunityPost(input({ category: '행사', title: '예시 행사', startDate: '2026-11-10', endDate: '2026-11-11' }))
     expect(event).toMatchObject({ startDate: '2026-11-10', endDate: '2026-11-11', pinned: false })
     // 새 공지는 전체 탭 맨 위 고정 줄에 들어간다

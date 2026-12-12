@@ -37,12 +37,12 @@ const NOW = Date.parse('2026-11-01T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
 afterEach(() => vi.useRealTimers())
 
-async function signedIn(loginId: 'lead-a' | 'core-b' = 'lead-a') {
+async function signedIn(userId: 'user-admin-a' | 'user-admin-b' = 'user-admin-a') {
   const storage = memoryStorage()
   // 흐름 확인용 모집 진행 데이터 (지원자 25명): 화면의 처음 데이터(지원자 0명)로는 결과 · 메일 · 채점 흐름을 볼 수 없다
   const store = createAdminStore({ storage, now: () => NOW, seed: (ctx) => ({ ...createAdminSeed(ctx), recruit: createRecruitSampleSeed(ctx) }) })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-  await repos.auth.login({ loginId, password: 'example1234' })
+  await repos.auth.enter(userId)
   const applicant = (id: string) => store.get('recruit').applicants.find((a) => a.id === id)!
   const historyOf = (id: string) => store.get('recruit').history.filter((h) => h.applicantId === id)
   return { store, repos, recruit: repos.recruit, applicant, historyOf }
@@ -83,7 +83,7 @@ describe('모집 처음 데이터 = 공개 지원 안내와 같다 (5기 모집 
     const storage = memoryStorage()
     const store = createAdminStore({ storage, now: () => NOW })
     const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-    await repos.auth.login({ loginId: 'lead-a', password: 'example1234' })
+    await repos.auth.enter('user-admin-a')
     const list = await repos.recruit.listApplicants({})
     expect(list.total).toBe(0)
     expect(list.counts['전체']).toBe(0)
@@ -227,7 +227,7 @@ describe('전형 결과 · 잠금 (F-ARC-010 · 014 · 017)', () => {
   })
 
   it('일괄 변경: 적용 인원 · 제외 사유, 처리자 · 이력', async () => {
-    const { recruit, applicant, historyOf } = await signedIn('core-b')
+    const { recruit, applicant, historyOf } = await signedIn('user-admin-b')
     const r = await recruit.setResults(['ap-17', 'ap-18', 'ap-02'], '최종 합격')
     expect(r.applied).toBe(1)
     expect(r.excluded.map((x) => [x.name, x.reason])).toEqual([
@@ -235,7 +235,7 @@ describe('전형 결과 · 잠금 (F-ARC-010 · 014 · 017)', () => {
       ['예시 지원자 02', '서류 합격자가 아님'],
     ])
     expect(applicant('ap-17').result).toBe('최종 합격')
-    expect(applicant('ap-17').processed?.by).toMatchObject({ name: '운영진B', role: 'Core' })
+    expect(applicant('ap-17').processed?.by).toMatchObject({ name: '운영진B', role: 'ADMIN' })
     expect(historyOf('ap-17').at(-1)!.content).toBe('결과 일괄 변경: 서류 합격 → 최종 합격')
   })
 
@@ -251,10 +251,8 @@ describe('전형 결과 · 잠금 (F-ARC-010 · 014 · 017)', () => {
     expect((await recruit.setResult('ap-04', { stage: 'interview', result: '미정', memo: '' })).result).toBe('서류 합격')
   })
 
-  it('잠금 해제는 Lead 만 · 잠긴 단계만 · 사유 필수, 이력에 사유', async () => {
-    const core = await signedIn('core-b')
-    expect((await rejects(core.recruit.unlockResult('ap-02', { stage: 'document', reason: '예시 사유' }))).code).toBe('FORBIDDEN')
-    const { recruit, applicant, historyOf } = await signedIn()
+  it('잠금 해제는 운영진 모두 · 잠긴 단계만 · 사유 필수, 이력에 사유', async () => {
+    const { recruit, applicant, historyOf } = await signedIn('user-admin-b')
     expect((await rejects(recruit.unlockResult('ap-02', { stage: 'interview', reason: '예시 사유' }))).code).toBe('CONFLICT')
     expect((await rejects(recruit.unlockResult('ap-02', { stage: 'document', reason: '  ' }))).code).toBe('VALIDATION')
     await recruit.unlockResult('ap-02', { stage: 'document', reason: '예시 사유: 결과를 잘못 골랐음' })
@@ -412,20 +410,21 @@ describe('면접 일정 (F-ARC-039)', () => {
     expect(e.code).toBe('CONFLICT')
     expect(e.detail).toEqual({ interviewerIds: ['user-admin-b'] })
     expect((await rejects(recruit.saveInterview('ap-17', { startAt: '2026-11-03T05:05:00.000Z', interviewerIds: ['user-admin-b'] }))).code).toBe('VALIDATION')
-    expect((await rejects(recruit.saveInterview('ap-17', { startAt: busy, interviewerIds: ['user-admin-a'] }))).code).toBe('VALIDATION')
+    // 비활성 운영진(운영진D)은 고를 수 없다
+    expect((await rejects(recruit.saveInterview('ap-17', { startAt: busy, interviewerIds: ['user-admin-d'] }))).code).toBe('VALIDATION')
     expect((await rejects(recruit.saveInterview('ap-04', { startAt: busy, interviewerIds: ['user-admin-c'] }))).message).toContain('잠겼습니다')
     expect((await rejects(recruit.saveInterview('ap-18', { startAt: busy, interviewerIds: ['user-admin-c'] }))).code).toBe('CONFLICT')
     const saved = await recruit.saveInterview('ap-17', { startAt: busy, interviewerIds: ['user-admin-c'] })
     expect(saved.interview?.interviewerIds).toEqual(['user-admin-c'])
     expect(historyOf('ap-17').at(-1)!.content).toMatch(/^면접 일정 지정: 없음 → .+ · 운영진C$/)
     const board = await recruit.interviews({ from: '2000-01-01', to: '2100-01-01' })
-    expect(board.interviewers.map((i) => i.name)).toEqual(['운영진B', '운영진C'])
+    expect(board.interviewers.map((i) => i.name)).toEqual(['운영진A', '운영진B', '운영진C', '운영진E', '운영진F'])
     expect(board.interviews.find((i) => i.applicantId === 'ap-17')?.endAt).toBe(new Date(Date.parse(busy) + 30 * 60_000).toISOString())
   })
 })
 
 describe('최종 합격자 사용자 등록 (F-ARC-036~038)', () => {
-  it('같은 학번의 사용자가 있으면 이미 등록됨 · 제외, 나머지는 General · PIN 대기 · 이력', async () => {
+  it('같은 학번의 사용자가 있으면 이미 등록됨 · 제외, 나머지는 일반 회원 · Google 연결 대기 · 이력', async () => {
     const { recruit, store, historyOf } = await signedIn()
     const rows = await recruit.finalPassed()
     expect(rows.map((r) => [r.name, r.registrable])).toEqual([
@@ -441,9 +440,9 @@ describe('최종 합격자 사용자 등록 (F-ARC-036~038)', () => {
     expect(r.registered).toHaveLength(4)
     expect(r.skipped).toEqual([{ applicantId: 'ap-09', name: '예시 지원자 09', reason: '같은 학번의 사용자가 이미 있어 제외했습니다.' }])
     const u = store.get('users').users.find((x) => x.studentId === '2026100001')!
-    expect(u).toMatchObject({ name: '예시 지원자 01', type: 'General', generation: 5, pinStatus: 'pending', department: '컴퓨터공학전공' })
-    expect(store.get('users').history.at(-1)!.action).toBe('bulk-register')
-    expect(historyOf('ap-01').at(-1)!.content).toBe('사용자 등록 (General · 5기) · PIN 설정 링크 발송 완료')
+    expect(u).toMatchObject({ name: '예시 지원자 01', role: 'GENERAL', cohort: 5, isActive: true, googleEmail: null, department: '컴퓨터공학전공' })
+    expect(store.get('users').history.at(-2)!.type).toBe('USERS_BULK_REGISTERED')
+    expect(historyOf('ap-01').at(-1)!.content).toBe('사용자 등록 (일반 회원 · 5기) · 초대 링크 메일 발송 완료')
     expect((await recruit.finalPassed()).every((x) => !x.registrable)).toBe(true)
   })
 })

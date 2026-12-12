@@ -27,7 +27,7 @@ function LoadingPanel({ title }: { title: string }) {
  * P-ACT-01 홈페이지 콘텐츠 관리 (F-ACT-001~006, 팝업 P-ACT-02).
  * 한 번에 불러와(API-ACT-001) 영역으로 나눈다: 홈 소개 이미지 · 지난 기수 리뷰 · 모집 포스터.
  * 공개 사이트에는 아직 홈 소개 이미지 · 모집 포스터 자리가 없어서, 프로토타입 보기에서는 지난 기수 리뷰(홈 Interview)만 보인다.
- * 각 영역에 마지막 변경자 · 시각. Lead · Core 모두 쓸 수 있다.
+ * 각 영역에 마지막 변경자 · 시각. 운영진 모두 쓸 수 있다.
  */
 export function ContentsPage() {
   const repos = useAdminRepos()

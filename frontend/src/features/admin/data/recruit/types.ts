@@ -141,7 +141,7 @@ export interface MailRecord {
 export interface InterviewSlot {
   /** 시작 시각 (10분 단위, KST). 길이는 30분 기준 (F-ARC-039 4, 확정 필요) */
   startAt: IsoTime
-  /** 면접 담당자 (활성 Core 1명 이상) */
+  /** 면접 담당자 (활성 운영진 1명 이상) */
   interviewerIds: string[]
   /** 면접 장소 (선택). 메일 변수 {{면접장소}} */
   place?: string

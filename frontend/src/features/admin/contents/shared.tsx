@@ -7,7 +7,7 @@ import { formatDateTime } from '../ui'
  * 콘텐츠 관리 안에서 같이 쓰는 작은 부품.
  */
 
-/** '마지막 변경 운영진A · Lead · 2026.10.26 14:00' (F-ACT-001 2 · 006 2) */
+/** '마지막 변경 운영진A · 2026.10.26 14:00' (F-ACT-001 2 · 006 2) */
 export function ChangeLine({ stamp, prefix }: { stamp: AuditStamp | null; prefix?: ReactNode }) {
   return (
     <>

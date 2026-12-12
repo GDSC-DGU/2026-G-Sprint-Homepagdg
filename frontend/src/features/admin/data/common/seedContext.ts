@@ -20,7 +20,7 @@ export interface SeedTools {
   ago: (span: { days?: number; hours?: number; minutes?: number }) => IsoTime
   /** now 에서 n일 전 한국 날짜 'YYYY-MM-DD' (음수면 뒤) */
   dayOffset: (days: number) => string
-  /** 예시 관리자가 한 일 (A = Lead, B · C = Core) */
+  /** 예시 운영진(A · B · C)이 한 일 */
   by: (who: 'A' | 'B' | 'C' | 'system', at: IsoTime) => AuditStamp
 }
 

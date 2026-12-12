@@ -99,7 +99,7 @@ describe('대시보드 예시 저장소 = 게시판 store 를 같이 읽는다',
     const store = createAdminStore({ storage, now: () => NOW })
     const session = createSessionStore(storage)
     const repos = createMockAdminRepositories({ store, session, now: () => NOW })
-    await repos.auth.login({ loginId: 'lead-a', password: 'example1234' })
+    await repos.auth.enter('user-admin-a')
     const before = await repos.dashboard.get()
     expect(before.teams.open).toBeGreaterThan(0)
     const target = before.recentPosts[0]

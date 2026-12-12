@@ -3,7 +3,7 @@ import type { StorageLike } from '../store'
 /**
  * 로그인 상태 흉내: sessionStorage 에 '누가 로그인했는지(사용자 id)'만 둔다.
  * 비밀번호 · 입력값은 어디에도 저장하지 않는다. 탭을 닫으면 로그아웃.
- * (실제 서비스의 로그인 유지 방식 — 쿠키 · 토큰, 만료 시간 — 은 명세상 미정, F-ACM-001 8)
+ * (실제 로그인 유지는 공개 사이트의 Google 로그인이 한다: features/auth)
  */
 export const ADMIN_SESSION_KEY = 'gdgoc-admin-example-session'
 

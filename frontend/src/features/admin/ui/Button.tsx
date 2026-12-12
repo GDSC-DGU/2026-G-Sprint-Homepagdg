@@ -30,7 +30,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * 관리자 버튼. 전역 시안 E 버튼(.btn-primary · .btn-secondary)을 관리자 밀도로 쓴다.
  *   <Button onClick={save} busy={saving}>저장</Button>
  *   <Button variant="secondary" size="xs" onClick={() => edit(row)}>수정</Button>
- *   <Button variant="secondary" disabledReason={can.allowed ? undefined : can.reason}>잠금 해제</Button>
+ *   <Button variant="secondary" disabledReason={can.allowed ? undefined : can.reason}>비활성화</Button>
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'primary', size = 'md', block, busy, disabledReason, className, type = 'button', onClick, children, title, disabled, 'aria-describedby': describedBy, ...rest },

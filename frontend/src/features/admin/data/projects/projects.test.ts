@@ -16,7 +16,7 @@ async function signedIn() {
   const storage = memoryStorage()
   const store = createAdminStore({ storage, now: () => NOW })
   const repos = createMockAdminRepositories({ store, session: createSessionStore(storage), now: () => NOW })
-  await repos.auth.login({ loginId: 'lead-a', password: 'example1234' })
+  await repos.auth.enter('user-admin-a')
   return { store, repos }
 }
 const rejects = (p: Promise<unknown>) =>
