@@ -159,7 +159,8 @@ function GoogleSignIn({ onCredential, busy }: { onCredential: (credential: strin
   }
   return (
     <div className={s.google}>
-      <div ref={slot} className={s.googleSlot} data-state={state} aria-busy={busy || undefined} />
+      {/* 나오기 전(투명한 동안)에는 누르거나 Tab 으로 닿지 않게 inert */}
+      <div ref={slot} className={s.googleSlot} data-state={state} inert={state !== 'ready'} aria-busy={busy || undefined} />
       {state === 'loading' && (
         <p className={s.small} role="status">
           Google 로그인 버튼을 불러오는 중입니다

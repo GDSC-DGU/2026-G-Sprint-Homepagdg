@@ -58,16 +58,18 @@
   min-height: 44px;
 }
 /*
- * Google 버튼 자리 (LoginPage · waitForButtonFrame). 진짜 버튼(iframe)이 나올 때까지 숨기고,
+ * Google 버튼 자리 (LoginPage · waitForButtonFrame). 진짜 버튼(iframe)이 나올 때까지 투명하게 두고(LoginPage 가 inert 로 누르기 · 초점도 막음),
  * 임시 버튼이 커져도 자리를 넘지 않게 높이를 고정한다. 끝내 안 나오면(failed) 자리를 접고 안내만 보인다.
+ * visibility: hidden 으로 숨기면 안 된다: Chrome 에서 Google 이 그 안의 iframe 과 연결하지 않아 높이가 끝까지 0 이고
+ * 버튼이 영영 안 나온다 (2026-12-12 dev 에서 확인. headless Chromium 에서는 재현되지 않음). 그래서 opacity 로 숨긴다.
  */
 .googleSlot {
   height: 44px;
   overflow: hidden;
-  visibility: hidden;
+  opacity: 0;
 }
 .googleSlot[data-state='ready'] {
-  visibility: visible;
+  opacity: 1;
 }
 .googleSlot[data-state='failed'] {
   display: none;
