@@ -1,5 +1,5 @@
 import { daysUntil, isYmd } from '@/lib/date'
-import { RECRUIT_STATUSES, SORTS, TEAMS_CATEGORIES, TEAM_PARTS, type Author, type Credentials, type ListQuery, type PostInput, type RecruitStatus, type SortId, type TeamPartId, type TeamsCategory, type Ymd } from './types'
+import { RECRUIT_STATUSES, SORTS, TEAMS_CATEGORIES, TEAM_PARTS, type Author, type ListQuery, type PostInput, type RecruitStatus, type SortId, type TeamPartId, type TeamsCategory, type Ymd } from './types'
 
 /**
  * 팀원 찾기 규칙 (화면 · 예시 저장소가 같이 쓴다. 서버도 같은 규칙으로 막아야 한다).
@@ -19,14 +19,6 @@ export const CONTENT_MAX = 5000
 export const COMMENT_MAX = 1000
 /** 모집 인원 고르기 (1 ~ 20명) */
 export const HEADCOUNT_MAX = 20
-/** 본인 확인 실패 제한: 5번 틀리면 15분, 그 뒤 다시 5번 틀리면 잠김 (F-TEM-002 2, P-COM-03 3) */
-export const AUTH_TRIES = 5
-export const AUTH_WAIT_MS = 15 * 60_000
-
-export const isStudentId = (s: string) => /^\d{10}$/.test(s)
-export const isPin = (s: string) => /^\d{4}$/.test(s)
-export const credReady = (c: Credentials) => isStudentId(c.studentId) && isPin(c.pin)
-export const EMPTY_CRED: Credentials = { studentId: '', pin: '' }
 export const isCategory = (s: string | null): s is TeamsCategory => (TEAMS_CATEGORIES as readonly string[]).includes(s ?? '')
 export const isStatus = (s: string | null): s is RecruitStatus => (RECRUIT_STATUSES as readonly string[]).includes(s ?? '')
 export const isPart = (s: string | null): s is TeamPartId => TEAM_PARTS.some((p) => p.id === s)
@@ -38,8 +30,8 @@ export function statusOf(endDate: Ymd, closedByAuthor: boolean, today: Ymd): Rec
   return closedByAuthor || daysUntil(endDate, today) < 0 ? '마감' : '모집중'
 }
 
-/** '예시 멤버 01 · 4기' */
-export const authorLabel = (a: Author) => `${a.name} · ${a.generation}기`
+/** '예시 멤버 01 · 4기'. 기수를 모르면 이름만 */
+export const authorLabel = (a: Author) => (a.generation ? `${a.name} · ${a.generation}기` : a.name)
 
 /** 연락 링크: http(s) 주소만 (javascript: 등은 받지 않는다) */
 export function contactUrlError(s: string): string | null {

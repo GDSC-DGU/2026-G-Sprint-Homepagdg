@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { TeamsError } from './repository'
 import { closingSoon, contactAction, contactLabel, deadlineLabel, fileError, listSearch, pageWindow, parseListParams, periodLabel, sizeLabel, statusOf, timeAgo, validatePost, contactUrlError } from './rules'
 import { createSampleTeamsRepository } from './sampleRepository'
-import { DEMO_ACCOUNT, SAMPLE_ACCOUNTS } from './sampleSeed'
-import type { PostInput } from './types'
+import { SAMPLE_ACCOUNTS } from './sampleSeed'
+import type { PostInput, Viewer } from './types'
 
 const NOW = Date.parse('2026-11-03T03:00:00Z') // 한국 12:00
 const repo = (now = () => NOW) => createSampleTeamsRepository({ now, delay: 0 })
-const DEMO = { ...DEMO_ACCOUNT }
+/** 예시 글 작성자 중 한 명 (김민준, 4기) · 처음 쓰는 회원 · 다른 회원 */
+const MEMBER: Viewer = { userId: SAMPLE_ACCOUNTS[0].userId, name: SAMPLE_ACCOUNTS[0].name }
+const NEWBIE: Viewer = { userId: 'example-member-01', name: '예시 멤버 01' }
+const OTHER: Viewer = { userId: SAMPLE_ACCOUNTS[1].userId, name: SAMPLE_ACCOUNTS[1].name }
 const input = (extra: Partial<PostInput> = {}): PostInput => ({
   category: '스터디',
   title: '예시 테스트 글',
@@ -20,6 +23,13 @@ const input = (extra: Partial<PostInput> = {}): PostInput => ({
   attachmentIds: [],
   ...extra,
 })
+const rejects = (p: Promise<unknown>) =>
+  p.then(
+    () => {
+      throw new Error('실패해야 합니다')
+    },
+    (e: TeamsError) => e,
+  )
 const codeOf = async (p: Promise<unknown>) => {
   try {
     await p
@@ -87,11 +97,12 @@ describe('팀원 찾기 규칙', () => {
 })
 
 describe('예시 저장소', () => {
-  it('프로토타입 데이터: 계정은 예시 학번 꼴, 글은 세 쪽, 모집중 · 마감이 섞인다', async () => {
+  it('프로토타입 데이터: 작성자는 관리자 화면 일반 회원과 같은 id, 글은 세 쪽, 모집중 · 마감이 섞인다', async () => {
     const r = repo()
     const all = await r.list({ page: 1 })
     expect(all.total).toBeGreaterThan(20)
-    for (const a of SAMPLE_ACCOUNTS) expect(a.studentId).toMatch(/^20\d{2}000\d{3}$/)
+    for (const a of SAMPLE_ACCOUNTS) expect(a.userId).toMatch(/^user-member-\d{2}$/)
+    expect(all.items.every((p) => p.isMine === false)).toBe(true)
     const open = await r.list({ page: 1, status: '모집중' })
     expect(open.total).toBeGreaterThan(0)
     expect(open.total).toBeLessThan(all.total)
@@ -138,58 +149,68 @@ describe('예시 저장소', () => {
     expect((await r.list({ page: 1, q: '없는검색어zz' })).total).toBe(0)
   })
 
-  it('글쓰기: 학번 · PIN 이 맞으면 이름 · 기수로 저장되고 맨 위에 온다', async () => {
+  it('글쓰기 · 댓글 · 첨부는 로그인한 회원만 (로그인 전 · 끝남은 UNAUTHORIZED)', async () => {
+    const r = repo()
+    expect(await codeOf(r.create(input(), null))).toBe('UNAUTHORIZED')
+    expect(await codeOf(r.addComment('post-01', '댓글', null))).toBe('UNAUTHORIZED')
+    expect(await codeOf(r.upload(new File(['x'], 'a.pdf', { type: 'application/pdf' }), null))).toBe('UNAUTHORIZED')
+  })
+
+  it('글쓰기: 로그인한 이름으로 저장되고 맨 위에 온다. 예시 작성자면 기수도, 처음 쓰는 회원은 이름만', async () => {
     const r = repo()
     const all = await r.list({ page: 1 })
-    const p = await r.create(input(), DEMO)
+    const p = await r.create(input(), MEMBER)
     expect(p.author).toEqual({ name: SAMPLE_ACCOUNTS[0].name, generation: 4 })
+    expect(p.isMine).toBe(true)
     expect((await r.list({ page: 1 })).items[0].id).toBe(p.id)
     expect(p.id).toBe(`post-${all.total + 1}`)
-    expect(await codeOf(r.create(input({ title: '' }), DEMO))).toBe('INVALID')
+    expect(await codeOf(r.create(input({ title: '' }), MEMBER))).toBe('INVALID')
+    const mine = await r.create(input(), NEWBIE)
+    expect(mine.author).toEqual({ name: '예시 멤버 01', generation: null })
   })
 
-  it('PIN 을 5번 틀리면 15분 제한, 그 뒤 다시 5번 틀리면 잠김', async () => {
-    let now = NOW
-    const r = repo(() => now)
-    const wrong = { studentId: DEMO.studentId, pin: '9999' }
-    for (let i = 0; i < 4; i++) expect(await codeOf(r.create(input(), wrong))).toBe('AUTH_WRONG')
-    expect(await codeOf(r.create(input(), wrong))).toBe('AUTH_LIMITED')
-    expect(await codeOf(r.create(input(), DEMO))).toBe('AUTH_LIMITED')
-    now += 16 * 60_000
-    for (let i = 0; i < 4; i++) expect(await codeOf(r.create(input(), wrong))).toBe('AUTH_WRONG')
-    expect(await codeOf(r.create(input(), wrong))).toBe('AUTH_LOCKED')
-    expect(await codeOf(r.create(input(), DEMO))).toBe('AUTH_LOCKED')
-  })
-
-  it('PIN 을 설정하지 않은 계정은 메일 링크 안내', async () => {
+  it('isMine: 작성자 본인에게만 true (로그인 전 · 다른 회원은 false)', async () => {
     const r = repo()
-    const unset = SAMPLE_ACCOUNTS.find((a) => a.pin === null)!
-    expect(await codeOf(r.create(input(), { studentId: unset.studentId, pin: '0000' }))).toBe('PIN_NOT_SET')
+    const p = await r.create(input(), NEWBIE)
+    expect((await r.get(p.id, NEWBIE)).isMine).toBe(true)
+    expect((await r.get(p.id, OTHER)).isMine).toBe(false)
+    expect((await r.get(p.id, null)).isMine).toBe(false)
   })
 
-  it('수정 · 삭제는 작성자만. 마감은 바로, 지난 종료일로는 다시 모집중이 안 된다', async () => {
+  it('수정 · 삭제는 작성자만 (NOT_AUTHOR). 마감은 바로, 지난 종료일로는 다시 모집중이 안 된다', async () => {
     const r = repo()
-    const p = await r.create(input(), DEMO)
-    const other = SAMPLE_ACCOUNTS.find((a) => a.pin && a.studentId !== DEMO.studentId)!
-    expect(await codeOf(r.verifyAuthor(p.id, { studentId: other.studentId, pin: other.pin! }))).toBe('NOT_AUTHOR')
-    expect(await codeOf(r.verifyAuthor(p.id, DEMO))).toBe('OK')
-    const closed = await r.update(p.id, { ...input(), status: '마감' }, DEMO)
+    const p = await r.create(input(), NEWBIE)
+    const other = await rejects(r.update(p.id, { ...input(), status: '모집중' }, OTHER))
+    expect([other.code, other.message]).toEqual(['NOT_AUTHOR', '작성자만 수정 · 삭제할 수 있어요.'])
+    expect(await codeOf(r.remove(p.id, OTHER))).toBe('NOT_AUTHOR')
+    expect(await codeOf(r.remove(p.id, null))).toBe('UNAUTHORIZED')
+    const closed = await r.update(p.id, { ...input(), status: '마감' }, NEWBIE)
     expect(closed.status).toBe('마감')
     expect(closed.editedAt).not.toBeNull()
-    expect(await codeOf(r.update(p.id, { ...input({ startDate: '2026-10-01', endDate: '2026-10-10' }), status: '모집중' }, DEMO))).toBe('INVALID')
-    await r.remove(p.id, DEMO)
-    expect(await codeOf(r.get(p.id))).toBe('DELETED')
+    expect(await codeOf(r.update(p.id, { ...input({ startDate: '2026-10-01', endDate: '2026-10-10' }), status: '모집중' }, NEWBIE))).toBe('INVALID')
+    await r.remove(p.id, NEWBIE)
+    expect(await codeOf(r.get(p.id, NEWBIE))).toBe('DELETED')
     expect((await r.list({ page: 1 })).items.some((x) => x.id === p.id)).toBe(false)
+  })
+
+  it('예시 글도 그 작성자로 로그인하면 고칠 수 있다', async () => {
+    const r = repo()
+    const seedPost = (await r.list({ page: 1 })).items.find((p) => p.author.name === SAMPLE_ACCOUNTS[0].name)!
+    expect((await r.get(seedPost.id, MEMBER)).isMine).toBe(true)
+    expect(await codeOf(r.remove(seedPost.id, OTHER))).toBe('NOT_AUTHOR')
   })
 
   it('댓글은 작성 순서, 조회수는 들어올 때마다 +1', async () => {
     const r = repo()
-    const p = await r.create(input(), DEMO)
-    await r.addComment(p.id, '첫 댓글', DEMO)
-    await r.addComment(p.id, '두 번째', DEMO)
-    expect((await r.comments(p.id)).map((c) => c.content)).toEqual(['첫 댓글', '두 번째'])
+    const p = await r.create(input(), MEMBER)
+    await r.addComment(p.id, '첫 댓글', OTHER)
+    await r.addComment(p.id, '두 번째', NEWBIE)
+    expect((await r.comments(p.id)).map((c) => [c.content, c.author.name])).toEqual([
+      ['첫 댓글', OTHER.name],
+      ['두 번째', NEWBIE.name],
+    ])
     expect(await r.countView(p.id)).toBe(1)
     expect(await r.countView(p.id)).toBe(2)
-    expect((await r.get(p.id)).commentCount).toBe(2)
+    expect((await r.get(p.id, null)).commentCount).toBe(2)
   })
 })

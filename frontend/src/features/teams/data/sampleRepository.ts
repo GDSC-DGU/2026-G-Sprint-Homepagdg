@@ -1,26 +1,19 @@
 import { kstToday } from '@/lib/date'
-import { TeamsError, type TeamsRepository } from './repository'
-import { AUTH_TRIES, AUTH_WAIT_MS, COMMENT_MAX, closingSoon, FILE_MAX, PAGE_SIZE, fileError, guessType, isNew, isPin, isStudentId, reopenError, statusOf, validatePost } from './rules'
-import { SAMPLE_ACCOUNTS, createSampleSeed, type SampleAccount, type SeedComment, type SeedPost } from './sampleSeed'
-import type { Attachment, Author, Credentials, PostBrief, PostInput, TeamComment, TeamPost } from './types'
+import { LOGIN_REQUIRED_MESSAGE, NOT_AUTHOR_MESSAGE, TeamsError, type TeamsRepository } from './repository'
+import { COMMENT_MAX, closingSoon, FILE_MAX, PAGE_SIZE, fileError, guessType, isNew, reopenError, statusOf, validatePost } from './rules'
+import { SAMPLE_ACCOUNTS, createSampleSeed, type SeedComment, type SeedPost } from './sampleSeed'
+import type { Attachment, Author, PostBrief, PostInput, TeamComment, TeamPost, Viewer } from './types'
 
 /**
  * 예시 구현: 브라우저 메모리에만 둔다 (새로고침하면 처음 예시로 돌아간다. 다른 사람에게 보이지 않는다).
- * 서버가 할 일(학번 · PIN 확인, 실패 제한, 조회수, 자동 마감, 삭제 상태)을 같은 규칙으로 흉내 낸다.
+ * 서버가 할 일(로그인 확인, 작성자 확인, 조회수, 자동 마감, 삭제 상태)을 같은 규칙으로 흉내 낸다.
+ * '나'는 화면이 넘겨 주는 me (공개 사이트 로그인 사용자). 예시 글의 작성자는 SAMPLE_ACCOUNTS (user-member-01 …).
  * 테스트는 now · delay 를 넘겨 시간을 고정한다.
  */
 export interface SampleOptions {
   now?: () => number
   /** 응답 지연 (ms). 화면에서 '불러오는 중'이 보이게 */
   delay?: number
-}
-
-interface AuthState {
-  failures: number
-  /** 15분 제한을 한 번 겪었는지 (그 뒤 다시 5번 틀리면 잠김) */
-  limitedOnce: boolean
-  until: number
-  locked: boolean
 }
 
 const clone = <T>(v: T): T => structuredClone(v)
@@ -30,8 +23,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   const seed = createSampleSeed(today(), now())
   const posts: SeedPost[] = seed.posts
   const comments: SeedComment[] = seed.comments
-  const accounts = new Map<string, SampleAccount>(SAMPLE_ACCOUNTS.map((a) => [a.studentId, a]))
-  const auth = new Map<string, AuthState>()
+  /** 작성자 userId → 이름 · 기수. 새로 쓴 사람은 로그인 이름으로 더한다 (기수는 모름) */
+  const people = new Map<string, Author>(SAMPLE_ACCOUNTS.map((a) => [a.userId, { name: a.name, generation: a.generation }]))
   /** 올렸지만 아직 글에 붙지 않은 파일 */
   const uploads = new Map<string, Attachment>()
   let seq = 0
@@ -49,12 +42,9 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
       else queueMicrotask(run)
     })
 
-  const authorOf = (studentId: string): Author => {
-    const a = accounts.get(studentId)
-    return a ? { name: a.name, generation: a.generation } : { name: '알 수 없음', generation: 0 }
-  }
+  const authorOf = (userId: string): Author => people.get(userId) ?? { name: '알 수 없음', generation: null }
 
-  const view = (p: SeedPost): TeamPost => ({
+  const view = (p: SeedPost, me: Viewer | null = null): TeamPost => ({
     id: p.id,
     no: posts.filter((x) => x.createdAt <= p.createdAt).length,
     category: p.category,
@@ -72,6 +62,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
     contactUrl: p.contactUrl,
     attachments: p.attachments,
     commentCount: comments.filter((c) => c.postId === p.id).length,
+    isMine: me !== null && p.authorId === me.userId,
   })
 
   const brief = (p: SeedPost): PostBrief => ({
@@ -92,32 +83,18 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
     return p
   }
 
-  /** 학번 · PIN 확인 + 실패 제한 (5번 → 15분, 그 뒤 다시 5번 → 잠김). 없는 학번도 같은 안내 */
-  const checkCred = (cred: Credentials): string => {
-    const studentId = cred.studentId.trim()
-    if (!isStudentId(studentId) || !isPin(cred.pin)) throw new TeamsError('AUTH_WRONG', '학번 10자리와 PIN 4자리를 확인해 주세요.')
-    const st = auth.get(studentId) ?? { failures: 0, limitedOnce: false, until: 0, locked: false }
-    auth.set(studentId, st)
-    if (st.locked) throw new TeamsError('AUTH_LOCKED', '여러 번 틀려서 계정이 잠겼습니다. 운영진에게 잠금 해제를 요청해 주세요.')
-    if (st.until > now()) throw new TeamsError('AUTH_LIMITED', `5번 틀려서 15분 동안 확인할 수 없습니다. ${clock(st.until)} 이후에 다시 시도해 주세요.`, { until: st.until })
-    const acc = accounts.get(studentId)
-    if (acc && acc.pin === null) throw new TeamsError('PIN_NOT_SET', 'PIN을 아직 설정하지 않았습니다. 메일로 받은 PIN 설정 링크를 확인해 주세요.')
-    if (!acc || acc.pin !== cred.pin) {
-      st.failures += 1
-      if (st.failures >= AUTH_TRIES) {
-        st.failures = 0
-        if (st.limitedOnce) {
-          st.locked = true
-          throw new TeamsError('AUTH_LOCKED', '여러 번 틀려서 계정이 잠겼습니다. 운영진에게 잠금 해제를 요청해 주세요.')
-        }
-        st.limitedOnce = true
-        st.until = now() + AUTH_WAIT_MS
-        throw new TeamsError('AUTH_LIMITED', `5번 틀려서 15분 동안 확인할 수 없습니다. ${clock(st.until)} 이후에 다시 시도해 주세요.`, { until: st.until })
-      }
-      throw new TeamsError('AUTH_WRONG', `학번 또는 PIN이 맞지 않습니다. (${AUTH_TRIES - st.failures}번 더 틀리면 15분 동안 막힙니다)`)
-    }
-    auth.set(studentId, { failures: 0, limitedOnce: false, until: 0, locked: false })
-    return studentId
+  /** 로그인 확인 (서버의 401). 처음 쓰는 사람은 이름을 기억해 둔다 */
+  const signedIn = (me: Viewer | null): string => {
+    if (!me) throw new TeamsError('UNAUTHORIZED', LOGIN_REQUIRED_MESSAGE)
+    if (!people.has(me.userId)) people.set(me.userId, { name: me.name, generation: null })
+    return me.userId
+  }
+  /** 작성자 확인 (서버의 403, F-AUTH-002 2) */
+  const ownPost = (id: string, me: Viewer | null): SeedPost => {
+    const userId = signedIn(me)
+    const p = find(id)
+    if (p.authorId !== userId) throw new TeamsError('NOT_AUTHOR', NOT_AUTHOR_MESSAGE)
+    return p
   }
 
   const checkInput = (input: PostInput) => {
@@ -172,7 +149,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
           })
         const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
         const page = Math.min(q.page, pageCount)
-        return { items: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map(view), total: rows.length, page, pageCount }
+        return { items: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => view(p)), total: rows.length, page, pageCount }
       }),
 
     summary: () =>
@@ -205,7 +182,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         return { prev: i > 0 ? brief(sorted[i - 1]) : null, next: i < sorted.length - 1 ? brief(sorted[i + 1]) : null }
       }),
 
-    get: (id) => respond(() => view(find(id))),
+    get: (id, me) => respond(() => view(find(id), me)),
 
     countView: (id) =>
       respond(() => {
@@ -223,9 +200,9 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
           .map((c): TeamComment => ({ id: c.id, postId: c.postId, author: authorOf(c.authorId), content: c.content, createdAt: c.createdAt }))
       }),
 
-    upload: (file, cred) =>
+    upload: (file, me) =>
       respond(() => {
-        if (!isStudentId(cred.studentId.trim()) || !isPin(cred.pin)) throw new TeamsError('AUTH_WRONG', '학번 10자리와 PIN 4자리를 먼저 넣어 주세요.')
+        signedIn(me)
         const err = fileError(file)
         if (err) throw new TeamsError('INVALID', err)
         const a: Attachment = { id: `file-${Date.now().toString(36)}-${++seq}`, name: file.name, type: file.type || guessType(file.name), size: file.size, url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '' }
@@ -233,64 +210,47 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         return a
       }),
 
-    create: (input, cred) =>
+    create: (input, me) =>
       respond(() => {
+        const userId = signedIn(me)
         checkInput(input)
-        const studentId = checkCred(cred)
         const at = new Date(now()).toISOString()
-        const p: SeedPost = { id: `post-${String(posts.length + 1).padStart(2, '0')}`, ...clean(input), authorId: studentId, createdAt: at, editedAt: null, views: 0, closedByAuthor: false, attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX)), deleted: false }
+        const p: SeedPost = { id: `post-${String(posts.length + 1).padStart(2, '0')}`, ...clean(input), authorId: userId, createdAt: at, editedAt: null, views: 0, closedByAuthor: false, attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX)), deleted: false }
         posts.push(p)
-        return view(p)
+        return view(p, me)
       }),
 
-    verifyAuthor: (id, cred) =>
+    update: (id, input, me) =>
       respond(() => {
-        const p = find(id)
-        const studentId = checkCred(cred)
-        if (p.authorId !== studentId) throw new TeamsError('NOT_AUTHOR', '작성자만 수정하거나 삭제할 수 있습니다.')
-      }),
-
-    update: (id, input, cred) =>
-      respond(() => {
-        const p = find(id)
+        const p = ownPost(id, me)
         checkInput(input)
         if (input.status === '모집중') {
           const err = reopenError(input.endDate, today())
           if (err) throw new TeamsError('INVALID', err, { fields: { status: err } })
         }
-        const studentId = checkCred(cred)
-        if (p.authorId !== studentId) throw new TeamsError('NOT_AUTHOR', '작성자만 수정하거나 삭제할 수 있습니다.')
         Object.assign(p, clean(input), {
           attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX), p.attachments),
           closedByAuthor: input.status === '마감',
           editedAt: new Date(now()).toISOString(),
         })
-        return view(p)
+        return view(p, me)
       }),
 
-    remove: (id, cred) =>
+    remove: (id, me) =>
       respond(() => {
-        const p = find(id)
-        const studentId = checkCred(cred)
-        if (p.authorId !== studentId) throw new TeamsError('NOT_AUTHOR', '작성자만 수정하거나 삭제할 수 있습니다.')
-        p.deleted = true
+        ownPost(id, me).deleted = true
       }),
 
-    addComment: (postId, content, cred) =>
+    addComment: (postId, content, me) =>
       respond(() => {
+        const userId = signedIn(me)
         find(postId)
         const text = content.trim()
         if (!text) throw new TeamsError('INVALID', '댓글 내용을 적어 주세요.')
         if (text.length > COMMENT_MAX) throw new TeamsError('INVALID', `댓글은 ${COMMENT_MAX.toLocaleString()}자까지 적을 수 있습니다.`)
-        const studentId = checkCred(cred)
-        const c: SeedComment = { id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: studentId, content: text, createdAt: new Date(now()).toISOString() }
+        const c: SeedComment = { id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: userId, content: text, createdAt: new Date(now()).toISOString() }
         comments.push(c)
-        return { id: c.id, postId, author: authorOf(studentId), content: text, createdAt: c.createdAt }
+        return { id: c.id, postId, author: authorOf(userId), content: text, createdAt: c.createdAt }
       }),
   }
-}
-
-/** '14:35' (한국 시각) */
-function clock(ms: number): string {
-  return new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Seoul' }).format(new Date(ms))
 }

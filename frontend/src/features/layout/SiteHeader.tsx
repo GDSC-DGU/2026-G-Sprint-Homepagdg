@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { SITE_MENU } from '@/config/menu'
+import { SITE_MENU, menuItemsFor } from '@/config/menu'
+import { useAuth } from '@/features/auth/authContext'
 import { SearchDialog } from './SearchDialog'
 import { AccountTools } from './AccountTools'
 import { SitemapMenu } from './SitemapMenu'
@@ -115,6 +116,7 @@ function barAt(list: HTMLUListElement | null, links: readonly (HTMLAnchorElement
  */
 export function SiteHeader() {
   const scrolled = useScrolled()
+  const member = useAuth().status === 'member'
   // 메뉴 · 검색 창은 '연 주소' 를 기억하고, 지금 주소가 같을 때만 열려 있다.
   // 주소가 바뀌면(뒤로 가기 · 폰의 뒤로 단추 포함) 저절로 닫힌다 (QA 2026-11-05: 열린 메뉴가 새 페이지 위에 남았다)
   const { pathname, search } = useLocation()
@@ -218,7 +220,7 @@ export function SiteHeader() {
                     {g.label}
                   </NavLink>
                   <ul className={s.sub}>
-                    {g.items.map((it) => (
+                    {menuItemsFor(g, member).map((it) => (
                       <li key={it.to}>
                         <Link className={s.subLink} to={it.to} tabIndex={gnbOpen ? undefined : -1} onMouseEnter={() => hoverMenu(i)} onFocus={() => hoverMenu(i)} onClick={() => setGnbAt(null)}>
                           {it.label}

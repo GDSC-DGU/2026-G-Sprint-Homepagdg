@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
-import { SITE_MENU } from '@/config/menu'
+import { SITE_MENU, menuItemsFor } from '@/config/menu'
 import { useAuth } from '@/features/auth/authContext'
 import { loginPath } from '@/features/auth/session'
 import { useHerePath } from '@/hooks/useHerePath'
@@ -25,6 +25,7 @@ export function SitemapMenu({ open, onClose, onSearch }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const { ref, restoreFocus } = useModalDialog(open, closeRef)
   const close = () => ref.current?.close()
+  const member = useAuth().status === 'member'
 
   return (
     <dialog
@@ -65,7 +66,7 @@ export function SitemapMenu({ open, onClose, onSearch }: Props) {
                 {g.label}
               </Link>
               <ul className={s.items}>
-                {g.items.map((it) => (
+                {menuItemsFor(g, member).map((it) => (
                   <li key={it.to}>
                     <Link className={s.item} to={it.to} onClick={close}>
                       {it.label}

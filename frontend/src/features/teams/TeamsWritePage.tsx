@@ -1,26 +1,26 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom'
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '@/hooks/useToday'
-import { TeamsError, errorText, isAuthError } from './data/repository'
+import { useAuth, useHoldOnExpiry } from '@/features/auth/authContext'
+import { loginPath } from '@/features/auth/session'
+import { NOT_AUTHOR_MESSAGE, TeamsError, errorText } from './data/repository'
 import {
   CONTENT_MAX,
-  EMPTY_CRED,
   FILE_ACCEPT,
   FILE_MAX,
   FILE_TYPES,
   HEADCOUNT_MAX,
   TITLE_MAX,
   authorLabel,
-  credReady,
   fileError,
   reopenError,
   sizeLabel,
   validatePost,
   type FieldErrors,
 } from './data/rules'
-import { TEAMS_SAMPLE_DATA, heldCredentials, useCreatePost, useTeamPost, useTeamsRepo, useUpdatePost } from './data/teamsRepo'
-import { RECRUIT_STATUSES, TEAMS_CATEGORIES, TEAM_PARTS, type Attachment, type Credentials, type PostInput, type RecruitStatus, type TeamPartId, type TeamPost, type TeamsCategory } from './data/types'
-import { ConfirmDialog, CredentialFields, SampleNotice, VerifyDialog } from './parts'
+import { TEAMS_SAMPLE_DATA, useCreatePost, useTeamPost, useTeamsMe, useTeamsRepo, useUpdatePost } from './data/teamsRepo'
+import { RECRUIT_STATUSES, TEAMS_CATEGORIES, TEAM_PARTS, type Attachment, type PostInput, type RecruitStatus, type TeamPartId, type TeamPost, type TeamsCategory } from './data/types'
+import { ConfirmDialog, SampleNotice } from './parts'
 import type { FromList } from './TeamsListPage'
 import s from './teams.module.css'
 import { PLACE_BY_ID } from '@/config/places'
@@ -28,10 +28,10 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 
 /**
  * 모집 글 쓰기 (/teams/write) · 고치기 (/teams/:postId/edit), P-TEM-002.
- * - 쓰기: 작성자 확인(학번 · PIN) → 분류 · 제목 · 모집 기간 · 구하는 파트 · 모집 인원 · 연락 방법 · 내용 · 첨부 → [등록].
- *   학번 · PIN 을 모두 넣어야 [등록]과 파일 고르기가 켜진다. 틀리면 안내하고 쓴 내용은 그대로 둔다.
- * - 고치기: 글 화면의 본인 확인을 거쳐 열린다 (넣은 학번 · PIN 은 이 화면이 열려 있는 동안만 메모리에). 새로고침하면 다시 묻는다.
- *   모집 상태(모집중 · 마감)도 바꿀 수 있다.
+ * - 로그인한 회원만 (F-BRD-003 규칙 6): 로그인 전에 주소로 들어오면 로그인 화면으로 갔다가 이 주소로 돌아온다. 작성자는 로그인한 이름.
+ * - 쓰기: 분류 · 제목 · 모집 기간 · 구하는 파트 · 모집 인원 · 연락 방법 · 내용 · 첨부 → [등록].
+ * - 고치기: 로그인한 작성자만 (F-AUTH-002). 아니면 '작성자만 수정 · 삭제할 수 있어요.'. 모집 상태(모집중 · 마감)도 바꿀 수 있다.
+ * - 쓰는 중에 로그인 1시간이 끝나도 쓴 내용은 그대로 둔다 (F-AUTH-001 규칙 6). 새 탭에서 다시 로그인하면 이어서 저장할 수 있다.
  * - 쓰던 내용이 있으면 [취소]에서 '작성 중인 내용이 사라집니다.'를 묻고, 탭을 닫으려 하면 브라우저가 한 번 묻는다.
  */
 export function TeamsWritePage({ mode }: { mode: 'create' | 'edit' }) {
@@ -45,21 +45,35 @@ export function TeamsWritePage({ mode }: { mode: 'create' | 'edit' }) {
         </h1>
       </header>
       {TEAMS_SAMPLE_DATA && <SampleNotice compact />}
-      {mode === 'create' ? <PostForm initial={EMPTY_FORM} /> : <EditGate />}
+      <LoginGate>{mode === 'create' ? <PostForm initial={EMPTY_FORM} /> : <EditGate />}</LoginGate>
     </div>
   )
 }
 
-/** 고치기: 글을 불러오고, 본인 확인을 거친 학번 · PIN 이 있어야 양식을 연다 */
+/** 로그인 전이면 로그인 화면으로 (로그인하면 이 주소로 돌아온다). 로그인을 되찾는 중에는 기다린다 */
+function LoginGate({ children }: { children: ReactNode }) {
+  const { status } = useAuth()
+  const navigate = useNavigate()
+  const { pathname, search } = useLocation()
+  const guest = status === 'guest'
+  useEffect(() => {
+    if (guest) navigate(loginPath(pathname + search), { replace: true })
+  }, [guest, navigate, pathname, search])
+  if (status === 'loading' || guest) return <p className={s.state}>로그인 상태를 확인하는 중입니다.</p>
+  return children
+}
+
+/**
+ * 고치기: 글을 불러와 로그인한 작성자(isMine)일 때만 양식을 연다.
+ * 한 번 열면 그 글로 양식을 고정한다: 쓰는 중에 로그인이 끝나 다시 불러온 글이 isMine false 가 되어도 쓴 내용이 사라지지 않게.
+ */
 function EditGate() {
   const { postId = '' } = useParams()
   const post = useTeamPost(postId)
-  const repo = useTeamsRepo()
-  const navigate = useNavigate()
-  const [cred, setCred] = useState<Credentials | null>(() => heldCredentials.get(postId))
-  // 화면을 떠나면 잊는다
-  useEffect(() => () => heldCredentials.clear(postId), [postId])
+  const [opened, setOpened] = useState<TeamPost | null>(null)
+  if (!opened && post.data?.isMine) setOpened(post.data)
 
+  if (opened) return <PostForm key={opened.id} initial={formOf(opened)} edit={{ post: opened }} />
   if (post.isPending) return <p className={s.state}>글을 불러오는 중입니다.</p>
   if (post.isError)
     return (
@@ -70,14 +84,14 @@ function EditGate() {
         </Link>
       </div>
     )
-  if (!cred)
-    return (
-      <>
-        <p className={s.state}>본인 확인을 거쳐야 글을 고칠 수 있습니다.</p>
-        <VerifyDialog open action="수정" verify={(c) => repo.verifyAuthor(postId, c)} onVerified={setCred} onClose={() => navigate(`/teams/${postId}`, { replace: true })} />
-      </>
-    )
-  return <PostForm key={post.data.id} initial={formOf(post.data)} edit={{ post: post.data, cred }} />
+  return (
+    <div className={s.state}>
+      <p>{NOT_AUTHOR_MESSAGE}</p>
+      <Link to={`/teams/${postId}`} className="link-go">
+        글로 돌아가기
+      </Link>
+    </div>
+  )
 }
 
 interface FormState {
@@ -120,17 +134,17 @@ const toInput = (f: FormState): PostInput => ({
   attachmentIds: f.files.map((a) => a.id),
 })
 
-function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPost; cred: Credentials } }) {
+function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPost } }) {
   const navigate = useNavigate()
   const repo = useTeamsRepo()
+  const me = useTeamsMe()
+  const { user } = useAuth()
   const today = useToday()
   const create = useCreatePost()
   const update = useUpdatePost()
   const formRef = useRef<HTMLFormElement>(null)
   const [form, setForm] = useState<FormState>(initial)
-  const [cred, setCred] = useState<Credentials>(edit?.cred ?? EMPTY_CRED)
   const [errors, setErrors] = useState<FieldErrors>({})
-  const [authError, setAuthError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [fileMsg, setFileMsg] = useState<string | null>(null)
   const [uploading, setUploading] = useState(0)
@@ -139,8 +153,10 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
   const saved = useRef(false)
 
   const initialJson = useMemo(() => JSON.stringify(initial), [initial])
-  const dirty = JSON.stringify(form) !== initialJson || (!edit && (cred.studentId !== '' || cred.pin !== ''))
+  const dirty = JSON.stringify(form) !== initialJson
   const leave = useLeaveGuard(dirty && !busy, saved)
+  // 쓰는 중에 로그인이 끝나도 이 화면에 남는다
+  useHoldOnExpiry(dirty)
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -150,7 +166,6 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
 
   const submit = () => {
     setFormError(null)
-    setAuthError(null)
     const input = toInput(form)
     const found: FieldErrors = validatePost(input)
     if (edit && form.status === '모집중') {
@@ -168,15 +183,14 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
       if (e instanceof TeamsError && e.code === 'INVALID' && e.fields) {
         setErrors(e.fields)
         setFormError(e.message)
-      } else if (isAuthError(e)) {
-        setAuthError(errorText(e))
-        if (!edit) setCred((c) => ({ ...c, pin: '' }))
+      } else if (e instanceof TeamsError && e.code === 'UNAUTHORIZED') {
+        setFormError('로그인이 끝났습니다. 새 탭에서 다시 로그인한 뒤 한 번 더 눌러 주세요. 쓴 내용은 그대로 있습니다.')
       } else setFormError(errorText(e))
     }
     if (edit) {
-      update.mutate({ id: edit.post.id, input: { ...input, status: form.status }, cred }, { onSuccess: () => ((saved.current = true), navigate(`/teams/${edit.post.id}`, { replace: true })), onError })
+      update.mutate({ id: edit.post.id, input: { ...input, status: form.status } }, { onSuccess: () => ((saved.current = true), navigate(`/teams/${edit.post.id}`, { replace: true })), onError })
     } else {
-      create.mutate({ input, cred }, { onSuccess: () => ((saved.current = true), navigate('/teams', { state: { flash: '게시글을 등록했습니다.' } satisfies FromList })), onError })
+      create.mutate({ input }, { onSuccess: () => ((saved.current = true), navigate('/teams', { state: { flash: '게시글을 등록했습니다.' } satisfies FromList })), onError })
     }
   }
 
@@ -194,7 +208,7 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
       }
       setUploading((n) => n + 1)
       try {
-        const a = await repo.upload(file, cred)
+        const a = await repo.upload(file, me)
         setForm((f) => (f.files.length < FILE_MAX ? { ...f, files: [...f.files, a] } : f))
       } catch (e) {
         setFileMsg(errorText(e))
@@ -204,7 +218,7 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
     }
   }
 
-  const canSubmit = credReady(cred) && uploading === 0 && !busy
+  const canSubmit = uploading === 0 && !busy
 
   return (
     <>
@@ -217,25 +231,10 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
         submit()
       }}
     >
-      {/* 작성자 확인 */}
-      {edit ? (
-        <p className={s.authorDone}>
-          작성자 확인됨: <strong>{authorLabel(edit.post.author)}</strong>
-        </p>
-      ) : (
-        <fieldset className={s.authorBox}>
-          <legend className={s.authorLegend}>
-            작성자 확인 <span className={s.required}>필수</span>
-          </legend>
-          <CredentialFields idPrefix="write" value={cred} onChange={setCred} invalid={Boolean(authError)} />
-          <p className={s.help}>[등록]을 누를 때 학번과 PIN을 함께 확인합니다. 인증 상태는 저장되지 않아 글을 쓸 때마다 입력합니다. 5번 틀리면 15분 동안 입력할 수 없고, 다시 5번 틀리면 계정이 잠겨 운영진이 풀어야 합니다.</p>
-          {authError && (
-            <p className={s.error} role="alert">
-              {authError}
-            </p>
-          )}
-        </fieldset>
-      )}
+      {/* 작성자: 로그인한 사람 (F-BRD-003 동작 1) */}
+      <p className={s.authorDone}>
+        작성자 <strong>{edit ? authorLabel(edit.post.author) : (user?.name ?? '')}</strong>
+      </p>
 
       <Field label="분류" error={errors.category} group>
         <div className={s.chips} role="radiogroup" aria-label="분류">
@@ -307,7 +306,7 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
       </Field>
 
       <Field label="첨부파일" hint="선택" error={errors.attachmentIds} group>
-        <FileDrop disabled={!credReady(cred) || form.files.length >= FILE_MAX} busy={uploading > 0} onFiles={addFiles} full={form.files.length >= FILE_MAX} />
+        <FileDrop disabled={form.files.length >= FILE_MAX} busy={uploading > 0} onFiles={addFiles} full={form.files.length >= FILE_MAX} />
         {fileMsg && (
           <p className={s.error} role="alert">
             {fileMsg}
@@ -354,7 +353,6 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
           {busy ? '저장하는 중' : edit ? '저장' : '등록'}
         </button>
       </div>
-      {!credReady(cred) && !edit && <p className={`${s.help} ${s.footHelp}`}>학번과 PIN을 모두 넣으면 [등록]을 누를 수 있습니다.</p>}
     </form>
     {/* 팝업은 글쓰기 <form> 밖에 둔다 (폼 안의 폼이면 팝업 제출이 글쓰기 폼까지 올라간다) */}
     <ConfirmDialog open={leave.asking} title="작성 중인 내용이 사라집니다." description="지금 나가면 쓴 내용은 저장되지 않습니다." cancelLabel="계속 쓰기" confirmLabel="나가기" onClose={leave.stay} onConfirm={leave.go} />
@@ -405,7 +403,7 @@ function Field({ label, hint, error, counter, group = false, children }: { label
   )
 }
 
-/** 파일 놓는 자리 + [파일 선택]. 학번 · PIN 을 넣어야 켜진다 (F-TEM-002 3) */
+/** 파일 놓는 자리 + [파일 선택]. 다 채우면 꺼진다 */
 function FileDrop({ disabled, busy, full, onFiles }: { disabled: boolean; busy: boolean; full: boolean; onFiles: (files: FileList | null) => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -438,7 +436,7 @@ function FileDrop({ disabled, busy, full, onFiles }: { disabled: boolean; busy: 
           </>
         )}
       </p>
-      <p className={s.dropSub}>{full ? `첨부파일은 ${FILE_MAX}개까지입니다.` : disabled ? '학번과 PIN을 먼저 넣어야 파일을 고를 수 있습니다.' : `PDF, JPG, PNG 파일당 10MB 이하, 최대 ${FILE_MAX}개`}</p>
+      <p className={s.dropSub}>{full ? `첨부파일은 ${FILE_MAX}개까지입니다.` : `PDF, JPG, PNG 파일당 10MB 이하, 최대 ${FILE_MAX}개`}</p>
       <input
         ref={inputRef}
         type="file"

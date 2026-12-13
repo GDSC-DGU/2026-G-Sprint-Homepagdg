@@ -5,6 +5,8 @@ import { CONTENT_UPDATED_AT } from '@/content'
 import { DetourLink } from '@/features/pages/community/Signage'
 import { dateLabel } from '@/features/pages/format'
 import { PageHero } from '@/features/pagehero/PageHero'
+import { useAuth } from '@/features/auth/authContext'
+import { loginPath } from '@/features/auth/session'
 import { useToday } from '@/hooks/useToday'
 import { authorLabel, isNew, listSearch, parseListParams, periodLabel, timeAgo } from './data/rules'
 import { TEAMS_SAMPLE, TEAMS_SAMPLE_DATA, useTeamsList, useTeamsSummary } from './data/teamsRepo'
@@ -61,6 +63,8 @@ export function TeamsListPage() {
   }
 
   const sum = summary.data
+  // 글쓰기 버튼은 로그인한 회원에게만 (F-BRD-003 규칙 6). 로그인 전에 /teams/write 로 들어오면 로그인했다가 돌아온다
+  const member = useAuth().status === 'member'
   const meta = TEAMS_SAMPLE ? (
     <>
       <span className={s.metaTag}>준비 중</span> <span className="num">{dateLabel(CONTENT_UPDATED_AT, null, today)}</span> 기준
@@ -150,10 +154,12 @@ export function TeamsListPage() {
                     <SearchIcon />
                   </button>
                 </form>
-                <Link to="/teams/write" className={`btn-primary btn-sm ${s.writeBtn}`}>
-                  <PenIcon />
-                  글쓰기
-                </Link>
+                {member && (
+                  <Link to="/teams/write" className={`btn-primary btn-sm ${s.writeBtn}`}>
+                    <PenIcon />
+                    글쓰기
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -177,8 +183,8 @@ export function TeamsListPage() {
               ) : (
                 <div className={s.state}>
                   <p>아직 올라온 모집 글이 없습니다.</p>
-                  <Link to="/teams/write" className="link-go">
-                    첫 모집 글 쓰기
+                  <Link to={member ? '/teams/write' : loginPath('/teams/write')} className="link-go">
+                    {member ? '첫 모집 글 쓰기' : '로그인하고 첫 모집 글 쓰기'}
                   </Link>
                 </div>
               )
@@ -208,7 +214,7 @@ export function TeamsListPage() {
             <SideBox title="이번 주 많이 본 글" items={sum?.popular} empty="아직 글이 없습니다." from={location.search} ranked render={(p) => <span className={`${s.sideCount} num`}>{p.views}</span>} />
             <div className={s.sideNote}>
               <p className={s.sideNoteTitle}>처음 글을 쓴다면</p>
-              <p>글과 댓글은 학번과 PIN 4자리로 씁니다. PIN을 잊었다면 운영진에게 다시 받으면 됩니다.</p>
+              <p>글과 댓글은 로그인한 회원만 씁니다. 운영진이 보낸 초대 메일로 Google 계정을 연결한 뒤 로그인하면 됩니다.</p>
             </div>
           </aside>
         </div>

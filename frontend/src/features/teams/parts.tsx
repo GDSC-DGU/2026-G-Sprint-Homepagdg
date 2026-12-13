@@ -1,12 +1,11 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { DEMO_ACCOUNT } from './data/sampleSeed'
-import { errorText } from './data/repository'
-import { EMPTY_CRED, closingSoon, credReady, deadlineLabel, initials, isPin, isStudentId, pageWindow, partShort } from './data/rules'
-import type { Author, Credentials, RecruitStatus, TeamPartId, TeamsCategory } from './data/types'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useAuth } from '@/features/auth/authContext'
+import { closingSoon, deadlineLabel, initials, pageWindow, partShort } from './data/rules'
+import type { Author, RecruitStatus, TeamPartId, TeamsCategory } from './data/types'
 import s from './teams.module.css'
 
 /**
- * 팀원 찾기 화면 조각: 분류 · 상태 · 파트 표시, 예시 안내, 쪽 번호, 팝업(본인 확인 · 확인).
+ * 팀원 찾기 화면 조각: 분류 · 상태 · 파트 표시, 예시 안내, 쪽 번호, 팝업(되묻기).
  * 분류 색: 장소색과 같은 구글 4색을 글자 · 테두리에 쓸 때는 흰 바탕 4.5:1 이상으로 짙게 (tokens.css 의 --place-*-text).
  */
 const CATEGORY_TONE: Record<TeamsCategory, string> = {
@@ -75,8 +74,9 @@ export function PartTags({ parts, compact = false }: { parts: readonly TeamPartI
   )
 }
 
-/** 예시 화면 안내 (백엔드 연결 전). 예시 계정을 알려 줘서 글쓰기 · 댓글 · 수정을 직접 해 볼 수 있다 */
+/** 예시 화면 안내 (백엔드 연결 전). 로그인하면 글쓰기 · 댓글 · 수정을 직접 해 볼 수 있다고 알려 준다 */
 export function SampleNotice({ compact = false }: { compact?: boolean }) {
+  const { mode, status } = useAuth()
   return (
     <aside className={s.sample} aria-label="예시 화면 안내">
       <span className="sample-badge">예시</span>
@@ -87,8 +87,8 @@ export function SampleNotice({ compact = false }: { compact?: boolean }) {
           <>
             게시판을 준비하는 동안 보여 드리는 예시 화면입니다. 아래 글은 실제 모집 글이 아니고, 새로 쓴 글과 댓글은 이 탭에만 남아 새로고침하면 사라집니다.
           </>
-        )}{' '}
-        써 보려면 학번 <span className="num">{DEMO_ACCOUNT.studentId}</span>과 PIN <span className="num">{DEMO_ACCOUNT.pin}</span>을 넣으면 됩니다.
+        )}
+        {status !== 'member' && (mode === 'example' ? ' 써 보려면 로그인 화면의 [예시 회원으로 로그인]으로 들어오면 됩니다.' : ' 로그인하면 글쓰기와 댓글을 써 볼 수 있습니다.')}
       </p>
     </aside>
   )
@@ -129,46 +129,6 @@ export function SearchIcon() {
       <circle cx="11" cy="11" r="6.5" />
       <path d="M16 16l4.5 4.5" />
     </svg>
-  )
-}
-
-/** 학번 · PIN 두 칸 (글쓰기 · 댓글 · 본인 확인). 숫자만, PIN 은 가린다. 자동 완성 · 저장 없음 */
-export function CredentialFields({ value, onChange, disabled = false, idPrefix, invalid = false }: { value: Credentials; onChange: (v: Credentials) => void; disabled?: boolean; idPrefix: string; invalid?: boolean }) {
-  const digits = (v: string, n: number) => v.replace(/\D/g, '').slice(0, n)
-  return (
-    <div className={s.credFields}>
-      <label className={s.credField} htmlFor={`${idPrefix}-sid`}>
-        <span className="visually-hidden">학번</span>
-        <input
-          id={`${idPrefix}-sid`}
-          className={s.input}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="학번"
-          value={value.studentId}
-          maxLength={10}
-          disabled={disabled}
-          aria-invalid={invalid || undefined}
-          onChange={(e) => onChange({ ...value, studentId: digits(e.target.value, 10) })}
-        />
-      </label>
-      <label className={s.credField} htmlFor={`${idPrefix}-pin`}>
-        <span className="visually-hidden">PIN 4자리</span>
-        <input
-          id={`${idPrefix}-pin`}
-          className={s.input}
-          type="password"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="PIN 4자리"
-          value={value.pin}
-          maxLength={4}
-          disabled={disabled}
-          aria-invalid={invalid || undefined}
-          onChange={(e) => onChange({ ...value, pin: digits(e.target.value, 4) })}
-        />
-      </label>
-    </div>
   )
 }
 
@@ -217,67 +177,6 @@ export function Modal({ open, onClose, title, description, children, footer, onS
         <div className={s.modalFoot}>{footer}</div>
       </form>
     </dialog>
-  )
-}
-
-/**
- * 본인 확인 (P-COM-03): 글을 쓴 학번 · PIN 이 맞으면 onVerified.
- * 인증 상태는 저장하지 않으므로 수정 · 삭제할 때마다 묻는다. 실패 제한은 글쓰기와 같다.
- */
-export function VerifyDialog({ open, onClose, verify, onVerified, action }: { open: boolean; onClose: () => void; verify: (cred: Credentials) => Promise<void>; onVerified: (cred: Credentials) => void; action: '수정' | '삭제' }) {
-  const [cred, setCred] = useState<Credentials>(EMPTY_CRED)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const close = () => {
-    setCred(EMPTY_CRED)
-    setError(null)
-    onClose()
-  }
-  const submit = async () => {
-    if (!isStudentId(cred.studentId)) return setError('학번 10자리를 넣어 주세요.')
-    if (!isPin(cred.pin)) return setError('PIN 4자리를 넣어 주세요.')
-    setBusy(true)
-    setError(null)
-    try {
-      await verify(cred)
-      const ok = cred
-      setCred(EMPTY_CRED)
-      onVerified(ok)
-    } catch (e) {
-      setError(errorText(e))
-      setCred((c) => ({ ...c, pin: '' }))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Modal
-      open={open}
-      onClose={close}
-      onSubmit={submit}
-      title="본인 확인"
-      description={`게시글을 ${action}하려면 작성할 때 넣은 학번과 PIN을 넣어 주세요.`}
-      footer={
-        <>
-          <button type="button" className={`btn-secondary btn-sm ${s.lineBtn}`} onClick={close}>
-            취소
-          </button>
-          <button type="submit" className="btn-primary btn-sm" disabled={busy || !credReady(cred)}>
-            {busy ? '확인하는 중' : '확인'}
-          </button>
-        </>
-      }
-    >
-      <div className={s.verifyFields}>
-        <CredentialFields idPrefix="verify" value={cred} onChange={setCred} invalid={Boolean(error)} />
-      </div>
-      <p className={s.help}>작성자 본인의 학번과 일치할 때만 진행됩니다. 5번 틀리면 15분 동안 입력할 수 없고, 다시 5번 틀리면 계정이 잠겨 운영진이 풀어야 합니다.</p>
-      {error && (
-        <p className={s.error} role="alert">
-          {error}
-        </p>
-      )}
-    </Modal>
   )
 }
 

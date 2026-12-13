@@ -41,7 +41,7 @@ describe('게시판 seed', () => {
 
   it('Teams = 공개 팀원 찾기(/teams)와 같은 글 · 작성자(이름 · 기수) · 시각 · 조회수 · 파트 · 인원 · 댓글', () => {
     const pub = createSampleSeed(TODAY, NOW)
-    const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.studentId, a]))
+    const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.userId, a]))
     expect(teams.map((p) => p.id).sort()).toEqual(pub.posts.map((p) => p.id).sort())
     for (const p of pub.posts) {
       const mine = teams.find((x) => x.id === p.id)!

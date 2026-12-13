@@ -8,21 +8,19 @@ import type { Attachment, TeamPartId, TeamsCategory, Ymd } from './types'
  */
 
 export interface SampleAccount {
+  /** 로그인 사용자 id (관리자 화면 예시 데이터의 일반 회원 id 와 같다: user-member-01 …) */
+  userId: string
+  /** 관리자 화면 사용자 목록이 쓴다 (게시판에는 보이지 않는다) */
   studentId: string
   name: string
   generation: number
-  /** null 이면 PIN 을 아직 설정하지 않은 계정 */
-  pin: string | null
 }
 
-/** 직접 써 볼 수 있는 계정 (팀원에게 알려 주는 용도) */
-export const DEMO_ACCOUNT = { studentId: '2026000101', pin: '0000' } as const
-
-const account = (n: number, name: string, generation: number, pin: string | null = '0000'): SampleAccount => ({
+const account = (n: number, name: string, generation: number): SampleAccount => ({
+  userId: `user-member-${String(n).padStart(2, '0')}`,
   studentId: `${2022 + generation}000${String(100 + n).padStart(3, '0')}`,
   name,
   generation,
-  pin,
 })
 
 export const SAMPLE_ACCOUNTS: readonly SampleAccount[] = [
@@ -40,7 +38,7 @@ export const SAMPLE_ACCOUNTS: readonly SampleAccount[] = [
   account(12, '조현서', 4),
   account(13, '배수아', 4),
   account(14, '홍태민', 3),
-  account(99, '한지우', 4, null),
+  account(99, '한지우', 4),
 ]
 
 /** 첨부 파일 (public/teams-files 에 실제 한 쪽짜리 PDF 가 있다) */
@@ -59,6 +57,7 @@ export interface SeedPost {
   category: TeamsCategory
   title: string
   content: string
+  /** 작성자 userId */
   authorId: string
   createdAt: string
   editedAt: string | null
@@ -408,7 +407,7 @@ export function createSampleSeed(today: Ymd, now: number): { posts: SeedPost[]; 
     const d = new Date(dayValue(today) + offset * 86_400_000)
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`
   }
-  const acc = (n: number) => SAMPLE_ACCOUNTS[n - 1].studentId
+  const acc = (n: number) => SAMPLE_ACCOUNTS[n - 1].userId
 
   /** 한국 날짜 (UTC+9) */
   const kstYmd = (ms: number): Ymd => {

@@ -41,9 +41,9 @@ export function createBoardsSeed(ctx: SeedContext): BoardsState {
 function teamsSeed(now: number): BoardsState {
   const today = kstToday(new Date(now))
   const seed = createSampleSeed(today, now)
-  const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.studentId, a]))
-  const who = (studentId: string) => {
-    const a = people.get(studentId)
+  const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.userId, a]))
+  const who = (userId: string) => {
+    const a = people.get(userId)
     return { authorName: a?.name ?? '알 수 없음', authorGeneration: a?.generation ?? null }
   }
 
