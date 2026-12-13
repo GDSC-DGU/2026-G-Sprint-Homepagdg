@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToday } from '@/hooks/useToday'
+import { utf8Bytes } from '@/lib/text'
 import { useAuth, useHoldOnExpiry } from '@/features/auth/authContext'
 import { loginPath } from '@/features/auth/session'
 import { TeamsError, errorText } from './data/repository'
-import { COMMENT_MAX, FILE_TYPES, authorLabel, contactAction, dotDate, periodLabel, sizeLabel, timeAgo } from './data/rules'
+import { COMMENT_MAX_BYTES, FILE_TYPES, byteCounter, commentTooLong, authorLabel, contactAction, dotDate, periodLabel, sizeLabel, timeAgo } from './data/rules'
 import { TEAMS_SAMPLE_DATA, teamsKeys, useAddComment, useAdjacent, useRemovePost, useTeamComments, useTeamPost, useTeamsList, useTeamsRepo } from './data/teamsRepo'
 import type { PostBrief, TeamPost } from './data/types'
 import { Avatar, CategoryTag, ConfirmDialog, DeadlineTag, PartTags, SampleNotice, StatusTag } from './parts'
@@ -329,13 +330,15 @@ function Comments({ postId, count, now, closed }: { postId: string; count: numbe
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
   const ready = text.trim().length > 0
+  const over = utf8Bytes(text.trim()) > COMMENT_MAX_BYTES
   const canWrite = auth.status === 'member' || auth.status === 'expired'
   useHoldOnExpiry(canWrite && ready)
 
   const submit = () => {
     if (!ready) return
-    setError(null)
     setDone(false)
+    if (over) return setError(commentTooLong)
+    setError(null)
     add.mutate(
       { postId, content: text },
       {
@@ -388,11 +391,14 @@ function Comments({ postId, count, now, closed }: { postId: string; count: numbe
           <label htmlFor="comment-text" className="visually-hidden">
             댓글 내용
           </label>
-          <textarea id="comment-text" className={`${s.input} ${s.textarea} ${s.commentArea}`} placeholder="댓글 내용을 입력하세요" value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} />
+          <textarea id="comment-text" className={`${s.input} ${s.textarea} ${s.commentArea}`} placeholder="댓글 내용을 입력하세요" value={text} maxLength={COMMENT_MAX_BYTES} aria-describedby="comment-count" onChange={(e) => setText(e.target.value)} />
           <div className={s.commentFoot}>
             <p className={s.formMsg} role={error ? 'alert' : 'status'}>
               {error ? <span className={s.errorText}>{error}</span> : done ? '댓글을 등록했습니다.' : auth.user ? `${auth.user.name} 이름으로 등록됩니다.` : ''}
             </p>
+            <span id="comment-count" className={`${s.commentCount} num`} data-over={over || undefined}>
+              {byteCounter(text, COMMENT_MAX_BYTES)}
+            </span>
             <button type="submit" className={`btn-secondary btn-sm ${s.lineBtn}`} disabled={!ready || add.isPending}>
               {add.isPending ? '등록하는 중' : '댓글 등록'}
             </button>

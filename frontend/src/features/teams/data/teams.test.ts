@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TeamsError } from './repository'
-import { closingSoon, contactAction, contactLabel, deadlineLabel, fileError, listSearch, pageWindow, parseListParams, periodLabel, sizeLabel, statusOf, timeAgo, validatePost, contactUrlError } from './rules'
+import { TITLE_MAX_BYTES, byteCounter, closingSoon, contactAction, contactLabel, deadlineLabel, fileError, listSearch, pageWindow, parseListParams, periodLabel, sizeLabel, statusOf, timeAgo, validatePost, contactUrlError } from './rules'
 import { createSampleTeamsRepository } from './sampleRepository'
 import { SAMPLE_ACCOUNTS } from './sampleSeed'
 import type { PostInput, Viewer } from './types'
@@ -52,6 +52,16 @@ describe('팀원 찾기 규칙', () => {
     expect(Object.keys(e).sort()).toEqual(['contactUrl', 'content', 'startDate', 'title'])
     expect(contactUrlError('https://open.kakao.com/o/abc')).toBeNull()
     expect(contactUrlError('discord.gg/abc')).not.toBeNull()
+  })
+
+  it('길이는 API 명세처럼 UTF-8 바이트로: 제목 300 · 내용 3000 (한글 1자 3byte)', () => {
+    expect(validatePost(input({ title: '가'.repeat(100), content: 'a'.repeat(3000) }))).toEqual({})
+    expect(validatePost(input({ title: '가'.repeat(101), content: '나'.repeat(1001) }))).toEqual({
+      title: '제목은 300byte(한글 약 100자)까지 쓸 수 있습니다.',
+      content: '내용은 3,000byte(한글 약 1,000자)까지 쓸 수 있습니다.',
+    })
+    expect(byteCounter('팀원 2명', TITLE_MAX_BYTES)).toBe('11 / 300byte')
+    expect(validatePost(input({ attachmentIds: ['a', 'b', 'c'] }))).toHaveProperty('attachmentIds')
   })
 
   it('첨부: PDF · JPG · PNG, 10MB 까지', () => {
@@ -198,6 +208,13 @@ describe('예시 저장소', () => {
     const seedPost = (await r.list({ page: 1 })).items.find((p) => p.author.name === SAMPLE_ACCOUNTS[0].name)!
     expect((await r.get(seedPost.id, MEMBER)).isMine).toBe(true)
     expect(await codeOf(r.remove(seedPost.id, OTHER))).toBe('NOT_AUTHOR')
+  })
+
+  it('댓글은 500byte (한글 약 166자)까지', async () => {
+    const r = repo()
+    expect(await codeOf(r.addComment('post-01', '가'.repeat(166), MEMBER))).toBe('OK')
+    const long = await rejects(r.addComment('post-01', '가'.repeat(167), MEMBER))
+    expect([long.code, long.message]).toEqual(['INVALID', '댓글은 500byte(한글 약 166자)까지 쓸 수 있습니다.'])
   })
 
   it('댓글은 작성 순서, 조회수는 들어올 때마다 +1', async () => {

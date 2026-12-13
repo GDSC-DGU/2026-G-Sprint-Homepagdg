@@ -1,4 +1,5 @@
 import { daysUntil, isYmd } from '@/lib/date'
+import { utf8Bytes } from '@/lib/text'
 import { RECRUIT_STATUSES, SORTS, TEAMS_CATEGORIES, TEAM_PARTS, type Author, type ListQuery, type PostInput, type RecruitStatus, type SortId, type TeamPartId, type TeamsCategory, type Ymd } from './types'
 
 /**
@@ -8,15 +9,26 @@ import { RECRUIT_STATUSES, SORTS, TEAMS_CATEGORIES, TEAM_PARTS, type Author, typ
 
 /** 한 쪽에 10개 (F-TEM-001 1) */
 export const PAGE_SIZE = 10
-/** 첨부: PDF · JPG · PNG, 파일당 10MB, 최대 3개 (F-TEM-002 3, 미정 → 명세 예시 값) */
-export const FILE_MAX = 3
+/** 첨부: PDF · JPG · PNG, 파일당 10MB, 글마다 최대 2개 (API-BRD-003 · 004 attachmentIds maxItems 2) */
+export const FILE_MAX = 2
 export const FILE_MAX_BYTES = 10 * 1024 * 1024
 export const FILE_TYPES: Readonly<Record<string, string>> = { 'application/pdf': 'PDF', 'image/jpeg': 'JPG', 'image/png': 'PNG' }
 export const FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png'
-/** 글자 수 (명세 없음, 넉넉히) */
-export const TITLE_MAX = 100
-export const CONTENT_MAX = 5000
-export const COMMENT_MAX = 1000
+/**
+ * 길이 제한: API 명세(BRD-003 · 004 · 008)는 글자 수가 아니라 UTF-8 바이트로 센다 (한글 1자는 보통 3byte).
+ * 입력칸의 maxLength 는 바이트 수와 같게 둔다 (글자 수 ≤ 바이트 수라 정상 입력을 자르지 않는다). 넘으면 칸 아래에 알리고 등록을 막는다.
+ */
+export const TITLE_MAX_BYTES = 300
+export const CONTENT_MAX_BYTES = 3000
+export const COMMENT_MAX_BYTES = 500
+
+/** '120 / 300byte' (칸 아래 숫자) */
+export const byteCounter = (text: string, max: number) => `${utf8Bytes(text).toLocaleString()} / ${max.toLocaleString()}byte`
+/** 넘었을 때 안내 ('한글 약 100자' 는 한글만 쓴다고 칠 때) */
+const overBytes = (what: string, max: number) => `${what}은 ${max.toLocaleString()}byte(한글 약 ${Math.floor(max / 3).toLocaleString()}자)까지 쓸 수 있습니다.`
+export const titleTooLong = overBytes('제목', TITLE_MAX_BYTES)
+export const contentTooLong = overBytes('내용', CONTENT_MAX_BYTES)
+export const commentTooLong = overBytes('댓글', COMMENT_MAX_BYTES)
 /** 모집 인원 고르기 (1 ~ 20명) */
 export const HEADCOUNT_MAX = 20
 export const isCategory = (s: string | null): s is TeamsCategory => (TEAMS_CATEGORIES as readonly string[]).includes(s ?? '')
@@ -54,12 +66,12 @@ export function validatePost(input: PostInput): FieldErrors {
   if (!isCategory(input.category)) e.category = '분류를 골라 주세요.'
   const title = input.title.trim()
   if (!title) e.title = '제목을 적어 주세요.'
-  else if (title.length > TITLE_MAX) e.title = `제목은 ${TITLE_MAX}자까지 적을 수 있습니다.`
+  else if (utf8Bytes(title) > TITLE_MAX_BYTES) e.title = titleTooLong
   if (!isYmd(input.startDate) || !isYmd(input.endDate)) e.startDate = '모집 기간을 골라 주세요.'
   else if (daysUntil(input.endDate, input.startDate) < 0) e.startDate = '종료일은 시작일과 같거나 그 뒤여야 합니다.'
   const content = input.content.trim()
   if (!content) e.content = '내용을 적어 주세요.'
-  else if (content.length > CONTENT_MAX) e.content = `내용은 ${CONTENT_MAX.toLocaleString()}자까지 적을 수 있습니다.`
+  else if (utf8Bytes(content) > CONTENT_MAX_BYTES) e.content = contentTooLong
   if (input.headcount !== null && (!Number.isInteger(input.headcount) || input.headcount < 1 || input.headcount > HEADCOUNT_MAX)) e.headcount = `1~${HEADCOUNT_MAX}명 중에서 골라 주세요.`
   if (input.parts.some((p) => !isPart(p))) e.parts = '파트를 다시 골라 주세요.'
   const urlError = input.contactUrl ? contactUrlError(input.contactUrl) : null

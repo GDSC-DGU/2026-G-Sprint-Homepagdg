@@ -1140,6 +1140,15 @@ a.fileName {
   align-items: center;
   gap: 12px;
 }
+.commentCount {
+  flex: none;
+  font: var(--t-meta);
+  color: var(--ink-500);
+}
+.commentCount[data-over] {
+  color: var(--tone-red-strong);
+  font-weight: 600;
+}
 .commentFoot > button {
   flex: none;
   white-space: nowrap;
@@ -1236,6 +1245,11 @@ fieldset.field > .label {
   justify-self: end;
   font: var(--t-meta);
   color: var(--ink-500);
+}
+/* 길이 제한을 넘음 (숫자만 빨갛게, 등록할 때 칸 아래에 안내) */
+.counter[data-over] {
+  color: var(--tone-red-strong);
+  font-weight: 600;
 }
 .chips {
   display: flex;

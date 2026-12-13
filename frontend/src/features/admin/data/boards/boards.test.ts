@@ -210,7 +210,7 @@ describe('게시글 · 댓글 삭제 (F-ABD-003 · 005 · 009 · 012)', () => {
 })
 
 describe('관리자 게시글 작성 (F-ABD-010 · 013, API-ABD-005)', () => {
-  it('입력 확인: 분류 · 제목 · 내용 필수, 세션 · 행사는 기간 필수 + 종료일 ≥ 시작일, 첨부 3개까지', () => {
+  it('입력 확인: 분류 · 제목 · 내용 필수, 세션 · 행사는 기간 필수 + 종료일 ≥ 시작일, 첨부 2개까지', () => {
     expect(validateCommunityPostInput(input())).toEqual({})
     expect(Object.keys(validateCommunityPostInput(input({ title: ' ', content: '' }))).sort()).toEqual(['content', 'title'])
     expect(Object.keys(validateCommunityPostInput(input({ category: '세션' }))).sort()).toEqual(['endDate', 'startDate'])
@@ -218,7 +218,14 @@ describe('관리자 게시글 작성 (F-ABD-010 · 013, API-ABD-005)', () => {
     expect(validateCommunityPostInput(input({ category: '행사', startDate: '2026-11-10', endDate: '2026-11-10' }))).toEqual({})
     // 공지 · 정보 공유 · 기타는 기간 없이
     expect(validateCommunityPostInput(input({ category: '기타' }))).toEqual({})
-    expect(validateCommunityPostInput(input({ attachmentIds: ['a', 'b', 'c', 'd'] }))).toHaveProperty('attachments')
+    expect(validateCommunityPostInput(input({ attachmentIds: ['a', 'b'] }))).toEqual({})
+    expect(validateCommunityPostInput(input({ attachmentIds: ['a', 'b', 'c'] }))).toHaveProperty('attachments')
+    // 제목 300byte · 내용 3000byte (API-BRD-015, 한글 1자 3byte)
+    expect(validateCommunityPostInput(input({ title: '가'.repeat(100), content: '나'.repeat(1000) }))).toEqual({})
+    expect(validateCommunityPostInput(input({ title: '가'.repeat(101), content: '나'.repeat(1001) }))).toEqual({
+      title: '제목은 300byte(한글 약 100자)까지 쓸 수 있습니다.',
+      content: '내용은 3,000byte(한글 약 1,000자)까지 쓸 수 있습니다.',
+    })
   })
 
   it("'운영진' 이름으로 게시, 게시한 계정 기록, 기간은 세션 · 행사만 저장", async () => {

@@ -1,6 +1,7 @@
 import { kstToday } from '@/lib/date'
+import { utf8Bytes } from '@/lib/text'
 import { LOGIN_REQUIRED_MESSAGE, NOT_AUTHOR_MESSAGE, TeamsError, type TeamsRepository } from './repository'
-import { COMMENT_MAX, closingSoon, FILE_MAX, PAGE_SIZE, fileError, guessType, isNew, reopenError, statusOf, validatePost } from './rules'
+import { COMMENT_MAX_BYTES, closingSoon, commentTooLong, FILE_MAX, PAGE_SIZE, fileError, guessType, isNew, reopenError, statusOf, validatePost } from './rules'
 import { SAMPLE_ACCOUNTS, createSampleSeed, type SeedComment, type SeedPost } from './sampleSeed'
 import type { Attachment, Author, PostBrief, PostInput, TeamComment, TeamPost, Viewer } from './types'
 
@@ -247,7 +248,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         find(postId)
         const text = content.trim()
         if (!text) throw new TeamsError('INVALID', '댓글 내용을 적어 주세요.')
-        if (text.length > COMMENT_MAX) throw new TeamsError('INVALID', `댓글은 ${COMMENT_MAX.toLocaleString()}자까지 적을 수 있습니다.`)
+        if (utf8Bytes(text) > COMMENT_MAX_BYTES) throw new TeamsError('INVALID', commentTooLong)
         const c: SeedComment = { id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: userId, content: text, createdAt: new Date(now()).toISOString() }
         comments.push(c)
         return { id: c.id, postId, author: authorOf(userId), content: text, createdAt: c.createdAt }

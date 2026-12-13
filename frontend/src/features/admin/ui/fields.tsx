@@ -1,4 +1,5 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { utf8Bytes } from '@/lib/text'
 import { IconErrorMark } from './icons'
 import s from './controls.module.css'
 
@@ -63,22 +64,27 @@ function Label({ htmlFor, label, required, hide }: { htmlFor: string; label: Rea
   )
 }
 
-function Count({ id, length, limit }: { id: string; length: number; limit: number }) {
+/** 길이를 세는 단위: 글자 수(char) · UTF-8 바이트(byte, 게시판 API 의 제목 · 내용 제한) */
+type LimitUnit = 'char' | 'byte'
+
+const measure = (value: unknown, unit: LimitUnit) => (typeof value === 'string' ? (unit === 'byte' ? utf8Bytes(value) : value.length) : 0)
+
+function Count({ id, length, limit, unit }: { id: string; length: number; limit: number; unit: LimitUnit }) {
   return (
     <span id={id} className={`${s.count} ${length > limit ? s.countOver : ''}`}>
-      {length}/{limit}
-      <span className="visually-hidden">자</span>
+      {length.toLocaleString()}/{limit.toLocaleString()}
+      {unit === 'byte' ? 'byte' : <span className="visually-hidden">자</span>}
     </span>
   )
 }
 
-type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 글자 수 한도 (넘으면 숫자가 빨갛게. 입력을 막지는 않는다) */ limit?: number }
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 길이 한도 (넘으면 숫자가 빨갛게. 입력을 막지는 않는다) */ limit?: number; /** 기본 글자 수. 'byte' 면 UTF-8 바이트로 센다 */ limitUnit?: LimitUnit }
 
 /** 한 줄 입력. type 은 text · email · url · search · password · number … */
-export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error, required, hideLabel, className, limit, id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error, required, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
-  const length = typeof input.value === 'string' ? input.value.length : 0
+  const length = measure(input.value, limitUnit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
       <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
@@ -91,18 +97,18 @@ export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextF
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
       />
-      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} /> : undefined} />
+      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} unit={limitUnit} /> : undefined} />
     </div>
   )
 })
 
-type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & FieldBase & { limit?: number }
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & FieldBase & { limit?: number; limitUnit?: LimitUnit }
 
 /** 여러 줄 입력 (후기 200자, 게시글 내용 …) */
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error, required, hideLabel, className, limit, id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error, required, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
-  const length = typeof input.value === 'string' ? input.value.length : 0
+  const length = measure(input.value, limitUnit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
       <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
@@ -115,7 +121,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
       />
-      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} /> : undefined} />
+      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} unit={limitUnit} /> : undefined} />
     </div>
   )
 })
