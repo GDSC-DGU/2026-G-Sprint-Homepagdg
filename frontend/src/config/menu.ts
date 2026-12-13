@@ -9,6 +9,8 @@ import { PLACE_BY_ID } from './places'
 export interface MenuItem {
   label: string
   to: string
+  /** 로그인한 회원에게만 보인다 (글쓰기: F-BRD-003 규칙 6 '비로그인 사용자에게는 글쓰기 버튼을 숨김') */
+  membersOnly?: boolean
 }
 export interface MenuGroup {
   id: PlaceId
@@ -36,6 +38,9 @@ export const SITE_MENU: readonly MenuGroup[] = [
   ]),
   group('teams', [
     { label: '모집 글', to: '/teams' },
-    { label: '글쓰기', to: '/teams/write' },
+    { label: '글쓰기', to: '/teams/write', membersOnly: true },
   ]),
 ]
+
+/** 지금 보여 줄 아래 칸 (로그인 전이면 회원 전용 칸을 뺀다) */
+export const menuItemsFor = (g: MenuGroup, member: boolean): readonly MenuItem[] => (member ? g.items : g.items.filter((it) => !it.membersOnly))

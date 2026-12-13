@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useToday } from '@/hooks/useToday'
+import { useAuth, useHoldOnExpiry } from '@/features/auth/authContext'
+import { loginPath } from '@/features/auth/session'
 import { TeamsError, errorText } from './data/repository'
-import { COMMENT_MAX, EMPTY_CRED, FILE_TYPES, authorLabel, contactAction, credReady, dotDate, periodLabel, sizeLabel, timeAgo } from './data/rules'
-import { TEAMS_SAMPLE_DATA, heldCredentials, teamsKeys, useAddComment, useAdjacent, useRemovePost, useTeamComments, useTeamPost, useTeamsList, useTeamsRepo } from './data/teamsRepo'
-import type { Credentials, PostBrief, TeamPost } from './data/types'
-import { Avatar, CategoryTag, ConfirmDialog, CredentialFields, DeadlineTag, PartTags, SampleNotice, StatusTag, VerifyDialog } from './parts'
+import { COMMENT_MAX, FILE_TYPES, authorLabel, contactAction, dotDate, periodLabel, sizeLabel, timeAgo } from './data/rules'
+import { TEAMS_SAMPLE_DATA, teamsKeys, useAddComment, useAdjacent, useRemovePost, useTeamComments, useTeamPost, useTeamsList, useTeamsRepo } from './data/teamsRepo'
+import type { PostBrief, TeamPost } from './data/types'
+import { Avatar, CategoryTag, ConfirmDialog, DeadlineTag, PartTags, SampleNotice, StatusTag } from './parts'
 import type { FromList } from './TeamsListPage'
 import s from './teams.module.css'
 import { PLACE_BY_ID } from '@/config/places'
@@ -17,7 +19,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
  * [본문 | 요약 카드] 두 칸 (폰은 한 칸: 머리 → 요약 카드 → 본문).
  * - 본문: 분류 · 상태 · 제목 · 작성자 · 시각 · 조회 → 내용 → 첨부 → 댓글 → [목록으로] · [수정] [삭제] → 이전 · 다음 글 → 같은 분류 모집 중인 글
  * - 요약 카드: 마감까지 · 모집 기간 · 구하는 파트 · 모집 인원 · 작성자 → [연락하기] · [링크 복사]
- * 들어올 때마다 조회수 +1. 수정 · 삭제 버튼은 모두에게 보이고, 본인 확인을 거친 작성자만 진행한다.
+ * 들어올 때마다 조회수 +1. 수정 · 삭제 버튼은 로그인한 작성자에게만 보인다 (F-AUTH-002, 서버가 준 isMine).
  */
 export function TeamsPostPage() {
   const { postId = '' } = useParams()
@@ -77,36 +79,24 @@ function useViewCount(postId: string, ready: boolean) {
     counted.current = postId
     repo
       .countView(postId)
-      .then((views) => qc.setQueryData<TeamPost>(teamsKeys.post(postId), (p) => (p ? { ...p, views } : p)))
+      .then((views) => qc.setQueriesData<TeamPost>({ queryKey: teamsKeys.postAll(postId) }, (p) => (p ? { ...p, views } : p)))
       .catch(() => {})
   }, [ready, postId, repo, qc])
 }
 
 function PostView({ post, listPath, from }: { post: TeamPost; listPath: string; from: string }) {
   const navigate = useNavigate()
-  const repo = useTeamsRepo()
   const remove = useRemovePost()
   const today = useToday()
   const [now] = useState(() => Date.now())
-  const [verify, setVerify] = useState<'수정' | '삭제' | null>(null)
-  const [deleteCred, setDeleteCred] = useState<Credentials | null>(null)
+  const [askDelete, setAskDelete] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  const onVerified = (cred: Credentials) => {
-    const action = verify
-    setVerify(null)
-    if (action === '수정') {
-      heldCredentials.set(post.id, cred)
-      navigate(`/teams/${post.id}/edit`)
-    } else setDeleteCred(cred)
-  }
 
   // 삭제하면 게시판 쿼리를 다시 불러 이 글은 '삭제됨'이 된다: 그 전에 목록으로 옮겨 가도록 결과를 직접 기다린다
   const confirmDelete = async () => {
-    if (!deleteCred) return
     setDeleteError(null)
     try {
-      await remove.mutateAsync({ id: post.id, cred: deleteCred })
+      await remove.mutateAsync({ id: post.id })
       navigate(listPath, { replace: true, state: { flash: '게시글을 삭제했습니다.' } satisfies FromList })
     } catch (e) {
       setDeleteError(errorText(e))
@@ -176,22 +166,24 @@ function PostView({ post, listPath, from }: { post: TeamPost; listPath: string; 
           <Link to={listPath} className={`btn-secondary btn-sm ${s.lineBtn}`}>
             목록으로
           </Link>
-          <span className={s.ownerActions}>
-            <button type="button" className={`btn-secondary btn-sm ${s.lineBtn}`} onClick={() => setVerify('수정')}>
-              수정
-            </button>
-            <button type="button" className={`btn-secondary btn-sm ${s.lineBtn}`} onClick={() => setVerify('삭제')}>
-              삭제
-            </button>
-          </span>
+          {/* 로그인한 작성자에게만 (F-AUTH-002 규칙 1) */}
+          {post.isMine && (
+            <span className={s.ownerActions}>
+              <Link to={`/teams/${post.id}/edit`} className={`btn-secondary btn-sm ${s.lineBtn}`}>
+                수정
+              </Link>
+              <button type="button" className={`btn-secondary btn-sm ${s.lineBtn}`} onClick={() => setAskDelete(true)}>
+                삭제
+              </button>
+            </span>
+          )}
         </div>
 
         <Neighbors id={post.id} from={from} />
         <Related post={post} from={from} today={today} />
 
-        <VerifyDialog open={verify !== null} action={verify ?? '수정'} onClose={() => setVerify(null)} verify={(cred) => repo.verifyAuthor(post.id, cred)} onVerified={onVerified} />
         <ConfirmDialog
-          open={deleteCred !== null}
+          open={askDelete}
           title="게시글을 삭제할까요?"
           description="삭제하면 달린 댓글도 함께 보이지 않습니다."
           confirmLabel={remove.isPending ? '삭제하는 중' : '삭제'}
@@ -199,7 +191,7 @@ function PostView({ post, listPath, from }: { post: TeamPost; listPath: string; 
           error={deleteError}
           onConfirm={confirmDelete}
           onClose={() => {
-            setDeleteCred(null)
+            setAskDelete(false)
             setDeleteError(null)
           }}
         />
@@ -323,32 +315,35 @@ function Related({ post, from, today }: { post: TeamPost; from: string; today: s
   )
 }
 
-/** 댓글 (작성 순서). 학번 + PIN 으로 등록하고, 작성자는 확인된 이름 · 기수로 자동 표시. 수정 · 삭제는 없다 (부적절한 댓글은 운영진이 지운다) */
+/**
+ * 댓글 (작성 순서). 로그인한 회원만 쓰고 (API-BRD-008), 작성자는 로그인한 이름으로 자동 표시.
+ * 수정 · 삭제는 없다 (부적절한 댓글은 운영진이 지운다). 로그인 전이면 로그인하고 이 글로 돌아오는 링크.
+ * 쓰는 중에 로그인 1시간이 끝나도 쓴 내용은 그대로 둔다 (F-AUTH-001 규칙 6).
+ */
 function Comments({ postId, count, now, closed }: { postId: string; count: number; now: number; closed: boolean }) {
   const comments = useTeamComments(postId)
   const add = useAddComment()
-  const [cred, setCred] = useState<Credentials>(EMPTY_CRED)
+  const auth = useAuth()
+  const location = useLocation()
   const [text, setText] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const ready = credReady(cred) && text.trim().length > 0
+  const ready = text.trim().length > 0
+  const canWrite = auth.status === 'member' || auth.status === 'expired'
+  useHoldOnExpiry(canWrite && ready)
 
   const submit = () => {
     if (!ready) return
     setError(null)
     setDone(false)
     add.mutate(
-      { postId, content: text, cred },
+      { postId, content: text },
       {
         onSuccess: () => {
           setText('')
-          setCred(EMPTY_CRED)
           setDone(true)
         },
-        onError: (e) => {
-          setError(errorText(e))
-          setCred((c) => ({ ...c, pin: '' }))
-        },
+        onError: (e) => setError(errorText(e)),
       },
     )
   }
@@ -382,30 +377,35 @@ function Comments({ postId, count, now, closed }: { postId: string; count: numbe
         </ol>
       )}
 
-      <form
-        className={s.commentForm}
-        onSubmit={(e) => {
-          e.preventDefault()
-          submit()
-        }}
-      >
-        <div className={s.commentCred}>
-          <CredentialFields idPrefix="comment" value={cred} onChange={setCred} invalid={Boolean(error)} />
-          <p className={s.help}>댓글을 등록할 때마다 학번과 PIN을 함께 넣어 주세요. 댓글에는 이름과 기수가 표시됩니다.</p>
-        </div>
-        <label htmlFor="comment-text" className="visually-hidden">
-          댓글 내용
-        </label>
-        <textarea id="comment-text" className={`${s.input} ${s.textarea} ${s.commentArea}`} placeholder="댓글 내용을 입력하세요" value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} />
-        <div className={s.commentFoot}>
-          <p className={s.formMsg} role={error ? 'alert' : 'status'}>
-            {error ? <span className={s.errorText}>{error}</span> : done ? '댓글을 등록했습니다.' : ''}
-          </p>
-          <button type="submit" className={`btn-secondary btn-sm ${s.lineBtn}`} disabled={!ready || add.isPending}>
-            {add.isPending ? '등록하는 중' : '댓글 등록'}
-          </button>
-        </div>
-      </form>
+      {canWrite ? (
+        <form
+          className={s.commentForm}
+          onSubmit={(e) => {
+            e.preventDefault()
+            submit()
+          }}
+        >
+          <label htmlFor="comment-text" className="visually-hidden">
+            댓글 내용
+          </label>
+          <textarea id="comment-text" className={`${s.input} ${s.textarea} ${s.commentArea}`} placeholder="댓글 내용을 입력하세요" value={text} maxLength={COMMENT_MAX} onChange={(e) => setText(e.target.value)} />
+          <div className={s.commentFoot}>
+            <p className={s.formMsg} role={error ? 'alert' : 'status'}>
+              {error ? <span className={s.errorText}>{error}</span> : done ? '댓글을 등록했습니다.' : auth.user ? `${auth.user.name} 이름으로 등록됩니다.` : ''}
+            </p>
+            <button type="submit" className={`btn-secondary btn-sm ${s.lineBtn}`} disabled={!ready || add.isPending}>
+              {add.isPending ? '등록하는 중' : '댓글 등록'}
+            </button>
+          </div>
+        </form>
+      ) : auth.status === 'guest' ? (
+        <p className={s.commentLogin}>
+          댓글은 로그인한 회원만 쓸 수 있습니다.{' '}
+          <Link to={loginPath(location.pathname)} className="link-go">
+            로그인
+          </Link>
+        </p>
+      ) : null}
     </section>
   )
 }

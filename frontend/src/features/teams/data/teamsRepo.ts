@@ -1,9 +1,10 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { PROTOTYPE } from '@/config/site'
+import { useAuth } from '@/features/auth/authContext'
 import type { TeamsRepository } from './repository'
 import { createSampleTeamsRepository } from './sampleRepository'
-import type { Credentials, ListQuery, PostInput, PostUpdate } from './types'
+import type { ListQuery, PostInput, PostUpdate, Viewer } from './types'
 
 /**
  * 백엔드 API 가 생기기 전에는 예시 저장소(sampleRepository: 이 탭의 메모리, 새로고침하면 처음으로)를 쓴다.
@@ -28,7 +29,10 @@ export const teamsKeys = {
   all: ['teams'] as const,
   list: (q: ListQuery) => ['teams', 'list', q] as const,
   summary: ['teams', 'summary'] as const,
-  post: (id: string) => ['teams', 'post', id] as const,
+  /** 글 하나. isMine 이 보는 사람마다 달라 '나'의 id 까지 열쇠에 넣는다 (로그인 · 로그아웃하면 다시 부른다) */
+  post: (id: string, viewerId?: string | null) => ['teams', 'post', id, viewerId ?? null] as const,
+  /** 그 글의 모든 '나' (조회수를 바꿀 때) */
+  postAll: (id: string) => ['teams', 'post', id] as const,
   comments: (id: string) => ['teams', 'comments', id] as const,
 }
 
@@ -50,9 +54,22 @@ export function useAdjacent(id: string, enabled = true) {
   return useQuery({ queryKey: ['teams', 'adjacent', id] as const, queryFn: () => repo.adjacent(id), staleTime: FRESH, enabled })
 }
 
+/**
+ * 게시판에서 '나': 로그인한 회원 (F-AUTH-001). 로그인 전 · 확인 중 · 로그인 시간이 끝난 뒤(expired)는 null.
+ * 글쓰기 · 댓글 · 수정 · 삭제는 이 값이 있어야 한다 (F-BRD-003 · F-AUTH-002).
+ */
+export function useTeamsMe(): Viewer | null {
+  const { status, user } = useAuth()
+  const userId = status === 'member' ? (user?.userId ?? null) : null
+  const name = user?.name ?? ''
+  return useMemo(() => (userId ? { userId, name } : null), [userId, name])
+}
+
 export function useTeamPost(id: string) {
   const repo = useTeamsRepo()
-  return useQuery({ queryKey: teamsKeys.post(id), queryFn: () => repo.get(id), staleTime: FRESH, retry: false })
+  const me = useTeamsMe()
+  // 로그인 · 로그아웃으로 열쇠가 바뀌어도 같은 글이면 보던 글을 그대로 두고 다시 부른다 (다른 글로 옮겨 가면 비운다)
+  return useQuery({ queryKey: teamsKeys.post(id, me?.userId), queryFn: () => repo.get(id, me), staleTime: FRESH, retry: false, placeholderData: (prev) => (prev?.id === id ? prev : undefined) })
 }
 
 export function useTeamComments(id: string, enabled = true) {
@@ -60,28 +77,21 @@ export function useTeamComments(id: string, enabled = true) {
   return useQuery({ queryKey: teamsKeys.comments(id), queryFn: () => repo.comments(id), staleTime: FRESH, enabled })
 }
 
-/** 쓰기 뒤에는 게시판 쿼리를 모두 다시 부른다 (목록 · 숫자 · 글 · 댓글). 기다리지 않는다: 화면이 먼저 다음 주소로 옮겨 간다 */
-function useTeamsMutation<A, R>(fn: (repo: TeamsRepository, args: A) => Promise<R>) {
+/**
+ * 쓰기 뒤에는 게시판 쿼리를 모두 다시 부른다 (목록 · 숫자 · 글 · 댓글). 기다리지 않는다: 화면이 먼저 다음 주소로 옮겨 간다.
+ * '나'는 누를 때의 로그인 상태 (로그인 시간이 끝났으면 null → '로그인이 필요합니다.', 쓴 내용은 화면에 그대로).
+ */
+function useTeamsMutation<A, R>(fn: (repo: TeamsRepository, me: Viewer | null, args: A) => Promise<R>) {
   const repo = useTeamsRepo()
+  const me = useTeamsMe()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (args: A) => fn(repo, args),
+    mutationFn: (args: A) => fn(repo, me, args),
     onSuccess: () => void qc.invalidateQueries({ queryKey: teamsKeys.all }),
   })
 }
 
-export const useCreatePost = () => useTeamsMutation((r, a: { input: PostInput; cred: Credentials }) => r.create(a.input, a.cred))
-export const useUpdatePost = () => useTeamsMutation((r, a: { id: string; input: PostUpdate; cred: Credentials }) => r.update(a.id, a.input, a.cred))
-export const useRemovePost = () => useTeamsMutation((r, a: { id: string; cred: Credentials }) => r.remove(a.id, a.cred))
-export const useAddComment = () => useTeamsMutation((r, a: { postId: string; content: string; cred: Credentials }) => r.addComment(a.postId, a.content, a.cred))
-
-/**
- * 본인 확인에서 넣은 학번 · PIN 을 수정 화면이 열려 있는 동안만 메모리에 둔다 (P-COM-03 2).
- * 브라우저 저장소 · 주소에 남기지 않는다. 새로고침하면 사라져 다시 본인 확인을 거친다.
- */
-const held = new Map<string, Credentials>()
-export const heldCredentials = {
-  set: (postId: string, cred: Credentials) => void held.set(postId, cred),
-  get: (postId: string) => held.get(postId) ?? null,
-  clear: (postId: string) => void held.delete(postId),
-}
+export const useCreatePost = () => useTeamsMutation((r, me, a: { input: PostInput }) => r.create(a.input, me))
+export const useUpdatePost = () => useTeamsMutation((r, me, a: { id: string; input: PostUpdate }) => r.update(a.id, a.input, me))
+export const useRemovePost = () => useTeamsMutation((r, me, a: { id: string }) => r.remove(a.id, me))
+export const useAddComment = () => useTeamsMutation((r, me, a: { postId: string; content: string }) => r.addComment(a.postId, a.content, me))

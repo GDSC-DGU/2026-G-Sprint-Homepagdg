@@ -53,12 +53,12 @@ export function createUsersSeed(ctx: SeedContext): UsersState {
 
   /**
    * 일반 회원 = 공개 팀원 찾기(/teams)의 글 · 댓글 작성자(teams/data/sampleSeed.ts SAMPLE_ACCOUNTS). 이름 · 학번 · 기수가 /teams 와 같다.
-   * id 는 그 계정의 번호(user-member-01 … 14, 늦게 들어온 한지우는 99).
+   * id 는 그 계정의 userId 그대로(user-member-01 … 14, 늦게 들어온 한지우는 99): /teams 예시 글 · 댓글의 작성자 id 와 같다.
    */
   const member = (n: number, extra: Partial<AdminUser> = {}, linked = true): AdminUser => {
     const nn = String(n).padStart(2, '0')
-    const a = SAMPLE_ACCOUNTS.find((x) => x.studentId.endsWith(String(100 + n).padStart(3, '0')))!
-    return base({ id: `user-member-${nn}`, name: a.name, studentId: a.studentId, email: `member${nn}@example.com`, role: 'GENERAL', cohort: a.generation, isActive: true, googleEmail: linked ? `member${nn}@gmail.example.com` : null }, extra)
+    const a = SAMPLE_ACCOUNTS.find((x) => x.userId === `user-member-${nn}`)!
+    return base({ id: a.userId, name: a.name, studentId: a.studentId, email: `member${nn}@example.com`, role: 'GENERAL', cohort: a.generation, isActive: true, googleEmail: linked ? `member${nn}@gmail.example.com` : null }, extra)
   }
   /** 4기 최종 합격자 일괄 등록 (38일 전, 운영진A) */
   const joined4 = { created: { by: A, at: ago({ days: 38 }) } }

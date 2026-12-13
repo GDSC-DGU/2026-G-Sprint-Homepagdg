@@ -26,10 +26,10 @@ export type TeamPartId = (typeof TEAM_PARTS)[number]['id']
 /** 'YYYY-MM-DD' (한국 날짜) */
 export type Ymd = string
 
-/** 글 · 댓글 작성자: 학번으로 확인된 사용자의 이름 + 기수 (누구나 읽는 게시판이라 학번은 보이지 않는다) */
+/** 글 · 댓글 작성자: 로그인한 회원의 이름 + 기수 (기수를 모르면 null, 이름만 보인다) */
 export interface Author {
   name: string
-  generation: number
+  generation: number | null
 }
 
 export interface Attachment {
@@ -65,6 +65,8 @@ export interface TeamPost {
   contactUrl: string | null
   attachments: Attachment[]
   commentCount: number
+  /** 지금 로그인한 사람이 쓴 글인지 (API-BRD-002 isMine). true 일 때만 [수정] · [삭제]가 보인다 (F-AUTH-002). 목록에서는 늘 false */
+  isMine: boolean
 }
 
 export interface TeamComment {
@@ -129,10 +131,13 @@ export interface Adjacent {
   next: PostBrief | null
 }
 
-/** 학번 + PIN (로그인 없이 요청마다 보낸다. 브라우저 저장소에 남기지 않는다) */
-export interface Credentials {
-  studentId: string
-  pin: string
+/**
+ * 게시판에서 '나' (로그인한 회원, F-AUTH-001). 예시 저장소가 작성자 · isMine 을 정하려고 받는다.
+ * 백엔드 저장소는 이 값 대신 로그인 토큰으로 서버가 사람을 안다 (null 이면 로그인 전 · 로그인 시간이 끝남).
+ */
+export interface Viewer {
+  userId: string
+  name: string
 }
 
 export interface PostInput {

@@ -1123,14 +1123,14 @@ a.fileName {
   gap: 10px;
   margin-top: 16px;
 }
-.commentCred {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-.commentCred .help {
-  margin: 0;
+/* 로그인 전: 댓글 칸 대신 한 줄 안내 + 로그인 링크 */
+.commentLogin {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--r-control);
+  background: var(--field);
+  font: var(--t-ui);
+  color: var(--ink-700);
 }
 .textarea.commentArea {
   min-height: 96px;
@@ -1161,23 +1161,6 @@ a.fileName {
   gap: 8px;
 }
 
-/* 학번 · PIN */
-.credFields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.credField .input {
-  width: 168px;
-}
-.verifyFields .credFields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-.verifyFields .input {
-  width: 100%;
-}
-
 /* ── 글쓰기 ─────────────────────────────── */
 .writeHead {
   margin-bottom: 24px;
@@ -1203,36 +1186,6 @@ a.fileName {
 .form {
   display: grid;
   gap: 28px;
-}
-.authorBox {
-  margin: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--field);
-}
-.authorBox .input {
-  background: var(--paper);
-}
-.authorLegend {
-  float: left;
-  width: 100%;
-  margin-bottom: 12px;
-  padding: 0;
-  font: 700 15px/22px var(--font-kr);
-  color: var(--ink-900);
-}
-.authorLegend + * {
-  clear: both;
-}
-.required {
-  margin-left: 6px;
-  padding: 1px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-tag);
-  background: var(--paper);
-  font: 600 12px/18px var(--font-kr);
-  color: var(--ink-700);
 }
 .authorDone {
   padding: 14px 16px;
@@ -1388,10 +1341,6 @@ fieldset.field > .label {
   --btn-bg-hover: var(--tone-yellow-strong);
   min-width: 88px;
 }
-.footHelp {
-  margin-top: -20px;
-  text-align: right;
-}
 @media (max-width: 767px) {
   .narrow {
     padding-top: 32px;
@@ -1407,14 +1356,6 @@ fieldset.field > .label {
   }
   .period .input {
     padding: 0 10px;
-  }
-  .credFields {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: 100%;
-  }
-  .credField .input {
-    width: 100%;
   }
   .formFoot {
     flex-wrap: wrap;
