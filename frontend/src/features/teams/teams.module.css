@@ -272,8 +272,6 @@
 .tab:focus-visible,
 .searchBtn:focus-visible,
 .pageBtn:focus-visible,
-.titleLink:focus-visible,
-.card:focus-visible,
 .dropBtn:focus-visible,
 .fileDown:focus-visible,
 .chip input:focus-visible + span {
@@ -986,30 +984,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 32px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.facts > div {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 48px;
-}
-.facts dt {
-  flex: none;
-  width: 76px;
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.facts dd {
-  margin: 0;
-  font: 500 15px/22px var(--font-kr);
-  color: var(--ink-700);
-}
 .body {
   padding: 28px 0 40px;
   font: var(--t-body);
@@ -1187,11 +1161,6 @@ a.fileName {
   border-radius: 4px;
   background: var(--g-yellow);
 }
-.writeLead {
-  margin-top: 8px;
-  font: var(--t-body);
-  color: var(--ink-700);
-}
 .form {
   display: grid;
   gap: 28px;
@@ -1358,9 +1327,6 @@ fieldset.field > .label {
 @media (max-width: 767px) {
   .narrow {
     padding-top: 32px;
-  }
-  .facts {
-    grid-template-columns: minmax(0, 1fr);
   }
   .twoCol {
     grid-template-columns: minmax(0, 1fr);
