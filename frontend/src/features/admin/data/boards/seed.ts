@@ -9,7 +9,7 @@ import { seedTools, type SeedContext } from '../common/seedContext'
 import type { AdminComment, AdminPost, BoardId, BoardsState, CommunityCategory } from './types'
 
 /** seed 모양(필드)을 바꾸면 1 올린다: 이 탭에 저장된 옛 게시판 데이터가 새 seed 로 바뀐다 */
-export const BOARDS_SEED_VERSION = 3
+export const BOARDS_SEED_VERSION = 4
 
 /** 일정 종류 → Community 분류 (휴회는 공지로 알린다) */
 const CATEGORY_OF_KIND: Partial<Record<EventKind, CommunityCategory>> = { session: '세션', event: '행사', recruit: '행사', sprint: '행사', rest: '공지', notice: '공지' }
@@ -69,6 +69,7 @@ function teamsSeed(now: number): BoardsState {
         headcount: p.headcount,
         attachments: p.attachments.map((f) => ({ fileId: f.id, url: f.url, name: f.name, type: f.type, size: f.size })),
         posted: null,
+        edited: null,
         deleted: null,
       }),
     )
@@ -126,6 +127,7 @@ function communitySeed(ctx: SeedContext, sample: boolean): BoardsState {
         recruitStatus: null,
         attachments: [],
         posted: by(writers[i % writers.length], at),
+        edited: null,
         deleted: null,
       }
     })
@@ -161,6 +163,7 @@ function sampleMemberPosts(ctx: SeedContext): BoardsState {
       recruitStatus: null,
       attachments: [],
       posted: null,
+      edited: null,
       deleted: null,
     }
   }

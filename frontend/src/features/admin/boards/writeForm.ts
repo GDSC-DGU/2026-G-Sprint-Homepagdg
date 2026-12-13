@@ -1,5 +1,5 @@
 import { validateCommunityPostInput } from '../data/boards/mockRepository'
-import { PERIOD_CATEGORIES, PINNED_CATEGORY, type CommunityCategory, type CommunityPostInput } from '../data/boards/types'
+import { PERIOD_CATEGORIES, PINNED_CATEGORY, type AdminPostDetail, type CommunityCategory, type CommunityPostInput } from '../data/boards/types'
 import type { FileRef } from '../data/common/types'
 import { ADMIN_SAMPLE } from '../sample'
 
@@ -21,12 +21,16 @@ export const emptyDraft = (): CommunityDraft => ({ category: null, title: '', st
 /** 세션 · 행사인지 (기간 입력이 보이고 필수) */
 export const needsPeriod = (c: CommunityCategory | null): boolean => !!c && PERIOD_CATEGORIES.includes(c)
 
-/** 무언가 썼는지 ([취소] · 탭 닫기 전에 물을지) */
-export function isDirty(d: CommunityDraft): boolean {
-  return !!(d.category || d.title.trim() || d.startDate || d.endDate || d.content.trim() || d.attachments.length)
+/** 수정 화면: 저장된 글(API-BRD-016)로 채운 칸 */
+export const draftOf = (p: AdminPostDetail): CommunityDraft => ({ category: p.category, title: p.title, startDate: p.startDate ?? '', endDate: p.endDate ?? '', content: p.content, attachments: p.attachments })
+
+/** 처음(새 글이면 빈 칸, 수정이면 저장된 값)에서 무언가 바꿨는지 ([취소] · 탭 닫기 전에 물을지). 앞뒤 공백만 바꾼 것은 그대로로 본다 */
+export function isDirty(d: CommunityDraft, initial: CommunityDraft = emptyDraft()): boolean {
+  const key = (x: CommunityDraft) => JSON.stringify([x.category, x.title.trim(), x.startDate, x.endDate, x.content.trim(), x.attachments.map((f) => f.fileId)])
+  return key(d) !== key(initial)
 }
 
-/** API-ABD-005 요청. 기간은 세션 · 행사만 보낸다 (다른 분류로 바꾸면 적어 둔 기간은 버린다) */
+/** API-BRD-015 · 017 요청. 기간은 세션 · 행사만 보낸다 (다른 분류로 바꾸면 적어 둔 기간은 버린다) */
 export function toCommunityInput(d: CommunityDraft): CommunityPostInput {
   const period = needsPeriod(d.category)
   return {

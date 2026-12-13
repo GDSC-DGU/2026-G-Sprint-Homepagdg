@@ -1,30 +1,71 @@
+import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAdminMe } from '../auth/authContext'
-import { ATTACHMENT_MAX, CONTENT_MAX_BYTES, TITLE_MAX_BYTES, type CommunityCategory } from '../data/boards/types'
+import { ATTACHMENT_MAX, CONTENT_MAX_BYTES, TITLE_MAX_BYTES, type AdminPostDetail, type CommunityCategory } from '../data/boards/types'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { FILE_RULES, fileSizeLabel } from '../data/common/fileRules'
+import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { ADMIN_SAMPLE, sampleOnly } from '../sample'
 import { adminPath, screenById } from '../screens'
-import { Button, DateTimeField, FileDrop, PageHeader, RadioGroup, TextArea, TextField, focusFirstInvalid, hasErrors, useConfirm, useToast } from '../ui'
+import { Button, ButtonLink, DateTimeField, EmptyState, FileDrop, PageHeader, RadioGroup, TextArea, TextField, focusFirstInvalid, hasErrors, useConfirm, useToast } from '../ui'
 import { IconErrorMark, IconFile } from '../ui/icons'
 import { useAction } from './useAction'
 import { boardCategories } from './display'
 import { LEAVE_CONFIRM, useLeaveGuard } from './useLeaveGuard'
-import { categoryHelp, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft, type CommunityDraft } from './writeForm'
+import { categoryHelp, draftOf, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft, type CommunityDraft } from './writeForm'
 import s from './boards.module.css'
 
 /**
- * P-ABD-03 Community 게시글 작성 (관리자, F-ABD-010 · 013).
+ * P-ABD-03 Community 게시글 작성 · 수정 (관리자, F-BRD-010).
  * - 공지 / 세션 / 행사 (예시 화면에서는 정보 공유 / 기타도), 회원 인증 없이 '운영진' 이름으로 게시
  * - 세션 · 행사는 기간 필수 (홈 캘린더 · 대시보드 행사 일정), 공지는 목록 위 고정
  * - 첨부: PDF · JPG · PNG, 파일당 10MB, 최대 2개(API-BRD-015), 이미지도 파일 이름으로만 (업로드는 흉내: 이 브라우저 안에서만)
  * - [취소] · 사이드바 이동 · 뒤로 가기는 쓴 내용이 있으면 '작성 중인 내용이 사라집니다.' 확인 후 (useLeaveGuard)
  * - 게시하면 Community 게시판 관리로 돌아가 새 글을 강조한다
- * 관리자 게시글 수정은 명세 '확정 필요'(F-ABD-010 5)라 만들지 않았다.
+ * - 수정 (F-BRD-010 2 · 3, API-BRD-016 · 017): 게시판 관리의 [수정](?id=)으로 열면 저장된 값을 채운다. 분류 · 제목 · 기간 · 내용 · 첨부를 고치고,
+ *   저장하면 바로 반영되며 '수정됨'. 수정한 계정 · 시각은 내부 기록으로 남는다. 운영진 글만 (회원 글은 지우기만)
  */
 export function CommunityWritePage() {
+  const [params] = useSearchParams()
+  const id = params.get('id')
+  return id ? <EditPost id={id} /> : <PostForm key="new" />
+}
+
+function EditPost({ id }: { id: string }) {
+  const repos = useAdminRepos()
+  // 저장된 값으로 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
+  const post = useQuery({ queryKey: adminKeys.section('boards', 'detail', id), queryFn: () => repos.boards.getPost(id), staleTime: Infinity, retry: false })
+  const head = <PageHeader back={{ to: adminPath.community, label: 'Community 게시판 관리' }} title="Community 게시글 수정" />
+  if (post.isPending)
+    return (
+      <>
+        {head}
+        <p className={s.state} role="status">
+          게시글을 불러오는 중입니다
+        </p>
+      </>
+    )
+  if (post.isError || !post.data)
+    return (
+      <>
+        {head}
+        <EmptyState
+          title={errorMessage(post.error)}
+          description="이미 삭제되었거나 운영진이 쓴 글이 아닐 수 있습니다. 목록에서 다시 골라 주세요."
+          action={
+            <ButtonLink variant="secondary" to={adminPath.community}>
+              Community 게시판 관리로
+            </ButtonLink>
+          }
+        />
+      </>
+    )
+  return <PostForm key={id} post={post.data} />
+}
+
+function PostForm({ post }: { post?: AdminPostDetail }) {
   const repos = useAdminRepos()
   const me = useAdminMe()
   const toast = useToast()
@@ -35,12 +76,13 @@ export function CommunityWritePage() {
   const removeRefs = useRef<(HTMLButtonElement | null)[]>([])
   const attachHeadRef = useRef<HTMLParagraphElement>(null)
 
-  const [draft, setDraft] = useState<CommunityDraft>(emptyDraft)
+  const [initial] = useState<CommunityDraft>(() => (post ? draftOf(post) : emptyDraft()))
+  const [draft, setDraft] = useState<CommunityDraft>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [uploading, setUploading] = useState<string | null>(null)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const dirty = isDirty(draft)
+  const dirty = isDirty(draft, initial)
   const guard = useLeaveGuard(dirty)
 
   const update = <K extends keyof CommunityDraft>(key: K, value: CommunityDraft[K]) => {
@@ -55,7 +97,7 @@ export function CommunityWritePage() {
     })
   }
 
-  const create = useAction(() => repos.boards.createCommunityPost(toCommunityInput(draft)))
+  const save = useAction(() => (post ? repos.boards.updatePost(post.id, toCommunityInput(draft)) : repos.boards.createPost(toCommunityInput(draft))))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -67,10 +109,11 @@ export function CommunityWritePage() {
       return
     }
     try {
-      const row = await create.run()
-      toast.success(ADMIN_SAMPLE ? `게시글을 게시했습니다. Community 목록에 '운영진' 이름으로 보입니다.` : `게시글을 게시했습니다. 작성자는 '운영진'으로 보입니다.`)
+      const { postId } = await save.run()
+      if (post) toast.success("게시글을 수정했습니다. 홈페이지에 바로 반영되고 '수정됨'이 표시됩니다.")
+      else toast.success(ADMIN_SAMPLE ? `게시글을 게시했습니다. Community 목록에 '운영진' 이름으로 보입니다.` : `게시글을 게시했습니다. 작성자는 '운영진'으로 보입니다.`)
       guard.allow()
-      navigate(`${adminPath.community}?post=${encodeURIComponent(row.id)}`)
+      navigate(`${adminPath.community}?post=${encodeURIComponent(postId)}`)
     } catch (err) {
       if (isAdminRepoError(err) && err.fields) {
         setErrors(err.fields)
@@ -118,8 +161,18 @@ export function CommunityWritePage() {
 
   return (
     <>
-      <PageHeader back={{ to: adminPath.community, label: 'Community 게시판 관리' }} title={screen.title} description={ADMIN_SAMPLE ? "공지 · 세션 · 행사를 포함한 모든 분류로, 회원 인증 없이 '운영진' 이름으로 게시합니다." : "공지 · 세션 · 행사 글을 회원 인증 없이 '운영진' 이름으로 게시합니다."} />
-      <form ref={formRef} className={s.form} noValidate onSubmit={submit} aria-label="Community 게시글 작성">
+      <PageHeader
+        back={{ to: adminPath.community, label: 'Community 게시판 관리' }}
+        title={post ? 'Community 게시글 수정' : screen.title}
+        description={
+          post
+            ? "저장하면 홈페이지에 바로 반영되고 '수정됨'이 표시됩니다. 작성자는 계속 '운영진'으로 보입니다."
+            : ADMIN_SAMPLE
+              ? "공지 · 세션 · 행사를 포함한 모든 분류로, 회원 인증 없이 '운영진' 이름으로 게시합니다."
+              : "공지 · 세션 · 행사 글을 회원 인증 없이 '운영진' 이름으로 게시합니다."
+        }
+      />
+      <form ref={formRef} className={s.form} noValidate onSubmit={submit} aria-label={post ? 'Community 게시글 수정' : 'Community 게시글 작성'}>
         {formError && (
           <p className={s.formError} role="alert">
             <IconErrorMark />
@@ -220,17 +273,15 @@ export function CommunityWritePage() {
             <span>
               작성자 <strong>운영진</strong>
             </span>
-            <span>
-              게시한 계정({me.name})은 내부 기록으로만 남습니다.
-            </span>
+            <span>{post ? `수정한 계정(${me.name})은 내부 기록으로만 남습니다.` : `게시한 계정(${me.name})은 내부 기록으로만 남습니다.`}</span>
           </p>
         </div>
         <div className={s.formActions}>
-          <Button variant="secondary" onClick={() => void cancel()} disabled={create.pending}>
+          <Button variant="secondary" onClick={() => void cancel()} disabled={save.pending}>
             취소
           </Button>
-          <Button type="submit" busy={create.pending} disabled={!!uploading}>
-            게시
+          <Button type="submit" busy={save.pending} disabled={!!uploading}>
+            {post ? '저장' : '게시'}
           </Button>
         </div>
       </form>

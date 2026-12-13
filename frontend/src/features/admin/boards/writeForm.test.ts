@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ADMIN_SAMPLE } from '../sample'
 import type { FileRef } from '../data/common/types'
-import { categoryHelp, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft } from './writeForm'
+import { categoryHelp, draftOf, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft } from './writeForm'
 
 const file: FileRef = { fileId: 'f1', url: 'blob:x', name: '예시.pdf', type: 'application/pdf', size: 10 }
 
@@ -27,11 +27,17 @@ describe('Community 관리자 글 작성 폼 (P-ABD-03)', () => {
     expect(toCommunityInput({ ...d, category: '세션' })).toMatchObject({ startDate: '2026-11-10', endDate: '2026-11-11' })
   })
 
-  it('무언가 썼는지 ([취소] 확인)', () => {
+  it('무언가 썼는지 ([취소] 확인). 수정이면 저장된 값과 비교', () => {
     expect(isDirty(emptyDraft())).toBe(false)
     expect(isDirty({ ...emptyDraft(), title: ' ' })).toBe(false)
     expect(isDirty({ ...emptyDraft(), category: '기타' })).toBe(true)
     expect(isDirty({ ...emptyDraft(), attachments: [file] })).toBe(true)
+    const saved = draftOf({ id: 'cp-1', category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file], posted: null, edited: null })
+    expect(saved).toEqual({ category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file] })
+    expect(isDirty(saved, saved)).toBe(false)
+    expect(isDirty({ ...saved, title: '예시 세션 ' }, saved)).toBe(false)
+    expect(isDirty({ ...saved, endDate: '2026-11-11' }, saved)).toBe(true)
+    expect(isDirty({ ...saved, attachments: [] }, saved)).toBe(true)
   })
 
   it('분류 안내가 고른 분류를 따라간다', () => {

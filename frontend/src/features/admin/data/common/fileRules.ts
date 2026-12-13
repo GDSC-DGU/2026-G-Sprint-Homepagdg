@@ -22,7 +22,7 @@ export const FILE_RULES = {
   recruitPoster: { accept: IMAGE, maxBytes: 10 * MB, message: 'JPG · PNG 이미지만, 10MB 이하로 올릴 수 있어요.' },
   /** F-ACT-009 리뷰 사진 */
   reviewPhoto: { accept: IMAGE, maxBytes: 2 * MB, message: 'JPG · PNG 이미지만, 2MB 이하로 올릴 수 있어요.' },
-  /** F-ABD-013 (= F-TEM-011) 게시글 첨부: 파일당 10MB, 게시글당 3개 */
+  /** 게시글 첨부 (F-BRD-007): 파일당 10MB. 개수는 게시글당 2개 (data/boards/types.ts ATTACHMENT_MAX) */
   postAttachment: { accept: ['application/pdf', ...IMAGE], maxBytes: 10 * MB, message: 'PDF · JPG · PNG 파일만, 10MB 이하로 올릴 수 있어요.' },
 } as const satisfies Record<string, FileRule>
 
