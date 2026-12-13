@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react'
 import { deadlineLabel } from '@/features/teams/data/rules'
 import { useToday } from '@/hooks/useToday'
-import { BOARD_LABEL, type BoardId, type CommentRow, type PostCategory, type PostListQuery, type PostRow } from '../data/boards/types'
+import { BOARD_LABEL, type BoardId, type CommentListQuery, type CommentRow, type PostCategory, type PostListQuery, type PostRow } from '../data/boards/types'
 import { errorMessage } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
@@ -67,7 +67,7 @@ function PostsSection({ board }: { board: BoardId }) {
   const q = lp.get('q')
   const page = lp.num('page')
   const highlight = lp.get('post')
-  const query: PostListQuery = { category: category === 'all' ? undefined : category, q: q || undefined, page }
+  const query: PostListQuery = { category: category === 'all' ? undefined : category, keyword: q || undefined, page }
 
   const posts = useQuery({
     queryKey: adminKeys.section('boards', 'posts', board, query),
@@ -79,11 +79,11 @@ function PostsSection({ board }: { board: BoardId }) {
   const focus = useFocusAfterRefetch(posts.isFetching)
   useClampPage('page', page, posts.isPlaceholderData ? undefined : posts.data?.page, lp.set)
 
-  const remove = useAction((ids: string[]) => repos.boards.deletePosts(board, ids))
+  const remove = useAction((ids: string[]) => repos.boards.deletePosts(ids))
   const compact = useCompactTable()
   const [preview, setPreview] = useState<PostRow | null>(null)
 
-  // 대시보드 · 작성 화면에서 열린 글(?post=): 처음 한 번 그 행으로 스크롤하고 제목에 초점
+  // 대시보드 · 작성 · 수정 화면에서 열린 글(?post=): 처음 한 번 그 행으로 스크롤하고 제목에 초점
   const titleRefs = useRef(new Map<string, HTMLButtonElement>())
   const highlighted = useRef('')
   useEffect(() => {
@@ -104,9 +104,9 @@ function PostsSection({ board }: { board: BoardId }) {
     // 취소하면 확인 팝업이 연 버튼(행의 [삭제] · [선택 삭제] · 내용 보기의 [삭제])으로 초점을 돌려준다
     if (!(await confirm((selected ? selectedDeleteConfirm : deleteConfirm)('게시글', rows.length, body)))) return false
     try {
-      const { deleted } = await remove.run(rows.map((r) => r.id))
-      if (deleted === 0) toast.info('이미 삭제된 게시글입니다.')
-      else toast.success(doneMessage('게시글', deleted, '삭제'))
+      const { deletedCount } = await remove.run(rows.map((r) => r.id))
+      if (deletedCount === 0) toast.info('이미 삭제된 게시글입니다.')
+      else toast.success(doneMessage('게시글', deletedCount, '삭제'))
       selection.clear()
       focus.request()
       return true
@@ -129,7 +129,6 @@ function PostsSection({ board }: { board: BoardId }) {
       rowHeader: true,
       cell: (p) => (
         <span className={`${s.titleLine} ${p.id === highlight ? s.hl : ''}`}>
-          {p.pinned && <StatusBadge tone="neutral">고정</StatusBadge>}
           <button
             type="button"
             className={s.titleButton}
@@ -143,7 +142,8 @@ function PostsSection({ board }: { board: BoardId }) {
             {p.title}
           </button>
           {p.attachments.length > 0 && <span className={s.titleMeta}>첨부 {p.attachments.length}</span>}
-          {p.id === highlight && <span className="visually-hidden">(대시보드에서 연 글)</span>}
+          {p.edited && <span className={s.titleMeta}>수정됨</span>}
+          {p.id === highlight && <span className="visually-hidden">(강조한 글)</span>}
         </span>
       ),
     },
@@ -194,12 +194,20 @@ function PostsSection({ board }: { board: BoardId }) {
       key: 'actions',
       header: '관리',
       hideHeader: true,
-      width: '84px',
+      // Community 관리자 글은 [수정]도 (F-BRD-009 2 · F-BRD-010 2). 회원 글은 지우기만
+      width: board === 'community' ? '148px' : '84px',
       align: 'end',
       cell: (p) => (
-        <Button variant="secondary" size="xs" aria-label={`${p.title} 삭제`} onClick={() => void askDelete([p])}>
-          삭제
-        </Button>
+        <span className={s.rowActions}>
+          {p.byAdmin && (
+            <ButtonLink variant="secondary" size="xs" to={adminPath.communityWrite(p.id)} aria-label={`${p.title} 수정`}>
+              수정
+            </ButtonLink>
+          )}
+          <Button variant="secondary" size="xs" aria-label={`${p.title} 삭제`} onClick={() => void askDelete([p])}>
+            삭제
+          </Button>
+        </span>
       ),
     },
   ]
@@ -210,7 +218,7 @@ function PostsSection({ board }: { board: BoardId }) {
         {board === 'community' && ADMIN_SAMPLE && (
           <span className={s.legend}>
             <span className={s.swatch} aria-hidden="true" />
-            음영 줄은 운영진이 쓴 공지 · 세션 · 행사 글입니다.
+            음영 줄은 운영진이 쓴 공지 · 세션 · 행사 글입니다. [수정]으로 고칠 수 있습니다.
           </span>
         )}
       </SectionHead>
@@ -288,15 +296,17 @@ function CommentsSection({ board }: { board: BoardId }) {
   const lp = useListParams()
   const headingId = useId()
   const page = lp.num('cpage')
+  const cq = lp.get('cq')
   const highlight = lp.get('comment')
+  const query: CommentListQuery = { keyword: cq || undefined, page }
 
   const comments = useQuery({
-    queryKey: adminKeys.section('boards', 'comments', board, page),
-    queryFn: () => repos.boards.listComments(board, { page }),
+    queryKey: adminKeys.section('boards', 'comments', board, query),
+    queryFn: () => repos.boards.listComments(board, query),
     placeholderData: keepPrevious,
   })
   const items = comments.data?.items
-  const selection = useSelection(`${board}|${page}`, items?.map((c) => c.id))
+  const selection = useSelection(`${board}|${cq}|${page}`, items?.map((c) => c.id))
   const focus = useFocusAfterRefetch(comments.isFetching)
   useClampPage('cpage', page, comments.isPlaceholderData ? undefined : comments.data?.page, lp.set)
   const remove = useAction((ids: string[]) => repos.boards.deleteComments(ids))
@@ -315,9 +325,9 @@ function CommentsSection({ board }: { board: BoardId }) {
     const body = rows.length === 1 ? `${rows[0].authorName}의 댓글이 홈페이지에서 보이지 않게 됩니다.` : '선택한 댓글이 홈페이지에서 보이지 않게 됩니다.'
     if (!(await confirm((selected ? selectedDeleteConfirm : deleteConfirm)('댓글', rows.length, body)))) return
     try {
-      const { deleted } = await remove.run(rows.map((r) => r.id))
-      if (deleted === 0) toast.info('이미 삭제된 댓글입니다.')
-      else toast.success(doneMessage('댓글', deleted, '삭제'))
+      const { deletedCount } = await remove.run(rows.map((r) => r.id))
+      if (deletedCount === 0) toast.info('이미 삭제된 댓글입니다.')
+      else toast.success(doneMessage('댓글', deletedCount, '삭제'))
       selection.clear()
       focus.request()
     } catch (e) {
@@ -387,9 +397,11 @@ function CommentsSection({ board }: { board: BoardId }) {
 
   return (
     <section className={s.section} aria-labelledby={headingId}>
-      <SectionHead id={headingId} headingRef={focus.ref} title="댓글">
-        {comments.data && <TotalCount total={comments.data.total} />}
-      </SectionHead>
+      <SectionHead id={headingId} headingRef={focus.ref} title="댓글" />
+      <Toolbar
+        start={<SearchBox label={`${BOARD_LABEL[board]} 댓글 검색`} placeholder="내용 · 작성자" value={cq} onSearch={(v) => lp.set({ cq: v || null, cpage: null, comment: null })} />}
+        end={comments.data && <TotalCount total={comments.data.total} searching={!!cq} />}
+      />
       {selection.selected.size > 0 && (
         <div className={s.bulkRow}>
           <BulkBar count={selection.selected.size} onClear={selection.clear}>
@@ -415,7 +427,7 @@ function CommentsSection({ board }: { board: BoardId }) {
             </>
           )
         }
-        empty="댓글이 없습니다."
+        empty={cq ? '검색 결과가 없습니다.' : '댓글이 없습니다.'}
         selection={{ selected: selection.selected, onChange: selection.set, label: (c) => `${c.authorName}의 댓글 선택` }}
         minWidth={compact ? 680 : 860}
       />
@@ -454,7 +466,7 @@ export function BoardManagePage({ board }: { board: BoardId }) {
               ? 'Community 게시글과 댓글을 분류별로 찾아보고 삭제합니다. 공지 · 세션 · 행사는 [글쓰기]에서 운영진 이름으로 올립니다.'
               : '운영진이 올린 공지 · 세션 · 행사 글을 분류별로 찾아보고 삭제합니다. 새 글은 [글쓰기]에서 운영진 이름으로 올립니다.'
         }
-        actions={board === 'community' ? <ButtonLink to={adminPath.communityWrite}>글쓰기</ButtonLink> : undefined}
+        actions={board === 'community' ? <ButtonLink to={adminPath.communityWrite()}>글쓰기</ButtonLink> : undefined}
       />
       <PostsSection board={board} />
       {/* 공개 사이트의 Community 에는 댓글이 없다: 댓글 관리는 Teams 와 예시 화면에서만 */}

@@ -27,7 +27,7 @@ src/features/admin/
 |---|---|---|
 | `/admin/login` | 예전 관리자 로그인 주소 → 공개 로그인 `/login?next=/admin` 으로 넘김 | 완료 |
 | `/admin` | P-ACM-03 대시보드 | 완료 |
-| `/admin/boards/teams` · `/community` · `/community/write` | P-ABD-01 · 02 · 03 | 자리 표시 (2단계) |
+| `/admin/boards/teams` · `/community` · `/community/write(?id=)` | P-ABD-01 · 02 · 03 | 완료 (예시 데이터, API-BRD-011~017 모양: 게시글 · 댓글 검색 · 삭제, Community 관리자 글 작성 · 수정) |
 | `/admin/projects` · `/projects/write?id=` | P-APJ-01 · 02 | 자리 표시 (2단계) |
 | `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 자리 표시 (2단계) |
 | `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 추가 · 수정, P-AMB-04 연결 해제 팝업) | 완료 (예시 데이터, 새 명세 F-AUTH-003 · 007 · 008 · 009) |
@@ -89,6 +89,14 @@ src/features/admin/
 - 변경 이력: 종류 10가지(API-AUTH-013 type) · 기간(기본 최근 30일) · 검색 · 20건씩 최신순. 내용에는 이름 · 이메일 같은 개인정보 값을 넣지 않습니다. 개인정보가 삭제된 회원은 '삭제된 회원'.
 - 예시 메일: 주소의 @ 앞이 `bounce` 로 시작하면 발송 실패 (예: `bounce09@example.com`).
 - 명세 API 에 없고 화면이 쓰는 값: 목록 응답의 `counts`(탭 인원) · `activeAdmins` · `pendingLinks`. 서버에 붙일 때 더해 달라고 하거나 다른 요청으로 대신합니다 (`data/users/types.ts`).
+
+### 게시판 관리 (P-ABD-01 · 02 · 03, 2026-12-13 API-BRD-011~017 모양으로)
+
+- 저장소 메서드 = API 하나씩: 게시글 목록(011) · 삭제(013) · 댓글 목록(012, 검색 내용 · 작성자) · 삭제(014) · 관리자 글 작성(015) · 조회(016) · 수정(017). 페이지는 화면에서 1부터 (API 는 0부터).
+- 관리자 목록은 최신순입니다. 공지 고정은 공개 Community 목록(API-BRD-001 pinned)에서만 합니다.
+- Community 관리자 글(음영)에는 [수정]: 작성 화면을 `?id=` 로 열어 저장된 값을 채우고, 저장하면 '수정됨' + 수정한 계정 · 시각을 내부 기록으로 남깁니다. 회원 글은 지우기만 합니다 (수정 403).
+- 길이 · 첨부: 제목 300byte · 내용 3000byte, 첨부 2개 (공개 게시판과 같음).
+- 백엔드에 요청할 것: 조회(016) 응답에 `content` 가 없습니다. 수정 화면에 내용을 채우려면 필요합니다.
 
 ### 대시보드 (P-ACM-03)
 

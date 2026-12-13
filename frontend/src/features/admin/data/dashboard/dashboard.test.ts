@@ -103,7 +103,7 @@ describe('대시보드 예시 저장소 = 게시판 store 를 같이 읽는다',
     const before = await repos.dashboard.get()
     expect(before.teams.open).toBeGreaterThan(0)
     const target = before.recentPosts[0]
-    await repos.boards.deletePosts(target.board, [target.id])
+    await repos.boards.deletePosts([target.id])
     const after = await repos.dashboard.get()
     expect(after.recentPosts.some((p) => p.id === target.id)).toBe(false)
     expect(store.get('boards').posts.find((p) => p.id === target.id)?.deleted?.by).toMatchObject({ kind: 'admin', name: '운영진A' })

@@ -108,7 +108,7 @@ describe('게시판 seed', () => {
   })
 })
 
-describe('게시글 목록 (F-ABD-001 · 002 · 006~008, API-ABD-001)', () => {
+describe('게시글 목록 (F-BRD-009, API-BRD-011)', () => {
   it('최신순 10개씩 + 전체 개수', async () => {
     const { repos, store } = await signedIn()
     const page1 = await repos.boards.listPosts('teams', {})
@@ -120,65 +120,56 @@ describe('게시글 목록 (F-ABD-001 · 002 · 006~008, API-ABD-001)', () => {
     expect(last.items.length).toBe(teamsCount - (page1.totalPages - 1) * 10)
   })
 
-  it('Community 공지는 전체 탭 · 검색어 없음일 때 모든 페이지 맨 위에 고정된다', async () => {
-    const { repos, store } = await signedIn(true)
-    const notices = store.get('boards').posts.filter((p) => p.board === 'community' && p.category === '공지')
-    const others = store.get('boards').posts.filter((p) => p.board === 'community' && p.category !== '공지')
+  it('관리자 목록은 공지도 고정하지 않고 최신순 (공지 고정은 공개 목록 API-BRD-001 에서만)', async () => {
+    const { repos } = await signedIn(true)
     const p1 = await repos.boards.listPosts('community', {})
-    const p2 = await repos.boards.listPosts('community', { page: 2 })
-    for (const page of [p1, p2]) {
-      expect(page.items.slice(0, notices.length).every((p) => p.pinned && p.category === '공지')).toBe(true)
-      expect(page.items.slice(notices.length).some((p) => p.pinned || p.category === '공지')).toBe(false)
-    }
-    expect(p1.total).toBe(notices.length + others.length)
-    expect(p1.totalPages).toBe(Math.ceil(others.length / 10))
-    // 다른 탭 · 검색에서는 고정하지 않는다
-    const tab = await repos.boards.listPosts('community', { category: '공지' })
-    expect(tab.items.every((p) => !p.pinned)).toBe(true)
-    const search = await repos.boards.listPosts('community', { q: '안내' })
-    expect(search.items.every((p) => !p.pinned)).toBe(true)
+    const times = p1.items.map((p) => p.createdAt)
+    expect([...times].sort().reverse()).toEqual(times)
+    expect(p1.items).toHaveLength(10)
   })
 
   it('분류 + 검색어를 함께 적용, 검색 범위는 제목 · 내용 · 작성자', async () => {
     const { repos } = await signedIn()
-    const sessions = await repos.boards.listPosts('community', { category: '세션', q: '파트 세션' })
+    const sessions = await repos.boards.listPosts('community', { category: '세션', keyword: '파트 세션' })
     expect(sessions.total).toBeGreaterThan(0)
     expect(sessions.items.every((p) => p.category === '세션' && p.title.includes('파트 세션'))).toBe(true)
     // 작성자 이름 (한 사람이 쓴 글 여러 개)
-    const byAuthor = await repos.boards.listPosts('teams', { q: '박지호' })
+    const byAuthor = await repos.boards.listPosts('teams', { keyword: '박지호' })
     expect(byAuthor.total).toBeGreaterThan(1)
     expect(byAuthor.items.every((p) => p.authorName === '박지호')).toBe(true)
     // 내용
-    const byContent = await repos.boards.listPosts('teams', { q: '디스코드' })
+    const byContent = await repos.boards.listPosts('teams', { keyword: '디스코드' })
     expect(byContent.total).toBeGreaterThan(2)
     expect(byContent.items.every((p) => `${p.title}${p.content}`.includes('디스코드'))).toBe(true)
     // 관리자 글은 '운영진'으로만 찾힌다 (관리자 개인 이름으로는 안 찾힘, F-TEM-003 2)
-    expect((await repos.boards.listPosts('community', { q: '운영진' })).items.every((p) => p.byAdmin)).toBe(true)
-    expect((await repos.boards.listPosts('community', { q: '운영진A' })).total).toBe(0)
-    expect((await repos.boards.listPosts('teams', { q: '없는 검색어' })).total).toBe(0)
+    expect((await repos.boards.listPosts('community', { keyword: '운영진' })).items.every((p) => p.byAdmin)).toBe(true)
+    expect((await repos.boards.listPosts('community', { keyword: '운영진A' })).total).toBe(0)
+    expect((await repos.boards.listPosts('teams', { keyword: '없는 검색어' })).total).toBe(0)
   })
 
   it('댓글 수는 살아 있는 댓글만 센다', async () => {
     const { repos, store } = await signedIn()
-    const before = (await repos.boards.listPosts('teams', { q: '분실물 찾기 앱' })).items[0]
+    const before = (await repos.boards.listPosts('teams', { keyword: '분실물 찾기 앱' })).items[0]
     expect(before.commentCount).toBe(3)
     const commentId = store.get('boards').comments.find((c) => c.postId === before.id)!.id
     await repos.boards.deleteComments([commentId])
-    expect((await repos.boards.listPosts('teams', { q: '분실물 찾기 앱' })).items[0].commentCount).toBe(2)
+    expect((await repos.boards.listPosts('teams', { keyword: '분실물 찾기 앱' })).items[0].commentCount).toBe(2)
   })
 })
 
-describe('게시글 · 댓글 삭제 (F-ABD-003 · 005 · 009 · 012)', () => {
-  it('선택 삭제: 삭제 상태로만 바꾸고(누가 · 언제), 다른 게시판 글은 건드리지 않는다', async () => {
+describe('게시글 · 댓글 삭제 (F-BRD-009 · 004, API-BRD-013 · 014)', () => {
+  it('선택 삭제: 삭제 상태로만 바꾸고(누가 · 언제), 없거나 이미 지운 id 는 건너뛴다. 빈 선택은 400', async () => {
     const { repos, store } = await signedIn()
     const before = store.get('boards').posts.length
-    expect(await repos.boards.deletePosts('community', ['cp-4th-ot', 'cp-4th-git', 'post-21'])).toEqual({ deleted: 2 })
+    expect(await repos.boards.deletePosts(['cp-4th-ot', 'cp-4th-git', '없는-글'])).toEqual({ deletedCount: 2 })
     const posts = store.get('boards').posts
     expect(posts).toHaveLength(before)
     expect(posts.find((p) => p.id === 'cp-4th-ot')?.deleted).toEqual({ by: { kind: 'admin', id: 'user-admin-b', name: '운영진B', role: 'ADMIN' }, at: new Date(NOW).toISOString() })
-    expect(posts.find((p) => p.id === 'post-21')?.deleted).toBeNull()
     // 다시 지워도 셈에 들어가지 않는다
-    expect(await repos.boards.deletePosts('community', ['cp-4th-ot'])).toEqual({ deleted: 0 })
+    expect(await repos.boards.deletePosts(['cp-4th-ot'])).toEqual({ deletedCount: 0 })
+    const empty = await rejects(repos.boards.deletePosts([]))
+    expect([empty.code, empty.message]).toEqual(['VALIDATION', '삭제할 게시글을 선택해 주세요.'])
+    expect((await rejects(repos.boards.deleteComments([]))).message).toBe('삭제할 댓글을 선택해 주세요.')
   })
 
   it('지운 글은 목록 · 전체 개수에서 빠지고, 달린 댓글도 댓글 목록에서 빠진다', async () => {
@@ -186,7 +177,7 @@ describe('게시글 · 댓글 삭제 (F-ABD-003 · 005 · 009 · 012)', () => {
     const total = (await repos.boards.listPosts('teams', {})).total
     const comments = (await repos.boards.listComments('teams', { pageSize: 100 })).items
     expect(comments.some((c) => c.postId === 'post-23')).toBe(true)
-    await repos.boards.deletePosts('teams', ['post-23'])
+    await repos.boards.deletePosts(['post-23'])
     expect((await repos.boards.listPosts('teams', {})).total).toBe(total - 1)
     const after = await repos.boards.listComments('teams', { pageSize: 100 })
     expect(after.items.some((c) => c.postId === 'post-23')).toBe(false)
@@ -203,13 +194,24 @@ describe('게시글 · 댓글 삭제 (F-ABD-003 · 005 · 009 · 012)', () => {
     const titles = new Map(store.get('boards').posts.map((p) => [p.id, p.title]))
     expect(page.items.every((c) => c.postTitle === titles.get(c.postId))).toBe(true)
     const ids = page.items.slice(0, 2).map((c) => c.id)
-    expect(await repos.boards.deleteComments(ids)).toEqual({ deleted: 2 })
+    expect(await repos.boards.deleteComments(ids)).toEqual({ deletedCount: 2 })
     expect(store.get('boards').comments.filter((c) => ids.includes(c.id)).every((c) => c.deleted?.by.kind === 'admin')).toBe(true)
     expect((await repos.boards.listComments('teams', {})).total).toBe(page.total - 2)
   })
+
+  it('댓글 검색: 내용 · 작성자 (API-BRD-012 keyword)', async () => {
+    const { repos, store } = await signedIn()
+    const one = store.get('boards').comments.find((c) => c.board === 'teams')!
+    const byAuthor = await repos.boards.listComments('teams', { keyword: one.authorName, pageSize: 100 })
+    expect(byAuthor.total).toBeGreaterThan(0)
+    expect(byAuthor.items.every((c) => c.authorName === one.authorName || c.content.includes(one.authorName))).toBe(true)
+    const word = one.content.slice(0, 6)
+    expect((await repos.boards.listComments('teams', { keyword: word })).items.some((c) => c.id === one.id)).toBe(true)
+    expect((await repos.boards.listComments('teams', { keyword: '없는 검색어' })).total).toBe(0)
+  })
 })
 
-describe('관리자 게시글 작성 (F-ABD-010 · 013, API-ABD-005)', () => {
+describe('관리자 게시글 작성 (F-BRD-010, API-BRD-015)', () => {
   it('입력 확인: 분류 · 제목 · 내용 필수, 세션 · 행사는 기간 필수 + 종료일 ≥ 시작일, 첨부 2개까지', () => {
     expect(validateCommunityPostInput(input())).toEqual({})
     expect(Object.keys(validateCommunityPostInput(input({ title: ' ', content: '' }))).sort()).toEqual(['content', 'title'])
@@ -229,31 +231,62 @@ describe('관리자 게시글 작성 (F-ABD-010 · 013, API-ABD-005)', () => {
   })
 
   it("'운영진' 이름으로 게시, 게시한 계정 기록, 기간은 세션 · 행사만 저장", async () => {
-    const { repos } = await signedIn()
-    const notice = await repos.boards.createCommunityPost(input({ startDate: '2026-11-10', endDate: '2026-11-11' }))
-    expect(notice).toMatchObject({ authorName: '운영진', byAdmin: true, pinned: true, startDate: null, endDate: null, posted: { by: { name: '운영진B', role: 'ADMIN' } } })
-    const event = await repos.boards.createCommunityPost(input({ category: '행사', title: '예시 행사', startDate: '2026-11-10', endDate: '2026-11-11' }))
-    expect(event).toMatchObject({ startDate: '2026-11-10', endDate: '2026-11-11', pinned: false })
-    // 새 공지는 전체 탭 맨 위 고정 줄에 들어간다
+    const { repos, store } = await signedIn()
+    const post = (id: string) => store.get('boards').posts.find((p) => p.id === id)!
+    const { postId: notice } = await repos.boards.createPost(input({ startDate: '2026-11-10', endDate: '2026-11-11' }))
+    expect(post(notice)).toMatchObject({ board: 'community', authorName: '운영진', byAdmin: true, startDate: null, endDate: null, posted: { by: { name: '운영진B', role: 'ADMIN' } }, edited: null })
+    const { postId: event } = await repos.boards.createPost(input({ category: '행사', title: '예시 행사', startDate: '2026-11-10', endDate: '2026-11-11' }))
+    expect(post(event)).toMatchObject({ startDate: '2026-11-10', endDate: '2026-11-11' })
     const list = await repos.boards.listPosts('community', {})
-    expect(list.items[0].id).toBe(notice.id)
-    expect(list.items.find((p) => p.id === event.id)).toBeDefined()
+    expect(list.items.slice(0, 2).map((p) => p.id).sort()).toEqual([notice, event].sort())
   })
 
   it('첨부파일: 올린 파일(PDF · JPG · PNG, 10MB 이하)을 게시글에 연결한다', async () => {
-    const { repos } = await signedIn()
+    const { repos, store } = await signedIn()
     const pdf = await repos.uploads.upload(new File(['예시'], '예시_자료.pdf', { type: 'application/pdf' }), 'postAttachment')
     const bad = await rejects(repos.uploads.upload(new File(['x'], 'a.gif', { type: 'image/gif' }), 'postAttachment'))
     expect(bad.message).toBe('PDF · JPG · PNG 파일만, 10MB 이하로 올릴 수 있어요.')
-    const row = await repos.boards.createCommunityPost(input({ attachmentIds: [pdf.fileId] }))
-    expect(row.attachments).toEqual([pdf])
-    expect((await rejects(repos.boards.createCommunityPost(input({ attachmentIds: ['없는-파일'] })))).code).toBe('NOT_FOUND')
+    const { postId } = await repos.boards.createPost(input({ attachmentIds: [pdf.fileId] }))
+    expect(store.get('boards').posts.find((p) => p.id === postId)?.attachments).toEqual([pdf])
+    expect((await rejects(repos.boards.createPost(input({ attachmentIds: ['없는-파일'] })))).code).toBe('VALIDATION')
   })
 
   it('입력이 틀리면 칸별 오류 (서버 400 흉내)', async () => {
     const { repos } = await signedIn()
-    const e = await rejects(repos.boards.createCommunityPost(input({ category: '세션', title: '', content: '' })))
+    const e = await rejects(repos.boards.createPost(input({ category: '세션', title: '', content: '' })))
     expect(e.code).toBe('VALIDATION')
     expect(Object.keys(e.fields ?? {}).sort()).toEqual(['content', 'endDate', 'startDate', 'title'])
+  })
+})
+
+describe('관리자 게시글 수정 (F-BRD-010, API-BRD-016 · 017)', () => {
+  it('운영진 글만: 회원 글은 403, 없거나 지운 글은 404', async () => {
+    const { repos } = await signedIn(true)
+    const detail = await repos.boards.getPost('cp-4th-ot')
+    expect(detail).toMatchObject({ id: 'cp-4th-ot', posted: { by: { kind: 'admin' } }, edited: null })
+    expect(detail.content.length).toBeGreaterThan(0)
+    const member = (await repos.boards.listPosts('community', { category: '정보 공유' })).items[0]
+    expect((await rejects(repos.boards.getPost(member.id))).code).toBe('FORBIDDEN')
+    expect((await rejects(repos.boards.updatePost(member.id, input()))).code).toBe('FORBIDDEN')
+    expect((await rejects(repos.boards.getPost('없는-글'))).code).toBe('NOT_FOUND')
+    await repos.boards.deletePosts(['cp-4th-ot'])
+    expect((await rejects(repos.boards.getPost('cp-4th-ot'))).code).toBe('NOT_FOUND')
+  })
+
+  it("분류 · 제목 · 기간 · 내용 · 첨부를 바꾸고 '수정됨'(수정한 계정 · 시각), 게시한 계정 · 작성 시각은 그대로", async () => {
+    const { repos, store } = await signedIn()
+    const before = store.get('boards').posts.find((p) => p.id === 'cp-4th-ot')!
+    const pdf = await repos.uploads.upload(new File(['예시'], '예시_자료.pdf', { type: 'application/pdf' }), 'postAttachment')
+    await repos.boards.updatePost('cp-4th-ot', input({ category: '행사', title: '예시 행사로 바꿈', startDate: '2026-11-20', endDate: '2026-11-21', content: '바꾼 내용', attachmentIds: [pdf.fileId] }))
+    const after = store.get('boards').posts.find((p) => p.id === 'cp-4th-ot')!
+    expect(after).toMatchObject({ category: '행사', title: '예시 행사로 바꿈', startDate: '2026-11-20', endDate: '2026-11-21', content: '바꾼 내용', attachments: [pdf], createdAt: before.createdAt, posted: before.posted })
+    expect(after.edited).toEqual({ by: { kind: 'admin', id: 'user-admin-b', name: '운영진B', role: 'ADMIN' }, at: new Date(NOW).toISOString() })
+    // 첨부는 최종 목록 전체: 이미 붙은 파일은 다시 올리지 않아도 남는다, 빼면 빠진다
+    await repos.boards.updatePost('cp-4th-ot', input({ attachmentIds: [pdf.fileId] }))
+    expect(store.get('boards').posts.find((p) => p.id === 'cp-4th-ot')!.attachments).toEqual([pdf])
+    await repos.boards.updatePost('cp-4th-ot', input())
+    expect(store.get('boards').posts.find((p) => p.id === 'cp-4th-ot')!).toMatchObject({ attachments: [], startDate: null, endDate: null })
+    expect((await rejects(repos.boards.updatePost('cp-4th-ot', input({ title: '' })))).code).toBe('VALIDATION')
+    expect((await repos.boards.listPosts('community', { keyword: '예시 공지' })).items[0].edited).not.toBeNull()
   })
 })

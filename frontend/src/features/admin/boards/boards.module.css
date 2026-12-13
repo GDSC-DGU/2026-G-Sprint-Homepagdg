@@ -81,6 +81,12 @@
   color: var(--ink-500);
   white-space: nowrap;
 }
+/* 행의 [수정] · [삭제] */
+.rowActions {
+  display: inline-flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
 .author {
   white-space: nowrap;
 }
@@ -332,4 +338,11 @@ tr:has(.hl.hl) > :first-child {
   .facts dd {
     margin-bottom: 8px;
   }
+}
+
+/* 수정 화면: 글을 불러오는 중 */
+.state {
+  padding: 48px 0;
+  font: 500 15px/24px var(--font-kr);
+  color: var(--ink-500);
 }

@@ -90,6 +90,14 @@ export function PostPreviewDialog({ post, onClose, onDelete, deleting }: { post:
                 </dd>
               </>
             )}
+            {p.edited && (
+              <>
+                <dt>마지막 수정</dt>
+                <dd>
+                  {actorLabel(p.edited.by)} · <span className="num">{formatDateTime(p.edited.at)}</span>
+                </dd>
+              </>
+            )}
           </dl>
           {/* 내용 상자는 초점을 받는다: 좁은 화면에서 팝업 본문이 스크롤될 때 키보드로도 넘겨 읽게 */}
           <section className={s.body} tabIndex={0} aria-label="게시글 내용">
@@ -109,7 +117,7 @@ export function PostPreviewDialog({ post, onClose, onDelete, deleting }: { post:
               </ul>
             </>
           )}
-          {p.posted && <p className={s.note}>홈페이지에는 작성자가 '운영진'으로만 보이고, 게시한 계정은 내부 기록으로 남습니다.</p>}
+          {p.posted && <p className={s.note}>홈페이지에는 작성자가 '운영진'으로만 보이고, 게시 · 수정한 계정은 내부 기록으로 남습니다.</p>}
         </>
       )}
     </Dialog>
