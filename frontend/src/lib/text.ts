@@ -13,3 +13,13 @@ export const WORD_JOINER = '⁠'
 export function keepHyphenated(text: string): string {
   return text.replace(/([A-Za-z0-9])-(?=[A-Za-z])/g, `$1-${WORD_JOINER}`)
 }
+
+const encoder = new TextEncoder()
+
+/**
+ * UTF-8 바이트 수. 게시판 API 는 글자 수가 아니라 바이트로 센다 (제목 300byte · 내용 3000byte · 댓글 500byte).
+ * 영문 · 숫자 · 공백은 1byte, 한글은 보통 3byte, 이모지는 4byte.
+ */
+export function utf8Bytes(text: string): number {
+  return encoder.encode(text).length
+}

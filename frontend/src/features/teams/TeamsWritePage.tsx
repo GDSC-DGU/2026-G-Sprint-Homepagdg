@@ -1,16 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useToday } from '@/hooks/useToday'
+import { utf8Bytes } from '@/lib/text'
 import { useAuth, useHoldOnExpiry } from '@/features/auth/authContext'
 import { loginPath } from '@/features/auth/session'
 import { NOT_AUTHOR_MESSAGE, TeamsError, errorText } from './data/repository'
 import {
-  CONTENT_MAX,
+  CONTENT_MAX_BYTES,
   FILE_ACCEPT,
   FILE_MAX,
   FILE_TYPES,
   HEADCOUNT_MAX,
-  TITLE_MAX,
+  TITLE_MAX_BYTES,
+  byteCounter,
   authorLabel,
   fileError,
   reopenError,
@@ -247,9 +249,9 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
         </div>
       </Field>
 
-      <Field label="제목" error={errors.title}>
+      <Field label="제목" error={errors.title} counter={byteCounter(form.title, TITLE_MAX_BYTES)} counterOver={utf8Bytes(form.title.trim()) > TITLE_MAX_BYTES}>
         {(id, describedBy) => (
-          <input id={id} className={s.input} value={form.title} maxLength={TITLE_MAX} placeholder="제목을 입력하세요" aria-invalid={errors.title ? true : undefined} aria-describedby={describedBy} onChange={(e) => set('title', e.target.value)} />
+          <input id={id} className={s.input} value={form.title} maxLength={TITLE_MAX_BYTES} placeholder="제목을 입력하세요" aria-invalid={errors.title ? true : undefined} aria-describedby={describedBy} onChange={(e) => set('title', e.target.value)} />
         )}
       </Field>
 
@@ -299,9 +301,9 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
         )}
       </Field>
 
-      <Field label="내용" error={errors.content} counter={`${form.content.length.toLocaleString()} / ${CONTENT_MAX.toLocaleString()}`}>
+      <Field label="내용" hint="한글 1자는 3byte, 영문 · 숫자는 1byte로 셉니다" error={errors.content} counter={byteCounter(form.content, CONTENT_MAX_BYTES)} counterOver={utf8Bytes(form.content.trim()) > CONTENT_MAX_BYTES}>
         {(id, describedBy) => (
-          <textarea id={id} className={`${s.input} ${s.textarea}`} value={form.content} maxLength={CONTENT_MAX} placeholder="어떤 팀원을 찾는지, 언제 어떻게 진행하는지 적어 주세요" aria-invalid={errors.content ? true : undefined} aria-describedby={describedBy} onChange={(e) => set('content', e.target.value)} />
+          <textarea id={id} className={`${s.input} ${s.textarea}`} value={form.content} maxLength={CONTENT_MAX_BYTES} placeholder="어떤 팀원을 찾는지, 언제 어떻게 진행하는지 적어 주세요" aria-invalid={errors.content ? true : undefined} aria-describedby={describedBy} onChange={(e) => set('content', e.target.value)} />
         )}
       </Field>
 
@@ -361,7 +363,7 @@ function PostForm({ initial, edit }: { initial: FormState; edit?: { post: TeamPo
 }
 
 /** 입력 칸 하나: 이름표 · 도움말 · 오류. group 이면 fieldset + legend (여러 칸 · 고르기) */
-function Field({ label, hint, error, counter, group = false, children }: { label: string; hint?: string; error?: string; counter?: string; group?: boolean; children: ReactNode | ((id: string, describedBy: string | undefined) => ReactNode) }) {
+function Field({ label, hint, error, counter, counterOver = false, group = false, children }: { label: string; hint?: string; error?: string; counter?: string; counterOver?: boolean; group?: boolean; children: ReactNode | ((id: string, describedBy: string | undefined) => ReactNode) }) {
   const id = useId()
   const errId = `${id}-err`
   const head = (
@@ -373,7 +375,7 @@ function Field({ label, hint, error, counter, group = false, children }: { label
   const tail = (
     <>
       {counter && (
-        <p className={`${s.counter} num`} aria-hidden="true">
+        <p className={`${s.counter} num`} data-over={counterOver || undefined} aria-hidden="true">
           {counter}
         </p>
       )}

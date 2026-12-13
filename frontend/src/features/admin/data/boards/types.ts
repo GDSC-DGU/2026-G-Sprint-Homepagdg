@@ -82,8 +82,11 @@ export interface PostRow extends AdminPost {
 export const PERIOD_CATEGORIES: readonly CommunityCategory[] = ['세션', '행사']
 /** 위에 고정되는 분류 (F-ABD-010 3) */
 export const PINNED_CATEGORY: CommunityCategory = '공지'
-/** 게시글당 첨부파일 수 (F-TEM-011 1, 용량 · 개수 미정 → 명세 예시 값) */
-export const ATTACHMENT_MAX = 3
+/** 게시글당 첨부파일 수 (API-BRD-015 · 017 attachmentIds maxItems 2) */
+export const ATTACHMENT_MAX = 2
+/** 제목 · 내용 길이: UTF-8 바이트 (API-BRD-015 · 017, 공개 게시판 teams/data/rules.ts 와 같다. 한글 1자는 보통 3byte) */
+export const TITLE_MAX_BYTES = 300
+export const CONTENT_MAX_BYTES = 3000
 
 /** 댓글 목록 한 줄 (API-ABD-003 응답): 게시글 제목을 함께 */
 export interface CommentRow extends AdminComment {

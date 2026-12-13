@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAdminMe } from '../auth/authContext'
-import { ATTACHMENT_MAX, type CommunityCategory } from '../data/boards/types'
+import { ATTACHMENT_MAX, CONTENT_MAX_BYTES, TITLE_MAX_BYTES, type CommunityCategory } from '../data/boards/types'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { FILE_RULES, fileSizeLabel } from '../data/common/fileRules'
 import { useAdminRepos } from '../data/useAdminData'
@@ -19,7 +19,7 @@ import s from './boards.module.css'
  * P-ABD-03 Community 게시글 작성 (관리자, F-ABD-010 · 013).
  * - 공지 / 세션 / 행사 (예시 화면에서는 정보 공유 / 기타도), 회원 인증 없이 '운영진' 이름으로 게시
  * - 세션 · 행사는 기간 필수 (홈 캘린더 · 대시보드 행사 일정), 공지는 목록 위 고정
- * - 첨부: PDF · JPG · PNG, 파일당 10MB, 최대 3개, 이미지도 파일 이름으로만 (업로드는 흉내: 이 브라우저 안에서만)
+ * - 첨부: PDF · JPG · PNG, 파일당 10MB, 최대 2개(API-BRD-015), 이미지도 파일 이름으로만 (업로드는 흉내: 이 브라우저 안에서만)
  * - [취소] · 사이드바 이동 · 뒤로 가기는 쓴 내용이 있으면 '작성 중인 내용이 사라집니다.' 확인 후 (useLeaveGuard)
  * - 게시하면 Community 게시판 관리로 돌아가 새 글을 강조한다
  * 관리자 게시글 수정은 명세 '확정 필요'(F-ABD-010 5)라 만들지 않았다.
@@ -137,7 +137,7 @@ export function CommunityWritePage() {
             help={categoryHelp(draft.category)}
             error={errors.category}
           />
-          <TextField label="제목" required value={draft.title} onChange={(e) => update('title', e.target.value)} error={errors.title} autoComplete="off" />
+          <TextField label="제목" required limit={TITLE_MAX_BYTES} limitUnit="byte" maxLength={TITLE_MAX_BYTES} value={draft.title} onChange={(e) => update('title', e.target.value)} error={errors.title} autoComplete="off" />
           {needsPeriod(draft.category) && (
             <fieldset className={s.period}>
               <legend>기간</legend>
@@ -147,7 +147,18 @@ export function CommunityWritePage() {
               </div>
             </fieldset>
           )}
-          <TextArea label="내용" required rows={10} value={draft.content} onChange={(e) => update('content', e.target.value)} error={errors.content} help="일반 텍스트로 보입니다 (글자 서식 · 본문 이미지 없음)." />
+          <TextArea
+            label="내용"
+            required
+            rows={10}
+            limit={CONTENT_MAX_BYTES}
+            limitUnit="byte"
+            maxLength={CONTENT_MAX_BYTES}
+            value={draft.content}
+            onChange={(e) => update('content', e.target.value)}
+            error={errors.content}
+            help="일반 텍스트로 보입니다 (글자 서식 · 본문 이미지 없음). 한글 1자는 3byte, 영문 · 숫자는 1byte로 셉니다."
+          />
 
           <div className={`${s.attachList} ${s.drop}`}>
             {full ? (
@@ -170,7 +181,7 @@ export function CommunityWritePage() {
                   busy={!!uploading}
                   onSelect={(f) => void upload(f)}
                   error={uploadError ?? errors.attachments}
-                  help={`PDF · JPG · PNG, 파일당 10MB 이하, 최대 3개. 이미지도 파일 이름으로만 보입니다.${sampleOnly(' 예시 화면이라 파일은 이 브라우저 안에만 있습니다.')}`}
+                  help={`PDF · JPG · PNG, 파일당 10MB 이하, 최대 ${ATTACHMENT_MAX}개. 이미지도 파일 이름으로만 보입니다.${sampleOnly(' 예시 화면이라 파일은 이 브라우저 안에만 있습니다.')}`}
                 />
               </>
             )}
