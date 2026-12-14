@@ -1,31 +1,50 @@
 import { AdminRepoError } from '../common/errors'
+import { checkFile, FILE_RULES } from '../common/fileRules'
 import { byNewest, matchesQuery, newId, paginate } from '../common/list'
 import { isHttpUrl } from '../common/mask'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
 import type { ProjectsRepository } from './repository'
-import type { AdminProject, ProjectInput } from './types'
+import type { AdminProject, ProjectImage, ProjectInput } from './types'
 
-/** 간단한 설명 최대 글자 수 (F-APJ-004) */
+/** 간단한 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
 export const PROJECT_SUMMARY_MAX = 60
+/** 추가 이미지 최대 장수 (API-PRJ-006 imageIds) */
+export const PROJECT_IMAGE_MAX = 5
+/** 관리자 목록 페이지당 개수 (API-PRJ-003 size 기본값) */
+export const PROJECT_PAGE_SIZE = 20
 
-/** 등록 · 수정 입력 확인 (F-APJ-004 · 006). 칸별 오류 문구, 없으면 빈 객체 */
+const URL_ERROR = 'URL 형식이 올바르지 않습니다. https:// 로 시작하는 주소를 입력해 주세요.'
+
+/**
+ * 등록 · 수정 입력 확인 (F-PRJ-003, API-PRJ-006 · 007). 칸별 오류 문구, 없으면 빈 객체.
+ * 링크는 줄마다 'links.0.label' · 'links.0.url' 처럼 칸 이름을 준다.
+ */
 export function validateProjectInput(input: ProjectInput): Record<string, string> {
   const e: Record<string, string> = {}
-  if (!input.thumbnailUrl) e.thumbnail = '썸네일 이미지를 올려 주세요.'
+  if (!input.thumbnailImageId) e.thumbnail = '썸네일 이미지를 올려 주세요.'
   if (!input.title.trim()) e.title = '제목을 입력해 주세요.'
   if (!input.summary.trim()) e.summary = '간단한 설명을 입력해 주세요.'
-  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `간단한 설명은 ${PROJECT_SUMMARY_MAX}자 이내로 써 주세요.`
-  if (input.generation === null) e.generation = '기수를 골라 주세요.'
-  // 선택 칸: 비우면 확인하지 않는다. 쓰면 http(s):// 로 시작하는 주소 (F-APJ-004 2)
-  if (input.githubUrl?.trim() && !isHttpUrl(input.githubUrl)) e.githubUrl = 'URL 형식이 올바르지 않습니다. https:// 로 시작하는 주소를 입력해 주세요.'
-  if (input.serviceUrl?.trim() && !isHttpUrl(input.serviceUrl)) e.serviceUrl = 'URL 형식이 올바르지 않습니다. https:// 로 시작하는 주소를 입력해 주세요.'
+  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `간단한 설명은 ${PROJECT_SUMMARY_MAX}자 이하로 입력해 주세요.`
+  if (!input.cohort.trim()) e.cohort = '기수를 골라 주세요.'
+  if (input.imageIds.length > PROJECT_IMAGE_MAX) e.images = `추가 이미지는 최대 ${PROJECT_IMAGE_MAX}장까지 올릴 수 있습니다.`
+  input.links.forEach((l, i) => {
+    if (!l.label.trim()) e[`links.${i}.label`] = '링크 이름을 입력해 주세요.'
+    if (!isHttpUrl(l.url.trim())) e[`links.${i}.url`] = URL_ERROR
+  })
   return e
 }
 
-/** 저장할 모양으로 다듬기: 앞뒤 공백, 빈 URL 은 null */
+/** 저장할 모양으로 다듬기: 앞뒤 공백, 빈 팀원 이름 빼기 */
 export function normalizeProjectInput(input: ProjectInput): ProjectInput {
-  const url = (s: string | null) => (s && s.trim() ? s.trim() : null)
-  return { ...input, title: input.title.trim(), summary: input.summary.trim(), members: input.members.trim(), githubUrl: url(input.githubUrl), serviceUrl: url(input.serviceUrl) }
+  return {
+    ...input,
+    title: input.title.trim(),
+    summary: input.summary.trim(),
+    cohort: input.cohort.trim(),
+    description: input.description.trim(),
+    members: input.members.map((m) => m.trim()).filter(Boolean),
+    links: input.links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
+  }
 }
 
 /** 프로젝트 예시 저장소 (store 의 projects 칸). 주인: 2단계 프로젝트 담당 */
@@ -33,50 +52,63 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
   const all = () => ctx.store.get('projects').projects
   const find = (id: string) => {
     const p = all().find((x) => x.id === id && !x.deleted)
-    if (!p) throw new AdminRepoError('NOT_FOUND', '프로젝트를 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.')
+    if (!p) throw new AdminRepoError('NOT_FOUND', '프로젝트를 찾을 수 없습니다.')
     return p
   }
-  const check = (input: ProjectInput) => {
+  /** 칸 확인 + 이미지 id 를 올린 파일(또는 이미 붙어 있던 이미지)로 바꾸기 */
+  const check = (input: ProjectInput, keep: ProjectImage[] = []) => {
     const fields = validateProjectInput(input)
     if (Object.keys(fields).length) throw new AdminRepoError('VALIDATION', '입력한 내용을 확인해 주세요.', { fields })
-    return normalizeProjectInput(input)
+    const clean = normalizeProjectInput(input)
+    /** 올린 적 없는 이미지 id (API-PRJ-006 INVALID_IMAGE_ID) */
+    const image = (id: string, field: 'thumbnail' | 'images'): ProjectImage => {
+      const f = ctx.files.get(id)
+      if (f) return { imageId: f.fileId, imageUrl: f.url }
+      const old = keep.find((x) => x.imageId === id)
+      if (old) return old
+      throw new AdminRepoError('VALIDATION', '사용할 수 없는 이미지입니다.', { fields: { [field]: '사용할 수 없는 이미지입니다. 다시 올려 주세요.' } })
+    }
+    const { thumbnailImageId, imageIds, ...rest } = clean
+    return { ...rest, thumbnail: image(thumbnailImageId, 'thumbnail'), images: imageIds.map((id) => image(id, 'images')) }
+  }
+  const touch = (id: string, fields: Partial<AdminProject>) => {
+    const updated = { by: requireActor(ctx), at: isoNow(ctx) }
+    ctx.store.set('projects', (s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, ...fields, updated } : p)) }))
   }
 
   return {
-    list: (query) =>
+    list: ({ keyword, visibility = 'ALL', ...page }) =>
       respond(() =>
         paginate(
           all()
-            .filter((p) => !p.deleted && matchesQuery(query.q, [p.title, p.summary]))
+            .filter((p) => !p.deleted && matchesQuery(keyword, [p.title, p.summary]))
+            .filter((p) => visibility === 'ALL' || p.isPublic === (visibility === 'PUBLIC'))
             // 최신 등록순 (같은 시각이면 나중 번호가 위)
             .sort((a, b) => byNewest<AdminProject>((p) => p.createdAt)(a, b) || b.no - a.no),
-          { pageSize: 10, ...query },
+          { pageSize: PROJECT_PAGE_SIZE, ...page },
         ),
       ),
 
-    remove: (ids) =>
+    get: (id) => respond(() => find(id)),
+
+    uploadImage: (file) =>
       respond(() => {
-        // 실제로 지우지 않고 삭제 상태로 (누가 · 언제, F-APJ-003 1 · 3)
-        const stamp = { by: requireActor(ctx), at: isoNow(ctx) }
-        const set = new Set(ids)
-        let deleted = 0
-        ctx.store.set('projects', (s) => ({
-          projects: s.projects.map((p) => {
-            if (!set.has(p.id) || p.deleted) return p
-            deleted++
-            return { ...p, deleted: stamp }
-          }),
-        }))
-        return { deleted }
+        requireActor(ctx)
+        const problem = checkFile(file, FILE_RULES.projectImage)
+        if (problem) throw new AdminRepoError('VALIDATION', problem)
+        const url = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : ''
+        const fileId = newId('img')
+        ctx.files.set(fileId, { fileId, url, name: file.name, type: file.type, size: file.size })
+        return { imageId: fileId, imageUrl: url }
       }),
 
     create: (input) =>
       respond(() => {
         const actor = requireActor(ctx)
-        const clean = check(input)
+        const fields = check(input)
         const at = isoNow(ctx)
         const project: AdminProject = {
-          ...clean,
+          ...fields,
           id: newId('project'),
           no: Math.max(0, ...all().map((p) => p.no)) + 1,
           createdAt: at,
@@ -85,21 +117,31 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
           deleted: null,
         }
         ctx.store.set('projects', (s) => ({ projects: [...s.projects, project] }))
-        return project
+        return { projectId: project.id }
       }),
-
-    get: (id) => respond(() => find(id)),
 
     update: (id, input) =>
       respond(() => {
-        const actor = requireActor(ctx)
+        requireActor(ctx)
+        const p = find(id)
+        touch(id, check(input, [...(p.thumbnail ? [p.thumbnail] : []), ...p.images]))
+        return { projectId: id }
+      }),
+
+    setVisibility: (id, isPublic) =>
+      respond(() => {
+        requireActor(ctx)
         find(id)
-        const clean = check(input)
-        let next: AdminProject | undefined
-        ctx.store.set('projects', (s) => ({
-          projects: s.projects.map((p) => (p.id === id ? (next = { ...p, ...clean, updated: { by: actor, at: isoNow(ctx) } }) : p)),
-        }))
-        return next!
+        touch(id, { isPublic })
+        return { projectId: id, isPublic }
+      }),
+
+    remove: (id) =>
+      respond(() => {
+        // 실제로 지우지 않고 삭제 상태로 (누가 · 언제, F-PRJ-003 4 · 5)
+        const stamp = { by: requireActor(ctx), at: isoNow(ctx) }
+        find(id)
+        ctx.store.set('projects', (s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, deleted: stamp } : p)) }))
       }),
   }
 }

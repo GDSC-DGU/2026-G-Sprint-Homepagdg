@@ -58,7 +58,7 @@ const remove = useMutation({ mutationFn: (ids: string[]) => repos.boards.deleteP
   프로토타입 보기(개발 · 테스트 · `VITE_PROTOTYPE=true`)에서는 운영 중인 화면처럼 보입니다. 로그인은 공개 로그인(`/login`)의 [예시 운영진으로 로그인]입니다.
   공개 사이트에 없는 자리(Community 회원 글 · 댓글, 홈 소개 이미지 · 모집 포스터)도 예시 화면에서만 보입니다. `screens.test.ts` 가 두 경우를 확인합니다.
 - `data/users/seed.ts` 맨 앞의 예시 관리자 계정(`ADMIN_ACCOUNT_SEED`)은 지우지 마세요 (운영진A 로 들어가는 길이 깨집니다).
-- 서버 일(메일 발송 · 업로드 · AI 채점)은 흉내만: 진행 표시 → 결과. 실제 네트워크 요청 금지. 업로드는 `repos.uploads.upload(file, 'projectThumbnail')` (object URL).
+- 서버 일(메일 발송 · 업로드 · AI 채점)은 흉내만: 진행 표시 → 결과. 실제 네트워크 요청 금지. 업로드는 `repos.uploads.upload(file, 'introImage')` (object URL). 프로젝트 이미지는 `repos.projects.uploadImage(file)` (API-PRJ-005).
 
 ## 4. 권한
 
@@ -143,7 +143,7 @@ toast.error(errorMessage(e))
 <Checkbox label="공개" description="끄면 홈에서 바로 숨깁니다." checked={isPublic} onChange={…} />
 <RadioGroup legend="관리 유형" name="role" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />
 <DateTimeField kind="datetime-local" stepMinutes={10} label="면접 일시" help="10분 단위 · 한국 시간" … />
-<FileDrop label="썸네일" required rule={FILE_RULES.projectThumbnail} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
+<FileDrop label="썸네일" required rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
 ```
 
 **그 밖**

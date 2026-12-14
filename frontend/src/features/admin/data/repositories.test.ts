@@ -68,18 +68,18 @@ describe('게시판 (API-BRD-011~017)', () => {
   })
 })
 
-describe('프로젝트 (API-APJ)', () => {
-  it('실제 프로젝트로 시작, 페이지당 10개 · 제목 + 설명 검색', async () => {
+describe('프로젝트 (API-PRJ)', () => {
+  it('실제 프로젝트로 시작, 페이지당 20개 · 제목 + 간단한 설명 검색', async () => {
     const { repos } = await signedIn()
     const page = await repos.projects.list({})
-    expect(page.pageSize).toBe(10)
-    expect(page.total).toBeGreaterThan(10)
-    expect((await repos.projects.list({ q: '약조심' })).total).toBeGreaterThanOrEqual(0)
+    expect(page.pageSize).toBe(20)
+    expect(page.total).toBeGreaterThan(20)
+    expect((await repos.projects.list({ keyword: '약조심' })).total).toBeGreaterThanOrEqual(0)
   })
-  it('등록 검증: 썸네일 · 제목 · 설명 60자 · 기수 · URL', async () => {
+  it('등록 검증: 썸네일 · 제목 · 설명 60자 · 기수 · 링크', async () => {
     const { repos } = await signedIn()
-    const e = await rejects(repos.projects.create({ thumbnailUrl: null, title: '', summary: '가'.repeat(61), generation: null, members: '', githubUrl: 'github.com', serviceUrl: null, isPublic: true }))
-    expect(Object.keys(e.fields ?? {}).sort()).toEqual(['generation', 'githubUrl', 'summary', 'thumbnail', 'title'])
+    const e = await rejects(repos.projects.create({ title: '', summary: '가'.repeat(61), cohort: '', thumbnailImageId: '', description: '', imageIds: [], members: [], links: [{ label: 'GitHub', url: 'github.com' }], isPublic: false }))
+    expect(Object.keys(e.fields ?? {}).sort()).toEqual(['cohort', 'links.0.url', 'summary', 'thumbnail', 'title'])
   })
 })
 
