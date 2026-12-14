@@ -1,9 +1,10 @@
-import type { ApplicantResult, ApplicantScore, MailRecord } from '../data/recruit/types'
+import { stageResultLabel, type MailStatus, type ScoringStatus, type Stage, type StageResult } from '../data/recruit/applications'
+import type { ApplicantResult } from '../data/recruit/types'
 import { adminPath } from '../screens'
 import { forwardRef, useRef, type ReactNode } from 'react'
 import { Button as UiButton, NavTabs, StatusBadge, type ButtonProps } from '../ui'
 import { useOverflowX } from '../ui/useOverflowX'
-import { RESULT_TONE } from './hooks'
+import { RESULT_TONE, STAGE_RESULT_TONE } from './hooks'
 import s from './recruit.module.css'
 
 /** 모집 관리 상태 배지 · 탭 · 팝업 오류 (글자 + 모양, 색만으로 말하지 않는다) */
@@ -12,35 +13,42 @@ export function ResultBadge({ result }: { result: ApplicantResult }) {
   return <StatusBadge tone={RESULT_TONE[result]}>{result}</StatusBadge>
 }
 
-/** 목록의 점수 칸: 산정 전(대기 · 분석 중)은 '분석 중' (F-ARC-006 1) */
-export function ScoreCell({ score, currentVersion }: { score: ApplicantScore; currentVersion: number }) {
-  if (score.state === 'done')
+/** 전형 결과 배지: '서류 합격' · '면접 불합격' · '미정' */
+export function StageResultBadge({ stage, result }: { stage: Stage; result: StageResult }) {
+  return <StatusBadge tone={STAGE_RESULT_TONE[result]}>{stageResultLabel(stage, result)}</StatusBadge>
+}
+
+/** 목록의 점수 칸: 채점 전(대기 · 분석 중)은 '분석 중', 지금과 다른 평가 기준이면 'v1' 표시 */
+export function ScoreCell({ score, status, version, currentVersion }: { score: number | null; status: ScoringStatus; version?: number | null; currentVersion: number }) {
+  if (status === 'DONE' && score !== null)
     return (
       <span className={s.scoreCell}>
-        <span className={`num ${s.scoreNum}`}>{score.total}</span>점
-        {score.criteriaVersion !== null && score.criteriaVersion !== currentVersion && (
-          <span className={s.oldVersion} title={`평가 기준 v${score.criteriaVersion}로 산정 (지금 v${currentVersion})`}>
-            v{score.criteriaVersion}
+        <span className={`num ${s.scoreNum}`}>{score}</span>점
+        {version != null && version !== currentVersion && (
+          <span className={s.oldVersion} title={`평가 기준 v${version}로 산정 (지금 v${currentVersion})`}>
+            v{version}
             <span className="visually-hidden"> 기준으로 산정, 지금 기준은 v{currentVersion}</span>
           </span>
         )}
       </span>
     )
-  if (score.state === 'failed') return <StatusBadge tone="danger">산정 실패</StatusBadge>
-  return <StatusBadge tone="pending">분석 중</StatusBadge>
+  if (status === 'FAILED') return <StatusBadge tone="danger">산정 실패</StatusBadge>
+  return <StatusBadge tone="pending">{status === 'RUNNING' ? '분석 중' : '대기'}</StatusBadge>
 }
 
-export function MailBadge({ mail }: { mail: MailRecord | null }) {
-  if (!mail)
+/** 결과 메일 상태 (그 전형) */
+export function MailBadge({ status }: { status: MailStatus }) {
+  if (status === 'NOT_SENT')
     return (
-      <span className={s.dash} aria-label="메일 없음">
+      <span className={s.dash} aria-label="메일 보내기 전">
         -
       </span>
     )
-  return mail.state === 'sent' ? <StatusBadge tone="success">발송 완료</StatusBadge> : <StatusBadge tone="danger">발송 실패</StatusBadge>
+  return status === 'SENT' ? <StatusBadge tone="success">발송 완료</StatusBadge> : <StatusBadge tone="danger">발송 실패</StatusBadge>
 }
 
-export const LockBadge = () => <StatusBadge tone="locked">잠김</StatusBadge>
+/** 결과 메일을 보내 바꿀 수 없는 결과 (resultFixed) */
+export const FixedBadge = () => <StatusBadge tone="locked">결과 고정</StatusBadge>
 
 /** 지원폼 작성의 두 탭 ('지원폼 질문' ↔ '평가 기준'). 같은 회차를 보게 ?rid= 를 이어 간다 */
 export function FormTabs({ rid }: { rid?: string | null }) {

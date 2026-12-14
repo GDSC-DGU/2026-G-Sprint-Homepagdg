@@ -22,6 +22,7 @@ import type {
 } from './types'
 import type { Recruitment, RecruitmentInput, RecruitmentPatch, RoundCriteria, RoundCriteriaItem, RoundForm, RoundQuestion } from './rounds'
 import type { Page } from '../common/types'
+import type { ApplicationDetail, ApplicationList, ApplicationListQuery, InterviewInput, ResultChangeResponse, ScoringStatus, Stage, StageResult } from './applications'
 
 /**
  * 모집 관리 저장소 (메서드 하나 = 명세서 API 하나). 주인: 2단계 모집 담당.
@@ -48,6 +49,26 @@ export interface RecruitRepository {
   getRoundCriteria(rid: string): Promise<RoundCriteria>
   /** API-RCT-013 PUT /api/v1/admin/recruitments/{rid}/criteria — 가중치 합 100. needsRescore: 이전 버전으로 채점된 지원서 수 */
   saveRoundCriteria(rid: string, items: RoundCriteriaItem[]): Promise<{ version: number; needsRescore: number }>
+
+  // 지원서 (API-RCT-014~021 · 032 · 033)
+  /** API-RCT-015 GET /api/v1/admin/recruitments/{rid}/applications — 기본 제출일 최신순 10건, 삭제 제외. 학번은 가림 */
+  listApplications(rid: string, query: ApplicationListQuery): Promise<ApplicationList>
+  /** API-RCT-016 GET /api/v1/admin/applications/{aid} — 원본 개인정보 · 응답 · 채점 · 전형 · 검토 · 이력 */
+  getApplication(aid: string): Promise<ApplicationDetail>
+  /** API-RCT-033 DELETE /api/v1/admin/applications/{aid} { reason } — 합격자 등록까지 끝났으면 409 */
+  deleteApplication(aid: string, reason: string): Promise<void>
+  /** API-RCT-018 PATCH /api/v1/admin/applications/{aid}/review — 본인 메모 · 운영진 점수(0~100) */
+  saveReview(aid: string, body: { memo: string; manualScore: number | null }): Promise<{ aid: string; updatedAt: string }>
+  /** API-RCT-019 PATCH /api/v1/admin/recruitments/{rid}/results — 전형 결과 일괄 변경 (최대 500건, 제외 사유와 함께) */
+  changeResults(rid: string, stage: Stage, changes: { aid: string; result: StageResult }[]): Promise<ResultChangeResponse>
+  /** API-RCT-020 PUT /api/v1/admin/recruitments/{rid}/stages/{stage}/lock — 확정(미정이 남으면 409) · 해제(사유 필수) */
+  setStageLock(rid: string, stage: Stage, body: { locked: boolean; reason?: string }): Promise<{ stage: Stage; locked: boolean; lockedAt: string | null; lockedBy: string | null }>
+  /** API-RCT-021 PUT /api/v1/admin/applications/{aid}/interview — 10분 단위, 면접관 활성 운영진 1명 이상, 겹치면 409 */
+  setInterview(aid: string, input: InterviewInput): Promise<{ aid: string; interviewAt: string; noticeRequired: boolean }>
+  /** API-RCT-014 POST /api/v1/admin/applications/{aid}/rescore — 채점 중 · 서류 전형 확정 후 · 평가 기준 미저장이면 409 */
+  rescoreApplication(aid: string): Promise<{ aid: string; scoringStatus: ScoringStatus; criteriaVersion: number }>
+  /** API-RCT-032 PATCH /api/v1/admin/applications/{aid}/applicant-email — 같은 회차의 다른 지원서 이메일이면 409 */
+  updateApplicantEmail(aid: string, email: string): Promise<{ aid: string; email: string; updatedAt: string }>
 
   // ── 아래는 예전 명세(ARC). 지원자 · 메일 · 합격자 등록 화면을 RCT 로 옮길 때 지운다 ──
   // 지원폼

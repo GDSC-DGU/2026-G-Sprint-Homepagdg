@@ -61,7 +61,8 @@ import {
   type RecruitState,
   type TemplateInput,
 } from './types'
-import { applyStateOf, normalizeQuestions, publishBlock, ridOf, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, type Recruitment, type RecruitmentInput, type RoundForm, type RoundRecord } from './rounds'
+import { createMockApplicationMethods } from './applicationsMock'
+import { applyStateOf, UNLOCKED, normalizeQuestions, publishBlock, ridOf, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, type Recruitment, type RecruitmentInput, type RoundForm, type RoundRecord } from './rounds'
 
 /**
  * 서버 일 흉내의 빠르기 (밀리초). 테스트는 가짜 시계로 넘긴다.
@@ -307,8 +308,8 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
     return r
   }
   const setRound = (rid: string, fn: (r: RoundRecord) => RoundRecord) => set((s) => ({ ...s, rounds: s.rounds.map((r) => (r.recruitment.rid === rid ? fn(r) : r)) }))
-  /** 지원서 수: 아직 지원자는 예전 명세라 기수로 센다 (지원자 화면을 RCT 로 옮길 때 회차로) */
-  const applicationsOf = (cohort: number) => state().applicants.filter((a) => a.generation === cohort && !a.deleted).length
+  /** 지원서 수 (삭제 제외) */
+  const applicationsOf = (rid: string) => state().applications.filter((a) => a.rid === rid && !a.deleted).length
   /**
    * 기간이 되면 바뀌는 상태 (서버의 일일 작업 API-RCT-030 흉내): 게시 예약 → 시작 시각이 지나면 모집 중, 모집 중 → 마감 시각이 지나면 마감.
    * 지원 가능 판단(applyState)은 저장된 값이 아니라 매번 계산한다.
@@ -321,7 +322,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
   }
   const recruitmentOf = (r: RoundRecord): Recruitment => {
     const rec = effective(r.recruitment)
-    return { ...rec, applyState: applyStateOf(rec, ctx.now()), applicationCount: applicationsOf(rec.cohort) }
+    return { ...rec, applyState: applyStateOf(rec, ctx.now()), applicationCount: applicationsOf(rec.rid) }
   }
   const roundForm = (r: RoundRecord): RoundForm => {
     const latest = r.formVersions.at(-1)
@@ -361,6 +362,8 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
     })
 
   return {
+    ...createMockApplicationMethods(ctx),
+
     // ── 모집 회차 (API-RCT-006~008) ──
     listRecruitments: () =>
       respond(() => {
@@ -381,6 +384,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
           formVersions: [],
           publishedVersion: null,
           criteria: { version: 0, items: [], updated: null },
+          locks: { DOCUMENT: { ...UNLOCKED }, INTERVIEW: { ...UNLOCKED } },
         }
         set((s) => ({ ...s, rounds: [...s.rounds, record] }))
         return { rid: record.recruitment.rid, cohort: clean.cohort, status: 'DRAFT' as const }
@@ -399,7 +403,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         if (Date.parse(end) <= Date.parse(start)) invalid({ applyEndAt: '마감은 시작보다 뒤여야 합니다.' })
         let next = { ...current, ...fields }
         if (fields.cohort !== undefined && fields.cohort !== current.cohort) {
-          if (applicationsOf(current.cohort) > 0) throw new AdminRepoError('CONFLICT', '지원서가 있는 회차는 기수를 바꿀 수 없습니다.')
+          if (applicationsOf(current.rid) > 0) throw new AdminRepoError('CONFLICT', '지원서가 있는 회차는 기수를 바꿀 수 없습니다.')
           if (rounds().some((r) => r.recruitment.cohort === fields.cohort)) throw new AdminRepoError('CONFLICT', `${fields.cohort}기 모집 회차가 이미 있습니다.`)
           next = { ...next, rid: ridOf(fields.cohort) }
         }
@@ -452,7 +456,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         const clean = items.map((it) => ({ itemId: it.itemId, name: it.name.trim(), questionIds: [...it.questionIds], guide: it.guide.trim(), weight: Number(it.weight) }))
         setRound(rid, (r) => ({ ...r, criteria: { version, items: clean, updated } }))
         // 이전 버전으로 채점된 지원서 (재채점은 지원서마다 API-RCT-014)
-        const needsRescore = state().applicants.filter((a) => a.generation === round.recruitment.cohort && !a.deleted && a.score.state === 'done').length
+        const needsRescore = state().applications.filter((a) => a.rid === rid && !a.deleted && a.scoring.status === 'DONE' && (a.scoring.criteriaVersion ?? 0) < version).length
         return { version, needsRescore }
       }),
 

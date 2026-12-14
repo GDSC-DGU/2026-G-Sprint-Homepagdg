@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { currentLocked, currentMail } from '../data/recruit/rules'
-import type { ApplicantResult, ApplicantRow, ScoreState } from '../data/recruit/types'
+import type { ApplicationSort, Stage, StageResult } from '../data/recruit/applications'
+import type { ApplicantResult } from '../data/recruit/types'
 import { adminPath } from '../screens'
 import type { BadgeTone } from '../ui'
 
@@ -47,29 +47,34 @@ export function useOpened<T>() {
   }
 }
 
-// ── 지원자 목록 상태 (주소에 둔다: 상세에서 [목록으로] 시 탭 · 검색어 · 정렬 · 페이지 유지, F-ARC-013 3) ──
+// ── 지원자 목록 상태 (주소에 둔다: 상세에서 [목록으로] 시 전형 · 결과 · 검색어 · 정렬 · 페이지 유지) ──
 
-export type ResultTab = 'all' | ApplicantResult
-export const RESULT_TABS: readonly ResultTab[] = ['all', '미정', '서류 합격', '서류 불합격', '면접 불합격', '최종 합격']
+export type ResultFilter = 'all' | StageResult
+const RESULT_PARAM: Partial<Record<string, StageResult>> = { pending: 'PENDING', pass: 'PASS', fail: 'FAIL' }
+const SORT_PARAM: Partial<Record<string, ApplicationSort>> = { score: 'aiScore', name: 'name' }
 
-export function useApplicantListParams() {
+/** ?stage=interview&result=pass&track=FE&q=&sort=score&page=2 (회차 ?rid= 는 useRound 가 읽는다) */
+export function useApplicationListParams() {
   const [params, setParams] = useSearchParams()
-  const rawResult = params.get('result') ?? 'all'
-  const result: ResultTab = (RESULT_TABS as readonly string[]).includes(rawResult) ? (rawResult as ResultTab) : 'all'
+  const stage: Stage = params.get('stage') === 'interview' ? 'INTERVIEW' : 'DOCUMENT'
+  const result: ResultFilter = RESULT_PARAM[params.get('result') ?? ''] ?? 'all'
+  const track = params.get('track') ?? ''
   const q = params.get('q') ?? ''
-  const sort = params.get('sort') === 'score' ? 'score' : 'appliedAt'
+  const sort: ApplicationSort = SORT_PARAM[params.get('sort') ?? ''] ?? 'submittedAt'
   const pageRaw = Number(params.get('page'))
   const page = Number.isInteger(pageRaw) && pageRaw > 0 ? pageRaw : 1
   const set = useCallback(
-    (patch: Partial<{ result: ResultTab; q: string; sort: 'appliedAt' | 'score'; page: number }>) => {
+    (patch: Partial<{ stage: Stage; result: ResultFilter; track: string; q: string; sort: ApplicationSort; page: number }>) => {
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev)
-          for (const [k, v] of Object.entries(patch)) {
-            if (v === undefined) continue
-            if (v === '' || v === 'all' || v === 'appliedAt' || (k === 'page' && Number(v) <= 1)) next.delete(k)
-            else next.set(k, String(v))
-          }
+          const put = (k: string, v: string | null) => (v ? next.set(k, v) : next.delete(k))
+          if (patch.stage !== undefined) put('stage', patch.stage === 'INTERVIEW' ? 'interview' : null)
+          if (patch.result !== undefined) put('result', patch.result === 'all' ? null : patch.result.toLowerCase())
+          if (patch.track !== undefined) put('track', patch.track || null)
+          if (patch.q !== undefined) put('q', patch.q || null)
+          if (patch.sort !== undefined) put('sort', patch.sort === 'aiScore' ? 'score' : patch.sort === 'name' ? 'name' : null)
+          if (patch.page !== undefined) put('page', patch.page > 1 ? String(patch.page) : null)
           return next
         },
         { replace: true },
@@ -77,7 +82,7 @@ export function useApplicantListParams() {
     },
     [setParams],
   )
-  return { result, q, sort: sort as 'appliedAt' | 'score', page, set, search: params.toString() }
+  return { stage, result, track, q, sort, page, set, search: params.toString() }
 }
 
 /** 상세 → 목록으로: 목록에서 들어올 때 넘긴 주소 뒷부분을 붙인다 */
@@ -99,6 +104,10 @@ export function applicantIdFromPath(pathname: string): string | null {
 
 // ── 상태 배지 (글자 + 모양, 색만으로 말하지 않는다) ──
 
+/** 전형 결과 (새 명세) */
+export const STAGE_RESULT_TONE: Record<StageResult, BadgeTone> = { PENDING: 'pending', PASS: 'success', FAIL: 'danger' }
+
+/** 예전 명세 결과 (메일 발송 · 합격자 등록 팝업이 옮겨 갈 때까지) */
 export const RESULT_TONE: Record<ApplicantResult, BadgeTone> = {
   미정: 'pending',
   '서류 합격': 'success',
@@ -106,12 +115,6 @@ export const RESULT_TONE: Record<ApplicantResult, BadgeTone> = {
   '면접 불합격': 'danger',
   '최종 합격': 'success',
 }
-
-export const SCORE_STATE_LABEL: Record<ScoreState, string> = { waiting: '대기', analyzing: '분석 중', done: '완료', failed: '산정 실패' }
-
-/** 목록 행의 메일 · 잠김 (지금 결과 단계 기준) */
-export const rowMail = (r: ApplicantRow) => currentMail(r)
-export const rowLocked = (r: ApplicantRow) => currentLocked(r)
 
 /** 처리자 · 시각 한 줄 */
 export const kstShort = (iso: string) => {

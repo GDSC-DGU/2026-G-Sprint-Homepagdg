@@ -32,7 +32,8 @@ src/features/admin/
 | `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 완료 (예시 데이터, API-OPS-002~008 모양: 활동 사진 추가 · 순서 · 삭제, 리뷰 등록 · 바뀐 칸만 수정 · 줄에서 공개 전환(삭제 없음), 지금 모집 회차 포스터 교체) |
 | `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 추가 · 수정, P-AMB-04 연결 해제 팝업) | 완료 (예시 데이터, 새 명세 F-AUTH-003 · 007 · 008 · 009) |
 | `/admin/recruit/rounds` · `/form(?rid=)` · `/form/criteria(?rid=)` | P-ARC-11(새) · 01 · 07 (+ P-ARC-10 미리보기) | 완료 (예시 데이터, API-RCT-006~013 모양: 모집 회차 목록 · 만들기 · 수정 · 게시 예약 · 마감 · 다시 열기, 회차마다 지원폼 버전 저장 · 게시, 평가 기준 가중치 합 100) |
-| `/admin/recruit/applicants` · `/applicants/:applicantId` · `/templates` | P-ARC-02 · 03 · 06 (+ P-ARC-04 · 05 · 08 · 09 팝업) | 예전 명세(ARC). RCT 로 차례로 옮김 (2026-12-14: 지원자 → 메일 → 합격자 등록) |
+| `/admin/recruit/applicants(?rid=)` · `/applicants/:aid` | P-ARC-02 · 03 | 완료 (예시 데이터, API-RCT-014~021 · 032 · 033 모양: 전형 탭 · 결과 거르기 · 일괄 결과 변경 · 전형 확정 / 해제(사유), 상세에서 AI 점수 다시 채점 · 결과 · 면접 일정 · 운영진 검토 · 이메일 수정 · 삭제(사유). 메일 발송 · 합격자 등록 버튼은 다음 작업까지 막아 둠) |
+| `/admin/recruit/templates` | P-ARC-06 (+ P-ARC-04 · 05 · 09 팝업) | 예전 명세(ARC). RCT 로 차례로 옮김 (2026-12-14: 메일 → 합격자 등록) |
 | `/admin/boards` · `/admin/recruit` | 메뉴 묶음 주소 → 첫 화면으로 | |
 | 그 밖 `/admin/…` | 관리자 틀 안의 '없는 주소' | |
 
@@ -142,7 +143,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 | 관리 유형 변경 | F-AUTH-007 5 | 활성 운영진 0명이 되는 변경 제외 | 불가 | `canChangeRole` |
 | 사용자 비활성화 · 재활성화 | F-AUTH-007 4 · 5 | 자기 자신 · 마지막 활성 운영진 비활성화 제외 | 불가 | `canDeactivateUser` · `canReactivateUser` |
 | 초대 메일 재발송 · Google 연결 해제 | F-AUTH-003 | 가능 (재발송은 활성 · 연결 대기만, 1분 간격) | 불가 | `canResendInvitation` · `canUnlinkGoogle` |
-| 지원자 결과 잠금 해제 | F-ARC-017 | 가능 | 불가 | `canUnlockApplicantResult` |
+| 전형 확정 해제 (사유 필수) | API-RCT-020 | 가능 | 불가 | — (예전 지원자별 잠금 해제 `canUnlockApplicantResult` 는 ARC 정리 때 뺌) |
 | 그 밖 (게시글 · 댓글 삭제, 관리자 글쓰기, 프로젝트 · 콘텐츠, 지원폼 · 평가 기준, 결과 처리 · 메일 · 면접 일정 · 합격자 등록) | | 가능 | 불가 | — |
 
 구역마다 들어갈 관리 유형을 나누게 되면 `AREA_ACCESS` 한 줄만 바꾸면 사이드바에서 사라지고 주소 접근도 막힙니다.
