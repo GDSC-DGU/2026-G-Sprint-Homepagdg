@@ -1,21 +1,21 @@
-import type { ContentsState, IntroImage, Review, ReviewInput } from './types'
+import type { CurrentRecruitment, HomeImage, RecruitmentPoster, Review, ReviewCreate, ReviewPatch, SiteContent } from './types'
 
 /** 홈페이지 콘텐츠 저장소 (메서드 하나 = 명세서 API 하나). 주인: 2단계 콘텐츠 담당 */
 export interface ContentsRepository {
-  /** API-ACT-001 GET /api/admin/contents — 비공개 리뷰 포함 */
-  get(): Promise<ContentsState>
-  /** API-ACT-002 POST /api/admin/contents/intro-images { fileId } — 맨 뒤에 추가, 최대 8장 */
-  addIntroImage(fileId: string): Promise<IntroImage>
-  /** API-ACT-003 PATCH /api/admin/contents/intro-images/order { imageIds[] } — 지금 있는 이미지 전부를 표시 순서대로 (다르면 409) */
-  reorderIntroImages(imageIds: string[]): Promise<void>
-  /** API-ACT-004 DELETE /api/admin/contents/intro-images/{imageId} — 마지막 1장은 삭제 불가 (409) */
-  deleteIntroImage(imageId: string): Promise<void>
-  /** API-ACT-005 POST /api/admin/contents/reviews */
-  addReview(input: ReviewInput): Promise<Review>
-  /** API-ACT-006 PUT /api/admin/contents/reviews/{reviewId} */
-  updateReview(reviewId: string, input: ReviewInput): Promise<Review>
-  /** API-ACT-007 DELETE /api/admin/contents/reviews/{reviewId} — 사진도 함께 삭제 */
-  deleteReview(reviewId: string): Promise<void>
-  /** API-ACT-008 PUT /api/admin/contents/recruit-poster { fileId } */
-  setPoster(fileId: string): Promise<void>
+  /** API-OPS-002 GET /api/v1/admin/site-content — 비공개 리뷰 포함, 사진은 sortOrder 순 */
+  get(): Promise<SiteContent>
+  /** API-OPS-003 POST /api/v1/admin/home/images (file) — 맨 뒤에 추가, 최대 8장 (409) */
+  addImage(file: File): Promise<HomeImage>
+  /** API-OPS-004 DELETE /api/v1/admin/home/images/{imageId} — 마지막 1장은 삭제 불가 (409) */
+  deleteImage(imageId: string): Promise<void>
+  /** API-OPS-005 PUT /api/v1/admin/home/images/order { imageIds } — 지금 있는 사진 전부를 표시 순서대로 (다르면 409) */
+  reorderImages(imageIds: string[]): Promise<void>
+  /** API-OPS-006 POST /api/v1/admin/home/reviews (multipart) */
+  addReview(input: ReviewCreate): Promise<Review>
+  /** API-OPS-007 PATCH /api/v1/admin/home/reviews/{reviewId} (multipart, 바꿀 항목만). 리뷰 삭제 API 는 없다: 숨길 때는 비공개 */
+  updateReview(reviewId: string, patch: ReviewPatch): Promise<Review>
+  /** API-OPS-008 PUT /api/v1/admin/recruitments/{rid}/poster (file) — 기존 포스터는 저장소에서도 삭제 */
+  setPoster(rid: string, file: File): Promise<RecruitmentPoster>
+  /** API-RCT-006 GET /api/v1/admin/recruitments 의 맨 앞(최신 기수) 회차. 포스터를 바꿀 회차 */
+  currentRecruitment(): Promise<CurrentRecruitment | null>
 }

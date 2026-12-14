@@ -172,14 +172,6 @@
   font: 400 14px/21px var(--font-kr);
   color: var(--ink-700);
 }
-.rowActions {
-  display: inline-flex;
-  gap: 8px;
-}
-.rowActionsStack {
-  flex-direction: column;
-  align-items: flex-end;
-}
 .stack {
   display: grid;
   gap: 2px;
@@ -242,7 +234,7 @@
   background: var(--ink-500);
 }
 
-/* ── 리뷰 팝업: 원형 사진 고르기 (F-ACT-009) ── */
+/* ── 리뷰 팝업: 원형 사진 고르기 (F-OPS-001) ── */
 .photoField {
   display: grid;
   gap: 8px;

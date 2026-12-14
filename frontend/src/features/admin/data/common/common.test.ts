@@ -43,7 +43,8 @@ describe('파일 규칙 (명세 숫자 · 문구)', () => {
     expect(checkFile({ type: 'image/png', size: 6 * MB }, FILE_RULES.projectImage)).toBe('5MB 이하 이미지만 올릴 수 있어요.')
     expect(checkFile({ type: 'image/gif', size: 1 }, FILE_RULES.projectImage)).toBe('JPG, PNG 이미지만 올릴 수 있어요.')
     expect(checkFile({ type: 'application/pdf', size: 9 * MB }, FILE_RULES.postAttachment)).toBeNull()
-    expect(checkFile({ type: 'image/jpeg', size: 3 * MB }, FILE_RULES.reviewPhoto)).toBe('JPG · PNG 이미지만, 2MB 이하로 올릴 수 있어요.')
+    expect(checkFile({ type: 'image/jpeg', size: 3 * MB }, FILE_RULES.reviewPhoto)).toBe('리뷰 사진은 2MB 이하로 올려 주세요.')
+    expect(checkFile({ type: 'image/gif', size: MB }, FILE_RULES.homeImage)).toBe('JPG · PNG 파일만 올릴 수 있어요.')
   })
   it('파일 크기 표시', () => {
     expect(fileSizeLabel(2.4 * MB)).toBe('2.4MB')

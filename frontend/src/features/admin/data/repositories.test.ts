@@ -83,11 +83,11 @@ describe('프로젝트 (API-PRJ)', () => {
   })
 })
 
-describe('홈페이지 콘텐츠 (API-ACT)', () => {
-  it('소개 이미지는 최소 1장 남긴다 (409)', async () => {
+describe('홈페이지 콘텐츠 (API-OPS)', () => {
+  it('활동 사진은 최소 1장 남긴다 (409)', async () => {
     const { repos, store } = await signedIn()
-    store.set('contents', (c) => ({ ...c, introImages: c.introImages.slice(0, 1) }))
-    expect((await rejects(repos.contents.deleteIntroImage('intro-1'))).code).toBe('CONFLICT')
+    store.set('contents', (c) => ({ ...c, images: c.images.slice(0, 1) }))
+    expect((await rejects(repos.contents.deleteImage('img-example-1'))).code).toBe('CONFLICT')
   })
 })
 

@@ -29,7 +29,7 @@ src/features/admin/
 | `/admin` | P-ACM-03 대시보드 | 완료 |
 | `/admin/boards/teams` · `/community` · `/community/write(?id=)` | P-ABD-01 · 02 · 03 | 완료 (예시 데이터, API-BRD-011~017 모양: 게시글 · 댓글 검색 · 삭제, Community 관리자 글 작성 · 수정) |
 | `/admin/projects` · `/projects/write(?id=)` | P-APJ-01 · 02 | 완료 (예시 데이터, API-PRJ-003~009 모양: 공개 여부 거르기 · 줄에서 바로 공개 전환 · 한 개씩 삭제, 이미지 올리기, 상세 설명 · 추가 이미지 5장(순서 바꾸기) · 팀원 · 링크) |
-| `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 자리 표시 (2단계) |
+| `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 완료 (예시 데이터, API-OPS-002~008 모양: 활동 사진 추가 · 순서 · 삭제, 리뷰 등록 · 바뀐 칸만 수정 · 줄에서 공개 전환(삭제 없음), 지금 모집 회차 포스터 교체) |
 | `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 추가 · 수정, P-AMB-04 연결 해제 팝업) | 완료 (예시 데이터, 새 명세 F-AUTH-003 · 007 · 008 · 009) |
 | `/admin/recruit/form` · `/form/criteria` · `/applicants` · `/applicants/:applicantId` · `/templates` | P-ARC-01 · 07 · 02 · 03 · 06 (+ P-ARC-04 · 05 · 08 · 09 · 10 팝업) | 자리 표시 (2단계) |
 | `/admin/boards` · `/admin/recruit` | 메뉴 묶음 주소 → 첫 화면으로 | |
