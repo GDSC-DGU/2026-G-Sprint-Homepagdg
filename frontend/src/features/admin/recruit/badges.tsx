@@ -1,17 +1,12 @@
 import { stageResultLabel, type MailStatus, type ScoringStatus, type Stage, type StageResult } from '../data/recruit/applications'
-import type { ApplicantResult } from '../data/recruit/types'
 import { adminPath } from '../screens'
 import { forwardRef, useRef, type ReactNode } from 'react'
 import { Button as UiButton, NavTabs, StatusBadge, type ButtonProps } from '../ui'
 import { useOverflowX } from '../ui/useOverflowX'
-import { RESULT_TONE, STAGE_RESULT_TONE } from './hooks'
+import { STAGE_RESULT_TONE } from './hooks'
 import s from './recruit.module.css'
 
 /** 모집 관리 상태 배지 · 탭 · 팝업 오류 (글자 + 모양, 색만으로 말하지 않는다) */
-
-export function ResultBadge({ result }: { result: ApplicantResult }) {
-  return <StatusBadge tone={RESULT_TONE[result]}>{result}</StatusBadge>
-}
 
 /** 전형 결과 배지: '서류 합격' · '면접 불합격' · '미정' */
 export function StageResultBadge({ stage, result }: { stage: Stage; result: StageResult }) {

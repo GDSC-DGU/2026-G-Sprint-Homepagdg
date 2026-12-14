@@ -227,8 +227,8 @@ describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
   })
 })
 
-describe('최종 합격자 일괄 등록 (F-ARC-037)', () => {
-  it('일반 회원 · 연결 대기 · 초대 메일, 같은 학번은 제외, 형식 오류는 실패', async () => {
+describe('최종 합격자 일괄 등록 (F-RCT-010)', () => {
+  it('일반 회원 · 연결 대기 · 초대 메일, 같은 학번 · 이메일은 제외, 형식 오류는 실패', async () => {
     const { store } = await signedIn()
     const actor = { kind: 'admin' as const, id: 'user-admin-a', name: '운영진A', role: 'ADMIN' as const }
     const r = bulkRegisterUsers(store, {
@@ -237,6 +237,7 @@ describe('최종 합격자 일괄 등록 (F-ARC-037)', () => {
         { key: 'b', name: '예시 합격자 02', studentId: '2027000102', email: 'bounce02@example.com' },
         { key: 'c', name: '중복', studentId: '2026000001', email: 'dup@example.com' },
         { key: 'd', name: '형식 오류', studentId: '12', email: 'x@example.com' },
+        { key: 'e', name: '같은 이메일', studentId: '2027000105', email: 'Admin-B@example.com' },
       ],
       cohort: 5,
       actor,
@@ -246,7 +247,10 @@ describe('최종 합격자 일괄 등록 (F-ARC-037)', () => {
       ['a', 'sent'],
       ['b', 'failed'],
     ])
-    expect(r.skipped).toEqual([{ key: 'c', reason: '이미 등록됨 · 제외' }])
+    expect(r.skipped).toEqual([
+      { key: 'c', reason: '이미 등록됨 · 제외', userId: 'user-admin-a' },
+      { key: 'e', reason: '이미 등록됨 · 제외', userId: 'user-admin-b' },
+    ])
     expect(r.failed).toEqual([{ key: 'd', reason: '학번 형식이 올바르지 않습니다.' }])
     const a = store.get('users').users.find((u) => u.studentId === '2027000101')!
     expect(a).toMatchObject({ role: 'GENERAL', cohort: 5, isActive: true, googleEmail: null, department: '컴퓨터공학과' })

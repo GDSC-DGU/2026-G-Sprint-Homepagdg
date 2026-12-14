@@ -21,8 +21,10 @@ import {
   type ApplicationDetail,
   type ApplicationRow,
   type HistoryEntry,
+  type RegisterResponse,
   type Stage,
 } from './applications'
+import { bulkRegisterUsers } from '../users/registration'
 import { maskEmail } from './mail'
 import { UNLOCKED, type RoundRecord } from './rounds'
 import type { RecruitState } from './types'
@@ -32,7 +34,7 @@ export const SCORING_SIM_MS = 1200
 
 type ApplicationMethods = Pick<
   RecruitRepository,
-  'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail'
+  'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail' | 'registerMembers'
 >
 
 /**
@@ -286,6 +288,44 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const at = isoNow(ctx)
         update(aid, (x) => log({ ...x, applicant: { ...x.applicant, email: next } }, { action: '이메일 수정', before: maskEmail(x.applicant.email), after: maskEmail(next), actorName: actor.name, at }))
         return { aid, email: next, updatedAt: at }
+      }),
+
+    registerMembers: (rid, aids) =>
+      respond(() => {
+        const actor = requireActor(ctx)
+        const round = findRound(rid)
+        if (!locksOf(rid).INTERVIEW.locked) throw new AdminRepoError('CONFLICT', '면접 결과를 먼저 확정해 주세요.', { detail: { code: 'STAGE_NOT_CONFIRMED' } })
+        const cohort = round.recruitment.cohort
+        const isFinal = (a: Application) => a.stages.DOCUMENT.result === 'PASS' && a.stages.INTERVIEW.result === 'PASS'
+        const order = aids === 'ALL_FINAL_PASS' ? live(rid).filter(isFinal).map((a) => a.aid) : [...new Set(aids)]
+        const items: RegisterResponse['items'] = []
+        const targets: Application[] = []
+        for (const aid of order) {
+          const a = live(rid).find((x) => x.aid === aid)
+          if (!a) items.push({ aid, status: 'FAILED', userId: null, reason: '지원서를 찾을 수 없습니다.' })
+          else if (!isFinal(a)) items.push({ aid, status: 'FAILED', userId: null, reason: '최종 합격자가 아닙니다.' })
+          else targets.push(a)
+        }
+        // 회원 만들기 · 초대 메일 · 같은 학번 · 이메일 제외는 사용자 구역 함수가 (AUTH-010 과 같은 규칙)
+        const r = bulkRegisterUsers(ctx.store, {
+          people: targets.map((a) => ({ key: a.aid, name: a.applicant.name, studentId: a.applicant.studentId, email: a.applicant.email, department: a.applicant.major })),
+          cohort,
+          actor,
+          now: ctx.now(),
+        })
+        for (const x of r.registered) items.push({ aid: x.key, status: x.mail === 'sent' ? 'CREATED' : 'INVITATION_FAILED', userId: x.userId, reason: x.mail === 'sent' ? null : '초대 메일을 보내지 못했습니다. 사용자 관리에서 다시 보내 주세요.' })
+        for (const x of r.skipped) items.push({ aid: x.key, status: 'ALREADY_MEMBER', userId: x.userId, reason: '같은 학번 또는 이메일의 회원이 이미 있습니다.' })
+        for (const x of r.failed) items.push({ aid: x.key, status: 'FAILED', userId: null, reason: x.reason })
+        items.sort((x, y) => order.indexOf(x.aid) - order.indexOf(y.aid))
+
+        const at = isoNow(ctx)
+        const after = { CREATED: `회원 등록 (일반 회원 · ${cohort}기) · 초대 메일 발송`, INVITATION_FAILED: `회원 등록 (일반 회원 · ${cohort}기) · 초대 메일 실패`, ALREADY_MEMBER: '이미 회원 (같은 학번 또는 이메일)' } as const
+        for (const i of items) {
+          if (i.status === 'FAILED') continue
+          update(i.aid, (x) => (x.registered ? x : log({ ...x, registered: true }, { action: '합격자 등록', before: null, after: after[i.status as keyof typeof after], actorName: actor.name, at })))
+        }
+        const count = (s: string) => items.filter((i) => i.status === s).length
+        return { cohort, counts: { created: count('CREATED'), alreadyMember: count('ALREADY_MEMBER'), invitationFailed: count('INVITATION_FAILED'), failed: count('FAILED') }, items }
       }),
   }
 }

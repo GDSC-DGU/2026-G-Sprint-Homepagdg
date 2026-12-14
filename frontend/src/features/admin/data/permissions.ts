@@ -113,16 +113,6 @@ export function canUnlinkGoogle(target: PermissionTarget): Decision {
   return target.googleEmail ? ok : no('연결된 Google 계정이 없습니다.')
 }
 
-// ── 모집 관리 (P-ARC) ──
-
-/**
- * 결과 잠금 해제 (F-ARC-017). 예전 명세는 'Lead 만'이었지만 운영진이 하나로 합쳐져 운영진 모두 할 수 있다
- * (F-AUTH-007 2: 전형 결과 잠금 해제는 전형 결과 처리 규칙에 따름). 규칙이 다시 생기면 여기만 바꾼다.
- */
-export function canUnlockApplicantResult(_actor: PermissionActor): Decision {
-  return ok
-}
-
 /**
  * 권한 표 (docs/ADMIN.md 와 같은 내용, 테스트가 함수와 맞는지 확인한다).
  * 여기 없는 행동(게시글 · 댓글 삭제, 관리자 글쓰기, 프로젝트 · 콘텐츠 전부, 지원폼 · 평가 기준 · 결과 처리 · 메일 발송 · 면접 일정 …)은 운영진 모두 가능.
@@ -132,5 +122,5 @@ export const PERMISSION_TABLE = [
   { action: '사용자 추가 · 수정 · 관리 유형 변경', spec: 'F-AUTH-008', admin: '가능 (활성 운영진 0명이 되는 변경 제외)', general: '불가' },
   { action: '사용자 비활성화', spec: 'F-AUTH-007', admin: '자기 자신 · 마지막 활성 운영진 제외', general: '불가' },
   { action: '초대 메일 재발송 · Google 연결 해제', spec: 'F-AUTH-003', admin: '가능', general: '불가' },
-  { action: '지원자 결과 잠금 해제', spec: 'F-ARC-017', admin: '가능', general: '불가' },
+  { action: '전형 확정 해제 (사유 필수)', spec: 'API-RCT-020', admin: '가능', general: '불가' },
 ] as const

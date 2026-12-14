@@ -186,6 +186,17 @@ export interface ResultChangeResponse {
   summary: ResultSummary
 }
 
+/** API-RCT-027 한 사람 결과: 이미 회원 = 같은 학번 또는 이메일의 회원이 있음, 초대 실패 = 회원은 만들었지만 초대 메일 실패 */
+export type RegisterStatus = 'CREATED' | 'ALREADY_MEMBER' | 'INVITATION_FAILED' | 'FAILED'
+export const REGISTER_STATUS_LABEL: Record<RegisterStatus, string> = { CREATED: '등록 완료', ALREADY_MEMBER: '이미 회원', INVITATION_FAILED: '초대 메일 실패', FAILED: '등록 실패' }
+
+/** API-RCT-027 응답 */
+export interface RegisterResponse {
+  cohort: number
+  counts: { created: number; alreadyMember: number; invitationFailed: number; failed: number }
+  items: { aid: string; status: RegisterStatus; userId: string | null; reason: string | null }[]
+}
+
 /** API-RCT-021 요청 */
 export interface InterviewInput {
   startAt: IsoTime

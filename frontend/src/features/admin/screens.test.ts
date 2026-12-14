@@ -80,10 +80,8 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
         d.boards.posts.map((p) => [p.title, p.content, p.authorName]),
         d.boards.comments.map((c) => [c.content, c.authorName]),
         d.contents.reviews,
-        d.recruit.templates.map((t) => [t.subject, t.body]),
         d.recruit.mailTemplates.map((t) => [t.subject, t.bodyMarkdown]),
-        d.recruit.criteria.items.map((c) => c.guide),
-        d.recruit.form,
+        d.recruit.rounds.map((r) => [r.criteria.items.map((c) => c.guide), r.formVersions]),
       ])
     expect(visible(seed)).not.toContain('예시')
     expect(visible(sampleSeed)).toContain('예시')
@@ -94,7 +92,7 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
     expect(seed.contents.reviews.every((r) => voiceNames.has(r.name))).toBe(true)
     for (const p of seed.boards.posts) expect(p.authorName === '운영진' || teamsPeople.has(p.authorName), p.id).toBe(true)
     for (const c of seed.boards.comments) expect(teamsPeople.has(c.authorName), c.id).toBe(true)
-    expect(seed.recruit.applicants).toEqual([])
+    expect(seed.recruit.applications).toEqual([])
   })
 
   it("예시 '나'(운영진A)는 활성 운영진이고, 공통 운영진 seed 가 사용자 seed 맨 앞에 있다", () => {
