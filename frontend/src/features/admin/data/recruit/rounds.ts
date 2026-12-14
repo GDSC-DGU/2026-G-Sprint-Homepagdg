@@ -7,7 +7,7 @@ import type { Stage, StageLock } from './applications'
  * 모집 회차 · 지원폼 · 평가 기준 (API-RCT-006~013, F-RCT-001 · 002 · 004).
  * 지원폼 문항 모양은 공개 지원서(API-RCT-002, features/apply/data/types.ts)와 같은 타입을 쓴다.
  * 화면과 예시 저장소가 같은 규칙을 쓴다 (테스트: rounds.test.ts). 서버도 같은 검사를 다시 한다.
- * 지원자 · 메일 · 합격자 등록은 아직 예전 명세(ARC, types.ts)다: 차례로 옮긴다 (2026-12-14 결정, PR 4개).
+ * 지원서는 applications.ts, 결과 메일은 mail.ts.
  */
 
 export type { FormQuestion as RoundQuestion, QuestionType as RoundQuestionType } from '@/features/apply/data/types'

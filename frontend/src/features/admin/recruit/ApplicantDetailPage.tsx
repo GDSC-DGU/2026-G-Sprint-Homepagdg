@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { trackLabel } from '@/features/apply/data/rules'
 import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
 import { STAGE_LABEL, type ApplicationDetail } from '../data/recruit/applications'
-import { ButtonLink, Dialog, EmptyState, PageHeader, Panel, TextArea, formatDateTimeLong, useToast } from '../ui'
+import { ButtonLink, Dialog, EmptyState, PageHeader, Panel, StatusBadge, TextArea, formatDateTimeLong, useToast } from '../ui'
 import { InterviewPanel } from './InterviewPanel'
 import { EmailDialog, ResultPanel } from './ResultPanel'
 import { ReviewPanel } from './ReviewPanel'
@@ -104,6 +104,12 @@ function Detail({ a, back }: { a: ApplicationDetail; back: { to: string; label: 
               </dd>
             </div>
           ))}
+          {docPassed && a.stages.INTERVIEW.result === 'PASS' && (
+            <div>
+              <dt>회원 등록</dt>
+              <dd>{a.registered ? <StatusBadge tone="success">등록됨</StatusBadge> : <span className={s.sub}>등록 전</span>}</dd>
+            </div>
+          )}
         </dl>
       </section>
 

@@ -165,11 +165,11 @@ export const ADMIN_SCREENS = [
     title: '지원자 관리',
     summary: '모집 회차마다 접수된 지원서를 전형 · 결과별로 보고, 결과를 한꺼번에 바꾸고, 전형을 확정합니다.',
     figma: '07-5',
-    functions: 'F-RCT-005 · 006 · 008',
+    functions: 'F-RCT-005 · 006 · 008 · 010',
     area: 'recruit',
     section: 'recruit',
     page: 'ApplicantsPage',
-    popups: ['결과 일괄 변경 (API-RCT-019)', '전형 확정 해제 (API-RCT-020)', 'P-ARC-04 · 05 결과 메일 보내기 · 발송 결과 (API-RCT-024~026)'],
+    popups: ['결과 일괄 변경 (API-RCT-019)', '전형 확정 해제 (API-RCT-020)', 'P-ARC-04 · 05 결과 메일 보내기 · 발송 결과 (API-RCT-024~026)', 'P-ARC-09 최종 합격자 사용자 등록 (API-RCT-027)'],
   },
   {
     id: 'P-ARC-03',

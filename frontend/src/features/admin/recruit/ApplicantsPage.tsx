@@ -10,6 +10,7 @@ import { adminPath } from '../screens'
 import { BulkBar, DataTable, Dialog, EmptyState, FilterTabs, PageHeader, Pagination, SearchBox, SelectField, StatusBadge, TextArea, Toolbar, TotalCount, formatDate, formatDateTime, formatDateTimeLong, useToast, type Column } from '../ui'
 import { BulkResultDialog } from './BulkResultDialog'
 import { MailFlowDialog } from './MailFlowDialog'
+import { RegisterDialog } from './RegisterDialog'
 import { Button, DialogError, FixedBadge, MailBadge, ScoreCell, StageResultBadge } from './badges'
 import { keepPrevious, kstShort, useAction, useApplicationListParams, useOpened, type ApplicantLinkState, type ResultFilter } from './hooks'
 import { RoundPicker } from './RoundPicker'
@@ -17,7 +18,6 @@ import { useRound, withRid } from './useRound'
 import s from './recruit.module.css'
 
 /** 메일 발송 · 합격자 등록은 새 명세(RCT-024~027)로 옮기는 동안 막는다 (2026-12-14 결정) */
-const REGISTER_NOT_YET = '합격자 등록은 새 명세로 옮기는 중입니다. 다음 작업에서 다시 열립니다.'
 
 /**
  * 지원자 관리 (P-ARC-02, F-RCT-005 · 006, API-RCT-015 · 019 · 020). 위에서 모집 회차를 고른다.
@@ -56,6 +56,7 @@ export function ApplicantsPage() {
   const bulk = useOpened<ApplicationRow[]>()
   const [unlock, setUnlock] = useState(false)
   const [mailOpen, setMailOpen] = useState(false)
+  const [registerOpen, setRegisterOpen] = useState(false)
   const lockAction = useAction((locked: boolean, reason?: string) => repos.recruit.setStageLock(rid!, params.stage, { locked, reason }))
 
   const rows = data?.items
@@ -175,9 +176,15 @@ export function ApplicantsPage() {
         description="접수된 지원서를 전형별로 보고 결과를 정합니다. AI 점수는 참고 점수이며 합격 여부는 운영진이 정합니다."
         actions={
           <>
-            <Button variant="secondary" disabledReason={REGISTER_NOT_YET}>
-              합격자 사용자 등록
-            </Button>
+            {params.stage === 'INTERVIEW' && (
+              <Button
+                variant="secondary"
+                disabledReason={!lock || !summary ? '불러오는 중입니다.' : !lock.locked ? '면접 전형을 확정해야 등록할 수 있습니다.' : summary.pass === 0 ? '최종 합격자가 없습니다.' : undefined}
+                onClick={() => setRegisterOpen(true)}
+              >
+                합격자 사용자 등록
+              </Button>
+            )}
             <Button
               disabledReason={!lock || !summary ? '불러오는 중입니다.' : summary.total === 0 ? '지원자가 없습니다.' : !lock.locked ? `${stageName}을 확정해야 보낼 수 있습니다.` : undefined}
               onClick={() => setMailOpen(true)}
@@ -343,6 +350,7 @@ export function ApplicantsPage() {
           }}
         />
       )}
+      {registerOpen && rid && round.current && <RegisterDialog rid={rid} cohort={round.current.cohort} onClose={() => setRegisterOpen(false)} />}
       {mailOpen && rid && <MailFlowDialog rid={rid} stage={params.stage} targets="ALL" onClose={() => setMailOpen(false)} />}
       {unlock && (
         <UnlockDialog

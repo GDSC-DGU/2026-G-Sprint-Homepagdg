@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ADMIN_MENU, isGroup, visibleMenu } from '../shell/menu'
-import { AREA_ACCESS, areaOfPath, canAccessPath, canUnlockApplicantResult, canUseAdmin, PERMISSION_TABLE, type PermissionActor } from './permissions'
-
-const me: PermissionActor = { id: 'user-admin-a', role: 'ADMIN' }
+import { AREA_ACCESS, areaOfPath, canAccessPath, canUseAdmin, PERMISSION_TABLE } from './permissions'
 
 describe('관리자 화면에 들어올 수 있는 계정 (F-AUTH-007 2 · 3)', () => {
   it('운영진(ADMIN)이고 활성인 계정만', () => {
@@ -50,16 +48,10 @@ describe('메뉴 · 주소 권한 (F-ACM-003)', () => {
   })
 })
 
-describe('모집 관리 권한', () => {
-  it('결과 잠금 해제는 운영진 모두 (예전 명세의 Lead 만은 없어짐)', () => {
-    expect(canUnlockApplicantResult(me).allowed).toBe(true)
-  })
-})
-
 describe('권한 표 (docs/ADMIN.md)', () => {
   it('일반 회원은 관리 행동을 하나도 못 하고, 운영진의 제한은 표에 적혀 있다', () => {
     expect(PERMISSION_TABLE.every((r) => r.general.startsWith('불가'))).toBe(true)
-    expect(PERMISSION_TABLE.map((r) => r.spec)).toEqual(expect.arrayContaining(['F-AUTH-003', 'F-AUTH-007', 'F-AUTH-008', 'F-ARC-017']))
+    expect(PERMISSION_TABLE.map((r) => r.spec)).toEqual(expect.arrayContaining(['F-AUTH-003', 'F-AUTH-007', 'F-AUTH-008', 'API-RCT-020']))
     expect(PERMISSION_TABLE.find((r) => r.action === '사용자 비활성화')?.admin).toContain('자기 자신')
   })
 })

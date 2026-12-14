@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { ApplicationSort, Stage, StageResult } from '../data/recruit/applications'
-import type { ApplicantResult } from '../data/recruit/types'
 import { adminPath } from '../screens'
 import type { BadgeTone } from '../ui'
 
@@ -104,17 +103,8 @@ export function applicantIdFromPath(pathname: string): string | null {
 
 // ── 상태 배지 (글자 + 모양, 색만으로 말하지 않는다) ──
 
-/** 전형 결과 (새 명세) */
+/** 전형 결과 */
 export const STAGE_RESULT_TONE: Record<StageResult, BadgeTone> = { PENDING: 'pending', PASS: 'success', FAIL: 'danger' }
-
-/** 예전 명세 결과 (메일 발송 · 합격자 등록 팝업이 옮겨 갈 때까지) */
-export const RESULT_TONE: Record<ApplicantResult, BadgeTone> = {
-  미정: 'pending',
-  '서류 합격': 'success',
-  '서류 불합격': 'danger',
-  '면접 불합격': 'danger',
-  '최종 합격': 'success',
-}
 
 /** 처리자 · 시각 한 줄 */
 export const kstShort = (iso: string) => {

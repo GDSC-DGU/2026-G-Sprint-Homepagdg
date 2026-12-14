@@ -214,4 +214,35 @@ describe('지원서 예시 저장소', () => {
     expect((await rejects(recruit.getApplication('app-4-02'))).code).toBe('NOT_FOUND')
     expect((await recruit.listApplications('rct_4', {})).total).toBe(24)
   })
+
+  it('합격자 등록: 면접 전형 확정 전 409, 최종 합격자 전체를 일반 회원으로 (같은 학번은 이미 회원), 다시 눌러도 안전, 등록 뒤 최종 메일 가능', async () => {
+    const { store, recruit } = await signedIn()
+    expect((await rejects(recruit.registerMembers('rct_4', 'ALL_FINAL_PASS'))).message).toMatch(/면접 결과를 먼저 확정/)
+    const pend = (await recruit.listApplications('rct_4', { stage: 'INTERVIEW', result: 'PENDING', pageSize: 100 })).items
+    await recruit.changeResults('rct_4', 'INTERVIEW', pend.map((r) => ({ aid: r.aid, result: 'FAIL' as const })))
+    await recruit.setStageLock('rct_4', 'INTERVIEW', { locked: true })
+    const finals = (await recruit.listApplications('rct_4', { stage: 'INTERVIEW', result: 'PASS', pageSize: 100 })).items
+    const before = store.get('users').users.length
+
+    const r = await recruit.registerMembers('rct_4', 'ALL_FINAL_PASS')
+    expect(r.cohort).toBe(4)
+    expect(r.items.map((i) => i.aid).sort()).toEqual(finals.map((f) => f.aid).sort())
+    expect(r.counts).toEqual({ created: finals.length - 1, alreadyMember: 1, invitationFailed: 0, failed: 0 })
+    expect(r.items.find((i) => i.aid === 'app-4-09')).toMatchObject({ status: 'ALREADY_MEMBER', userId: expect.any(String) })
+    const made = store.get('users').users.slice(before)
+    expect(made).toHaveLength(finals.length - 1)
+    expect(made.every((u) => u.role === 'GENERAL' && u.cohort === 4 && u.googleEmail === null)).toBe(true)
+    const a = await recruit.getApplication(finals[0].aid)
+    expect(a.registered).toBe(true)
+    expect(a.history[0]).toMatchObject({ action: '합격자 등록', actorName: '운영진A' })
+
+    // 다시 눌러도 안전: 모두 이미 회원, 회원 수 그대로
+    expect((await recruit.registerMembers('rct_4', 'ALL_FINAL_PASS')).counts).toEqual({ created: 0, alreadyMember: finals.length, invitationFailed: 0, failed: 0 })
+    expect(store.get('users').users).toHaveLength(before + finals.length - 1)
+    // 최종 합격자가 아니면 실패
+    expect((await recruit.registerMembers('rct_4', ['app-4-02'])).items).toEqual([{ aid: 'app-4-02', status: 'FAILED', userId: null, reason: '최종 합격자가 아닙니다.' }])
+    // 등록을 마쳤으니 최종 결과 메일 미리보기가 열린다, 등록된 지원서는 삭제 409
+    expect((await recruit.previewResultMails('rct_4', { stage: 'FINAL', targets: 'ALL' })).counts.FINAL_PASS).toBe(finals.length)
+    expect((await rejects(recruit.deleteApplication(finals[0].aid, '중복 지원'))).code).toBe('CONFLICT')
+  })
 })

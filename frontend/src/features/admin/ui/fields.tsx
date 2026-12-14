@@ -163,7 +163,7 @@ type DateTimeProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | '
   FieldBase & {
     /** date: 'YYYY-MM-DD' · time: 'HH:mm' · datetime-local: 'YYYY-MM-DDTHH:mm' (모두 한국 시간으로 읽고 쓴다) */
     kind?: 'date' | 'time' | 'datetime-local'
-    /** 시각 단위 (면접 일정은 10분, F-ARC-039) */
+    /** 시각 단위 (면접 일정은 10분, API-RCT-021) */
     stepMinutes?: number
   }
 

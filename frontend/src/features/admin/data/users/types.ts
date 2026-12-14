@@ -23,7 +23,7 @@ export interface AdminUser extends UserCore {
   invitation: InvitationState | null
   /** 비활성화된 시각 (1년 뒤 개인정보 삭제, F-AUTH-008 4) */
   deactivatedAt: IsoTime | null
-  /** 최종 합격자 일괄 등록(F-ARC-037)으로 들어온 사용자의 학과. 직접 추가하면 null */
+  /** 최종 합격자 일괄 등록(API-RCT-027)으로 들어온 사용자의 학과. 직접 추가하면 null */
   department: string | null
   created: AuditStamp
 }

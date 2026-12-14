@@ -188,10 +188,6 @@
   font: 400 14px/22px var(--font-kr);
   color: var(--ink-700);
 }
-.emptyLine {
-  padding: 16px 0;
-  color: var(--ink-700);
-}
 
 /* ── 지원폼 작성 (P-ARC-01) ── */
 .statusBar {
@@ -804,25 +800,7 @@ textarea.applyInput {
 .failTitle {
   font: 700 15px/22px var(--font-kr);
 }
-.registerTop {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
-  margin-bottom: 16px;
-}
-.registerFacts {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 12px 14px 12px 32px;
-  border-radius: 10px;
-  background: var(--field);
-  font: 400 14px/22px var(--font-kr);
-  color: var(--ink-700);
-}
 .resultBox .tableBox + .muted,
-.registerTop + .tableBox,
 .tableBox + .tableBox {
   margin-top: 12px;
 }
@@ -1182,7 +1160,6 @@ textarea.applyInput {
   }
   .critGrid,
   .interviewGrid,
-  .registerTop,
   .trace {
     grid-template-columns: minmax(0, 1fr);
   }
