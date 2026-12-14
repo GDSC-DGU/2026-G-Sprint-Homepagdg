@@ -81,6 +81,7 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
         d.boards.comments.map((c) => [c.content, c.authorName]),
         d.contents.reviews,
         d.recruit.templates.map((t) => [t.subject, t.body]),
+        d.recruit.mailTemplates.map((t) => [t.subject, t.bodyMarkdown]),
         d.recruit.criteria.items.map((c) => c.guide),
         d.recruit.form,
       ])

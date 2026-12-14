@@ -5,6 +5,7 @@ import { kstDateTime, kstToIso, PROMPT_VERSION, SCORING_MODEL, simulateScoreItem
 import { TEAM_PARTS } from '@/features/teams/data/types'
 import { ridOf, UNLOCKED, type RoundQuestion, type RoundRecord } from './rounds'
 import { simulateScoring, totalOf, type Application, type HistoryEntry, type Stage, type StageResult } from './applications'
+import type { MailTemplateKey, ResultMailTemplate } from './mail'
 import type {
   Applicant,
   ApplicantHistoryEntry,
@@ -22,7 +23,7 @@ import type {
 } from './types'
 
 /** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로, 5: 모집 회차 rounds, 6: 새 명세 지원서 applications) */
-export const RECRUIT_SEED_VERSION = 7
+export const RECRUIT_SEED_VERSION = 8
 
 /** 고정 질문 (F-ARC-001 · 005): 이름 · 학번 · 학과 · 이메일. 삭제 · 유형 변경 불가 */
 export const FIXED_QUESTIONS: readonly FormQuestion[] = [
@@ -296,7 +297,8 @@ function applicationsSeed(rounds: readonly RoundRecord[]): Application[] {
     if (results.DOCUMENT !== 'PENDING') history.push({ action: '결과 변경', before: '미정', after: label('DOCUMENT', results.DOCUMENT), actorName: A.name, at: '2026-09-11T14:00:00+09:00' })
     if (interview) history.push({ action: '면접 일정', before: null, after: `${kstDateTime(interview.startAt)} · ${interview.durationMin}분 · ${interview.location}`, actorName: A.name, at: '2026-09-11T15:00:00+09:00' })
     history.push({ action: '전형 확정', before: null, after: '서류 전형', actorName: DOC_LOCK.lockedBy, at: DOC_LOCK.lockedAt })
-    history.push({ action: '결과 메일', before: null, after: docMail === 'sent' ? '서류 결과 메일 발송 완료' : '서류 결과 메일 발송 실패', actorName: '시스템', at: docMailAt })
+    const failReason = (plan.email ?? '').startsWith('bounce') ? '받는 주소 오류' : '일시 오류'
+    history.push({ action: '결과 메일', before: null, after: docMail === 'sent' ? '서류 결과 메일 발송 완료' : `서류 결과 메일 발송 실패 (${failReason})`, actorName: '시스템', at: docMailAt })
     if (results.INTERVIEW !== 'PENDING') history.push({ action: '결과 변경', before: '미정', after: label('INTERVIEW', results.INTERVIEW), actorName: A.name, at: '2026-09-13T21:00:00+09:00' })
     const reviews = plan.memo ? [{ reviewerId: B.id, reviewerName: B.name, memo: plan.memo, manualScore: 80, updatedAt: '2026-09-11T11:00:00+09:00' }] : []
     if (plan.memo) history.push({ action: '검토 메모', before: null, after: `${B.name} 메모 · 운영진 점수 80`, actorName: B.name, at: '2026-09-11T11:00:00+09:00' })
@@ -340,6 +342,8 @@ export function createRecruitSeed(ctx: SeedContext): RecruitState {
     // 예시 지원서는 예시 화면에서만 (프로토타입 보기는 지어내지 않는다)
     rounds: sample ? withSampleLocks(rounds) : rounds,
     applications: sample ? applicationsSeed(rounds) : [],
+    mailTemplates: resultMailTemplates(ctx, sample),
+    mailJobs: [],
     form: {
       draft: { generation: 5, startDate: null, endDate: null, questions: [...FIXED_QUESTIONS, ...QUESTIONS].map((q) => ({ ...q, options: [...q.options] })) },
       draftSaved: by('A', draftAt),
@@ -356,6 +360,33 @@ export function createRecruitSeed(ctx: SeedContext): RecruitState {
 
 /** 평가 가이드 끝의 예시 표시 (예시 화면에서만) */
 const SAMPLE_GUIDE_MARK = ' (예시 기준)'
+
+/**
+ * 결과 메일 템플릿 4개 (API-RCT-022, 모집 전에 미리 만들어 둔 것). 변수는 명세 키({{name}} …).
+ * 최종 합격에는 초대 메일에서 Google 계정을 연결하라는 안내를 넣는다 (초대 링크는 AUTH 초대 메일로만).
+ * sample 이면 제목 · 서명에 예시 표시를 붙인다.
+ */
+function resultMailTemplates(ctx: SeedContext, sample: boolean): ResultMailTemplate[] {
+  const { ago } = seedTools(ctx)
+  const updatedAt = ago({ days: 3, hours: 2 })
+  const mark = sample ? '[예시] ' : ''
+  const sign = `\n\nGDGoC DGU 운영진 드림${sample ? '\n(예시 메일: 실제로 보내지 않습니다)' : ''}`
+  const t = (key: MailTemplateKey, subject: string, body: string): ResultMailTemplate => ({ key, subject: `${mark}${subject}`, bodyMarkdown: `${body}${sign}`, version: 1, updatedAt })
+  return [
+    t(
+      'DOC_PASS',
+      '[GDGoC DGU] {{name}}님 서류 전형 결과 안내',
+      '{{name}}님, 안녕하세요.\n\nGDGoC DGU {{cohort}} 모집에 지원해 주셔서 감사합니다. **서류 전형에 합격**하셨습니다.\n\n- 면접 일시: {{interviewAt}}\n- 면접 장소: {{interviewLocation}}\n\n일정이 어려우면 이 메일에 답장으로 알려 주세요.',
+    ),
+    t('DOC_FAIL', '[GDGoC DGU] {{name}}님 서류 전형 결과 안내', '{{name}}님, 안녕하세요.\n\nGDGoC DGU {{cohort}} 모집에 지원해 주셔서 감사합니다. 아쉽게도 이번에는 함께하지 못하게 되었습니다.\n다음 모집에서 다시 만나기를 바랍니다.'),
+    t(
+      'FINAL_PASS',
+      '[GDGoC DGU] {{name}}님 최종 합격 안내',
+      '{{name}}님, GDGoC DGU {{cohort}} **최종 합격**을 축하드립니다.\n\n홈페이지 회원 초대 메일이 {{email}}(으)로 따로 갑니다. 초대 메일에서 Google 계정을 연결해 주세요.\n첫 모임 안내도 이어서 보내 드립니다.',
+    ),
+    t('FINAL_FAIL', '[GDGoC DGU] {{name}}님 최종 결과 안내', '{{name}}님, 안녕하세요.\n\n면접에 참여해 주셔서 감사합니다. 아쉽게도 이번에는 함께하지 못하게 되었습니다.\n다음 모집에서 다시 만나기를 바랍니다.'),
+  ]
+}
 
 /**
  * 메일 템플릿 (기본 4종 + 직접 만든 1개). 면접 장소는 {{면접장소}} 변수 (면접 일정에 적은 장소).
@@ -624,6 +655,8 @@ export function createRecruitSampleSeed(ctx: SeedContext): RecruitState {
   return {
     rounds: withSampleLocks(rounds),
     applications: applicationsSeed(rounds),
+    mailTemplates: resultMailTemplates(ctx, true),
+    mailJobs: [],
     form: { draft: null, draftSaved: null, published, publishedStamp: by('A', at(21, '10:00')) },
     criteria,
     applicants,

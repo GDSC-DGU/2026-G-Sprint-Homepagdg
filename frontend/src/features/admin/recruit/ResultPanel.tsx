@@ -5,6 +5,7 @@ import { Dialog, Panel, RadioGroup, TextField, useToast } from '../ui'
 import { IconLock } from '../ui/icons'
 import { Button, FixedBadge, MailBadge, StageResultBadge } from './badges'
 import { useAction } from './hooks'
+import { MailFlowDialog } from './MailFlowDialog'
 import s from './recruit.module.css'
 
 const PICKS: readonly StageResult[] = ['PENDING', 'PASS', 'FAIL']
@@ -16,6 +17,7 @@ const PICKS: readonly StageResult[] = ['PENDING', 'PASS', 'FAIL']
 export function ResultPanel({ a }: { a: ApplicationDetail }) {
   const repos = useAdminRepos()
   const toast = useToast()
+  const [mailStage, setMailStage] = useState<Stage | null>(null)
   const [doc, setDoc] = useState<StageResult>(a.stages.DOCUMENT.result)
   const [int, setInt] = useState<StageResult>(a.stages.INTERVIEW.result)
   // 저장된 결과가 바뀌면(목록에서 일괄 변경 등) 고르던 값도 맞춘다
@@ -89,6 +91,11 @@ export function ResultPanel({ a }: { a: ApplicationDetail }) {
         />
         <p className={`${s.inline} ${s.sub}`}>
           결과 메일 {st.mailStatus === 'NOT_SENT' ? MAIL_STATUS_LABEL.NOT_SENT : <MailBadge status={st.mailStatus} />}
+          {st.mailStatus === 'FAILED' && (
+            <Button variant="secondary" size="xs" disabledReason={lock.locked ? undefined : `${STAGE_LABEL[stage]}을 확정해야 보낼 수 있습니다. 지원자 목록에서 확정해 주세요.`} onClick={() => setMailStage(stage)}>
+              다시 보내기
+            </Button>
+          )}
         </p>
       </section>
     )
@@ -113,6 +120,7 @@ export function ResultPanel({ a }: { a: ApplicationDetail }) {
           </Button>
         </div>
       </form>
+      {mailStage && <MailFlowDialog rid={a.rid} stage={mailStage} targets={[a.aid]} onClose={() => setMailStage(null)} />}
     </Panel>
   )
 }

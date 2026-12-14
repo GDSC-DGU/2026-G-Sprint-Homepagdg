@@ -23,6 +23,7 @@ import type {
 import type { Recruitment, RecruitmentInput, RecruitmentPatch, RoundCriteria, RoundCriteriaItem, RoundForm, RoundQuestion } from './rounds'
 import type { Page } from '../common/types'
 import type { ApplicationDetail, ApplicationList, ApplicationListQuery, InterviewInput, ResultChangeResponse, ScoringStatus, Stage, StageResult } from './applications'
+import type { MailJob, MailPreview, MailResendStarted, MailSendInput, MailSendStarted, MailTemplateKey, MailVariable, ResultMailTemplate, TestMailSent } from './mail'
 
 /**
  * 모집 관리 저장소 (메서드 하나 = 명세서 API 하나). 주인: 2단계 모집 담당.
@@ -69,6 +70,22 @@ export interface RecruitRepository {
   rescoreApplication(aid: string): Promise<{ aid: string; scoringStatus: ScoringStatus; criteriaVersion: number }>
   /** API-RCT-032 PATCH /api/v1/admin/applications/{aid}/applicant-email — 같은 회차의 다른 지원서 이메일이면 409 */
   updateApplicantEmail(aid: string, email: string): Promise<{ aid: string; email: string; updatedAt: string }>
+
+  // 결과 메일 (F-RCT-008 · 009)
+  /** API-RCT-022 GET /api/v1/admin/mail-templates — 템플릿 4개 · 쓸 수 있는 변수 */
+  listMailTemplates(): Promise<{ templates: ResultMailTemplate[]; variables: MailVariable[] }>
+  /** API-RCT-023 PUT /api/v1/admin/mail-templates/{key} — 버전이 오른다. 없는 변수 · 그 템플릿에서 못 쓰는 변수면 400 */
+  saveMailTemplate(key: MailTemplateKey, body: { subject: string; bodyMarkdown: string }): Promise<{ key: MailTemplateKey; version: number }>
+  /** API-RCT-034 POST /api/v1/admin/mail-templates/{key}/test — 로그인한 운영진 주소로 (예시 값으로 채움) */
+  sendMailTemplateTest(key: MailTemplateKey): Promise<TestMailSent>
+  /** API-RCT-024 POST /api/v1/admin/recruitments/{rid}/mails { dryRun: true } — 대상 수 · 제외 · 미리보기. 전형 미확정 · 최종 합격자 회원 등록 전이면 409 */
+  previewResultMails(rid: string, body: MailSendInput): Promise<MailPreview>
+  /** API-RCT-024 같은 주소 { dryRun: false } — 발송 작업 만들기 (202) */
+  sendResultMails(rid: string, body: MailSendInput): Promise<MailSendStarted>
+  /** API-RCT-025 GET /api/v1/admin/mail-jobs/{jobId} — 진행 상황 · 실패 목록 */
+  getMailJob(jobId: string): Promise<MailJob>
+  /** API-RCT-026 POST /api/v1/admin/mail-jobs/{jobId}/resend — 실패한 사람만 (aids 없으면 실패 전체) */
+  resendMailJob(jobId: string, aids?: string[]): Promise<MailResendStarted>
 
   // ── 아래는 예전 명세(ARC). 지원자 · 메일 · 합격자 등록 화면을 RCT 로 옮길 때 지운다 ──
   // 지원폼

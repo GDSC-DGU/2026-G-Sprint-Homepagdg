@@ -1,258 +1,133 @@
 import { sampleOnly } from '../sample'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { actorLabel, adminKeys, errorMessage, useAdminRepos } from '../data'
-import { batchCounts } from '../data/recruit/rules'
-import { MAIL_RESULTS, type MailBatch, type MailResult, type MailTarget } from '../data/recruit/types'
+import { adminKeys, errorMessage, useAdminRepos } from '../data'
+import { STAGE_LABEL, type Stage } from '../data/recruit/applications'
+import { EXCLUDE_LABEL, MAIL_STAGE, mailErrorLabel, STAGE_MAIL_LABEL, TEMPLATE_LABEL, type ExcludeReason, type MailJob, type MailPreview, type MailTemplateKey } from '../data/recruit/mail'
 import { adminPath } from '../screens'
-import { Checkbox, Dialog, StatusBadge, formatDateTimeLong, formatNumber, useConfirm } from '../ui'
-import { Button, DialogError, ResultBadge, TableBox } from './badges'
-import { keepPrevious, useAction } from './hooks'
+import { Dialog, StatusBadge, formatNumber } from '../ui'
+import { Button, DialogError, TableBox } from './badges'
+import { useAction } from './hooks'
 import s from './recruit.module.css'
 
+const KEYS: Record<Stage, readonly MailTemplateKey[]> = { DOCUMENT: ['DOC_PASS', 'DOC_FAIL'], INTERVIEW: ['FINAL_PASS', 'FINAL_FAIL'] }
+/** 진행 상황을 다시 묻는 간격 (밀리초) */
+const POLL_MS = 500
+
 export interface MailFlowProps {
-  open: boolean
+  rid: string
+  /** 결과 전형 (면접 전형 = 최종 결과 메일) */
+  stage: Stage
+  /** 'ALL' 이면 그 전형 전체, 배열이면 그 지원자만 (상세의 [다시 보내기]) */
+  targets: 'ALL' | string[]
   onClose: () => void
-  /** 보고 있는 발송 작업. 없으면 새 일괄 발송을 고르는 화면 (P-ARC-04) */
-  batchId: string | null
-  /** 발송 · 재발송을 시작하면 그 작업 id */
-  onStarted: (batchId: string) => void
 }
 
 /**
- * 이메일 일괄 발송 (P-ARC-04, F-ARC-018~020) → 보내는 중 → 발송 결과 (P-ARC-05, F-ARC-021~023) 를 한 팝업에서.
- * 발송은 예시 저장소 안에서 이어서 처리되므로 보내는 중에 팝업을 닫아도 계속된다 (F-ARC-020 6). 실제로 메일을 보내지 않는다.
+ * 결과 메일 보내기 (P-ARC-04 · 05, F-RCT-008, API-RCT-024~026): 미리보기 → 발송 → 진행 상황 · 실패한 사람 다시 보내기를 한 팝업에서.
+ * 발송은 서버가 이어서 하므로 팝업을 닫아도 끝까지 간다. 성공한 지원자는 그 전형 결과가 고정된다.
  */
-export function MailFlowDialog({ open, onClose, batchId, onStarted }: MailFlowProps) {
-  const repos = useAdminRepos()
-  const batch = useQuery({ queryKey: adminKeys.section('recruit', 'batch', batchId), queryFn: () => repos.recruit.getBatch(batchId!), enabled: open && !!batchId })
-  const phase = !batchId ? 'compose' : !batch.data ? 'loading' : batch.data.status === 'sending' ? 'sending' : 'result'
-  const title = phase === 'compose' ? '이메일 일괄 발송' : phase === 'result' ? '발송 결과' : '메일 보내는 중'
-  const closeRef = useRef<HTMLButtonElement>(null)
-
+export function MailFlowDialog({ rid, stage, targets, onClose }: MailFlowProps) {
+  const [jobId, setJobId] = useState<string | null>(null)
+  const mailName = STAGE_MAIL_LABEL[stage]
   return (
     <Dialog
-      open={open}
+      open
       onClose={onClose}
       size="lg"
-      title={title}
+      title={jobId ? `${mailName} 발송` : `${mailName} 보내기`}
       description={
-        phase === 'compose'
-          ? `전형 결과별 발송 대상과 템플릿을 확인하고 보냅니다.${sampleOnly(' 예시 화면이라 실제로 메일을 보내지 않습니다.')}`
-          : phase === 'sending'
-            ? '팝업을 닫아도 발송은 계속됩니다. 끝나면 지원자 관리에 결과가 보입니다.'
-            : undefined
+        jobId
+          ? '팝업을 닫아도 발송은 이어집니다. 끝나면 지원자 목록의 결과 메일 칸에 보입니다.'
+          : `${STAGE_LABEL[stage]} 결과대로 템플릿을 골라 보냅니다. 보내기 전에 대상과 내용을 확인해 주세요.${sampleOnly(' 예시 화면이라 실제로 메일을 보내지 않습니다.')}`
       }
       footer={
-        phase === 'compose' ? undefined : (
-          <Button ref={closeRef} variant={phase === 'result' ? 'primary' : 'secondary'} onClick={onClose}>
+        jobId ? (
+          <Button variant="secondary" onClick={onClose}>
             닫기
           </Button>
-        )
+        ) : undefined
       }
     >
-      {phase === 'compose' && <Compose onCancel={onClose} onStarted={onStarted} />}
-      {phase === 'loading' && (batch.isError ? <DialogError message={errorMessage(batch.error)} /> : <p role="status">발송 기록을 불러오는 중입니다…</p>)}
-      {(phase === 'sending' || phase === 'result') && batch.data && <BatchView batch={batch.data} onStarted={onStarted} />}
+      {jobId ? <JobView jobId={jobId} /> : <Preview rid={rid} stage={stage} targets={targets} onCancel={onClose} onStarted={setJobId} />}
     </Dialog>
   )
 }
 
-// ── P-ARC-04 고르기 ──
+// ── 미리보기 (dryRun) ──
 
-function Compose({ onCancel, onStarted }: { onCancel: () => void; onStarted: (id: string) => void }) {
+function Preview({ rid, stage, targets, onCancel, onStarted }: Omit<MailFlowProps, 'onClose'> & { onCancel: () => void; onStarted: (jobId: string) => void }) {
   const repos = useAdminRepos()
-  const confirm = useConfirm()
   const base = useId()
-  const [excludeSent, setExcludeSent] = useState(true)
-  const targets = useQuery({ queryKey: adminKeys.section('recruit', 'mailTargets', excludeSent), queryFn: () => repos.recruit.mailTargets(excludeSent), placeholderData: keepPrevious })
-  const templates = useQuery({ queryKey: adminKeys.section('recruit', 'templates'), queryFn: () => repos.recruit.listTemplates() })
-  const [pick, setPick] = useState<Partial<Record<MailResult, string>>>({})
-  const [include, setInclude] = useState<Partial<Record<MailResult, boolean>>>({})
-  const [preview, setPreview] = useState<{ result: MailResult; index: number } | null>(null)
+  const body = { stage: MAIL_STAGE[stage], targets }
+  const preview = useQuery({ queryKey: adminKeys.section('recruit', 'mailPreview', rid, body), queryFn: () => repos.recruit.previewResultMails(rid, body), retry: false })
+  const send = useAction(() => repos.recruit.sendResultMails(rid, body))
   const [error, setError] = useState<string | null>(null)
-  const send = useAction(repos.recruit.sendBatch)
-
-  const list = targets.data ?? []
-  const byResult = (r: MailResult) => list.find((t) => t.result === r)
-  const templateOf = (t: MailTarget) => pick[t.result] ?? t.defaultTemplateId ?? ''
-  const included = (t: MailTarget) => t.count > 0 && (include[t.result] ?? true)
-  const chosen = list.filter(included)
-  const total = chosen.reduce((sum, t) => sum + t.count, 0)
-  const missingTemplate = chosen.find((t) => !templateOf(t))
-
-  const previewTarget = preview ? byResult(preview.result) : undefined
-  const previewApplicant = previewTarget?.applicantIds[preview!.index]
-  const previewTpl = previewTarget ? templateOf(previewTarget) : ''
-  const mail = useQuery({
-    queryKey: adminKeys.section('recruit', 'mailPreview', previewTpl, previewApplicant),
-    queryFn: () => repos.recruit.mailPreview(previewTpl, previewApplicant),
-    enabled: !!previewTpl && !!previewApplicant,
-  })
+  const p = preview.data
+  const total = p ? Object.values(p.counts).reduce((sum, n) => sum + (n ?? 0), 0) : 0
 
   const start = async () => {
     setError(null)
-    const summary = chosen.map((t) => `${t.result} ${t.count}명`).join(' · ')
-    const ok = await confirm({
-      title: `선택한 ${total}명에게 발송할까요?`,
-      body: `${summary}. 발송에 성공한 지원자는 그 단계 결과가 잠기고, 실패한 지원자는 잠기지 않습니다. 발송 중에 팝업을 닫아도 발송은 계속됩니다.`,
-      confirmLabel: '발송',
-    })
-    if (!ok) return
     try {
-      const b = await send.run({ targets: chosen.map((t) => ({ result: t.result, templateId: templateOf(t) })), excludeSent })
-      onStarted(b.id)
+      const r = await send.run()
+      onStarted(r.jobId)
     } catch (e) {
       setError(errorMessage(e))
     }
   }
 
-  const noInterview = byResult('서류 합격')?.excludedNoInterview ?? 0
-  const blocked = total === 0 ? '보낼 대상이 없습니다.' : missingTemplate ? `${missingTemplate.result} 템플릿을 골라 주세요.` : undefined
+  if (preview.isError) {
+    return (
+      <>
+        <DialogError message={errorMessage(preview.error)} />
+        <div className={s.composeFoot}>
+          <span />
+          <div className={s.composeActions}>
+            <Button variant="secondary" onClick={onCancel}>
+              닫기
+            </Button>
+          </div>
+        </div>
+      </>
+    )
+  }
+  if (!p) return <p role="status">보낼 대상과 메일 내용을 확인하는 중입니다…</p>
 
   return (
     <>
-      <Checkbox
-        label="이미 발송 완료된 지원자 제외"
-        description="같은 결과 메일을 이미 받은 지원자는 빼고 보냅니다. 발송 실패 건은 대상에 포함합니다."
-        checked={excludeSent}
-        onChange={(e) => {
-          setExcludeSent(e.target.checked)
-          setPreview(null)
-        }}
-      />
-      <TableBox label="결과별 발송 대상">
-        <table className={s.simpleTable} aria-busy={targets.isFetching || undefined}>
-          <caption className="visually-hidden">전형 결과별 발송 대상과 템플릿</caption>
-          <thead>
-            <tr>
-              <th scope="col">보내기</th>
-              <th scope="col">전형 결과</th>
-              <th scope="col" className={s.numCol}>
-                대상
-              </th>
-              <th scope="col">템플릿</th>
-              <th scope="col">
-                <span className="visually-hidden">미리보기</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {!targets.data
-              ? MAIL_RESULTS.map((r) => (
-                  <tr key={r}>
-                    <td colSpan={5}>
-                      <span className={s.skeletonLine} aria-hidden="true" />
-                    </td>
-                  </tr>
-                ))
-              : list.map((t) => {
-                  const options = (templates.data ?? []).filter((x) => x.result === t.result)
-                  const selectId = `${base}-${t.result}`
-                  const on = included(t)
-                  return (
-                    <tr key={t.result}>
-                      <td>
-                        <label className={s.cellCheck}>
-                          <input type="checkbox" checked={on} disabled={t.count === 0} aria-label={`${t.result} 보내기`} onChange={(e) => setInclude({ ...include, [t.result]: e.target.checked })} />
-                        </label>
-                      </td>
-                      <th scope="row">
-                        <ResultBadge result={t.result} />
-                      </th>
-                      <td className={s.numCol}>
-                        <span className="num">{formatNumber(t.count)}</span>명{t.result === '서류 합격' && noInterview > 0 && <span className={s.cellNote}>면접 일정 미지정 {noInterview}명 제외</span>}
-                      </td>
-                      <td>
-                        <label htmlFor={selectId} className="visually-hidden">
-                          {t.result} 템플릿
-                        </label>
-                        <select
-                          id={selectId}
-                          className={s.cellSelect}
-                          value={templateOf(t)}
-                          disabled={!on}
-                          onChange={(e) => {
-                            setPick({ ...pick, [t.result]: e.target.value })
-                            if (preview?.result === t.result) setPreview({ ...preview, index: 0 })
-                          }}
-                        >
-                          {!templateOf(t) && <option value="">템플릿 선택</option>}
-                          {options.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.name}
-                              {o.isDefault ? ' (기본)' : ''}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <Button
-                          variant="secondary"
-                          size="xs"
-                          aria-label={`${t.result} 메일 미리보기`}
-                          aria-pressed={preview?.result === t.result}
-                          disabledReason={t.count === 0 ? '발송 대상이 없습니다.' : !templateOf(t) ? '템플릿을 먼저 골라 주세요.' : undefined}
-                          onClick={() => setPreview(preview?.result === t.result ? null : { result: t.result, index: 0 })}
-                        >
-                          미리보기
-                        </Button>
-                      </td>
-                    </tr>
-                  )
-                })}
-          </tbody>
-        </table>
-      </TableBox>
-      <p className={s.muted}>미정은 발송에서 제외합니다. 서류 합격은 면접 일정(일시 · 담당자)이 정해진 지원자에게만 보냅니다.</p>
-
-      {preview && previewTarget && (
-        <section className={s.mailPreview} aria-labelledby={`${base}-pv`}>
-          <div className={s.mailPreviewHead}>
-            <h3 id={`${base}-pv`} className={s.mailPreviewTitle}>
-              미리보기 · {preview.result}
-            </h3>
-            <div className={s.pager} role="group" aria-label="미리볼 지원자">
-              <Button variant="secondary" size="xs" disabledReason={preview.index === 0 ? '첫 번째 대상입니다.' : undefined} onClick={() => setPreview({ ...preview, index: preview.index - 1 })}>
-                이전
-              </Button>
-              <span className="num" aria-live="polite">
-                {preview.index + 1} / {previewTarget.count}
-              </span>
-              <Button
-                variant="secondary"
-                size="xs"
-                disabledReason={preview.index >= previewTarget.count - 1 ? '마지막 대상입니다.' : undefined}
-                onClick={() => setPreview({ ...preview, index: preview.index + 1 })}
-              >
-                다음
-              </Button>
-            </div>
-          </div>
-          {mail.data ? (
-            <div className={s.mailBox}>
-              <p className={s.mailTo}>받는 사람: {mail.data.to}</p>
-              <p className={s.mailSubject}>{mail.data.subject}</p>
-              <div className={s.mailBody}>{mail.data.body}</div>
-            </div>
-          ) : (
-            <p role="status">미리보기를 만드는 중입니다…</p>
-          )}
-        </section>
+      <ul className={s.statTiles} aria-label="템플릿별 보낼 사람">
+        {KEYS[stage].map((k) => (
+          <li key={k}>
+            <span className={s.statLabel}>{TEMPLATE_LABEL[k]}</span>
+            <span className={`num ${s.statValue}`}>{formatNumber(p.counts[k] ?? 0)}</span>
+          </li>
+        ))}
+        <li>
+          <span className={s.statLabel}>제외</span>
+          <span className={`num ${s.statValue}`}>{formatNumber(p.excluded.length)}</span>
+        </li>
+      </ul>
+      {p.quotaWarning && (
+        <p className={s.warnLine}>
+          <StatusBadge tone="warning">일일 한도</StatusBadge> 보낼 사람 {formatNumber(p.quotaWarning.total)}명이 Gmail 하루 발송 한도(약 {formatNumber(p.quotaWarning.dailyLimit)}명)를 넘어 일부가 실패할 수 있습니다.
+        </p>
       )}
+      {p.excluded.length > 0 && <Excluded list={p.excluded} />}
+      {p.previews.length > 0 && <Previews id={base} previews={p.previews} />}
 
+      <p className={`${s.muted} ${s.sendNote}`}>발송에 성공한 지원자는 {STAGE_LABEL[stage]} 결과가 고정되어 더 바꿀 수 없습니다. 실패한 지원자는 고정되지 않으며 다시 보낼 수 있습니다.</p>
       <DialogError message={error} />
       <div className={s.composeFoot}>
         <p className={s.composeTotal}>
-          전체 <strong className="num">{formatNumber(total)}</strong>명
+          보낼 사람 <strong className="num">{formatNumber(total)}</strong>명
         </p>
         <div className={s.composeActions}>
           <Button variant="secondary" onClick={onCancel} disabled={send.pending}>
             취소
           </Button>
-          <Button busy={send.pending} disabledReason={send.pending ? undefined : blocked} onClick={() => void start()}>
-            {formatNumber(total)}명에게 발송
+          <Button busy={send.pending} disabledReason={send.pending ? undefined : total === 0 ? '보낼 대상이 없습니다.' : undefined} onClick={() => void start()}>
+            {formatNumber(total)}명에게 보내기
           </Button>
         </div>
       </div>
@@ -260,55 +135,107 @@ function Compose({ onCancel, onStarted }: { onCancel: () => void; onStarted: (id
   )
 }
 
-// ── 보내는 중 · P-ARC-05 발송 결과 ──
+/** 제외된 사람: 사유별 인원 + 펼치면 이름 */
+function Excluded({ list }: { list: MailPreview['excluded'] }) {
+  const groups = new Map<ExcludeReason, string[]>()
+  for (const x of list) groups.set(x.reason, [...(groups.get(x.reason) ?? []), x.name || x.aid])
+  return (
+    <details className={s.excludedBox}>
+      <summary>
+        제외 {formatNumber(list.length)}명 ·{' '}
+        {[...groups]
+          .map(([r, names]) => `${EXCLUDE_LABEL[r]} ${names.length}`)
+          .join(' · ')}
+      </summary>
+      <dl className={s.excludedList}>
+        {[...groups].map(([r, names]) => (
+          <div key={r}>
+            <dt>{EXCLUDE_LABEL[r]}</dt>
+            <dd>{names.join(', ')}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )
+}
 
-function BatchView({ batch, onStarted }: { batch: MailBatch; onStarted: (id: string) => void }) {
+function Previews({ id, previews }: { id: string; previews: MailPreview['previews'] }) {
+  const [key, setKey] = useState<MailTemplateKey>(previews[0].templateKey)
+  const p = previews.find((x) => x.templateKey === key) ?? previews[0]
+  return (
+    <section className={s.mailPreview} aria-labelledby={`${id}-pv`}>
+      <div className={s.mailPreviewHead}>
+        <h3 id={`${id}-pv`} className={s.mailPreviewTitle}>
+          미리보기
+        </h3>
+        {previews.length > 1 && (
+          <div className={s.pager} role="group" aria-label="미리볼 템플릿">
+            {previews.map((x) => (
+              <Button key={x.templateKey} variant={x.templateKey === p.templateKey ? 'primary' : 'secondary'} size="xs" aria-pressed={x.templateKey === p.templateKey} onClick={() => setKey(x.templateKey)}>
+                {TEMPLATE_LABEL[x.templateKey]}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className={s.mailBox} tabIndex={0} role="region" aria-label={`${TEMPLATE_LABEL[p.templateKey]} 메일 미리보기`}>
+        <p className={s.mailTo}>
+          {TEMPLATE_LABEL[p.templateKey]} · 받는 사람 예: {p.sampleName}
+        </p>
+        <p className={s.mailSubject}>{p.subject}</p>
+        <div className={s.mailBody}>{p.body}</div>
+      </div>
+    </section>
+  )
+}
+
+// ── 진행 상황 · 다시 보내기 ──
+
+function JobView({ jobId }: { jobId: string }) {
   const repos = useAdminRepos()
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const c = batchCounts(batch)
-  const sending = batch.status === 'sending'
-  const failures = batch.items.filter((i) => i.state === 'failed')
+  const qc = useQueryClient()
+  const key = adminKeys.section('recruit', 'mailJob', jobId)
+  const job = useQuery({ queryKey: key, queryFn: () => repos.recruit.getMailJob(jobId), refetchInterval: (q) => (q.state.data?.status === 'DONE' ? false : POLL_MS) })
+  const resend = useAction((aids?: string[]) => repos.recruit.resendMailJob(jobId, aids))
+  const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [busyId, setBusyId] = useState<string | null>(null)
-  const resend = useAction(repos.recruit.resend)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const running = job.data?.status !== 'DONE'
 
-  // 보내는 중 ↔ 결과로 바뀌면 그 화면 제목으로 초점 (누른 버튼이 사라져 초점을 잃지 않게)
+  // 보내는 중 ↔ 끝남이 바뀌면 그 제목으로 초점 (누른 버튼이 사라져 초점을 잃지 않게)
   useEffect(() => {
-    headingRef.current?.focus()
-  }, [sending])
+    if (job.data) headingRef.current?.focus()
+  }, [running, job.data])
 
-  const again = async (applicantIds?: string[]) => {
+  const again = async (aids?: string[]) => {
     setError(null)
-    setBusyId(applicantIds?.[0] ?? 'all')
+    setBusy(aids?.[0] ?? 'all')
     try {
-      const b = await resend.run(applicantIds ? { batchId: batch.id, applicantIds } : { batchId: batch.id, failedOnly: true })
-      onStarted(b.id)
+      await resend.run(aids)
+      await qc.invalidateQueries({ queryKey: key })
     } catch (e) {
       setError(errorMessage(e))
     } finally {
-      setBusyId(null)
+      setBusy(null)
     }
   }
 
-  if (sending) {
+  if (!job.data) return job.isError ? <DialogError message={errorMessage(job.error)} /> : <p role="status">발송 작업을 불러오는 중입니다…</p>
+  const j: MailJob = job.data
+  const done = j.sent + j.failed
+  const authFailed = j.failures.some((f) => f.error === 'MAIL_AUTH_FAILED')
+
+  if (running) {
     return (
       <div className={s.progressBox}>
         <h3 ref={headingRef} tabIndex={-1} className={s.batchHeading}>
-          {batch.kind === 'resend' ? '실패 건 재발송' : '일괄 발송'} 중 · {formatNumber(c.processed)} / {formatNumber(c.requested)}명 처리
+          {j.attempt > 1 ? '다시 보내는 중' : '보내는 중'} · {formatNumber(done)} / {formatNumber(j.total)}명
         </h3>
-        <div
-          className={s.progress}
-          role="progressbar"
-          aria-label="메일 발송 진행"
-          aria-valuemin={0}
-          aria-valuemax={c.requested}
-          aria-valuenow={c.processed}
-          aria-valuetext={`${c.requested}명 중 ${c.processed}명 처리`}
-        >
-          <span style={{ width: `${c.requested ? (c.processed / c.requested) * 100 : 0}%` }} />
+        <div className={s.progress} role="progressbar" aria-label="메일 발송 진행" aria-valuemin={0} aria-valuemax={j.total} aria-valuenow={done} aria-valuetext={`${j.total}명 중 ${done}명 처리`}>
+          <span style={{ width: `${j.total ? (done / j.total) * 100 : 0}%` }} />
         </div>
         <p className={s.muted}>
-          성공 <span className="num">{c.succeeded}</span> · 실패 <span className="num">{c.failed}</span> · 팝업을 닫아도 발송은 계속됩니다.
+          성공 <span className="num">{j.sent}</span> · 실패 <span className="num">{j.failed}</span>
         </p>
       </div>
     )
@@ -317,46 +244,41 @@ function BatchView({ batch, onStarted }: { batch: MailBatch; onStarted: (id: str
   return (
     <div className={s.resultBox}>
       <h3 ref={headingRef} tabIndex={-1} className={s.batchHeading}>
-        {batch.kind === 'resend' ? '실패 건 재발송' : '일괄 발송'}을 마쳤습니다
+        발송을 마쳤습니다{j.attempt > 1 ? ` (${j.attempt}번째 시도까지)` : ''}
       </h3>
       <p className="visually-hidden" role="status">
-        발송을 마쳤습니다. 요청 {c.requested}건, 성공 {c.succeeded}건, 실패 {c.failed}건.
+        발송을 마쳤습니다. 전체 {j.total}명, 성공 {j.sent}명, 실패 {j.failed}명.
       </p>
-      <dl className={s.batchFacts}>
-        <div>
-          <dt>발송 시각</dt>
-          <dd>{formatDateTimeLong(batch.finishedAt ?? batch.at)}</dd>
-        </div>
-        <div>
-          <dt>발송 계정</dt>
-          <dd>{actorLabel(batch.by)}</dd>
-        </div>
-      </dl>
       <ul className={s.statTiles} aria-label="발송 건수">
         <li>
-          <span className={s.statLabel}>요청</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.requested)}</span>
+          <span className={s.statLabel}>전체</span>
+          <span className={`num ${s.statValue}`}>{formatNumber(j.total)}</span>
         </li>
         <li>
           <span className={s.statLabel}>성공</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.succeeded)}</span>
+          <span className={`num ${s.statValue}`}>{formatNumber(j.sent)}</span>
         </li>
-        <li data-tone={c.failed ? 'danger' : undefined}>
+        <li data-tone={j.failed ? 'danger' : undefined}>
           <span className={s.statLabel}>실패</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.failed)}</span>
+          <span className={`num ${s.statValue}`}>{formatNumber(j.failed)}</span>
         </li>
       </ul>
 
-      {failures.length === 0 ? (
+      {j.failures.length === 0 ? (
         <p className={s.allSent}>
-          <StatusBadge tone="success">모두 보냄</StatusBadge> 실패한 메일이 없습니다. 보낸 지원자의 결과는 잠겼습니다.
+          <StatusBadge tone="success">모두 보냄</StatusBadge> 실패한 메일이 없습니다. 받은 지원자의 결과는 고정되었습니다.
         </p>
       ) : (
         <>
+          {authFailed && (
+            <p className={s.warnLine} role="alert">
+              <StatusBadge tone="danger">Gmail 연결</StatusBadge> {mailErrorLabel('MAIL_AUTH_FAILED')}
+            </p>
+          )}
           <div className={s.failHead}>
-            <h4 className={s.failTitle}>발송 실패 {failures.length}건</h4>
-            <Button variant="secondary" size="xs" busy={busyId === 'all'} disabled={!!busyId && busyId !== 'all'} onClick={() => void again()}>
-              실패 건 모두 재발송 ({failures.length})
+            <h4 className={s.failTitle}>발송 실패 {j.failures.length}명</h4>
+            <Button variant="secondary" size="xs" busy={busy === 'all'} disabled={!!busy && busy !== 'all'} onClick={() => void again()}>
+              실패한 {j.failures.length}명 모두 다시 보내기
             </Button>
           </div>
           <TableBox label="발송 실패 목록">
@@ -365,37 +287,24 @@ function BatchView({ batch, onStarted }: { batch: MailBatch; onStarted: (id: str
               <thead>
                 <tr>
                   <th scope="col">이름</th>
-                  <th scope="col">이메일</th>
-                  <th scope="col">적용 결과</th>
                   <th scope="col">실패 사유</th>
                   <th scope="col">
-                    <span className="visually-hidden">재발송</span>
+                    <span className="visually-hidden">다시 보내기</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {failures.map((f) => (
-                  <tr key={f.applicantId}>
+                {j.failures.map((f) => (
+                  <tr key={f.aid}>
                     <th scope="row" className={s.nowrap}>
-                      <Link className={s.nameLink} to={adminPath.applicant(f.applicantId)}>
+                      <Link className={s.nameLink} to={adminPath.applicant(f.aid)}>
                         {f.name}
                       </Link>
                     </th>
-                    <td className={s.breakAll}>{f.email}</td>
+                    <td className={s.reasonCell}>{mailErrorLabel(f.error)}</td>
                     <td>
-                      <ResultBadge result={f.result} />
-                    </td>
-                    <td className={s.reasonCell}>{f.reason}</td>
-                    <td>
-                      <Button
-                        variant="secondary"
-                        size="xs"
-                        aria-label={`${f.name} 재발송`}
-                        busy={busyId === f.applicantId}
-                        disabled={!!busyId && busyId !== f.applicantId}
-                        onClick={() => void again([f.applicantId])}
-                      >
-                        재발송
+                      <Button variant="secondary" size="xs" aria-label={`${f.name} 다시 보내기`} busy={busy === f.aid} disabled={!!busy && busy !== f.aid} onClick={() => void again([f.aid])}>
+                        다시 보내기
                       </Button>
                     </td>
                   </tr>
@@ -403,7 +312,7 @@ function BatchView({ batch, onStarted }: { batch: MailBatch; onStarted: (id: str
               </tbody>
             </table>
           </TableBox>
-          <p className={s.muted}>주소 오류는 이름을 눌러 지원서 상세에서 이메일을 고친 뒤 다시 보내 주세요. 같은 템플릿으로 다시 보냅니다.</p>
+          <p className={s.muted}>주소 오류는 이름을 눌러 지원서 상세에서 이메일을 고친 뒤 다시 보내 주세요. 다시 보낼 때는 지원서의 지금 이메일로, 처음 발송 때 템플릿 버전으로 보냅니다.</p>
         </>
       )}
       <DialogError message={error} />
