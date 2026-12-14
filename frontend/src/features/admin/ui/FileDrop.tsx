@@ -30,10 +30,10 @@ export interface FileDropValue {
 /**
  * 파일 고르기 + 끌어 놓기 + 미리보기 (썸네일 · 소개 이미지 · 포스터 · 리뷰 사진 · 첨부).
  * - 규칙(형식 · 용량 · 안내 문구)은 data/common/fileRules.ts 의 FILE_RULES 에서 고른다. 맞지 않으면 onSelect 를 부르지 않고 오류 문장
- * - 고른 파일은 onSelect(file) 로 넘긴다 → 화면이 repos.uploads.upload(file, 'projectThumbnail') 로 올리고 value 를 바꾼다
- * - 다시 고르면 교체 (F-APJ-005 3). 키보드: [파일 선택] 버튼 → 시스템 파일 창
+ * - 고른 파일은 onSelect(file) 로 넘긴다 → 화면이 repos.uploads.upload(file, 'introImage') 로 올리고 value 를 바꾼다
+ * - 다시 고르면 교체 (F-PRJ-003). 키보드: [파일 선택] 버튼 → 시스템 파일 창
  *
- *   <FileDrop label="썸네일" required rule={FILE_RULES.projectThumbnail} value={thumb} busy={uploading}
+ *   <FileDrop label="썸네일" required rule={FILE_RULES.projectImage} value={thumb} busy={uploading}
  *     onSelect={upload} onClear={() => setThumb(null)} help="16:9 권장, 다른 비율은 가운데를 기준으로 잘라 보입니다." />
  */
 export function FileDrop({

@@ -3,7 +3,7 @@ import { checkFile, FILE_RULES, fileSizeLabel } from './fileRules'
 import { matchesQuery, paginate } from './list'
 import { isEmail, isHttpUrl, isStudentId, maskStudentId } from './mask'
 
-describe('학번 · 이메일 · 주소 (F-AMB-001 · 006, F-APJ-004)', () => {
+describe('학번 · 이메일 · 주소 (F-AMB-001 · 006, F-PRJ-003)', () => {
   it('학번은 가운데를 가린다: 2026****42', () => {
     expect(maskStudentId('2026000042')).toBe('2026****42')
     expect(maskStudentId('12345')).toBe('*****')
@@ -39,9 +39,9 @@ describe('목록 계산 (예시 저장소가 서버 대신)', () => {
 describe('파일 규칙 (명세 숫자 · 문구)', () => {
   const MB = 1024 * 1024
   it('형식 · 용량이 맞지 않으면 명세 안내 문구', () => {
-    expect(checkFile({ type: 'image/png', size: 4 * MB }, FILE_RULES.projectThumbnail)).toBeNull()
-    expect(checkFile({ type: 'image/png', size: 6 * MB }, FILE_RULES.projectThumbnail)).toBe('5MB 이하 이미지만 올릴 수 있어요.')
-    expect(checkFile({ type: 'image/gif', size: 1 }, FILE_RULES.projectThumbnail)).not.toBeNull()
+    expect(checkFile({ type: 'image/png', size: 4 * MB }, FILE_RULES.projectImage)).toBeNull()
+    expect(checkFile({ type: 'image/png', size: 6 * MB }, FILE_RULES.projectImage)).toBe('5MB 이하 이미지만 올릴 수 있어요.')
+    expect(checkFile({ type: 'image/gif', size: 1 }, FILE_RULES.projectImage)).toBe('JPG, PNG 이미지만 올릴 수 있어요.')
     expect(checkFile({ type: 'application/pdf', size: 9 * MB }, FILE_RULES.postAttachment)).toBeNull()
     expect(checkFile({ type: 'image/jpeg', size: 3 * MB }, FILE_RULES.reviewPhoto)).toBe('JPG · PNG 이미지만, 2MB 이하로 올릴 수 있어요.')
   })
