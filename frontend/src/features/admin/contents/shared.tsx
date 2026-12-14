@@ -7,7 +7,7 @@ import { formatDateTime } from '../ui'
  * 콘텐츠 관리 안에서 같이 쓰는 작은 부품.
  */
 
-/** '마지막 변경 운영진A · 2026.10.26 14:00' (F-ACT-001 2 · 006 2) */
+/** '마지막 변경 운영진A · 2026.10.26 14:00' (API-OPS-002 lastModified) */
 export function ChangeLine({ stamp, prefix }: { stamp: AuditStamp | null; prefix?: ReactNode }) {
   return (
     <>
@@ -23,7 +23,7 @@ export function ChangeLine({ stamp, prefix }: { stamp: AuditStamp | null; prefix
   )
 }
 
-/** 리뷰 사진이 없을 때 기본 이미지 (F-ACT-009 3): 사람 모양 실루엣, 꾸밈 */
+/** 리뷰 사진이 없을 때 기본 이미지 (F-OPS-001): 사람 모양 실루엣, 꾸밈 */
 export function DefaultAvatar() {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true" focusable="false">

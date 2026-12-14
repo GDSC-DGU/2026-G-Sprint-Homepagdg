@@ -24,9 +24,9 @@ function LoadingPanel({ title }: { title: string }) {
 }
 
 /**
- * P-ACT-01 홈페이지 콘텐츠 관리 (F-ACT-001~006, 팝업 P-ACT-02).
- * 한 번에 불러와(API-ACT-001) 영역으로 나눈다: 홈 소개 이미지 · 지난 기수 리뷰 · 모집 포스터.
- * 공개 사이트에는 아직 홈 소개 이미지 · 모집 포스터 자리가 없어서, 프로토타입 보기에서는 지난 기수 리뷰(홈 Interview)만 보인다.
+ * P-ACT-01 홈페이지 콘텐츠 관리 (F-OPS-001, 팝업 P-ACT-02).
+ * 한 번에 불러와(API-OPS-002) 영역으로 나눈다: 홈 활동 사진 · 지난 기수 리뷰 · 모집 포스터.
+ * 공개 사이트에는 아직 홈 활동 사진 · 모집 포스터 자리가 없어서, 프로토타입 보기에서는 지난 기수 리뷰(홈 멤버 회고)만 보인다.
  * 각 영역에 마지막 변경자 · 시각. 운영진 모두 쓸 수 있다.
  */
 export function ContentsPage() {
@@ -40,8 +40,8 @@ export function ContentsPage() {
         title={screen.title}
         description={
           ADMIN_SAMPLE
-            ? '홈 소개 이미지 · 지난 기수 리뷰 · 모집 포스터를 관리합니다. 바꾼 내용은 저장하는 즉시 홈페이지에 반영됩니다 (예시 화면에서는 공개 사이트에 반영되지 않습니다).'
-            : '홈 Interview에 보이는 지난 기수 리뷰를 관리합니다. 바꾼 내용은 저장하는 즉시 홈페이지에 반영됩니다.'
+            ? '홈 활동 사진 · 지난 기수 리뷰 · 모집 포스터를 관리합니다. 바꾼 내용은 저장하는 즉시 홈페이지에 반영됩니다 (예시 화면에서는 공개 사이트에 반영되지 않습니다).'
+            : '홈 멤버 회고에 보이는 지난 기수 리뷰를 관리합니다. 바꾼 내용은 저장하는 즉시 홈페이지에 반영됩니다.'
         }
       />
       <div className={s.stack}>
@@ -50,7 +50,7 @@ export function ContentsPage() {
             <p className="visually-hidden" role="status">
               홈페이지 콘텐츠를 불러오는 중입니다
             </p>
-            {ADMIN_SAMPLE && <LoadingPanel title="홈 소개 이미지" />}
+            {ADMIN_SAMPLE && <LoadingPanel title="홈 활동 사진" />}
             <LoadingPanel title="지난 기수 리뷰" />
             {ADMIN_SAMPLE && <LoadingPanel title="모집 포스터" />}
           </>

@@ -9,7 +9,7 @@ import type { AdminProject, ProjectVisibility } from '../data/projects/types'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { adminPath, screenById } from '../screens'
-import { AdminImage, Button, ButtonLink, DataTable, FilterTabs, PageHeader, Pagination, SearchBox, Toolbar, TotalCount, deleteConfirm, formatDate, useConfirm, useToast, type Column } from '../ui'
+import { AdminImage, Button, ButtonLink, DataTable, FilterTabs, PageHeader, Pagination, SearchBox, Switch, Toolbar, TotalCount, deleteConfirm, formatDate, useConfirm, useToast, type Column } from '../ui'
 import s from './projects.module.css'
 
 /** 등록일: 옮겨 온 기록에 날짜가 없으면 '-' */
@@ -161,12 +161,7 @@ export function ProjectListPage() {
       key: 'public',
       header: '공개',
       width: compact ? '96px' : '112px',
-      cell: (p) => (
-        <button type="button" role="switch" aria-checked={p.isPublic} aria-label={`${p.title} 공개`} className={s.switch} disabled={busy === p.id} onClick={() => void toggle(p)}>
-          <span className={s.track} aria-hidden="true" />
-          <span className={s.switchText}>{p.isPublic ? '공개' : '비공개'}</span>
-        </button>
-      ),
+      cell: (p) => <Switch checked={p.isPublic} label={`${p.title} 공개`} onText="공개" offText="비공개" busy={busy === p.id} onChange={() => void toggle(p)} />,
     },
     {
       key: 'actions',
