@@ -62,6 +62,7 @@ import {
   type TemplateInput,
 } from './types'
 import { createMockApplicationMethods } from './applicationsMock'
+import { createMockMailMethods } from './mailMock'
 import { applyStateOf, UNLOCKED, normalizeQuestions, publishBlock, ridOf, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, type Recruitment, type RecruitmentInput, type RoundForm, type RoundRecord } from './rounds'
 
 /**
@@ -363,6 +364,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
 
   return {
     ...createMockApplicationMethods(ctx),
+    ...createMockMailMethods(ctx),
 
     // ── 모집 회차 (API-RCT-006~008) ──
     listRecruitments: () =>

@@ -23,6 +23,7 @@ import {
   type HistoryEntry,
   type Stage,
 } from './applications'
+import { maskEmail } from './mail'
 import { UNLOCKED, type RoundRecord } from './rounds'
 import type { RecruitState } from './types'
 
@@ -33,9 +34,6 @@ type ApplicationMethods = Pick<
   RecruitRepository,
   'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail'
 >
-
-/** 이메일 가리기 (이력 응답, API-RCT-032): 'ab***@example.com' */
-const maskEmail = (email: string) => email.replace(/^(.{2})[^@]*/, '$1***')
 
 /**
  * 지원서 예시 저장소 (API-RCT-014~021 · 032 · 033). recruit 저장소(mockRepository.ts)가 섞어 쓴다.
