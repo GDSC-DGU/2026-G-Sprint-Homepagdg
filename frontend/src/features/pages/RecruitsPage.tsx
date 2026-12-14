@@ -17,6 +17,7 @@ import { Section, StateLine } from './PageParts'
 import { RecruitHero } from './recruits/RecruitHero'
 import { DevSwitch } from './recruits/DevSwitch'
 import { Values } from './recruits/Values'
+import { Voices } from './recruits/Voices'
 import { applyView, readPreview, type Preview } from './recruits/view'
 import { FaqTabs } from './recruits/FaqTabs'
 import { Parts } from './recruits/Intro'
@@ -205,6 +206,8 @@ export function RecruitsPage() {
       </div>
 
       <DarkProgram id="activities" title={<>{semesterGen}기는 {BAND.lines[0]}<br />{BAND.lines[1]}</>} stats={STATS} cardsTitle="주요 활동" cards={ACTIVITIES} />
+
+      <Voices />
 
       {STEPS.length > 0 && (
         <Process
