@@ -1,9 +1,7 @@
-import type { DashboardData, DashboardScheduleItem } from './dashboard'
+import type { DashboardData } from './dashboard'
 
 /** 대시보드 (P-ACM-03). 주인: 기초(1단계) */
 export interface DashboardRepository {
-  /** API-ACM-005 GET /api/admin/dashboard — 지표 · 새 게시글 · 새 댓글 */
+  /** API-OPS-009 GET /api/v1/admin/dashboard — 지표(방문자 · 새 글 · 새 댓글) · 최근 게시글 5 · 최근 댓글 5 · 다가오는 일정 4 */
   get(): Promise<DashboardData>
-  /** F-ACM-008 행사 일정: 오늘 이후 4개 (홈 캘린더와 같은 기준, 명세상 홈 캘린더 API 를 같이 쓴다) */
-  schedule(): Promise<DashboardScheduleItem[]>
 }

@@ -103,25 +103,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.itemPost {
-  overflow: hidden;
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .time {
   font: 500 13px/20px var(--font-kr);
   color: var(--ink-500);
   white-space: nowrap;
-}
-.category {
-  font-weight: 600;
-  color: var(--ink-700);
-}
-.dot::before {
-  content: '·';
-  margin-right: 8px;
 }
 
 /* 일정 */

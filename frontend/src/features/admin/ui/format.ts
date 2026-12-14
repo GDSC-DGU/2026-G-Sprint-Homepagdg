@@ -55,7 +55,7 @@ export function formatPeriod(start: string, end: string | null | undefined): str
 }
 
 /**
- * 경과 시간 (대시보드 F-ACM-006 · 007): '방금 전' · '12분 전' · '3시간 전' · '2일 전', 7일이 넘으면 날짜.
+ * 경과 시간 (대시보드 F-OPS-002): '방금 전' · '12분 전' · '3시간 전' · '2일 전', 7일이 넘으면 날짜.
  */
 export function relativeTime(iso: string, now: number = Date.now()): string {
   const diff = Math.max(0, now - Date.parse(iso))
