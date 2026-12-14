@@ -1,9 +1,10 @@
 import type { ScheduleEvent } from '@/domain/types'
 import { isNew } from '@/features/teams/data/rules'
+import { kstToday } from '@/lib/date'
 import { upcomingEvents } from '@/lib/schedule'
 import type { BoardId, BoardsState } from '../boards/types'
 import type { IsoTime, Ymd } from '../common/types'
-import type { RecruitFormState } from '../recruit/types'
+import type { Recruitment } from '../recruit/rounds'
 
 /**
  * 대시보드 계산 (P-ACM-03, F-OPS-002, API-OPS-009). 화면 없이 계산만 한다 (테스트: dashboard.test.ts).
@@ -86,6 +87,8 @@ export function summarizeBoards(boards: BoardsState, now: number, { limit = RECE
   }
 }
 
+/** ISO 시각 → 그날 날짜 (KST) */
+const kstDay = (iso: string): Ymd => kstToday(new Date(iso))
 /** 날짜(KST) → 그날 시작 · 끝 시각 */
 const startOf = (d: Ymd): IsoTime => `${d}T00:00:00+09:00`
 const endOf = (d: Ymd): IsoTime => `${d}T23:59:59+09:00`
@@ -93,10 +96,10 @@ const endOf = (d: Ymd): IsoTime => `${d}T23:59:59+09:00`
 /**
  * 오늘 이후 일정 4개 (기준은 홈 캘린더 F-HOM-004 와 같다, 가까운 일정부터):
  * - 동아리 일정(src/content/events.json, 휴회 제외) + 관리자가 쓴 Community 세션 · 행사 글의 기간
- * - 게시한 지원폼의 지원 마감일 ('N기 지원 마감')
+ * - 게시 예약 · 모집 중인 모집 회차의 지원 마감일 ('N기 지원 마감', API-RCT-006)
  * 같은 날이면 지원 마감을 먼저 (놓치면 안 되는 것).
  */
-export function dashboardSchedule(events: readonly ScheduleEvent[], boards: BoardsState, form: RecruitFormState, today: Ymd, limit = SCHEDULE_LIMIT): UpcomingSchedule[] {
+export function dashboardSchedule(events: readonly ScheduleEvent[], boards: BoardsState, rounds: readonly Pick<Recruitment, 'rid' | 'cohort' | 'status' | 'applyEndAt'>[], today: Ymd, limit = SCHEDULE_LIMIT): UpcomingSchedule[] {
   type Item = { scheduleId: string; date: Ymd; endDate: Ymd; title: string; deadline: boolean }
   const fromCalendar: Item[] = upcomingEvents(events, today).map((e) => ({ scheduleId: `cal-${e.id}`, date: e.date, endDate: e.endDate ?? e.date, title: e.title, deadline: false }))
   // 동아리 일정에서 옮겨 온 글(같은 날 · 같은 제목)은 한 번만
@@ -105,8 +108,9 @@ export function dashboardSchedule(events: readonly ScheduleEvent[], boards: Boar
     .filter((p) => !p.deleted && p.board === 'community' && (p.category === '세션' || p.category === '행사') && p.startDate && (p.endDate ?? p.startDate) >= today)
     .filter((p) => !onCalendar.has(`${p.startDate}|${p.title}`))
     .map((p) => ({ scheduleId: `post-${p.id}`, date: p.startDate!, endDate: p.endDate ?? p.startDate!, title: p.title, deadline: false }))
-  const end = form.published?.endDate
-  const fromRecruit: Item[] = end && end >= today ? [{ scheduleId: 'recruit-deadline', date: end, endDate: end, title: `${form.published!.generation}기 지원 마감`, deadline: true }] : []
+  const fromRecruit: Item[] = rounds
+    .filter((r) => (r.status === 'SCHEDULED' || r.status === 'OPEN') && kstDay(r.applyEndAt) >= today)
+    .map((r) => ({ scheduleId: `recruit-${r.rid}`, date: kstDay(r.applyEndAt), endDate: kstDay(r.applyEndAt), title: `${r.cohort}기 지원 마감`, deadline: true }))
 
   return [...fromCalendar, ...fromPosts, ...fromRecruit]
     .sort((a, b) => a.date.localeCompare(b.date) || (a.deadline === b.deadline ? a.title.localeCompare(b.title) : a.deadline ? -1 : 1))

@@ -42,14 +42,15 @@ export function MailBadge({ mail }: { mail: MailRecord | null }) {
 
 export const LockBadge = () => <StatusBadge tone="locked">잠김</StatusBadge>
 
-/** 지원폼 작성의 두 탭 ('지원폼 질문' ↔ '평가 기준', F-ARC-001 2) */
-export function FormTabs() {
+/** 지원폼 작성의 두 탭 ('지원폼 질문' ↔ '평가 기준'). 같은 회차를 보게 ?rid= 를 이어 간다 */
+export function FormTabs({ rid }: { rid?: string | null }) {
+  const q = rid ? `?rid=${encodeURIComponent(rid)}` : ''
   return (
     <NavTabs
       label="지원폼 작성"
       items={[
-        { to: adminPath.recruitForm, label: '지원폼 질문' },
-        { to: adminPath.recruitCriteria, label: '평가 기준' },
+        { to: `${adminPath.recruitForm}${q}`, label: '지원폼 질문' },
+        { to: `${adminPath.recruitCriteria}${q}`, label: '평가 기준' },
       ]}
     />
   )

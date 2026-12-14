@@ -129,7 +129,6 @@
 .failBox .noticeIcon {
   color: var(--adm-danger);
 }
-.noticeTitle,
 .failBoxTitle {
   font-weight: 700;
   color: inherit;
@@ -268,12 +267,6 @@
   display: grid;
   gap: 20px;
 }
-.basicGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
 .fixedBox {
   display: grid;
   gap: 6px;
@@ -364,6 +357,53 @@
 .typeField {
   width: 200px;
 }
+.maxField {
+  width: 140px;
+}
+/* 보일 파트 · 회차의 지원 파트 고르기 */
+.trackPick {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.trackChecks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+/* ── 모집 회차 (P-ARC-11) ── */
+.roundPicker {
+  max-width: 360px;
+  margin-bottom: 16px;
+}
+.roundFlow {
+  margin-bottom: 12px;
+  font: 400 14px/20px var(--font-kr);
+  color: var(--ink-500);
+}
+.roundTitle {
+  font: 600 15px/22px var(--font-kr);
+}
+.roundActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.roundForm {
+  display: grid;
+  gap: 20px;
+}
+.roundGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
 .requiredCheck {
   margin-top: 24px;
 }
@@ -423,6 +463,12 @@
   margin-top: 4px;
   font: 500 15px/24px var(--font-kr);
   color: var(--ink-700);
+}
+.applyNotice {
+  margin-bottom: 12px;
+  font: 400 14px/22px var(--font-kr);
+  color: var(--ink-700);
+  white-space: pre-wrap;
 }
 .applyNote {
   margin-top: 8px;
@@ -1267,25 +1313,17 @@ textarea.applyInput {
   .tplLayout {
     grid-template-columns: minmax(0, 1fr);
   }
-  .basicGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .basicGrid > :first-child {
-    grid-column: 1 / -1;
-    max-width: 240px;
-  }
 }
 @media (max-width: 767px) {
-  .basicGrid,
+  .roundGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .critGrid,
   .interviewGrid,
   .tplGrid,
   .registerTop,
   .trace {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .basicGrid > :first-child {
-    max-width: none;
   }
   .statTiles {
     grid-template-columns: minmax(0, 1fr);
@@ -1317,24 +1355,6 @@ textarea.applyInput {
 }
 .nameCell {
   min-width: 168px;
-}
-.lockedOptions {
-  display: grid;
-  gap: 2px;
-}
-.optionChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.optionChips li {
-  padding: 3px 10px;
-  border-radius: var(--r-tag);
-  background: var(--field);
-  font: 500 14px/20px var(--font-kr);
 }
 
 .sectionHeading {

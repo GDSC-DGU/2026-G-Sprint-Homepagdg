@@ -43,6 +43,7 @@ export const ADMIN_MENU: readonly MenuItem[] = [
     label: '모집 관리',
     area: 'recruit',
     children: [
+      { label: '모집 회차', to: adminPath.recruitRounds, area: 'recruit' },
       { label: '지원폼 작성', to: adminPath.recruitForm, area: 'recruit' },
       { label: '지원자 관리', to: adminPath.applicants, area: 'recruit' },
       { label: '이메일 템플릿', to: adminPath.templates, area: 'recruit' },

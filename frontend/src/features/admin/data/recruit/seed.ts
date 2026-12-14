@@ -3,6 +3,7 @@ import { seedTools, type SeedContext } from '../common/seedContext'
 import type { ActorRef } from '../common/types'
 import { kstDateTime, kstToIso, PROMPT_VERSION, SCORING_MODEL, simulateScoreItems, sumScore } from './rules'
 import { TEAM_PARTS } from '@/features/teams/data/types'
+import { ridOf, type RoundQuestion, type RoundRecord } from './rounds'
 import type {
   Applicant,
   ApplicantHistoryEntry,
@@ -19,8 +20,8 @@ import type {
   ResultStage,
 } from './types'
 
-/** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로) */
-export const RECRUIT_SEED_VERSION = 4
+/** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로, 5: 모집 회차 rounds) */
+export const RECRUIT_SEED_VERSION = 5
 
 /** 고정 질문 (F-ARC-001 · 005): 이름 · 학번 · 학과 · 이메일. 삭제 · 유형 변경 불가 */
 export const FIXED_QUESTIONS: readonly FormQuestion[] = [
@@ -49,6 +50,48 @@ const QUESTIONS: FormQuestion[] = [
   },
   { id: 'q-link', title: 'GitHub · 포트폴리오 주소 (선택)', type: 'short', required: false, options: [], fixed: false },
 ]
+
+/**
+ * 모집 회차 예시 (API-RCT-006~013): 4기 일반 멤버 모집 하나 (2026-12-14 결정). 기간 · 파트는 실제 4기 기록
+ * (content/recruiting.json history: 일반 멤버 모집 2026.09.03~09.10, 파트는 4기 네 파트). 4기는 실제로 바깥 지원서를 썼으므로
+ * 질문 · 평가 기준은 아래 예시 질문을 새 명세 모양으로 옮긴 것이다. 5기는 화면에서 [회차 만들기]로 만든다.
+ */
+function roundsSeed(ctx: SeedContext, sample: boolean): RoundRecord[] {
+  const { by } = seedTools(ctx)
+  const createdAt = '2026-08-28T10:00:00+09:00'
+  const publishedAt = '2026-09-01T10:00:00+09:00'
+  const questions: RoundQuestion[] = [
+    { questionId: 'q-motivation', type: 'LONG_TEXT', title: '지원 동기를 적어 주세요.', required: true, maxLength: 500 },
+    { questionId: 'q-experience', type: 'LONG_TEXT', title: '팀으로 무언가를 만들어 본 경험과 그때 맡은 역할을 적어 주세요.', required: true, maxLength: 1000 },
+    { questionId: 'q-plan', type: 'LONG_TEXT', title: '이번 기수에서 해 보고 싶은 활동과 그 이유를 적어 주세요.', required: true, maxLength: 1000 },
+    { questionId: 'q-session', type: 'SINGLE_CHOICE', title: '정기 세션(매주 화요일 18:00)에 참석할 수 있나요?', required: true, options: ['모두 참석할 수 있음', '대부분 참석할 수 있음', '참석이 어려운 주가 있음'] },
+    { questionId: 'q-link', type: 'URL', title: 'GitHub · 포트폴리오 주소', description: '없으면 비워 두세요.', required: false },
+  ]
+  return [
+    {
+      recruitment: {
+        rid: ridOf(4),
+        cohort: 4,
+        title: '4기 일반 멤버 모집',
+        status: 'CLOSED',
+        closedManually: false,
+        applyStartAt: '2026-09-03T00:00:00+09:00',
+        applyEndAt: '2026-09-10T23:59:59+09:00',
+        tracks: ['FE', 'BE', 'AI', 'DESIGN'],
+        noticeMarkdown: '',
+        created: by('A', createdAt),
+        updated: by('A', publishedAt),
+      },
+      formVersions: [{ version: 1, questions, saved: by('A', publishedAt) }],
+      publishedVersion: 1,
+      criteria: {
+        version: 1,
+        items: CRITERIA_V2.map((c) => ({ itemId: c.id, name: c.name, questionIds: [...c.questionIds], guide: sample ? c.guide : c.guide.replace(SAMPLE_GUIDE_MARK, ''), weight: c.points })),
+        updated: by('A', publishedAt),
+      },
+    },
+  ]
+}
 
 /** 평가 기준 v1 (지원 기간 앞): 지원 동기 비중이 컸다 */
 const CRITERIA_V1: CriteriaItem[] = [
@@ -185,6 +228,7 @@ export function createRecruitSeed(ctx: SeedContext): RecruitState {
   const draftAt = ago({ days: 2, hours: 5 })
   const criteriaAt = ago({ days: 2, hours: 4 })
   return {
+    rounds: roundsSeed(ctx, sample),
     form: {
       draft: { generation: 5, startDate: null, endDate: null, questions: [...FIXED_QUESTIONS, ...QUESTIONS].map((q) => ({ ...q, options: [...q.options] })) },
       draftSaved: by('A', draftAt),
@@ -466,6 +510,7 @@ export function createRecruitSampleSeed(ctx: SeedContext): RecruitState {
   })
 
   return {
+    rounds: roundsSeed(ctx, true),
     form: { draft: null, draftSaved: null, published, publishedStamp: by('A', at(21, '10:00')) },
     criteria,
     applicants,

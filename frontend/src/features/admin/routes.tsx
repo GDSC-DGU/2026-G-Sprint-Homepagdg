@@ -32,6 +32,7 @@ const SECTION_PAGES: Partial<Record<AdminScreenId, ComponentType>> = {
   'P-ACT-01': contents.ContentsPage,
   'P-AMB-01': users.UsersPage,
   'P-AMB-03': users.UserHistoryPage,
+  'P-ARC-11': recruit.RecruitRoundsPage,
   'P-ARC-01': recruit.RecruitFormPage,
   'P-ARC-07': recruit.RecruitCriteriaPage,
   'P-ARC-02': recruit.ApplicantsPage,
@@ -56,7 +57,7 @@ const ROUTES: RouteObject[] = [
       }),
       // 메뉴 묶음 주소 (화면이 따로 없음): 첫 화면으로
       { path: 'boards', element: <Redirect to={adminPath.teams} /> },
-      { path: 'recruit', element: <Redirect to={adminPath.recruitForm} /> },
+      { path: 'recruit', element: <Redirect to={adminPath.recruitRounds} /> },
       { path: '*', element: <AdminRoutesNotFound /> },
     ],
   },

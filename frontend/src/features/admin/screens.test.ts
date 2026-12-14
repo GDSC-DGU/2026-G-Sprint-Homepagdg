@@ -21,6 +21,7 @@ const SPEC_URLS = [
   '/admin/contents',
   '/admin/users',
   '/admin/users/history',
+  '/admin/recruit/rounds', // 새 명세 RCT-006~008 (2026-12-14), 화면 명세서에는 아직 없음
   '/admin/recruit/form',
   '/admin/recruit/form/criteria',
   '/admin/recruit/applicants',

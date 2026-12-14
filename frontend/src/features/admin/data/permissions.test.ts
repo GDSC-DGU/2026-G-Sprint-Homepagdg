@@ -45,7 +45,7 @@ describe('메뉴 · 주소 권한 (F-ACM-003)', () => {
     const groups = ADMIN_MENU.filter(isGroup)
     expect(groups.map((g) => g.children.map((c) => c.label))).toEqual([
       ['Teams', 'Community'],
-      ['지원폼 작성', '지원자 관리', '이메일 템플릿'],
+      ['모집 회차', '지원폼 작성', '지원자 관리', '이메일 템플릿'],
     ])
   })
 })

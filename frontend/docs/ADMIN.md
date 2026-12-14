@@ -31,7 +31,8 @@ src/features/admin/
 | `/admin/projects` · `/projects/write(?id=)` | P-APJ-01 · 02 | 완료 (예시 데이터, API-PRJ-003~009 모양: 공개 여부 거르기 · 줄에서 바로 공개 전환 · 한 개씩 삭제, 이미지 올리기, 상세 설명 · 추가 이미지 5장(순서 바꾸기) · 팀원 · 링크) |
 | `/admin/contents` | P-ACT-01 (+ P-ACT-02 팝업) | 완료 (예시 데이터, API-OPS-002~008 모양: 활동 사진 추가 · 순서 · 삭제, 리뷰 등록 · 바뀐 칸만 수정 · 줄에서 공개 전환(삭제 없음), 지금 모집 회차 포스터 교체) |
 | `/admin/users` · `/users/history` | P-AMB-01 · 03 (+ P-AMB-02 추가 · 수정, P-AMB-04 연결 해제 팝업) | 완료 (예시 데이터, 새 명세 F-AUTH-003 · 007 · 008 · 009) |
-| `/admin/recruit/form` · `/form/criteria` · `/applicants` · `/applicants/:applicantId` · `/templates` | P-ARC-01 · 07 · 02 · 03 · 06 (+ P-ARC-04 · 05 · 08 · 09 · 10 팝업) | 자리 표시 (2단계) |
+| `/admin/recruit/rounds` · `/form(?rid=)` · `/form/criteria(?rid=)` | P-ARC-11(새) · 01 · 07 (+ P-ARC-10 미리보기) | 완료 (예시 데이터, API-RCT-006~013 모양: 모집 회차 목록 · 만들기 · 수정 · 게시 예약 · 마감 · 다시 열기, 회차마다 지원폼 버전 저장 · 게시, 평가 기준 가중치 합 100) |
+| `/admin/recruit/applicants` · `/applicants/:applicantId` · `/templates` | P-ARC-02 · 03 · 06 (+ P-ARC-04 · 05 · 08 · 09 팝업) | 예전 명세(ARC). RCT 로 차례로 옮김 (2026-12-14: 지원자 → 메일 → 합격자 등록) |
 | `/admin/boards` · `/admin/recruit` | 메뉴 묶음 주소 → 첫 화면으로 | |
 | 그 밖 `/admin/…` | 관리자 틀 안의 '없는 주소' | |
 
@@ -126,7 +127,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 
 - `<구역>/index.ts` 는 `screens.ts` 의 `page` 이름으로 페이지 컴포넌트를 내보냅니다 (`routes.tsx` 가 연결, 타입이 이름을 확인).
 - 데이터 폴더의 파일 이름 · 내보내는 이름(`create<구역>Seed` · `<구역>_SEED_VERSION` · `<구역>Repository` · `createMock<구역>Repository`)은 유지합니다 (`data/seed.ts` · `data/repositories.ts` 가 모읍니다).
-- 다른 구역이 읽는 필드는 이름을 유지합니다: 게시판 글 · 댓글의 기본 필드(대시보드), `UserCore`(인증 · 권한), `recruit.form.published.endDate`(대시보드 마감).
+- 다른 구역이 읽는 필드는 이름을 유지합니다: 게시판 글 · 댓글의 기본 필드(대시보드), `UserCore`(인증 · 권한), `recruit.rounds[].recruitment`(대시보드 지원 마감 · 콘텐츠 포스터 회차).
 - 공통(`ui/` · `shell/` · `auth/` · `data/common/` · `data/*.ts` · `screens.ts` · `routes.tsx`)은 고치지 않고, 바랄 점은 자기 폴더 `NOTES.md` 에.
 
 ## 5. 권한 표 (운영진 / 일반 회원)

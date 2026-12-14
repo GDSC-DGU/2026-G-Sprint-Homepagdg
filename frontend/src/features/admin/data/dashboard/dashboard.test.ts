@@ -7,7 +7,6 @@ import { createSessionStore } from '../auth/session'
 import { createBoardsSeed } from '../boards/seed'
 import type { BoardsState } from '../boards/types'
 import { setMockOptions } from '../common/mockContext'
-import type { RecruitFormState } from '../recruit/types'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
 import { dashboardSchedule, excerpt, fromDashboardBoard, summarizeBoards, toDashboardBoard } from './dashboard'
@@ -15,7 +14,6 @@ import { dashboardSchedule, excerpt, fromDashboardBoard, summarizeBoards, toDash
 const NOW = Date.parse('2026-11-01T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
 
-const noForm: RecruitFormState = { draft: null, draftSaved: null, published: null, publishedStamp: null }
 const ev = (id: string, date: string, extra: Partial<ScheduleEvent> = {}): ScheduleEvent => ({ id, date, title: id, kind: 'event', place: 'community', ...extra })
 
 describe('대시보드 게시판 요약 (API-OPS-009)', () => {
@@ -64,26 +62,29 @@ describe('대시보드 다가오는 일정 (API-OPS-009 upcomingSchedules)', () 
 
   it('오늘 이후 4개, 휴회 · 지난 일정 제외, 가까운 순. 시각은 KST 그날 시작 · 끝', () => {
     const events = [ev('past', '2026-10-01'), ev('rest', '2026-11-10', { kind: 'rest' }), ev('c', '2026-12-01'), ev('a', '2026-11-02', { endDate: '2026-11-03' }), ev('b', '2026-11-20'), ev('d', '2026-12-15'), ev('e', '2026-12-22')]
-    const items = dashboardSchedule(events, empty, noForm, '2026-11-01')
+    const items = dashboardSchedule(events, empty, [], '2026-11-01')
     expect(items.map((x) => x.scheduleId)).toEqual(['cal-a', 'cal-b', 'cal-c', 'cal-d'])
     expect(items[0]).toEqual({ scheduleId: 'cal-a', title: 'a', startAt: '2026-11-02T00:00:00+09:00', endAt: '2026-11-03T23:59:59+09:00' })
   })
 
-  it('관리자 Community 세션 · 행사 글의 기간과 게시한 지원폼의 마감을 더한다 (같은 날이면 마감 먼저)', () => {
+  it('관리자 Community 세션 · 행사 글의 기간과 모집 중인 회차의 마감을 더한다 (같은 날이면 마감 먼저, 마감한 회차는 뺌)', () => {
     const boards = createBoardsSeed({ now: NOW })
     const withPost: BoardsState = {
       posts: [{ ...boards.posts[0], id: 'new', board: 'community', category: '행사', title: '새 행사', startDate: '2026-11-20', endDate: '2026-11-21', deleted: null }],
       comments: [],
     }
-    const form: RecruitFormState = { ...noForm, published: { generation: 5, startDate: '2026-11-10', endDate: '2026-11-20', questions: [] } }
-    const items = dashboardSchedule([ev('a', '2026-11-02')], withPost, form, '2026-11-01')
+    const rounds = [
+      { rid: 'rct_5', cohort: 5, status: 'OPEN' as const, applyEndAt: '2026-11-20T23:59:59+09:00' },
+      { rid: 'rct_4', cohort: 4, status: 'CLOSED' as const, applyEndAt: '2026-11-25T23:59:59+09:00' },
+    ]
+    const items = dashboardSchedule([ev('a', '2026-11-02')], withPost, rounds, '2026-11-01')
     expect(items.map((x) => x.title)).toEqual(['a', '5기 지원 마감', '새 행사'])
     expect(items[2]).toMatchObject({ scheduleId: 'post-new', endAt: '2026-11-21T23:59:59+09:00' })
   })
 
   it('동아리 일정에서 옮겨 온 seed 글은 일정과 겹쳐 두 번 나오지 않는다', () => {
     const boards = createBoardsSeed({ now: NOW })
-    const items = dashboardSchedule(EVENTS, boards, noForm, '2026-11-01')
+    const items = dashboardSchedule(EVENTS, boards, [], '2026-11-01')
     expect(items.length).toBeGreaterThan(0)
     expect(items.every((x) => x.scheduleId.startsWith('cal-'))).toBe(true)
     expect(new Set(items.map((x) => `${x.startAt}|${x.title}`)).size).toBe(items.length)

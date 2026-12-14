@@ -42,7 +42,7 @@ describe('홈페이지 콘텐츠 seed', () => {
     expect(seed.images.map((i) => i.sortOrder)).toEqual(seed.images.map((_, n) => n + 1))
     expect(seed.images.length).toBeLessThanOrEqual(HOME_IMAGE_MAX)
     expect(seed.reviews.every((r) => r.content.length <= 200)).toBe(true)
-    expect(seed.recruitmentPoster?.recruitmentId).toBe(seed.currentRecruitment?.rid)
+    expect(seed.recruitmentPoster?.recruitmentId).toBe('rct_4')
     expect(seed.lastModified.images && seed.lastModified.reviews && seed.lastModified.recruitmentPoster).toBeTruthy()
   })
 })
@@ -135,7 +135,7 @@ describe('모집 포스터 (API-OPS-008)', () => {
   it('지금 회차의 포스터를 바꾸면 새 그림 + 변경자 · 시각, JPG · PNG 10MB 이하. 없는 회차는 404', async () => {
     const { repos } = await signedIn()
     const current = await repos.contents.currentRecruitment()
-    expect(current).toMatchObject({ cohort: 5 })
+    expect(current).toMatchObject({ rid: 'rct_4', cohort: 4 })
     const poster = await repos.contents.setPoster(current!.rid, file('예시포스터.png'))
     const after = await repos.contents.get()
     expect(after.recruitmentPoster).toEqual(poster)
