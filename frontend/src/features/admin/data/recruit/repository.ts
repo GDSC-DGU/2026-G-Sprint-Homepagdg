@@ -20,6 +20,8 @@ import type {
   ResultStage,
   TemplateInput,
 } from './types'
+import type { Recruitment, RecruitmentInput, RecruitmentPatch, RoundCriteria, RoundCriteriaItem, RoundForm, RoundQuestion } from './rounds'
+import type { Page } from '../common/types'
 
 /**
  * 모집 관리 저장소 (메서드 하나 = 명세서 API 하나). 주인: 2단계 모집 담당.
@@ -28,6 +30,26 @@ import type {
  * mailTargets 의 applicantIds · excludedNoInterview, mailPreview 의 to). 타입은 types.ts.
  */
 export interface RecruitRepository {
+  // 모집 회차 (API-RCT-006~008)
+  /** API-RCT-006 GET /api/v1/admin/recruitments — 최신 기수 순 */
+  listRecruitments(): Promise<Page<Recruitment>>
+  /** API-RCT-007 POST /api/v1/admin/recruitments — 같은 기수가 있으면 409 COHORT_EXISTS */
+  createRecruitment(input: RecruitmentInput): Promise<{ rid: string; cohort: number; status: Recruitment['status'] }>
+  /** API-RCT-008 PATCH /api/v1/admin/recruitments/{rid} — 바꿀 칸만 · 상태 변경. 기수를 바꾸면 rid 도 바뀐다 */
+  updateRecruitment(rid: string, patch: RecruitmentPatch): Promise<Recruitment>
+  // 회차의 지원폼 · 평가 기준 (API-RCT-009~013)
+  /** API-RCT-009 GET /api/v1/admin/recruitments/{rid}/form — 가장 최근 버전 */
+  getRoundForm(rid: string): Promise<RoundForm>
+  /** API-RCT-010 PUT /api/v1/admin/recruitments/{rid}/form — 새 버전으로 저장 (게시 전에는 지원자에게 보이지 않는다) */
+  saveRoundForm(rid: string, questions: RoundQuestion[]): Promise<{ version: number; status: RoundForm['status'] }>
+  /** API-RCT-011 POST /api/v1/admin/recruitments/{rid}/form/publish — 평가 기준이 없거나 없는 문항을 참조하면 409 */
+  publishRoundForm(rid: string, version: number): Promise<{ publishedVersion: number }>
+  /** API-RCT-012 GET /api/v1/admin/recruitments/{rid}/criteria */
+  getRoundCriteria(rid: string): Promise<RoundCriteria>
+  /** API-RCT-013 PUT /api/v1/admin/recruitments/{rid}/criteria — 가중치 합 100. needsRescore: 이전 버전으로 채점된 지원서 수 */
+  saveRoundCriteria(rid: string, items: RoundCriteriaItem[]): Promise<{ version: number; needsRescore: number }>
+
+  // ── 아래는 예전 명세(ARC). 지원자 · 메일 · 합격자 등록 화면을 RCT 로 옮길 때 지운다 ──
   // 지원폼
   /** API-ARC-001 GET /api/admin/recruit/form — 임시 저장본 우선 + 접수 수 · 수정 제한 질문 */
   getForm(): Promise<RecruitFormView>

@@ -70,7 +70,12 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
   return {
     get: () => respond(() => state()),
 
-    currentRecruitment: () => respond(() => state().currentRecruitment),
+    // 모집 관리의 회차 목록(API-RCT-006, 최신 기수 순) 맨 앞
+    currentRecruitment: () =>
+      respond(() => {
+        const newest = [...ctx.store.get('recruit').rounds].sort((a, b) => b.recruitment.cohort - a.recruitment.cohort)[0]?.recruitment
+        return newest ? { rid: newest.rid, cohort: newest.cohort, title: newest.title } : null
+      }),
 
     addImage: (file) =>
       respond(() => {
@@ -143,8 +148,7 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
     setPoster: (rid, file) =>
       respond(() => {
         const s = stamp()
-        const current = state().currentRecruitment
-        if (!current || current.rid !== rid) throw new AdminRepoError('NOT_FOUND', '모집 회차를 찾을 수 없습니다.')
+        if (!ctx.store.get('recruit').rounds.some((r) => r.recruitment.rid === rid)) throw new AdminRepoError('NOT_FOUND', '모집 회차를 찾을 수 없습니다.')
         const imageUrl = keep(file, FILE_RULES.recruitPoster)
         const prev = state().recruitmentPoster
         const poster = { recruitmentId: rid, imageUrl }

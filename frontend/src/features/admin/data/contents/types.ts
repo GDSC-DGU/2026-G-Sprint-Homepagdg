@@ -50,7 +50,7 @@ export interface LastModified {
   recruitmentPoster: AuditStamp | null
 }
 
-/** store 의 contents 칸 = API-OPS-002 응답 + 지금 모집 회차 (예시) */
+/** store 의 contents 칸 = API-OPS-002 응답 */
 export interface SiteContent {
   /** sortOrder 오름차순 (최소 1장 · 최대 8장) */
   images: HomeImage[]
@@ -59,8 +59,6 @@ export interface SiteContent {
   /** 지금 모집 회차의 포스터. 없으면 Recruits 에는 지원 기간 안내만 */
   recruitmentPoster: RecruitmentPoster | null
   lastModified: LastModified
-  /** 예시 저장소만: 지금 모집 회차 (실제는 API-RCT-006 에서) */
-  currentRecruitment: CurrentRecruitment | null
 }
 
 /** API-OPS-006 요청 (multipart). photo 는 선택 */
