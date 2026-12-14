@@ -3,15 +3,15 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { PLACE_BY_ID } from '@/config/places'
 import { useToday } from '@/hooks/useToday'
-import { shortDate, weekday } from '@/lib/date'
+import { kstToday, shortDate, weekday } from '@/lib/date'
 import { BOARD_LABEL } from '../data/boards/types'
 import { errorMessage } from '../data/common/errors'
-import type { DashboardData, DashboardScheduleItem } from '../data/dashboard/dashboard'
+import { NEW_WINDOW_HOURS, excerpt, fromDashboardBoard, type DashboardData, type UpcomingSchedule } from '../data/dashboard/dashboard'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { ADMIN_SAMPLE } from '../sample'
 import { adminPath } from '../screens'
-import { Button, PageHeader, Panel, StatusBadge, formatDay, formatNumber, formatPeriod, relativeTime } from '../ui'
+import { Button, PageHeader, Panel, formatDay, formatNumber, formatPeriod, relativeTime } from '../ui'
 import { useNow } from './useNow'
 import s from './dashboard.module.css'
 
@@ -49,8 +49,8 @@ function QueryState<T>({
 }
 
 function Metrics({ data }: { data: DashboardData | undefined }) {
-  const v = (n: number | undefined, unit: string) =>
-    n === undefined ? (
+  const v = (n: number | null | undefined, unit: string) =>
+    n === undefined || n === null ? (
       <span className={s.value}>–</span>
     ) : (
       <span className={s.value}>
@@ -58,7 +58,8 @@ function Metrics({ data }: { data: DashboardData | undefined }) {
         <span className={s.unit}>{unit}</span>
       </span>
     )
-  const boards = (n: { teams: number; community: number } | undefined) => (n ? (ADMIN_SAMPLE || n.community > 0 ? `Teams ${n.teams} · Community ${n.community}` : `Teams ${n.teams}`) : ' ')
+  const visitorSub = (n: number | null | undefined, rule: string) => (n === undefined ? ' ' : n === null ? '서버 연결 후 표시' : rule)
+  const stats = data?.stats
   return (
     <section aria-labelledby="metrics-title">
       <h2 id="metrics-title" className="visually-hidden">
@@ -66,69 +67,73 @@ function Metrics({ data }: { data: DashboardData | undefined }) {
       </h2>
       <dl className={s.metrics} aria-busy={!data || undefined}>
         <div className={s.metric}>
-          <dt>모집 중인 팀원 찾기 글</dt>
+          <dt>오늘 방문자</dt>
           <dd>
-            {v(data?.teams.open, '개')}
-            <span className={s.sub}>{data ? '홈페이지 팀원 찾기 기준' : ' '}</span>
+            {v(stats?.visitors.today, '명')}
+            <span className={s.sub}>
+              {visitorSub(stats?.visitors.today, '오늘 0시부터 · 중복 제외')}
+            </span>
           </dd>
         </div>
         <div className={s.metric}>
-          <dt>마감 임박</dt>
+          <dt>이번 주 방문자</dt>
           <dd>
-            {v(data?.teams.closingSoon, '개')}
-            <span className={s.sub}>{data ? '종료일까지 3일 이하' : ' '}</span>
+            {v(stats?.visitors.thisWeek, '명')}
+            <span className={s.sub}>
+              {visitorSub(stats?.visitors.thisWeek, '월요일 0시부터 · 중복 제외')}
+            </span>
           </dd>
         </div>
         <div className={s.metric}>
           <dt>새로운 게시글</dt>
           <dd>
-            {v(data ? data.newPosts.teams + data.newPosts.community : undefined, '개')}
-            <span className={s.sub}>{boards(data?.newPosts)}</span>
+            {v(stats?.newPostCount, '개')}
+            <span className={s.sub}>{stats ? 'Teams · Community 합계' : ' '}</span>
           </dd>
         </div>
         <div className={s.metric}>
           <dt>새로운 댓글</dt>
           <dd>
-            {v(data ? data.newComments.teams + data.newComments.community : undefined, '개')}
-            <span className={s.sub}>{boards(data?.newComments)}</span>
+            {v(stats?.newCommentCount24h, '개')}
+            <span className={s.sub}>{stats ? 'Teams · Community 합계' : ' '}</span>
           </dd>
         </div>
       </dl>
-      <p className={s.note}>새로운 게시글 · 댓글은 최근 {data?.windowHours ?? 24}시간 안에 올라온 것입니다 (홈페이지 팀원 찾기의 &lsquo;새 글&rsquo; 표시와 같은 기준).</p>
+      <p className={s.note}>새로운 게시글 · 댓글은 최근 {NEW_WINDOW_HOURS}시간 안에 올라온 것입니다. 방문자와 날짜는 한국 시간 기준입니다.</p>
     </section>
   )
 }
 
-function ScheduleRow({ item, today }: { item: DashboardScheduleItem; today: string }) {
+function ScheduleRow({ item, today }: { item: UpcomingSchedule; today: string }) {
+  const start = kstToday(new Date(item.startAt))
+  const end = kstToday(new Date(item.endAt))
   return (
     <li className={s.event}>
       <p className={s.date}>
-        <span className={s.day}>{shortDate(item.date, today)}</span>
-        <span className={s.weekday}>{weekday(item.date)}요일</span>
+        <span className={s.day}>{shortDate(start, today)}</span>
+        <span className={s.weekday}>{weekday(start)}요일</span>
       </p>
       <div className={s.eventBody}>
-        <StatusBadge tone={item.kind === '마감' ? 'warning' : 'neutral'}>{item.kind}</StatusBadge>
         <p className={s.eventTitle}>{item.title}</p>
-        {item.endDate && <p className={s.period}>기간 {formatPeriod(item.date, item.endDate)}</p>}
+        {end !== start && <p className={s.period}>기간 {formatPeriod(start, end)}</p>}
       </div>
     </li>
   )
 }
 
 /**
- * 대시보드 (P-ACM-03, F-ACM-005~008): 운영 지표 · 새로운 게시글 5 · 새로운 댓글 5 · 행사 일정 4.
- * 게시글 · 댓글은 게시판 구역의 예시 데이터(store)를 그대로 읽어서, 게시판 관리에서 지우면 여기서도 사라진다.
+ * 대시보드 (P-ACM-03, F-OPS-002, API-OPS-009): 지표(방문자 · 새 글 · 새 댓글) · 최근 게시글 5 · 최근 댓글 5 · 다가오는 일정 4.
+ * 한 번에 불러온다. 게시글 · 댓글은 게시판 구역의 예시 데이터(store)를 그대로 읽어서, 게시판 관리에서 지우면 여기서도 사라진다.
  */
 export function DashboardPage() {
   const repos = useAdminRepos()
   const today = useToday()
   const now = useNow()
   const summary = useQuery({ queryKey: adminKeys.section('dashboard', 'summary'), queryFn: () => repos.dashboard.get() })
-  const schedule = useQuery({ queryKey: adminKeys.section('dashboard', 'schedule'), queryFn: () => repos.dashboard.schedule() })
 
   return (
     <>
-      <PageHeader title="대시보드" description="팀원 찾기 모집 현황과 새 글 · 댓글 · 다가오는 일정을 한눈에 봅니다." meta={`오늘 ${formatDay(today)} 기준`} />
+      <PageHeader title="대시보드" description="방문자와 새 글 · 댓글 · 다가오는 일정을 한눈에 봅니다." meta={`오늘 ${formatDay(today)} 기준`} />
       <Metrics data={summary.data} />
 
       <div className={s.grid}>
@@ -147,13 +152,10 @@ export function DashboardPage() {
               {(d) => (
                 <ul className={s.list}>
                   {d.recentPosts.map((p) => (
-                    <li key={p.id}>
-                      <Link className={s.item} to={`${adminPath.board(p.board)}?post=${encodeURIComponent(p.id)}`}>
+                    <li key={p.postId}>
+                      <Link className={s.item} to={`${adminPath.board(fromDashboardBoard(p.board))}?post=${encodeURIComponent(p.postId)}`}>
                         <span className={s.itemMain}>
-                          <span className={s.itemMeta}>
-                            <span className={s.category}>{p.category}</span>
-                            <span className={s.dot}>{BOARD_LABEL[p.board]}</span>
-                          </span>
+                          <span className={s.itemMeta}>{BOARD_LABEL[fromDashboardBoard(p.board)]}</span>
                           <span className={s.itemTitle}>{p.title}</span>
                         </span>
                         <span className={s.time}>
@@ -172,18 +174,11 @@ export function DashboardPage() {
               {(d) => (
                 <ul className={s.list}>
                   {d.recentComments.map((c) => (
-                    <li key={c.id}>
-                      <Link className={s.item} to={`${adminPath.board(c.board)}?comment=${encodeURIComponent(c.id)}`}>
+                    <li key={c.commentId}>
+                      <Link className={s.item} to={`${adminPath.board(fromDashboardBoard(c.board))}?comment=${encodeURIComponent(c.commentId)}`}>
                         <span className={s.itemMain}>
-                          <span className={s.itemMeta}>
-                            <span className={s.category}>{c.authorName}</span>
-                            <span className={s.dot}>{BOARD_LABEL[c.board]}</span>
-                          </span>
-                          <span className={s.itemText}>{c.excerpt}</span>
-                          <span className={s.itemPost}>
-                            <span className="visually-hidden">게시글 </span>
-                            {c.postTitle}
-                          </span>
+                          <span className={s.itemMeta}>{BOARD_LABEL[fromDashboardBoard(c.board)]} 댓글</span>
+                          <span className={s.itemText}>{excerpt(c.content)}</span>
                         </span>
                         <span className={s.time}>
                           <time dateTime={c.createdAt}>{relativeTime(c.createdAt, now)}</time>
@@ -198,8 +193,8 @@ export function DashboardPage() {
         </div>
 
         <Panel
-          title="행사 일정"
-          description="오늘 이후 4개 · 행사와 지원 마감"
+          title="다가오는 일정"
+          description="가까운 일정 4개 · 행사와 지원 마감"
           flush
           actions={
             <Link className="link-go" to={`${PLACE_BY_ID.about.path}#now`}>
@@ -207,11 +202,11 @@ export function DashboardPage() {
             </Link>
           }
         >
-          <QueryState query={schedule} empty={(d) => d.length === 0} emptyText="다가오는 일정이 없습니다.">
+          <QueryState query={summary} empty={(d) => d.upcomingSchedules.length === 0} emptyText="다가오는 일정이 없습니다.">
             {(d) => (
               <ul className={s.schedule}>
-                {d.map((item) => (
-                  <ScheduleRow key={item.id} item={item} today={today} />
+                {d.upcomingSchedules.map((item) => (
+                  <ScheduleRow key={item.scheduleId} item={item} today={today} />
                 ))}
               </ul>
             )}
