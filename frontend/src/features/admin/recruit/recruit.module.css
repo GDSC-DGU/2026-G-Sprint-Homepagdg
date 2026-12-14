@@ -691,42 +691,6 @@ textarea.applyInput {
   font: 600 13px/20px var(--font-num);
   color: var(--ink-700);
 }
-.strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 20px;
-  padding: 10px 12px 10px 16px;
-  border-radius: 12px;
-  background: var(--field);
-  font: 500 15px/22px var(--font-kr);
-}
-.strip[data-tone='danger'] {
-  background: var(--adm-danger-soft);
-  color: var(--adm-danger-ink);
-}
-.strip > span:not(.spinnerDot) {
-  flex: 1 1 280px;
-}
-.spinnerDot {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--ink-700);
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: recruit-spin 800ms linear infinite;
-}
-@keyframes recruit-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.footNote {
-  margin-top: 12px;
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
 
 /* 팝업: 결과 일괄 변경 · 메일 · 등록 */
 .planBox {
@@ -988,10 +952,6 @@ textarea.applyInput {
   min-width: 18px;
   color: var(--ink-500);
 }
-.reqMark {
-  font-weight: 400;
-  color: var(--ink-500);
-}
 .answer dd {
   display: flex;
   flex-wrap: wrap;
@@ -1061,10 +1021,6 @@ textarea.applyInput {
 .totalOf {
   font: 600 17px/24px var(--font-kr);
   color: var(--ink-500);
-}
-.flag {
-  display: block;
-  margin-bottom: 4px;
 }
 .scoreWait {
   display: grid;
@@ -1136,12 +1092,6 @@ textarea.applyInput {
 .lockLine .inlineIcon {
   margin-top: 3px;
 }
-.stageMail {
-  display: grid;
-  gap: 4px;
-  font: 400 14px/22px var(--font-kr);
-  color: var(--ink-700);
-}
 .failReason {
   display: flex;
   flex-wrap: wrap;
@@ -1160,19 +1110,6 @@ textarea.applyInput {
   gap: 12px;
   align-items: start;
 }
-.dayList {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--field);
-  font: 400 14px/22px var(--font-kr);
-}
-.dayListTitle {
-  font-weight: 600;
-}
-.dayList ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-}
 .historyPanel {
   margin-top: 0;
 }
@@ -1185,10 +1122,6 @@ textarea.applyInput {
 }
 .historyContent {
   min-width: 200px;
-}
-.panelMessage {
-  padding: 16px 20px;
-  color: var(--ink-700);
 }
 
 /* ── 이메일 템플릿 (P-ARC-06) ── */
@@ -1346,9 +1279,6 @@ textarea.applyInput {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinnerDot {
-    animation-duration: 2.4s;
-  }
   .progress > span {
     transition: none;
   }
@@ -1370,4 +1300,40 @@ label + .tableBox {
 }
 .tableBox + .muted {
   margin-top: 8px;
+}
+.lockBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: 500 14px/22px var(--font-kr);
+  color: var(--ink-700);
+}
+.lockBar[data-locked] {
+  background: var(--field);
+}
+.lockBar > :last-child {
+  margin-left: auto;
+}
+.reviewList {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.reviewItem {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--field);
+}
+.dangerRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
 }

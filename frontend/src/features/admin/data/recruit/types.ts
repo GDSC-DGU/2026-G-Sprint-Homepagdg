@@ -1,5 +1,6 @@
 import type { ActorRef, AuditStamp, IsoTime, Page, PageQuery, Ymd } from '../common/types'
 import type { RoundRecord } from './rounds'
+import type { Application } from './applications'
 
 /**
  * 모집 관리 (P-ARC-01~10, API-ARC-001~031).
@@ -225,6 +226,8 @@ export interface MailBatch {
 export interface RecruitState {
   /** 모집 회차 (API-RCT-006~013). 아래 form · criteria 는 예전 명세(ARC): 지원자 · 메일 화면이 옮겨 갈 때까지 둔다 */
   rounds: RoundRecord[]
+  /** 지원서 (API-RCT-014~021 · 032 · 033). 아래 applicants 는 예전 명세(ARC): 메일 · 합격자 등록을 옮길 때 지운다 */
+  applications: Application[]
   form: RecruitFormState
   criteria: Criteria
   applicants: Applicant[]

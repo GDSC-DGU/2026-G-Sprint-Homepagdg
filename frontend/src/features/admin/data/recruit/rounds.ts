@@ -1,6 +1,7 @@
 import type { ApplyState, FormQuestion, QuestionType } from '@/features/apply/data/types'
 import { DEFAULT_MAX } from '@/features/apply/data/rules'
 import type { AuditStamp, IsoTime } from '../common/types'
+import type { Stage, StageLock } from './applications'
 
 /**
  * 모집 회차 · 지원폼 · 평가 기준 (API-RCT-006~013, F-RCT-001 · 002 · 004).
@@ -241,7 +242,11 @@ export interface RoundRecord {
   formVersions: FormVersion[]
   publishedVersion: number | null
   criteria: RoundCriteria
+  /** 전형 확정 (API-RCT-020) */
+  locks: Record<Stage, StageLock>
 }
+
+export const UNLOCKED: StageLock = { locked: false, lockedAt: null, lockedBy: null }
 
 /** 게시할 수 있는지 (API-RCT-011 409): 평가 기준이 저장돼 있고, 기준이 고른 질문이 모두 이 버전에 있어야 한다. 되면 null */
 export function publishBlock(criteria: RoundCriteria, questions: readonly FormQuestion[]): string | null {

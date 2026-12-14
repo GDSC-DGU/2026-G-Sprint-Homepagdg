@@ -3,7 +3,8 @@ import { seedTools, type SeedContext } from '../common/seedContext'
 import type { ActorRef } from '../common/types'
 import { kstDateTime, kstToIso, PROMPT_VERSION, SCORING_MODEL, simulateScoreItems, sumScore } from './rules'
 import { TEAM_PARTS } from '@/features/teams/data/types'
-import { ridOf, type RoundQuestion, type RoundRecord } from './rounds'
+import { ridOf, UNLOCKED, type RoundQuestion, type RoundRecord } from './rounds'
+import { simulateScoring, totalOf, type Application, type HistoryEntry, type Stage, type StageResult } from './applications'
 import type {
   Applicant,
   ApplicantHistoryEntry,
@@ -20,8 +21,8 @@ import type {
   ResultStage,
 } from './types'
 
-/** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로, 5: 모집 회차 rounds) */
-export const RECRUIT_SEED_VERSION = 5
+/** seed 모양을 바꾸면 1 올린다 (4: 최종 합격 메일 템플릿의 'PIN 설정 링크'를 'Google 계정 연결 링크'로, 5: 모집 회차 rounds, 6: 새 명세 지원서 applications) */
+export const RECRUIT_SEED_VERSION = 7
 
 /** 고정 질문 (F-ARC-001 · 005): 이름 · 학번 · 학과 · 이메일. 삭제 · 유형 변경 불가 */
 export const FIXED_QUESTIONS: readonly FormQuestion[] = [
@@ -89,6 +90,7 @@ function roundsSeed(ctx: SeedContext, sample: boolean): RoundRecord[] {
         items: CRITERIA_V2.map((c) => ({ itemId: c.id, name: c.name, questionIds: [...c.questionIds], guide: sample ? c.guide : c.guide.replace(SAMPLE_GUIDE_MARK, ''), weight: c.points })),
         updated: by('A', publishedAt),
       },
+      locks: { DOCUMENT: { ...UNLOCKED }, INTERVIEW: { ...UNLOCKED } },
     },
   ]
 }
@@ -216,6 +218,112 @@ const PLANS_25: Plan[] = [
 const INJECTION_NO = 13
 
 /**
+ * 새 명세 모양의 예시 시점 (2026-12-14 결정): 서류 전형은 09.11 에 확정하고 결과 메일까지 보냄(2명 발송 실패),
+ * 면접 전형은 진행 중 (09.12 · 09.13 면접은 결과를 정했고 09.14 면접 · 일정 미정은 미정). 예전 계획(PLANS_25)의 '미정'은 아래처럼 서류 결과를 정한다.
+ */
+const DOC_DECIDED: Partial<Record<number, StageResult>> = { 6: 'PASS', 12: 'FAIL', 18: 'PASS', 21: 'FAIL', 23: 'FAIL', 24: 'PASS', 25: 'FAIL' }
+const EXTRA_INTERVIEW: Partial<Record<number, NonNullable<Plan['interview']>>> = { 24: [-2, '15:30', ['C']] }
+const DOC_LOCK = { locked: true, lockedAt: '2026-09-11T17:30:00+09:00', lockedBy: '운영진A' }
+
+/** 예시 지원서가 붙는 4기 회차는 서류 전형이 확정된 상태 */
+const withSampleLocks = (rounds: RoundRecord[]): RoundRecord[] =>
+  rounds.map((r) => (r.recruitment.rid === ridOf(4) ? { ...r, locks: { ...r.locks, DOCUMENT: { ...DOC_LOCK } } } : r))
+
+/**
+ * 예시 지원서 (예시 화면에서만, 2026-12-14 결정: 4기 회차에 붙인다). 누가 봐도 예시: 이름 '예시 지원자 NN', 학번 '20261000NN', @example.com, 답변 '(예시 답변)'.
+ * 지원 시각은 4기 일반 멤버 모집 기간(2026.09.03~09.10) 안에, 면접은 기간 뒤(09.12~09.14). 결과 · 메일은 위 PLANS_25 를 새 명세 모양(전형 × 결과)으로 옮기고 DOC_DECIDED 시점에 맞춘 것.
+ * 프로토타입 보기에서는 지원서가 없다 (지어내지 않는다).
+ */
+function applicationsSeed(rounds: readonly RoundRecord[]): Application[] {
+  const round = rounds.find((r) => r.recruitment.rid === ridOf(4))
+  if (!round) return []
+  const form = round.formVersions.find((v) => v.version === round.publishedVersion) ?? round.formVersions.at(-1)
+  const tracks = ['FE', 'BE', 'AI', 'DESIGN']
+  const B = { id: 'user-admin-b', name: '운영진B' }
+  const C = { id: 'user-admin-c', name: '운영진C' }
+  const A = { name: '운영진A' }
+  const kst = (ymd: string, hhmm: string) => `${ymd}T${hhmm}:00+09:00`
+  const addMinutes = (iso: string, m: number) => new Date(Date.parse(iso) + m * 60_000).toISOString()
+  // 지원 며칠 전(20~9) → 4기 지원 기간 안의 날짜 (09.03~09.10)
+  const dayOf = (day: number) => `2026-09-${String(3 + Math.round(((20 - day) * 7) / 11)).padStart(2, '0')}`
+  // 면접 며칠 전(4 · 3 · -1 · -2) → 09.12 · 09.13 · 09.14
+  const interviewDay = (offset: number) => (offset >= 4 ? '2026-09-12' : offset >= 3 ? '2026-09-13' : '2026-09-14')
+  const split = (r: ApplicantResult): { DOCUMENT: StageResult; INTERVIEW: StageResult } =>
+    r === '미정' ? { DOCUMENT: 'PENDING', INTERVIEW: 'PENDING' } : r === '서류 불합격' ? { DOCUMENT: 'FAIL', INTERVIEW: 'PENDING' } : { DOCUMENT: 'PASS', INTERVIEW: r === '최종 합격' ? 'PASS' : r === '면접 불합격' ? 'FAIL' : 'PENDING' }
+  const label = (stage: Stage, r: StageResult) => (r === 'PENDING' ? '미정' : `${stage === 'DOCUMENT' ? '서류' : '면접'} ${r === 'PASS' ? '합격' : '불합격'}`)
+  const docMailAt = '2026-09-11T18:00:00+09:00'
+
+  return PLANS_25.map((plan, i) => {
+    const no = i + 1
+    const nn = String(no).padStart(2, '0')
+    const submittedAt = kst(dayOf(plan.day), plan.time)
+    const answers = [
+      { questionId: 'q-motivation', value: no === INJECTION_NO ? INJECTION_ANSWER : MOTIVATIONS[i % MOTIVATIONS.length] },
+      { questionId: 'q-experience', value: EXPERIENCES[i % EXPERIENCES.length] },
+      { questionId: 'q-plan', value: PLANS[i % PLANS.length] },
+      { questionId: 'q-session', value: ['모두 참석할 수 있음', '대부분 참석할 수 있음', '참석이 어려운 주가 있음'][i % 3] },
+      ...(i % 3 === 0 ? [{ questionId: 'q-link', value: `https://github.com/example-applicant-${nn}` }] : []),
+    ]
+    const planned = split(plan.result)
+    const results = { DOCUMENT: DOC_DECIDED[no] ?? planned.DOCUMENT, INTERVIEW: planned.INTERVIEW }
+    // 서류 결과 메일은 모두에게 보냈다 (계획에 실패로 적힌 2명만 실패)
+    const docMail = plan.docMail ?? 'sent'
+    const plannedInterview = plan.interview ?? EXTRA_INTERVIEW[no]
+    const scoredAt = addMinutes(submittedAt, 3)
+    const items = simulateScoring(answers, round.criteria.items)
+    // 채점은 모두 끝났다 (산정 실패 2명 빼고). 서류 전형이 확정돼 다시 채점은 막힌다
+    const failed = plan.score === 'failed-timeout' || plan.score === 'failed-format'
+    const scoring: Application['scoring'] =
+      failed
+        ? {
+            status: 'FAILED',
+            criteriaVersion: round.criteria.version,
+            totalScore: null,
+            items: [],
+            model: null,
+            scoredAt: null,
+            stateAt: submittedAt,
+            failReason: plan.score === 'failed-timeout' ? '채점 응답이 시간 안에 오지 않았습니다 (3번 시도).' : '채점 응답 형식이 맞지 않았습니다 (3번 시도).',
+          }
+        : { status: 'DONE', criteriaVersion: round.criteria.version, totalScore: totalOf(items), items, model: SCORING_MODEL, scoredAt, stateAt: scoredAt, failReason: null }
+    const interview =
+      plannedInterview && results.DOCUMENT === 'PASS'
+        ? { startAt: kst(interviewDay(plannedInterview[0]), plannedInterview[1]), durationMin: 30, location: '신공학관 회의실 (예시)', interviewers: plannedInterview[2].map((w) => (w === 'B' ? B.id : C.id)) }
+        : null
+    const history: HistoryEntry[] = [{ action: '접수', before: null, after: `4기 지원서 (지원폼 v${form?.version ?? 1})`, actorName: '지원자', at: submittedAt }]
+    if (scoring.status === 'DONE') history.push({ action: '채점', before: null, after: `${scoring.totalScore}점 (평가 기준 v${round.criteria.version})`, actorName: '시스템', at: scoredAt })
+    if (failed) history.push({ action: '채점', before: null, after: '산정 실패', actorName: '시스템', at: addMinutes(submittedAt, 20) })
+    if (results.DOCUMENT !== 'PENDING') history.push({ action: '결과 변경', before: '미정', after: label('DOCUMENT', results.DOCUMENT), actorName: A.name, at: '2026-09-11T14:00:00+09:00' })
+    if (interview) history.push({ action: '면접 일정', before: null, after: `${kstDateTime(interview.startAt)} · ${interview.durationMin}분 · ${interview.location}`, actorName: A.name, at: '2026-09-11T15:00:00+09:00' })
+    history.push({ action: '전형 확정', before: null, after: '서류 전형', actorName: DOC_LOCK.lockedBy, at: DOC_LOCK.lockedAt })
+    history.push({ action: '결과 메일', before: null, after: docMail === 'sent' ? '서류 결과 메일 발송 완료' : '서류 결과 메일 발송 실패', actorName: '시스템', at: docMailAt })
+    if (results.INTERVIEW !== 'PENDING') history.push({ action: '결과 변경', before: '미정', after: label('INTERVIEW', results.INTERVIEW), actorName: A.name, at: '2026-09-13T21:00:00+09:00' })
+    const reviews = plan.memo ? [{ reviewerId: B.id, reviewerName: B.name, memo: plan.memo, manualScore: 80, updatedAt: '2026-09-11T11:00:00+09:00' }] : []
+    if (plan.memo) history.push({ action: '검토 메모', before: null, after: `${B.name} 메모 · 운영진 점수 80`, actorName: B.name, at: '2026-09-11T11:00:00+09:00' })
+    return {
+      aid: `app-4-${nn}`,
+      rid: round.recruitment.rid,
+      applicant: { name: `예시 지원자 ${nn}`, studentId: plan.studentId ?? `20261000${nn}`, major: DEPARTMENTS[i % DEPARTMENTS.length], email: plan.email ?? `applicant${nn}@example.com`, phone: '' },
+      track: tracks[i % tracks.length],
+      submittedAt,
+      formVersion: form?.version ?? 1,
+      answers,
+      scoring,
+      stages: {
+        DOCUMENT: { result: results.DOCUMENT, resultFixed: docMail === 'sent', mailStatus: docMail === 'sent' ? 'SENT' : 'FAILED' },
+        // 면접 전형은 진행 중이라 결과 메일 전
+        INTERVIEW: { result: results.INTERVIEW, resultFixed: false, mailStatus: 'NOT_SENT' },
+      },
+      interview,
+      reviews,
+      history: history.sort((a, b) => Date.parse(b.at) - Date.parse(a.at)),
+      registered: false,
+      deleted: null,
+    }
+  })
+}
+
+/**
  * 모집 처음 데이터 (공개 사이트와 같게): 5기 모집은 아직 열리지 않았다 (src/content/recruiting.json, 공개 지원 안내 '5기 모집은 아직 열리지 않았습니다').
  * - 지원폼: 5기 임시 저장본만 (게시 전, 지원 기간 미정). 질문은 공개 지원 안내와 같은 사실(화요일 18:00 · 네 파트)
  * - 평가 기준 · 메일 템플릿: 모집 전에 미리 만들어 둔 것
@@ -227,8 +335,11 @@ export function createRecruitSeed(ctx: SeedContext): RecruitState {
   const { ago, by } = seedTools(ctx)
   const draftAt = ago({ days: 2, hours: 5 })
   const criteriaAt = ago({ days: 2, hours: 4 })
+  const rounds = roundsSeed(ctx, sample)
   return {
-    rounds: roundsSeed(ctx, sample),
+    // 예시 지원서는 예시 화면에서만 (프로토타입 보기는 지어내지 않는다)
+    rounds: sample ? withSampleLocks(rounds) : rounds,
+    applications: sample ? applicationsSeed(rounds) : [],
     form: {
       draft: { generation: 5, startDate: null, endDate: null, questions: [...FIXED_QUESTIONS, ...QUESTIONS].map((q) => ({ ...q, options: [...q.options] })) },
       draftSaved: by('A', draftAt),
@@ -509,8 +620,10 @@ export function createRecruitSampleSeed(ctx: SeedContext): RecruitState {
     items,
   })
 
+  const rounds = roundsSeed(ctx, true)
   return {
-    rounds: roundsSeed(ctx, true),
+    rounds: withSampleLocks(rounds),
+    applications: applicationsSeed(rounds),
     form: { draft: null, draftSaved: null, published, publishedStamp: by('A', at(21, '10:00')) },
     criteria,
     applicants,

@@ -1,92 +1,96 @@
 import { errorMessage, useAdminRepos } from '../data'
-import { MAX_ATTEMPTS } from '../data/recruit/rules'
-import type { ApplicantDetail, ScoreState } from '../data/recruit/types'
+import { SCORING_LABEL, type ApplicationDetail, type ScoringStatus } from '../data/recruit/applications'
 import { Panel, StatusBadge, formatDateTimeLong, useToast } from '../ui'
 import { IconAlert } from '../ui/icons'
-import { SCORE_STATE_LABEL, useAction } from './hooks'
+import { useAction } from './hooks'
 import { Button, TableBox } from './badges'
 import s from './recruit.module.css'
 
-const STEPS: ScoreState[] = ['waiting', 'analyzing', 'done']
+const STEPS: ScoringStatus[] = ['PENDING', 'RUNNING', 'DONE']
 
 /**
- * 자동 평가 점수 (F-ARC-013 · 035, F-RCT-007): 총점 · 항목별 점수 · 근거, 채점 상태 '대기 → 분석 중 → 완료 / 산정 실패',
- * 추적성(평가 기준 버전 · 모델명 · 프롬프트 버전 · 산정 시각), [다시 산정](지금 기준으로 다시 채점, 결과 · 잠김은 그대로).
- * 산정 실패 상태는 Figma 07-5-6.
+ * AI 점수 (F-RCT-004 · 005, API-RCT-014 · 016): 총점(0~100, 소수 1자리) · 항목별 단계(0~5) · 가중치 · 점수 · 근거,
+ * 채점 상태 '대기 → 분석 중 → 완료 / 산정 실패', 평가 기준 버전 · 모델 · 산정 시각, [다시 채점](지금 평가 기준으로).
+ * 서류 전형이 확정되면 다시 채점할 수 없다.
  */
-export function ScorePanel({ a, criteriaVersion, criteriaReady }: { a: ApplicantDetail; criteriaVersion: number; criteriaReady: boolean }) {
+export function ScorePanel({ a }: { a: ApplicationDetail }) {
   const repos = useAdminRepos()
   const toast = useToast()
-  const rescore = useAction(() => repos.recruit.rescore(a.id))
-  const sc = a.score
-  const inProgress = sc.state === 'waiting' || sc.state === 'analyzing'
-  const oldVersion = sc.state === 'done' && sc.criteriaVersion !== null && sc.criteriaVersion !== criteriaVersion
-  const blocked = !criteriaReady ? '평가 기준을 먼저 저장해 주세요.' : inProgress ? '점수를 산정하는 중입니다. 끝난 뒤 다시 산정할 수 있습니다.' : undefined
+  const rescore = useAction(() => repos.recruit.rescoreApplication(a.aid))
+  const sc = a.scoring
+  const inProgress = sc.status === 'PENDING' || sc.status === 'RUNNING'
+  const oldVersion = sc.status === 'DONE' && sc.criteriaVersion !== null && sc.criteriaVersion !== a.criteriaVersion
+  const blocked =
+    a.criteriaVersion === 0
+      ? '평가 기준을 먼저 저장해 주세요.'
+      : inProgress
+        ? '채점 중입니다. 끝난 뒤 다시 채점할 수 있습니다.'
+        : a.locks.DOCUMENT.locked
+          ? '서류 전형이 확정되어 다시 채점할 수 없습니다.'
+          : undefined
 
   const run = async () => {
     try {
       await rescore.run()
-      toast.success(`${a.name}의 점수를 지금 평가 기준(v${criteriaVersion})으로 다시 산정합니다. 전형 결과와 잠김 상태는 바뀌지 않습니다.`)
+      toast.success(`${a.applicant.name}의 지원서를 지금 평가 기준(v${a.criteriaVersion})으로 다시 채점합니다. 전형 결과는 바뀌지 않습니다.`)
     } catch (e) {
       toast.error(errorMessage(e))
     }
   }
 
-  const current = sc.state === 'failed' ? 'done' : sc.state
+  const current = sc.status === 'FAILED' ? 'DONE' : sc.status
   return (
     <Panel
-      title="자동 평가 점수"
+      title="AI 점수"
       description="AI 채점 참고 점수입니다. 합격 여부는 운영진이 정합니다."
       actions={
         <Button variant="secondary" size="xs" busy={rescore.pending} disabledReason={rescore.pending ? undefined : blocked} onClick={() => void run()}>
-          다시 산정
+          다시 채점
         </Button>
       }
     >
       <ol className={s.steps} aria-label="채점 상태">
         {STEPS.map((st) => {
-          const label = st === 'done' && sc.state === 'failed' ? '산정 실패' : SCORE_STATE_LABEL[st]
           const passed = STEPS.indexOf(st) < STEPS.indexOf(current)
           return (
             <li
               key={st}
               className={s.step}
-              data-state={st === current ? (sc.state === 'failed' ? 'failed' : 'current') : passed ? 'passed' : undefined}
+              data-state={st === current ? (sc.status === 'FAILED' ? 'failed' : 'current') : passed ? 'passed' : undefined}
               aria-current={st === current ? 'step' : undefined}
             >
-              {label}
+              {st === 'DONE' && sc.status === 'FAILED' ? SCORING_LABEL.FAILED : SCORING_LABEL[st]}
               {st === current && <span className="visually-hidden"> (지금 상태)</span>}
             </li>
           )
         })}
       </ol>
-      <p className="visually-hidden" role="status" aria-live="polite">
-        점수 산정 상태: {SCORE_STATE_LABEL[sc.state]}
-        {sc.state === 'done' ? `, ${sc.total}점` : ''}
-      </p>
 
-      {sc.state === 'done' && (
+      {sc.status === 'DONE' && sc.totalScore !== null && (
         <>
           <p className={s.totalScore}>
-            <span className="num">{sc.total}</span>
+            <span className="num">{sc.totalScore}</span>
             <span className={s.totalOf}> / 100점</span>
           </p>
           {oldVersion && (
             <p className={s.warnLine}>
-              <StatusBadge tone="warning">옛 기준</StatusBadge>
-              평가 기준 v{sc.criteriaVersion}로 산정한 점수입니다. 지금 기준은 v{criteriaVersion}입니다. [다시 산정]으로 지금 기준을 적용할 수 있습니다.
+              <StatusBadge tone="warning">이전 기준</StatusBadge>
+              평가 기준 v{sc.criteriaVersion}로 채점한 점수입니다 (지금 v{a.criteriaVersion}). [다시 채점]으로 새 기준을 적용할 수 있습니다.
             </p>
           )}
           <TableBox label="항목별 점수">
             <table className={s.simpleTable}>
-              <caption className="visually-hidden">항목별 점수와 산정 근거</caption>
+              <caption className="visually-hidden">항목별 점수와 근거</caption>
               <thead>
                 <tr>
                   <th scope="col">항목</th>
                   <th scope="col" className={s.numCol}>
+                    단계
+                  </th>
+                  <th scope="col" className={s.numCol}>
                     점수
                   </th>
-                  <th scope="col">산정 근거</th>
+                  <th scope="col">근거</th>
                 </tr>
               </thead>
               <tbody>
@@ -96,16 +100,12 @@ export function ScorePanel({ a, criteriaVersion, criteriaReady }: { a: Applicant
                       {it.name}
                     </th>
                     <td className={`${s.numCol} ${s.nowrap}`}>
-                      <span className="num">{it.score}</span> / <span className="num">{it.points}</span>
+                      <span className="num">{it.level}</span> / 5
                     </td>
-                    <td className={s.reasonCell}>
-                      {it.instructionIgnored && (
-                        <span className={s.flag}>
-                          <StatusBadge tone="warning">지시문 무시</StatusBadge>
-                        </span>
-                      )}
-                      {it.reason}
+                    <td className={`${s.numCol} ${s.nowrap}`}>
+                      <span className="num">{it.score}</span> / <span className="num">{it.weight}</span>
                     </td>
+                    <td className={s.reasonCell}>{it.reason}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,24 +113,19 @@ export function ScorePanel({ a, criteriaVersion, criteriaReady }: { a: Applicant
           </TableBox>
         </>
       )}
-
       {inProgress && (
         <div className={s.scoreWait}>
-          <p>
-            {sc.state === 'waiting' ? '채점 대기열에서 기다리는 중입니다.' : `AI가 채점하는 중입니다 (시도 ${sc.attempts} / ${MAX_ATTEMPTS}회).`} {formatDateTimeLong(sc.stateAt)}부터.
-          </p>
-          {sc.job?.previousTotal != null && <p className={s.muted}>이전 점수 {sc.job.previousTotal}점 · 끝나면 처리 이력에 '이전 점수 → 새 점수'로 남습니다.</p>}
-          <p className={s.muted}>15분 넘게 이 상태로 머물면 시스템이 다시 대기열에 넣고, 3회까지 실패하면 '산정 실패'로 바뀝니다.</p>
+          <p>{sc.status === 'RUNNING' ? '지원서를 채점하는 중입니다.' : '채점 차례를 기다리는 중입니다.'}</p>
+          <p className={s.muted}>오래 머물면 시스템이 다시 채점 대기열에 넣습니다. 점수가 없어도 결과는 정할 수 있습니다.</p>
         </div>
       )}
-
-      {sc.state === 'failed' && (
+      {sc.status === 'FAILED' && (
         <div className={s.failBox} role="note">
           <IconAlert className={s.noticeIcon} />
           <div>
             <p className={s.failBoxTitle}>점수를 산정하지 못했습니다</p>
-            <p>{sc.failReason}</p>
-            <p className={s.muted}>[다시 산정]으로 지금 평가 기준(v{criteriaVersion})으로 다시 채점할 수 있습니다. 점수가 없어도 결과 처리는 할 수 있습니다.</p>
+            {sc.failReason && <p>{sc.failReason}</p>}
+            <p className={s.muted}>[다시 채점]으로 지금 평가 기준(v{a.criteriaVersion})으로 다시 채점할 수 있습니다. 점수가 없어도 결과는 정할 수 있습니다.</p>
           </div>
         </div>
       )}
@@ -143,10 +138,6 @@ export function ScorePanel({ a, criteriaVersion, criteriaReady }: { a: Applicant
         <div>
           <dt>모델</dt>
           <dd>{sc.model ?? '-'}</dd>
-        </div>
-        <div>
-          <dt>프롬프트 버전</dt>
-          <dd>{sc.promptVersion ?? '-'}</dd>
         </div>
         <div>
           <dt>산정 시각</dt>
