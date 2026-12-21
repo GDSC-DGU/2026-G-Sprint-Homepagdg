@@ -34,7 +34,7 @@ class AccessAuthenticationService {
         if (!"ADMIN".equals(role) && !"GENERAL".equals(role)) {
             throw new IllegalStateException("Firestore 회원의 관리 유형을 읽을 수 없습니다.");
         }
-        return new AuthenticatedMember(member.userId(), role);
+        return new AuthenticatedMember(member.userId(), member.name(), role);
     }
 
     void requireAdmin(AuthenticatedMember member) {
