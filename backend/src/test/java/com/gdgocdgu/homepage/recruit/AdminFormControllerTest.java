@@ -74,20 +74,20 @@ class AdminFormControllerTest {
                 .andExpect(jsonPath("$.data.status").value("DRAFT"))
                 .andExpect(jsonPath("$.data.publishedVersion").isEmpty())
                 .andExpect(jsonPath("$.data.questions[0].questionId").value("q1"))
-                .andExpect(jsonPath("$.data.questions[0].maxLength").value(1000))
+                .andExpect(jsonPath("$.data.questions[0].maxLength").doesNotExist())
+                .andExpect(jsonPath("$.data.questions[0].description").doesNotExist())
                 .andExpect(jsonPath("$.data.updatedBy").value("테스트 ADMIN"))
                 .andExpect(jsonPath("$.data.updatedAt").value(matchesPattern(".*T\\d{2}:\\d{2}:\\d{2}\\+09:00")));
     }
 
     @Test
-    void 최신이_초안이면_덮어쓰고_게시본이면_새_버전을_만든다() throws Exception {
+    void 저장할_때마다_새_버전을_만들고_이전_버전은_그대로_둔다() throws Exception {
         saveRecruitment();
         saveCriteria("q1");
-        send(put(FORM), draft("q0")).andExpect(jsonPath("$.data.version").value(1));
         send(put(FORM), draft("q1")).andExpect(jsonPath("$.data.version").value(1));
-        send(post(PUBLISH), "{\"version\":1}").andExpect(status().isOk());
-
         send(put(FORM), draft("q2")).andExpect(jsonPath("$.data.version").value(2));
+        // 다른 운영진이 v2를 저장했어도 v1을 게시하면 v1의 문항이 그대로 공개된다.
+        send(post(PUBLISH), "{\"version\":1}").andExpect(status().isOk());
 
         send(get(FORM), null)
                 .andExpect(jsonPath("$.data.version").value(2))
@@ -96,6 +96,19 @@ class AdminFormControllerTest {
         send(get(FORM).param("version", "1"), null)
                 .andExpect(jsonPath("$.data.status").value("PUBLISHED"))
                 .andExpect(jsonPath("$.data.questions[0].questionId").value("q1"));
+    }
+
+    @Test
+    void 최신_버전_값이_비어_있어도_게시본을_덮어쓰지_않는다() throws Exception {
+        saveRecruitment();
+        saveCriteria("q1");
+        send(put(FORM), draft("q1"));
+        send(post(PUBLISH), "{\"version\":1}").andExpect(status().isOk());
+        FirestoreFutures.await(recruitmentRef().update("latestFormVersion", null));
+
+        send(put(FORM), draft("q2")).andExpect(jsonPath("$.data.version").value(2));
+
+        assertThat(form(1).getString("status")).isEqualTo("PUBLISHED");
     }
 
     @Test

@@ -85,13 +85,9 @@ final class FormDraftValidator {
         throw invalid();
     }
 
-    /** 보내지 않으면 타입별 상한을 저장해, 조회(RCT-002)와 제출 검증(RCT-005)이 같은 값을 보게 한다. */
-    private static int maxLength(QuestionType type, Integer value) {
-        int cap = type.maxLengthCap();
-        if (value == null) {
-            return cap;
-        }
-        if (value < 1 || value > cap) {
+    /** 보내지 않으면 null로 둔다. 화면과 제출 검증(RCT-005)이 타입별 상한을 쓰고, 나중에 타입을 바꿔도 이전 상한이 남지 않는다. */
+    private static Integer maxLength(QuestionType type, Integer value) {
+        if (value != null && (value < 1 || value > type.maxLengthCap())) {
             throw invalid();
         }
         return value;

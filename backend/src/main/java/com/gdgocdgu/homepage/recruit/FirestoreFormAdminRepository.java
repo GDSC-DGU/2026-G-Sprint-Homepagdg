@@ -63,18 +63,9 @@ class FirestoreFormAdminRepository implements FormAdminRepository {
             FormDraftValidator.checkTracks(questions,
                     FirestoreRecruitmentRepository.toRecruitment(recruitment).tracks());
 
-            Integer latest = integer(recruitment, "latestFormVersion");
-            int version = 1;
-            if (latest != null) {
-                DocumentSnapshot form = tx.get(formRef(rid, latest)).get();
-                if (!form.exists()) {
-                    throw new IllegalStateException("recruitments/" + rid + " 의 최신 폼 버전 " + latest + " 문서가 없습니다.");
-                }
-                // 지원자가 본 게시본은 절대 고치지 않는다. status와 회차의 게시 버전을 둘 다 본다.
-                boolean overwritable = DRAFT.equals(form.getString("status"))
-                        && !latest.equals(integer(recruitment, "publishedFormVersion"));
-                version = overwritable ? latest : latest + 1;
-            }
+            // 저장마다 새 번호를 써서 버전 번호가 곧 내용이 되게 한다. 게시 버전도 함께 봐서 게시본과 번호가 겹치지 않게 한다.
+            int version = 1 + Math.max(orZero(integer(recruitment, "latestFormVersion")),
+                    orZero(integer(recruitment, "publishedFormVersion")));
 
             Timestamp at = timestamp(now);
             Map<String, Object> doc = new HashMap<>();
@@ -84,7 +75,7 @@ class FirestoreFormAdminRepository implements FormAdminRepository {
             doc.put("updatedAt", at);
             doc.put("updatedBy", member.userId());
             doc.put("updatedByName", member.name());
-            tx.set(formRef(rid, version), doc);
+            tx.create(formRef(rid, version), doc);
             tx.update(recruitmentRef, Map.of(
                     "latestFormVersion", version, "updatedAt", at, "updatedBy", member.userId()));
             return version;
@@ -168,6 +159,10 @@ class FirestoreFormAdminRepository implements FormAdminRepository {
     private static Integer integer(DocumentSnapshot doc, String field) {
         Long value = doc.getLong(field);
         return value == null ? null : value.intValue();
+    }
+
+    private static int orZero(Integer value) {
+        return value == null ? 0 : value;
     }
 
     private static Timestamp timestamp(Instant instant) {

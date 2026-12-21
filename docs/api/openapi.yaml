@@ -6493,8 +6493,8 @@ paths:
         **상세 규칙**
 
         - 문항 타입은 `SHORT_TEXT` · `LONG_TEXT` · `SINGLE_CHOICE` · `MULTI_CHOICE` · `URL`입니다. 파일 타입은 없습니다.
-        - `maxLength` 상한: SHORT_TEXT 100, LONG_TEXT 1000, URL 2048. 보내지 않으면 상한을 저장합니다.
-        - 최신 버전이 초안이면 그 버전을 덮어쓰고(같은 `version`), 게시본이면 새 버전을 만듭니다.
+        - `maxLength` 상한: SHORT_TEXT 100, LONG_TEXT 1000, URL 2048. 보내지 않으면 이 상한을 적용하고, 조회 응답에도 `maxLength`가 없습니다.
+        - 저장할 때마다 새 버전을 만듭니다. 이전 버전의 문항은 바뀌지 않습니다.
         - 문항은 최대 50개, 제목 200자, 설명 500자, 선택지는 서로 다른 2~10개(각 50자)입니다. `trackOnly`는 회차의 `tracks`에 있는 값만 받습니다.
       parameters:
         - name: rid

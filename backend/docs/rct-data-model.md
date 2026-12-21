@@ -95,8 +95,8 @@ graph TD
 | `updatedAt` · `updatedBy` · `updatedByName` | | RCT-009 응답의 `updatedBy`(이름)를 위해 이름도 복사 |
 | `publishedAt` · `publishedBy` | timestamp · string | 게시 때만 |
 
-- 게시된 버전은 수정하지 않습니다. 초안 저장(RCT-010)은 최신 버전이 `DRAFT`면 덮어쓰고, `PUBLISHED`면 새 버전을 만듭니다.
-- 저장할 때 앞뒤 공백을 지우고, 주관식 · URL의 `maxLength`가 없으면 타입별 상한(100 · 1000 · 2048)을 넣습니다. 선택형은 `maxLength: null`, 나머지는 `options: []`입니다.
+- 초안 저장(RCT-010)은 할 때마다 새 버전을 만들고, 이미 있는 버전의 문항은 수정하지 않습니다. 여러 운영진이 함께 고쳐도 화면에서 확인한 버전이 그대로 게시됩니다.
+- 저장할 때 앞뒤 공백을 지우고, `maxLength`가 없으면 `null`로 둡니다(타입별 상한 100 · 1000 · 2048 적용). 선택형은 항상 `maxLength: null`, 나머지는 `options: []`입니다. 응답에서는 `null`인 `description` · `maxLength`를 뺍니다.
 - 게시(RCT-011)는 현재 평가 기준이 쓰는 문항이 모두 그 폼에 있을 때만 됩니다. 한 번 게시한 버전의 `status`는 다른 버전을 게시해도 `PUBLISHED`로 남고, 지원자에게 보이는 버전은 회차의 `publishedFormVersion`으로 판단합니다.
 - 문항이 최대 수십 개라 배열 하나로 둡니다(문서 크기 한도 1MiB에 한참 못 미침).
 
@@ -272,7 +272,7 @@ stages: {
 | API | 한 트랜잭션에서 하는 일 | 트랜잭션 밖 |
 |---|---|---|
 | RCT-005 제출 | 회차 읽기(접수 가능 · `publishedFormVersion == formVersion`) → 키 2개 확인 → 지원서 + 키 2개 생성 | 채점 작업 등록(Cloud Tasks). 실패해도 RCT-031이 다시 넣음 |
-| RCT-010 초안 저장 | 회차 · 최신 폼 읽기 → 초안이면 덮어쓰기, 게시본이면 새 버전 → 회차 `latestFormVersion` 갱신 | |
+| RCT-010 초안 저장 | 회차 읽기 → 새 폼 버전 `DRAFT` 생성 → 회차 `latestFormVersion` 갱신 | |
 | RCT-011 게시 | 회차 · 폼 · 현재 기준 읽기 → 기준이 쓰는 문항 확인 → 폼 버전 `PUBLISHED` → 회차 `publishedFormVersion` 갱신. 이미 게시 중인 버전이면 바꾸지 않음 | |
 | RCT-013 기준 저장 | 회차 읽기 → 문항 검사용 폼 읽기 → 새 기준 버전 생성 → 회차 `currentCriteriaVersion` 갱신 | `needsRescore`는 저장 후 집계 |
 | RCT-019 일괄 결과 | 최대 500건이라 **배치 쓰기**를 나눠 실행. 건별로 지원서 갱신 + 이력 | 건별 성공 · 제외를 모아 응답 |

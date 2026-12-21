@@ -11,7 +11,7 @@ public interface FormAdminRepository {
     FormAdminResponse find(String rid, Integer version);
 
     /**
-     * 최신 버전이 초안이면 덮어쓰고, 게시본이거나 폼이 없으면 새 버전을 만든다. 저장한 버전을 돌려준다.
+     * 저장할 때마다 새 초안 버전을 만들고 그 번호를 돌려준다. 이미 있는 버전은 고치지 않는다.
      * 회차가 없으면 NOT_FOUND, 회차에 없는 트랙을 가리키면 VALIDATION_FAILED.
      */
     int saveDraft(String rid, List<FormQuestion> questions, AuthenticatedMember member, Instant now);

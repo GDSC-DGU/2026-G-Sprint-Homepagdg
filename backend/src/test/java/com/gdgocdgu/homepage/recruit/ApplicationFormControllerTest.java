@@ -58,7 +58,7 @@ class ApplicationFormControllerTest {
                         + "\"description\":\"1000자 이내\",\"required\":true,\"maxLength\":1000,"
                         + "\"options\":[],\"trackOnly\":[]},"
                         + "{\"questionId\":\"q2\",\"type\":\"MULTI_CHOICE\",\"title\":\"관심 분야\","
-                        + "\"description\":null,\"required\":false,\"maxLength\":null,"
+                        + "\"required\":false,"
                         + "\"options\":[\"BE\",\"AI\"],\"trackOnly\":[\"BE\"]}]}}"));
     }
 

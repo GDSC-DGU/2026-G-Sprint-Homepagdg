@@ -54,9 +54,9 @@ class FormDraftValidatorTest {
 
     @ParameterizedTest
     @CsvSource({"SHORT_TEXT,100", "LONG_TEXT,1000", "URL,2048"})
-    void maxLength는_타입별_상한까지_허용하고_없으면_상한을_저장한다(String type, int cap) {
+    void maxLength는_타입별_상한까지_허용하고_없으면_비워_둔다(String type, int cap) {
         assertThat(validate(text("q1", type, cap)).getFirst().maxLength()).isEqualTo(cap);
-        assertThat(validate(text("q1", type, null)).getFirst().maxLength()).isEqualTo(cap);
+        assertThat(validate(text("q1", type, null)).getFirst().maxLength()).isNull();
         assertInvalid(text("q1", type, cap + 1));
         assertInvalid(text("q1", type, 0));
     }
