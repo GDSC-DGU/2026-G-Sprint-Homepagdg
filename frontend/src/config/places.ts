@@ -37,7 +37,7 @@ export const PLACES: readonly Place[] = [
     path: '/archive',
     color: '#ea4335',
     live: true,
-    description: '1기부터 만든 프로젝트와 세미나 발표가 있습니다. 4기 G-Sprint 결과는 12.29 데모데이에 공개합니다.',
+    description: '1기부터 만든 프로젝트와 세미나 발표가 있습니다. 4기 G-Sprint 결과는 01.22 홈커밍 데모데이에 공개합니다.',
     footprint: { x: 9.7, y: 0.9, w: 3.4, d: 3.2, h: 1.25, door: 'L', roof: 'saw', pinGap: 1.05 },
   },
   {
