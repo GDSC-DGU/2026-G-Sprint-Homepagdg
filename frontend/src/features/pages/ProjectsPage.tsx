@@ -26,7 +26,8 @@ const PANEL_ID = 'gen-panel'
 const hasWorkImage = (pr: Project) => projectGallery(pr).some(isWorkImage)
 
 /**
- * 전시실 하나: 머리 한 줄(큰 해 · 프로그램 | 오른쪽 끝 기수 · 개수) → 실제 그림이 있는 작품은 큰 카드 두 칸 → 나머지는 아이콘 줄 목록.
+ * 전시실 하나: 머리 한 줄(큰 해 · 프로그램 | 오른쪽 끝 기수 · 개수) → 실제 그림이 있는 작품은 큰 카드 세 칸 → 나머지는 아이콘 줄 목록.
+ * (큰 카드는 처음 두 칸이었다가, 썸네일이 늘어 세 칸으로: 4기 Organizer 2026-12-22)
  * (같은 크기 카드에 화면 · 로고 · 글자 표지가 섞여 있었다: 4기 Organizer 2026-11-05)
  * 탭의 첫 방은 탭 위 먹선이 머리 선을 대신한다. first: 탭의 첫 방 (첫 줄 그림을 먼저 불러온다)
  */
@@ -51,9 +52,9 @@ function RoomSection({ room, first }: { room: Room; first: boolean }) {
         </p>
       </header>
       {big.length > 0 && (
-        <ProjectGrid wide label={label}>
+        <ProjectGrid label={label}>
           {big.map((pr, i) => (
-            <GridCard key={pr.id} project={pr} withProgram={other} eager={first && i < 2} />
+            <GridCard key={pr.id} project={pr} withProgram={other} eager={first && i < 3} />
           ))}
         </ProjectGrid>
       )}
