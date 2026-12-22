@@ -19,7 +19,7 @@ export const SCHEDULE: ScheduleEvent[] = [
   { id: 'rest-final', date: '2026-12-08', title: '기말고사 휴회', kind: 'rest', place: 'community' },
   { id: 'mt', date: '2026-12-15', title: 'MT', kind: 'event', place: 'community' },
   { id: 'dhdr-2', date: '2026-12-22', title: '동홍동락 2차', venue: '동국대 신공학관', kind: 'event', place: 'community' },
-  { id: 'demo-day', date: '2026-12-29', title: 'G-Sprint 데모데이, 성과공유회', kind: 'sprint', place: 'projects' },
+  { id: 'demo-day', date: '2027-01-22', title: 'G-Sprint 데모데이 (홈커밍)', kind: 'sprint', place: 'projects' },
   { id: 'dongjithon', date: '2027-01-30', endDate: '2027-01-31', title: '동지톤', venue: '동국대', kind: 'event', place: 'community' },
 ]
 
@@ -39,7 +39,7 @@ export const PREVIEWS: Record<Exclude<PlaceId, 'about'>, PreviewItem[]> = {
   projects: [
     { id: 'p-kickoff', date: '2026-10-13', title: 'G-Sprint 킥오프, 팀 회의', tag: 'G-Sprint' },
     { id: 'p-mid', date: '2026-10-27', title: 'G-Sprint 중간 발표', tag: 'G-Sprint' },
-    { id: 'p-demo', date: '2026-12-29', title: 'G-Sprint 데모데이, 성과공유회', tag: 'G-Sprint' },
+    { id: 'p-demo', date: '2027-01-22', title: 'G-Sprint 데모데이 (홈커밍)', tag: 'G-Sprint' },
   ],
   teams: TEAMS_STATUS,
   community: [
@@ -66,7 +66,7 @@ export const ARCHIVE: ArchiveDoc[] = [
   { id: 'a-mt', place: 'community', title: 'MT', meta: '2026.12.15, 행사', keywords: 'mt 엠티 행사' },
   { id: 'a-dongjithon', place: 'community', title: '동지톤', meta: '2027.01.30~01.31, 행사, 동국대', keywords: '동지톤 해커톤 hackathon 공모전 행사' },
   { id: 'a-homepage', place: 'projects', title: 'GDGoC DGU 홈페이지 리뉴얼', meta: 'G-Sprint, 4기, 진행 중', keywords: '홈페이지 웹사이트 website 프로젝트 g-sprint' },
-  { id: 'a-demo', place: 'projects', title: 'G-Sprint 데모데이, 성과공유회', meta: '2026.12.29, G-Sprint', keywords: 'demo day 데모데이 성과공유회 발표 g-sprint 프로젝트' },
+  { id: 'a-demo', place: 'projects', title: 'G-Sprint 데모데이 (홈커밍)', meta: '2027.01.22, G-Sprint', keywords: 'demo day 데모데이 홈커밍 성과공유회 발표 g-sprint 프로젝트' },
   { id: 'a-5th', place: 'recruits', title: '5기 모집 일정', meta: '공지 예정', keywords: '모집 지원 지원하기 리크루팅 5기 5th 일정' },
   { id: 'a-about', place: 'about', title: 'GDGoC DGU 소개', meta: '연결, 배움, 성장', keywords: '소개 gdgoc gdg dgu 동아리 커뮤니티 about connect learn grow' },
   { id: 'a-parts', place: 'about', title: '파트 4개', meta: 'Frontend, Backend, AI/ML, Product Design', keywords: '파트 frontend backend ai/ml design 프론트 백엔드 디자인' },

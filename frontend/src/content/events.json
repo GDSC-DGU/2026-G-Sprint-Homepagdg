@@ -1,6 +1,6 @@
 {
   "note": "행사 · 일정 스냅샷. 지난 행사는 gdg.community.dev 행사 상세 페이지(url · source), 다가오는 일정은 4기 운영 계획 기준. scripts/sync-events.mjs로 다시 받는다. 고치는 법은 docs/CONTENT.md.",
-  "updatedAt": "2026-10-17",
+  "updatedAt": "2026-12-22",
   "events": [
     { "id": "2nd-ot", "date": "2024-09-19", "title": "2기 OT", "originalTitle": "GDG on Campus DGU 2st Orientation", "kind": "recruit", "place": "recruits", "generation": 2, "venue": "정보문화관", "url": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-orientation/", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-orientation/" },
     { "id": "2nd-camping-2", "date": "2024-10-10", "title": "Camping Seminar 2회", "originalTitle": "GDG on Campus DGU 2st Camping Seminar", "kind": "session", "place": "community", "generation": 2, "series": "Camping Seminar", "venue": "정보문화관 P404", "url": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-camping-seminar/", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-camping-seminar/" },
@@ -56,7 +56,7 @@
     { "id": "4th-rest-final", "date": "2026-12-08", "title": "기말고사 휴회", "kind": "rest", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-mt", "date": "2026-12-15", "title": "MT", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-dhdr-2", "date": "2026-12-22", "title": "동홍동락 2차", "venue": "동국대 신공학관", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-demo-day", "date": "2026-12-29", "title": "G-Sprint 데모데이 겸 성과공유회", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 운영 계획" },
+    { "id": "4th-demo-day", "date": "2027-01-22", "title": "G-Sprint 데모데이 (홈커밍)", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 Organizer 공지 (2026.12.22)" },
     { "id": "4th-dongjithon", "date": "2027-01-30", "endDate": "2027-01-31", "title": "동지톤", "venue": "동국대", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" }
   ]
 }

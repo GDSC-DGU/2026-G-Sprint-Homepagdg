@@ -23,7 +23,7 @@ export const REGULAR_SESSION = {
   faqId: 'when-sessions',
 } as const
 
-/** 정기 세션 일정을 채울 기간: 그 기수 첫 화요일 세션 날부터 이 날까지 (4기는 G-Sprint 데모데이까지. 겨울 일정은 정해지면) */
+/** 정기 세션 일정을 채울 기간: 그 기수 첫 화요일 세션 날부터 이 날까지 (4기는 원래 데모데이였던 12.29까지. 데모데이는 01.22 홈커밍으로 미뤄졌고, 겨울 일정은 정해지면) */
 export const REGULAR_UNTIL: Readonly<Record<number, string>> = { 4: '2026-12-29' }
 
 /**

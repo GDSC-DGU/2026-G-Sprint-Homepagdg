@@ -29,7 +29,7 @@ export const SITE = {
 /** 소개 장소(광장 깃발)의 미리보기 세 줄. 확인된 사실만 (4기 운영 계획 · 일정) */
 export const ABOUT_FACTS = [
   { id: 'sessions', label: '정기 세션', title: '화요일 파트별 실습' },
-  { id: 'sprint', label: 'G-Sprint', title: '5팀 27명, 12.29 데모데이' },
+  { id: 'sprint', label: 'G-Sprint', title: '5팀 27명, 01.22 데모데이' },
   { id: 'joint', label: '연합 행사', title: '동홍동락, 동지톤' },
 ] as const
 
@@ -43,17 +43,18 @@ export const RECRUIT_FACTS = [
 /**
  * 4기 G-Sprint 일정 (확정).
  * 발제 · 팀빌딩은 팀 계획, 10.13 은 공개 행사 'G-Sprint Kickoff: Team Meetings' (events.json 4th-sprint-kickoff) 와 같은 날이다.
+ * 데모데이는 12.29 에서 2027.01.22 홈커밍으로 미뤄졌다. 선배 기수가 평가한다 (4기 Organizer 2026-12-22).
  */
 export const SPRINT = {
   title: 'G-Sprint',
-  demoDay: '2026-12-29',
+  demoDay: '2027-01-22',
   steps: [
     { label: '발제', when: '09.22', date: '2026-09-22' },
     { label: '팀빌딩', when: '10.06', date: '2026-10-06' },
     { label: '킥오프', when: '10.13', date: '2026-10-13' },
     { label: '중간 발표', when: '10.27', date: '2026-10-27' },
     { label: '개발', when: '11월', date: '2026-11-03' },
-    { label: '데모데이', when: '12.29', date: '2026-12-29', note: '성과공유회' },
+    { label: '데모데이', when: '01.22', date: '2027-01-22', note: '홈커밍' },
   ],
 } as const
 
