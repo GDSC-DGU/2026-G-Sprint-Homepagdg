@@ -293,11 +293,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 40px var(--gutter);
 }
-/* 실제 그림이 있는 작품만 크게 두 칸 (아카이브 전시실: 4기 Organizer 2026-11-05). 나머지는 아래 줄 목록 */
-.gridWide {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.gridWide + .list {
+/* 아카이브 전시실: 실제 그림이 있는 작품만 이 격자에 세 칸 (처음엔 두 칸: 4기 Organizer 2026-11-05 → 세 칸 2026-12-22). 나머지는 아래 줄 목록 */
+.grid + .list {
   margin-top: 48px;
 }
 /* 카드: 그림(16:9) → 이름 → 한 줄 설명. 1px 괘선 틀, 그림자 없음 */

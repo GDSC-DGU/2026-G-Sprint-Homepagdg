@@ -181,9 +181,9 @@ export function ExhibitCard({ project, withProgram = false, level = 4, linkTo }:
 }
 
 /** 기수 탭 안 카드 격자 (넓은 화면 3칸 · 태블릿 2칸 · 폰 1칸) */
-export function ProjectGrid({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
+export function ProjectGrid({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul className={`${c.grid} ${wide ? c.gridWide : ''}`} aria-label={label}>
+    <ul className={c.grid} aria-label={label}>
       {children}
     </ul>
   )
