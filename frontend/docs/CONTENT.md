@@ -79,7 +79,7 @@
 |---|---|
 | `id` | 바뀌지 않는 이름 |
 | `name` | 프로젝트 이름 (README 의 이름) |
-| `summary` | 짧은 ~습니다체 한두 문장. **README 에 있는 내용만.** README 에 설명이 없으면 비웁니다 |
+| `summary` | 짧은 ~습니다체 한두 문장. **README 나 팀이 직접 만든 자료(발표 자료 · 소개 이미지 · 서비스 화면 · 코드)에 있는 내용만.** 어디에도 없으면 비웁니다 |
 | `program` | 어떤 프로그램에서 만들었는지 (`Solution Challenge 2024`, `Solution Challenge 2025`, `Solution Challenge 2026`, `G-Sprint` …) |
 | `year` | 연도 |
 | `generation` | 몇 기 (아래 규칙) |
@@ -93,21 +93,22 @@ GitHub 숫자와 그림 (모두 선택. 없으면 화면이 알아서 줄입니�
 
 | 필드 | 뜻 |
 |---|---|
-| `members` | 팀원 이름 목록 (자세히 보기 창 '팀원' 줄). 본인이 고른 표기 그대로, 공개해도 된다고 확인한 것만 |
+| `members` | 팀원 이름 목록 (자세히 보기 창 '팀원' 줄). 팀이 README · 발표 자료 · 소개 이미지 · 서비스의 개발자 소개에 직접 적은 표기 그대로. 팀장 이름만 있으면 넣지 않습니다 |
 | `contributors` · `commits` | 대표 저장소(`repo`)의 기여자 수 · 커밋 수 (기록용, 화면에는 쓰지 않는다) |
 | `firstCommit` · `lastCommit` | 대표 저장소의 첫 · 마지막 커밋 날짜 `YYYY-MM-DD` (표지의 기간) |
 | `languages` | GitHub 언어 비율 `[{ "name": "Dart", "share": 90.5 }]` (표지 아래 막대) |
 | `statsAsOf` | 위 숫자를 확인한 날 |
-| `demo` | README 에 걸린 시연 영상 주소 |
+| `demo` | README 나 팀 발표 자료에 걸린 시연 영상 주소 (열리는지 확인한 것만) |
 | `cover` | 표지 그림 한 장. 없으면 이름 · 기간 · 언어 비율로 '글자 표지'를 그립니다 |
 | `images` | 자세히 보기 창에 더 보여 줄 그림 (화면 캡처 · 구조도) |
 
 그림 한 장(`cover` · `images` 의 한 줄)은 `{ src, alt, caption?, kind, width, height, source, teamCleared }` 입니다.
 
-- 파일은 **팀 저장소(GDSC-DGU 조직)나 챕터 노션 '전 기수 데이터 모음집'에 있는 그림만** 줄여서(가로 960px 이하, webp) `public/project-images/` 에 둡니다. `src` 는 앞에 `/` 없이 `project-images/이름.webp`.
-- `source` 는 원본 그림의 GitHub 주소, 노션 모음집에서 가져왔으면 그 줄의 노션 주소(`https://app.notion.com/p/...`). 바깥 서버(S3, 스토어 등)에 있는 그림, 사람 얼굴 · 이메일이 보이는 그림은 넣지 않습니다.
+- 파일은 **팀 저장소(GDSC-DGU 조직), 챕터 노션 '전 기수 데이터 모음집', 챕터 드라이브 '프로젝트 썸네일 모음 (1~4기)'에 있는 그림만** 줄여서(가로 960px 이하, webp) `public/project-images/` 에 둡니다. `src` 는 앞에 `/` 없이 `project-images/이름.webp`.
+- `source` 는 원본 그림의 GitHub 주소, 노션 모음집에서 가져왔으면 그 줄의 노션 주소(`https://app.notion.com/p/...`), 썸네일 드라이브에서 가져왔으면 그 파일 주소(`https://drive.google.com/file/d/...`). 바깥 서버(S3, 스토어 등)에 있는 그림, 사람 얼굴 · 이메일이 보이는 그림은 넣지 않습니다.
 - `kind`: `screen`(화면) · `mobile`(폰 화면) · `promo`(팀 소개 이미지) · `diagram`(구조도 · ERD) · `logo`.
-- `teamCleared`: 팀이 게시를 확인했는지. 지금은 모두 `false` 지만 화면에는 보입니다 (`src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES = true`). 확인된 그림만 보이게 하려면 이 값을 `false` 로 바꿉니다.
+- `teamCleared`: 팀이 게시를 확인했는지. 썸네일 드라이브의 표지는 모두 이전 기수 팀의 동의를 받아 `true`(4기 Organizer 2026-12-22), 저장소에서 가져온 나머지 그림은 `false` 지만 화면에는 보입니다 (`src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES = true`). 확인된 그림만 보이게 하려면 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 바꿉니다.
+- 표지가 로고가 아니면 원래 로고는 `images` 에 남겨 둡니다. 홈 로고 흐름 · 지원하기 파트 아이콘이 `images` 의 로고도 씁니다 (`projectLogo`).
 
 끝난 프로젝트는 `repo` 나 `url` 중 하나가 꼭 있어야 합니다. 진행 중인 프로젝트는 공개 주소가 없으면 비워 둡니다 (예: 개인 저장소에서 만드는 홈페이지 리뉴얼).
 빈 저장소(README · 파일 없음)는 넣지 않습니다.
@@ -273,5 +274,6 @@ npx vitest run src/content         # 받은 뒤 꼭 검사
 - 확인하지 못해 뺀 것: 2기 2024-09-26 OT · 2024-11-21 Open Seminar · 2024-11-28 Bonfire, 3기 2025-11-28 Bonfire · 2026-01-29 건국대 · 동국대 · 숙명여대 Inter-Chapter Session · 2026-02-06~07 GDGoC 연합해커톤 ONE WAVE(동국대 참여 여부) · 2026-05-08 한강 피크닉 · 2026-05-29 SDGs 중간발표 · 2026-06-26 3기 데모데이 · 수료식.
   상세 페이지 주소를 찾으면 그 주소를 `url` · `source` 로 적어 더해 주세요.
 - 2026-11-04: 노션 '전 기수 데이터 모음집'(4기 백엔드 팀 정리)을 보고 `ecofont`, `artrun-be`, `heart-signal-server` 를 더했습니다 (프로젝트 27개). Eco-Font · RunSketch 는 3기 SDGs 프로젝트라 `Solution Challenge 2026`(4기 Organizer 확인 2026-11-05), 하투-시그널은 노션에 'project' 로만 적혀 있어 '팀 프로젝트'. `ecofont` 의 서비스 주소(ecofont.vercel.app)는 2026-11-04 에 404 라 `url` 을 비웠습니다.
+- 2026-12-22: 표지를 챕터 드라이브 '프로젝트 썸네일 모음 (1~4기)'의 그림으로 바꾸고(모든 프로젝트에 표지), RunSketch → ArtRun · 토닥이 (TodAi) → 토닥이 (Todak)으로 이름을 맞췄습니다. README에 없던 한 줄 설명 · 팀원 · 시연 영상은 팀이 직접 만든 자료(발표 자료 · 소개 이미지 · 서비스의 개발자 소개 · 코드)로 채웠습니다. 2026-SDGs-Project-healthgotchi(CAREGOCHI)는 저장소가 비어 있어 넣지 않았고, GDGoC DGU 웹사이트(2기)의 `url` 은 지금 이 사이트로 열려 뺐습니다.
 - 2026-11-04: 1기 E&I · 하랑 · sMiLe · SmileLens 의 소개 이미지, Circulo 발표 자료 첫 장을 노션 모음집에서 표지로 넣었습니다.
 - 세미나: 1~3기 104개 (`seminars.json`, 노션 '전 기수 데이터 모음집'). 발표 자료 주소 `fileUrl` 은 백엔드가 R2 에 올리면 채웁니다. 비어 있으면 '자료 보기'를 걸지 않습니다.
