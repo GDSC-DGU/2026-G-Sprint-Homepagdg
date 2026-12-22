@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROJECTS } from '@/content'
 import type { Project, ProjectImage } from '@/domain/types'
 import { groupProjects } from '../projectGroups'
-import { exhibitRank, isOpenSource, languageSegments, monogram, monthSpan, neighbors, OTHER_LANGUAGES, outLinks, projectCover, projectGallery, repoPath, stageShots, toRooms } from './exhibit'
+import { exhibitRank, isOpenSource, languageSegments, monogram, monthSpan, neighbors, OTHER_LANGUAGES, outLinks, projectCover, projectGallery, projectLogo, repoPath, stageShots, toRooms } from './exhibit'
 
 const img = (src: string, extra: Partial<ProjectImage> = {}): ProjectImage => ({ src, alt: src, kind: 'screen', width: 960, height: 600, source: 'https://raw.githubusercontent.com/GDSC-DGU/x/main/a.png', teamCleared: false, ...extra })
 const pj = (id: string, program: string, year: number, extra: Partial<Project> = {}): Project => ({ id, name: id, program, year, status: 'done', ...extra })
@@ -167,21 +167,50 @@ describe('대표 작품 무대', () => {
     expect(isOpenSource('https://app.notion.com/p/fd17f34d4a7e836eb627812b6d89acf2')).toBe(false)
   })
 
+  it('표지가 팀 소개 이미지면 화면 둘이 있어도 겹치지 않고 소개 이미지 한 장을 건다', () => {
+    expect(stageShots([img('promo.webp', { kind: 'promo' }), img('d1.webp'), img('m1.webp', { kind: 'mobile' })])).toBeNull()
+  })
+
   it('둘 중 하나라도 없으면 겹치지 않는다', () => {
     expect(stageShots([img('promo.webp', { kind: 'promo' }), img('arch.webp', { kind: 'diagram' })])).toBeNull()
     expect(stageShots([img('d1.webp')])).toBeNull()
     expect(stageShots([])).toBeNull()
   })
 
-  it('실제 데이터: 겹쳐 거는 대표 작품은 약조심, Greenap 은 소개 그림 한 장 (그림이 더 많아 Circulo 보다 앞), 2024 는 E&I', () => {
+  it('실제 데이터: 방마다 맨 앞 작품은 지금 열리는 서비스가 있는 소개 그림 작품부터, 약조심 · Greenap 은 소개 그림 한 장', () => {
     const done = PROJECTS.filter((p) => p.status === 'done')
     const rooms = toRooms(groupProjects(done))
     const featured = rooms.map((r) => r.featured?.id).filter(Boolean)
-    expect(featured).toEqual(['yakjosim', 'greenap', 'earth-and-i'])
+    expect(featured).toEqual(['yakjosim', 'mind-cursor', 'beeye', 'dgu-festival-2025'])
     const yak = done.find((p) => p.id === 'yakjosim')!
     const green = done.find((p) => p.id === 'greenap')!
-    expect(stageShots(projectGallery(yak))?.tall.kind).toBe('mobile')
+    expect(stageShots(projectGallery(yak))).toBeNull()
+    expect(projectCover(yak)?.kind).toBe('promo')
     expect(stageShots(projectGallery(green))).toBeNull()
     expect(projectCover(green)?.kind).toBe('promo')
+  })
+})
+
+describe('로고', () => {
+  it('표지가 로고면 표지, 아니면 images 의 첫 로고, 없으면 없다', () => {
+    const logo = img('logo.webp', { kind: 'logo' })
+    expect(projectLogo({ cover: logo })).toBe(logo)
+    expect(projectLogo({ cover: img('promo.webp', { kind: 'promo' }), images: [img('arch.webp', { kind: 'diagram' }), logo] })).toBe(logo)
+    expect(projectLogo({ cover: img('promo.webp', { kind: 'promo' }) })).toBeUndefined()
+    expect(projectLogo({})).toBeUndefined()
+  })
+
+  it('팀 확인 전 로고는 숨김 설정이면 빠진다', () => {
+    const logo = img('logo.webp', { kind: 'logo', teamCleared: false })
+    expect(projectLogo({ images: [logo] }, false)).toBeUndefined()
+    expect(projectLogo({ images: [logo] }, true)).toBe(logo)
+  })
+
+  it('실제 데이터: 표지를 소개 그림으로 바꾼 작품도 로고는 남는다 (토닥이 · Mind Cursor · Wave)', () => {
+    for (const id of ['todai', 'mind-cursor', 'wave']) {
+      const p = PROJECTS.find((x) => x.id === id)!
+      expect(projectCover(p)?.kind, id).toBe('promo')
+      expect(projectLogo(p)?.kind, id).toBe('logo')
+    }
   })
 })

@@ -30,6 +30,8 @@ const PUBLIC_IMAGES = new Set(Object.keys(import.meta.glob('/public/project-imag
 const CHAPTER_RAW = ['https://raw.githubusercontent.com/GDSC-DGU/', 'https://github.com/GDSC-DGU/']
 /** 챕터 노션 '전 기수 데이터 모음집'의 줄 (팀 소개 이미지 · 발표 자료 첫 장. 4기 Organizer 결정 2026-11-04) */
 const CHAPTER_NOTION = 'https://app.notion.com/p/'
+/** 챕터 계정(gdsc.dgu) 드라이브 '프로젝트 썸네일 모음 (1~4기)'의 파일 (팀이 보내 온 소개 이미지 · 사이트 첫 화면 캡처. 4기 Organizer 2026-12-22) */
+const CHAPTER_DRIVE = 'https://drive.google.com/file/d/'
 
 interface Shown {
   where: string
@@ -192,12 +194,12 @@ describe('projects.json', () => {
     for (const p of PROJECTS) if (p.generation !== undefined) expect(ns.has(p.generation), p.id).toBe(true)
   })
 
-  it('그림 파일이 public/project-images 에 있고, 원본은 챕터 GitHub 조직 저장소나 챕터 노션 모음집이다 (바깥 호스팅 그림은 팀 확인 전까지 넣지 않는다)', () => {
+  it('그림 파일이 public/project-images 에 있고, 원본은 챕터 GitHub 조직 저장소 · 챕터 노션 모음집 · 챕터 썸네일 드라이브다 (바깥 호스팅 그림은 팀 확인 전까지 넣지 않는다)', () => {
     for (const p of PROJECTS) {
       for (const img of [...(p.cover ? [p.cover] : []), ...(p.images ?? [])]) {
         expect(PUBLIC_IMAGES.has(`/public/${img.src}`), `${p.id}: ${img.src}`).toBe(true)
         expect(img.src.startsWith('project-images/'), `${p.id}: ${img.src}`).toBe(true)
-        expect([...CHAPTER_RAW, CHAPTER_NOTION].some((prefix) => img.source.startsWith(prefix)), `${p.id}: ${img.source}`).toBe(true)
+        expect([...CHAPTER_RAW, CHAPTER_NOTION, CHAPTER_DRIVE].some((prefix) => img.source.startsWith(prefix)), `${p.id}: ${img.source}`).toBe(true)
         expect(typeof img.teamCleared, `${p.id}: ${img.src}`).toBe('boolean')
       }
     }
