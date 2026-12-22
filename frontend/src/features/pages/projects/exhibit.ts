@@ -22,6 +22,13 @@ export const isShownImage = (img: ProjectImage | undefined, showUncleared = SHOW
 export const projectCover = (p: Pick<Project, 'cover'>, showUncleared = SHOW_UNCLEARED_IMAGES): ProjectImage | undefined =>
   isShownImage(p.cover, showUncleared) ? p.cover : undefined
 
+/**
+ * 로고: 표지가 로고면 그것, 아니면 images 의 첫 로고. 홈 로고 흐름 · 모집 파트 아이콘 줄이 쓴다.
+ * 표지를 팀 소개 이미지로 바꾼 작품도 원래 로고는 images 에 남겨 두므로 그 줄에서 빠지지 않는다.
+ */
+export const projectLogo = (p: Pick<Project, 'cover' | 'images'>, showUncleared = SHOW_UNCLEARED_IMAGES): ProjectImage | undefined =>
+  [p.cover, ...(p.images ?? [])].find((img): img is ProjectImage => img?.kind === 'logo' && isShownImage(img, showUncleared))
+
 /** 자세히 보기 창의 그림: 표지 → 나머지 (같은 파일은 한 번만) */
 export function projectGallery(p: Pick<Project, 'cover' | 'images'>, showUncleared = SHOW_UNCLEARED_IMAGES): ProjectImage[] {
   const all = [p.cover, ...(p.images ?? [])].filter((img): img is ProjectImage => isShownImage(img, showUncleared))
@@ -51,11 +58,13 @@ export function exhibitRank(p: Pick<Project, 'cover' | 'url'>, showUncleared = S
 }
 
 /**
- * 대표 작품 무대에 걸 그림: 넓은 화면(데스크톱 캡처)과 폰 화면이 둘 다 있으면 겹쳐 건다 (약조심).
+ * 대표 작품 무대에 걸 그림: 넓은 화면(데스크톱 캡처)과 폰 화면이 둘 다 있으면 겹쳐 건다.
  * 둘 중 하나라도 없으면 null 이고, 무대는 표지 한 장(소개 그림 · 화면)을 크게 건다 (Greenap).
+ * 표지(갤러리 첫 장)가 팀 소개 이미지면 팀이 고른 대표 그림이라 겹치지 않고 그것 한 장을 건다 (약조심: 4기 Organizer 2026-12-22).
  * 갤러리 순서(표지 → 나머지)에서 처음 나오는 것을 쓴다.
  */
 export function stageShots(gallery: readonly ProjectImage[]): { wide: ProjectImage; tall: ProjectImage } | null {
+  if (gallery[0]?.kind === 'promo') return null
   const wide = gallery.find((img) => img.kind === 'screen')
   const tall = gallery.find((img) => img.kind === 'mobile')
   return wide && tall ? { wide, tall } : null

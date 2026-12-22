@@ -1,6 +1,7 @@
 import { FAQS, PUBLIC_PROJECTS } from '@/content'
 import type { Project } from '@/domain/types'
 import { IconRow, projectIcon } from '@/features/common'
+import { projectLogo } from '@/features/pages/projects/exhibit'
 import type { Fact } from './eligibility'
 import { PARTS, partExamples } from './parts'
 import k from './recruit.module.css'
@@ -9,8 +10,11 @@ const faq = (id: string) => FAQS.find((f) => f.id === id)
 
 const EXAMPLES = partExamples(PUBLIC_PROJECTS, PARTS)
 
-/** 아이콘 줄에는 실제 로고 · 앱 아이콘만 (화면 캡처 · 소개 그림은 40px 에서 알아볼 수 없다) */
-const iconOf = (p: Project) => (p.cover?.kind === 'logo' ? projectIcon(p) : null)
+/** 아이콘 줄에는 실제 로고 · 앱 아이콘만 (화면 캡처 · 소개 그림은 40px 에서 알아볼 수 없다). 표지가 소개 그림이면 images 의 로고 */
+const iconOf = (p: Project) => {
+  const logo = projectLogo(p)
+  return logo ? projectIcon({ ...p, cover: logo }) : null
+}
 
 /**
  * 네 파트 (시안 E): 2 × 2 흰 판. 판마다 파트 이름(28) → 맡는 일 → 화요일 세션에서 비교하는 것 → 지난 프로젝트 실제 아이콘 줄.

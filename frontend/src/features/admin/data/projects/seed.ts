@@ -3,7 +3,7 @@ import { seedTools, type SeedContext } from '../common/seedContext'
 import type { AdminProject, ProjectLink, ProjectsState } from './types'
 
 /** seed 모양을 바꾸면 1 올린다 */
-export const PROJECTS_SEED_VERSION = 4
+export const PROJECTS_SEED_VERSION = 5
 
 /**
  * 프로젝트 예시 데이터: 저장소의 **실제** 프로젝트(src/content/projects.json, 공개 정보)로 시작한다 (BRIEF 허용).

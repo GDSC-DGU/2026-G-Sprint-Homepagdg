@@ -2,7 +2,7 @@ import type { RecruitStatus } from '@/content/recruitingStatus'
 import { HOME_SLIDES } from '@/content/home'
 import { isPublicProject } from '@/content'
 import type { Project, ProjectImage, ScheduleEvent } from '@/domain/types'
-import { exhibitRank, isShownImage, isWorkImage, projectGallery } from '@/features/pages/projects/exhibit'
+import { exhibitRank, isWorkImage, projectGallery, projectLogo } from '@/features/pages/projects/exhibit'
 import { fill } from './homeData'
 
 /** 'YYYY-MM-DD' → 'YYYY.MM.DD' */
@@ -73,7 +73,13 @@ export const wrapIndex = (i: number, n: number) => (n > 0 ? ((i % n) + n) % n : 
 
 export type LogoProject = Project & { cover: ProjectImage }
 
-/** 로고 표지가 있는 공개 프로젝트 (화면 캡처 · 소개 그림 표지는 프로젝트 줄에서 이미 보인다) */
+/**
+ * 로고가 있는 공개 프로젝트. cover 자리에 그 로고를 넣어 돌려준다 (표지가 소개 그림이어도 images 에 남은 로고를 쓴다).
+ * 표지를 팀 소개 이미지로 바꾸며 로고 표지가 거의 없어져, 로고 흐름이 사라지지 않게 했다 (2026-12-22)
+ */
 export function logoProjects(list: readonly Project[]): LogoProject[] {
-  return list.filter((p): p is LogoProject => isPublicProject(p) && p.cover?.kind === 'logo' && isShownImage(p.cover))
+  return list.flatMap((p) => {
+    const logo = isPublicProject(p) ? projectLogo(p) : undefined
+    return logo ? [{ ...p, cover: logo }] : []
+  })
 }
