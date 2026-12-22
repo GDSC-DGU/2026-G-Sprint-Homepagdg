@@ -206,8 +206,8 @@ describe('로고', () => {
     expect(projectLogo({ images: [logo] }, true)).toBe(logo)
   })
 
-  it('실제 데이터: 표지를 소개 그림으로 바꾼 작품도 로고는 남는다 (토닥이 · Mind Cursor · Wave)', () => {
-    for (const id of ['todai', 'mind-cursor', 'wave']) {
+  it('실제 데이터: 표지를 소개 그림으로 바꾼 작품도 로고는 남는다 (토닥이 · Mind Cursor · Wave · Tigo)', () => {
+    for (const id of ['todai', 'mind-cursor', 'wave', 'tigo']) {
       const p = PROJECTS.find((x) => x.id === id)!
       expect(projectCover(p)?.kind, id).toBe('promo')
       expect(projectLogo(p)?.kind, id).toBe('logo')
