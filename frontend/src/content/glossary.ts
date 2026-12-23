@@ -38,7 +38,7 @@ export const GLOSSARY: Record<TermId, TermDef> = {
   'demo-day': {
     term: '데모데이',
     short: '만든 서비스를 시연하는 날',
-    long: '만든 서비스를 사람들 앞에서 직접 시연하는 날입니다. 4기 G-Sprint 데모데이는 2026.12.29입니다.',
+    long: '만든 서비스를 사람들 앞에서 직접 시연하는 날입니다. 4기 G-Sprint 데모데이는 2027.01.22 홈커밍에서 합니다.',
     source: `${EVENT}gdgoc-dgu-g-sprint-kickoff-team-meetings/`,
   },
   'solution-challenge': {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SPRINT } from '@/config/site'
-import { CHAPTER } from '@/content'
+import { CHAPTER, EVENTS, FAQS, GENERATIONS } from '@/content'
+import { GLOSSARY } from '@/content/glossary'
 import { sprintClaim, sprintSteps } from './sprint'
 
 const STEPS = [
@@ -65,5 +66,15 @@ describe('G-Sprint 주장', () => {
   it('실제 데이터: chapter.json 과 SPRINT 의 데모데이가 같다', () => {
     expect(CHAPTER.sprint.demoDay).toBe(SPRINT.demoDay)
     expect(sprintSteps(SPRINT.steps, '2026-10-18').find((s) => s.state === 'next')?.label).toBe('중간 발표')
+  })
+
+  // 2026-12-22 에 데모데이를 옮길 때 아래 문장들이 옛 날짜로 남았다: 날짜를 또 바꾸면 여기서 걸린다
+  it('실제 데이터: 글 속의 4기 데모데이 날짜도 SPRINT 와 같다 (일정, 기수 기록, 용어, 자주 묻는 질문)', () => {
+    const [y, m, d] = SPRINT.demoDay.split('-')
+    const dotted = `${y}.${m}.${d}`
+    expect(EVENTS.find((e) => e.id === '4th-demo-day')?.date).toBe(SPRINT.demoDay)
+    expect(GENERATIONS.find((g) => g.n === 4)?.highlights?.some((h) => h.includes(`데모데이 ${dotted}`))).toBe(true)
+    expect(GLOSSARY['demo-day'].long).toContain(dotted)
+    expect(FAQS.find((f) => f.id === 'g-sprint')?.a).toContain(`${y}년 ${Number(m)}월 ${Number(d)}일`)
   })
 })
