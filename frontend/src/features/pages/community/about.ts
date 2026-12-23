@@ -49,7 +49,7 @@ export function aboutGenerations(gens: readonly Generation[], projects: readonly
     .flatMap((g) => {
       const text = texts.find((t) => t.n === g.n)
       if (!text) return []
-      const own = tabs.find((t) => t.gen === g.n)?.rooms.flatMap((r) => r.projects) ?? []
+      const own = tabs.find((t) => t.gen === g.n)?.projects ?? []
       return [
         {
           ...text,

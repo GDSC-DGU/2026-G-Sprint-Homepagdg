@@ -5,11 +5,12 @@
  * dist/index.html 을 바탕으로 src/content/seo.json 의 주소마다 제목 · 설명 · og · canonical 을 바꾼 파일을 만든다.
  *   /          → dist/index.html (덮어쓴다)
  *   /about     → dist/about.html  (vercel.json cleanUrls 가 /about 으로 내보낸다)
+ * 프로젝트 상세(/archive/<id>)는 src/content/projects.json 의 완성 프로젝트마다 하나씩 만든다 (링크를 공유하면 그 프로젝트 이름과 설명이 보이게).
  * 자바스크립트가 꺼져 있으면 보이는 <noscript> 안내도 넣는다 (페이지 이름 · 설명 · 다른 주소 링크).
  *
  * 함수는 src/content/seo.test.ts 가 가져다 확인한다 (타입은 route-html.d.mts).
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -19,6 +20,13 @@ const esc = (s) => String(s).replaceAll('&', '&amp;').replaceAll('"', '&quot;').
 export function routeFile(path) {
   if (path === '/') return 'index.html'
   return `${path.replace(/^\/+|\/+$/g, '')}.html`
+}
+
+/** 완성 프로젝트마다 상세 화면 주소 하나. 제목은 화면의 usePageTitle 과 같다 */
+export function projectRoutes(projects) {
+  return projects
+    .filter((p) => p.status === 'done')
+    .map((p) => ({ path: `/archive/${p.id}`, title: `${p.name} · GDGoC DGU`, description: p.summary ?? p.tagline ?? '' }))
 }
 
 /** 주소의 절대 주소 (canonical · og:url) */
@@ -60,9 +68,11 @@ function main() {
   const seo = JSON.parse(readFileSync(join(root, 'src/content/seo.json'), 'utf8'))
   const template = readFileSync(join(dist, 'index.html'), 'utf8')
   // 바탕(index.html)을 덮어쓰기 전에 모두 만든다
-  const files = seo.routes.map((r) => [routeFile(r.path), routeHtml(template, r, seo.origin, seo.routes)])
+  const details = projectRoutes(JSON.parse(readFileSync(join(root, 'src/content/projects.json'), 'utf8')).projects)
+  const files = [...seo.routes, ...details].map((r) => [routeFile(r.path), routeHtml(template, r, seo.origin, seo.routes)])
+  mkdirSync(join(dist, 'archive'), { recursive: true })
   for (const [file, html] of files) writeFileSync(join(dist, file), html)
-  console.log(`route-html: ${files.map(([f]) => f).join(', ')}`)
+  console.log(`route-html: ${seo.routes.map((r) => routeFile(r.path)).join(', ')}, 프로젝트 상세 ${details.length}개`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

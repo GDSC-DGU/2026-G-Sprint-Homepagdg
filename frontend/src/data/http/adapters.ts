@@ -76,7 +76,7 @@ export function toProject(raw: unknown): Project | null {
   const p: Project = { id: text(raw.id) ?? name, name, program, year, status }
   if (Number.isInteger(generation) && generation > 0) p.generation = generation
   if (stack?.length) p.stack = stack
-  for (const key of ['tagline', 'summary', 'repo', 'url', 'source'] as const) {
+  for (const key of ['tagline', 'detail', 'summary', 'repo', 'url', 'source'] as const) {
     const v = text(raw[key])
     if (v) p[key] = v
   }

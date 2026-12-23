@@ -8,7 +8,7 @@ import { CropPhoto, PhotoCaption } from '@/features/common/CropPhoto'
 import { fill, projectCounts } from '@/features/home/homeData'
 import { assetUrl, projectCover } from '../projects/exhibit'
 import { GEN_PARAM } from '../projects/generations'
-import { sheetSearch } from '../projects/sheetLink'
+import { projectHref } from '../projects/links'
 import { aboutGenerations, type AboutGeneration } from './about'
 import s from './about.module.css'
 
@@ -107,7 +107,7 @@ function GenerationRow({ g, first }: { g: AboutGeneration; first: boolean }) {
 function Tile({ p }: { p: Project }) {
   const cover = projectCover(p)
   return (
-    <Link className={s.tile} to={{ pathname: '/archive', search: sheetSearch(p.id) }}>
+    <Link className={s.tile} to={projectHref(p.id)}>
       {cover && <img src={assetUrl(cover.src)} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />}
       <h4 className={s.tileName}>{p.name}</h4>
       <p className={s.tileLine}>{p.tagline ?? p.summary}</p>

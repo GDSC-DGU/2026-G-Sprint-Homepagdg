@@ -30,7 +30,7 @@ export function placeOfPath(pathname: string): PlaceId | null {
  * 어떤 전환을 쓸지. 모든 메뉴 이동이 같은 규칙(좌우 밀기)을 따른다:
  * 머리말 순서에서 오른쪽으로 가면 'forward', 왼쪽으로 가면 'back', 장소가 아닌 주소가 끼면 'fade'.
  * 관리자 화면끼리(/admin/…)는 전환하지 않는다(null).
- * 주소 이름(pathname)이 같으면(?p= 로 자세히 보기 창만 여닫기 등) 전환하지 않는다(null).
+ * 주소 이름(pathname)이 같으면(?gen= 로 목록만 바꾸기 등) 전환하지 않는다(null).
  */
 export function transitionKind(from: string, to: string): 'forward' | 'back' | 'fade' | null {
   const a = from.replace(/\/+$/, '') || '/'

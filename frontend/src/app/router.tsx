@@ -3,7 +3,7 @@ import { PAGE_PLAN_IDS } from '@/config/pages'
 import { HomePage } from '@/features/home/HomePage'
 import { AppLayout } from '@/features/layout/AppLayout'
 import { ErrorPage } from '@/features/pages/ErrorPage'
-import { AdminApp, ApplyPage, ArchivePage, CampusPreview, CommunityPage, LoginPage, MovedTo, NotFoundPage, NowPreview, PlannedPage, PrivacyPage, RecruitsPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
+import { AdminApp, ApplyPage, ArchivePage, CampusPreview, CommunityPage, LoginPage, MovedTo, NotFoundPage, NowPreview, PlannedPage, PrivacyPage, ProjectPage, RecruitsPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
 import { enableViewTransitions } from './viewTransitions'
 
 /** 다 만든 페이지. 준비 중 페이지를 실제로 만들면 여기로 옮긴다 */
@@ -11,6 +11,7 @@ const BUILT_ROUTES: RouteObject[] = [
   { index: true, element: <HomePage /> },
   // 아카이브: 프로젝트 · 세미나 (메뉴 '프로젝트' 자리, 4기 Organizer 2026-11-04)
   { path: 'archive', element: <ArchivePage /> },
+  { path: 'archive/:projectId', element: <ProjectPage /> },
   { path: 'projects', element: <MovedTo pathname="/archive" /> },
   // 소개: 예전 커뮤니티 (메뉴 '커뮤니티' 자리, 4기 Organizer 2026-11-05)
   { path: 'about', element: <CommunityPage /> },

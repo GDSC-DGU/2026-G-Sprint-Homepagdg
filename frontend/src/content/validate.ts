@@ -137,6 +137,7 @@ export function checkProjects(list: unknown): Checked<Project> {
     if (raw.status !== 'done' && raw.status !== 'in-progress') problems.push("status 는 'done' | 'in-progress' 중 하나여야 합니다")
     optional(raw, 'generation', isPositiveInt, '1 이상의 정수', problems)
     optional(raw, 'tagline', isText, '글자', problems)
+    optional(raw, 'detail', isText, '글자', problems)
     optional(raw, 'summary', isText, '글자', problems)
     optional(raw, 'stack', (v) => isStringList(v) && v.length <= 4, '글자 목록(4개까지)', problems)
     optional(raw, 'repo', isHttpsUrl, 'https 주소', problems)
@@ -146,7 +147,7 @@ export function checkProjects(list: unknown): Checked<Project> {
     requireSource(raw, problems)
     // 저장소 숫자 · 그림 (모두 선택)
     optional(raw, 'demo', (v) => Array.isArray(v) && v.length > 0 && v.every(isHttpsUrl), 'https 주소 목록', problems)
-    // 팀원 이름: 본인이 고른 표기 그대로, 공개해도 된다고 확인한 것만 (자세히 보기 창 '팀원' 줄)
+    // 팀원 이름: 본인이 고른 표기 그대로, 공개해도 된다고 확인한 것만 (상세 화면 '만든 사람' 줄)
     optional(raw, 'members', (v) => isStringList(v) && v.length > 0, '이름 목록', problems)
     optional(raw, 'contributors', isPositiveInt, '1 이상의 정수', problems)
     optional(raw, 'commits', isPositiveInt, '1 이상의 정수', problems)
@@ -162,6 +163,7 @@ export function checkProjects(list: unknown): Checked<Project> {
     if (problems.length) return null as never
     const p: Project = { id: raw.id as string, name: raw.name as string, program: raw.program as string, year: raw.year as number, status: raw.status as Project['status'] }
     if (raw.tagline !== undefined) p.tagline = raw.tagline as string
+    if (raw.detail !== undefined) p.detail = raw.detail as string
     if (raw.summary !== undefined) p.summary = raw.summary as string
     if (raw.generation !== undefined) p.generation = raw.generation as number
     if (raw.stack !== undefined) p.stack = [...(raw.stack as string[])]

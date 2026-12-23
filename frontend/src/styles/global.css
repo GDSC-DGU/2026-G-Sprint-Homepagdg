@@ -576,30 +576,6 @@ button,
 }
 
 /*
- * ── 그림 ──
- * 프로젝트 표지(Plate, data-kind) 공통.
- * - 불러오는 동안 빈 흰 틀 대신 옅은 면이 자리를 잡는다 (투명 PNG 인 로고 · 그림 표는 제외: 불투명한 화면 캡처만)
- * - 눌러서 여는 카드(링크이거나 링크를 품은 줄)에 마우스를 올리면 화면 그림(screen · promo · mobile)이 틀 안에서 아주 조금 커진다.
- *   틀(1px 괘선 · radius 20)은 그대로라 그림만 다가오는 느낌. 동작 줄이기면 커지지 않는다.
- *   로고(logo)는 흰 판 위 작은 표식이라 커지지 않는다 (판 안에서 로고만 움직이면 흔들려 보인다).
- */
-:is([data-kind='screen'], [data-kind='promo'], [data-kind='mobile']) > img {
-  background-color: var(--subtle);
-  transition: transform var(--dur-media) var(--ease);
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(a[href], :has(a[href])):hover > :is([data-kind='screen'], [data-kind='promo'], [data-kind='mobile']) > img {
-    transform: scale(var(--media-zoom));
-  }
-}
-/* 키보드로 카드에 왔을 때도 같은 반응 (마우스와 같은 느낌을 받게) */
-@media (prefers-reduced-motion: no-preference) {
-  :is(a[href]:focus-visible, :has(a[href]:focus-visible)) > :is([data-kind='screen'], [data-kind='promo'], [data-kind='mobile']) > img {
-    transform: scale(var(--media-zoom));
-  }
-}
-
-/*
  * ── 페이지 전환 (View Transitions, app/viewTransitions.ts 가 켠다) ──
  * 스크롤에 따라 나타나는 움직임은 쓰지 않는다. 움직임은 '장소를 옮길 때' 한 번뿐:
  * - 머리말은 그대로 있고(site-header), 본문만 바뀐다.
@@ -664,82 +640,6 @@ html[data-vt='back']::view-transition-new(root) {
   animation-duration: var(--dur-open);
 }
 
-/*
- * 작품 → 자세히 보기 창 (features/pages/projects/sheetMorph.ts, 넓은 화면만).
- * 누른 작품의 그림(sheet-media) 또는 작품 상자(sheet-box)가 창의 그 자리로 옮겨 가며 커지고, 닫으면 제자리로 돌아간다.
- * 나머지 화면(어두운 바탕 · 창의 글자)은 새 화면을 위에 겹쳐 서서히 드러낸다 (옛 화면은 그대로 둠 → 페이지가 깜빡이지 않음).
- * 확대 전환(sheet-box) · 공유 요소 전환(sheet-media): 420ms 감속(--ease-out)으로 열리고, 280ms 가속(--ease-in)으로 닫힌다. 튕김 없음.
- * 지원하지 않는 브라우저 · 폰 · '동작 줄이기'는 창이 그냥 떠오른다 (sheet.module.css).
- */
-html[data-vt^='sheet']::view-transition-old(root) {
-  animation: none;
-}
-html[data-vt='sheet-open']::view-transition-new(root) {
-  animation: vt-in var(--dur-long) var(--ease-out) both;
-}
-html[data-vt='sheet-close']::view-transition-new(root) {
-  animation: vt-in var(--dur-short) var(--ease-in) both;
-}
-::view-transition-group(sheet-media),
-::view-transition-group(sheet-box) {
-  animation-duration: var(--dur-long);
-  animation-timing-function: var(--ease-out);
-}
-html[data-vt='sheet-close']::view-transition-group(sheet-media),
-html[data-vt='sheet-close']::view-transition-group(sheet-box) {
-  animation-duration: var(--dur-long-exit);
-  animation-timing-function: var(--ease-in);
-}
-/* 그림: 무대(겹친 두 화면)와 창의 첫 그림이 겹쳐 바뀐다. 틀을 꽉 채워 늘어나 보이지 않게 위쪽 기준으로 자른다.
- * 옛 화면에만 있던 이름이 먼저 줄을 서므로(창 판보다 아래에 깔림) 쌓는 순서를 직접 정한다 */
-::view-transition-group(sheet-media) {
-  z-index: 2;
-  overflow: clip;
-  border-radius: var(--r-media);
-}
-::view-transition-old(sheet-media),
-::view-transition-new(sheet-media) {
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-}
-/* 창 판: 그림이 날아가 앉을 자리. 짧게 나타나고(열림) 짧게 사라진다(닫힘) */
-::view-transition-group(sheet-panel) {
-  z-index: 1;
-}
-::view-transition-new(sheet-panel) {
-  animation: vt-in var(--dur-short-exit) var(--ease-out) both;
-}
-::view-transition-old(sheet-panel) {
-  animation: vt-out var(--dur-micro) var(--ease-in) both;
-}
-/* 상자: 작품 줄이 흰 판으로 커져 창이 된다. 앞 그림(줄)은 빨리 지우고 창 글자는 조금 늦게 */
-::view-transition-group(sheet-box) {
-  z-index: 2;
-  overflow: clip;
-  border-radius: var(--r-media);
-  background: var(--paper);
-  box-shadow: var(--shadow-float);
-}
-/* 두 그림 모두 제 크기 그대로 왼쪽 위에 붙인다: 판이 커지는 동안 줄 글자가 부풀지 않고, 창은 판 크기만큼 드러난다 */
-::view-transition-old(sheet-box),
-::view-transition-new(sheet-box) {
-  width: auto;
-  height: auto;
-}
-::view-transition-old(sheet-box) {
-  animation: vt-out var(--dur-micro) var(--ease-in) both;
-}
-::view-transition-new(sheet-box) {
-  animation: vt-in var(--dur-short) var(--ease-out) var(--dur-micro) both;
-}
-html[data-vt='sheet-close']::view-transition-old(sheet-box) {
-  animation: vt-out var(--dur-micro) var(--ease-in) both;
-}
-html[data-vt='sheet-close']::view-transition-new(sheet-box) {
-  animation: vt-in var(--dur-short-exit) var(--ease-out) var(--dur-micro) both;
-}
-
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -748,8 +648,7 @@ html[data-vt='sheet-close']::view-transition-new(sheet-box) {
   }
   .btn-primary,
   .btn-secondary,
-  .link-go,
-  [data-kind] > img {
+  .link-go {
     transition: none;
   }
   .btn-primary:active,

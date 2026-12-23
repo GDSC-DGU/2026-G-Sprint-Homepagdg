@@ -8,5 +8,6 @@ export interface SeoRoute {
 }
 
 export declare function routeFile(path: string): string
+export declare function projectRoutes(projects: readonly { id: string; name: string; status: string; summary?: string; tagline?: string }[]): SeoRoute[]
 export declare function routeUrl(origin: string, path: string): string
 export declare function routeHtml(html: string, route: SeoRoute, origin: string, routes?: readonly SeoRoute[]): string

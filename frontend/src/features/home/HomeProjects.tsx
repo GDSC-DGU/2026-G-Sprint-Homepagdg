@@ -3,7 +3,7 @@ import { PROJECTS, isPublicProject } from '@/content'
 import { HOME_PROJECTS } from '@/content/home'
 import { useProjects } from '@/data/queries'
 import { assetUrl, projectCover } from '@/features/pages/projects/exhibit'
-import { sheetSearch } from '@/features/pages/projects/sheetLink'
+import { projectHref } from '@/features/pages/projects/links'
 import { fill, pickProjects, projectCounts } from './homeData'
 import s from './home.module.css'
 
@@ -29,7 +29,7 @@ export function HomeProjects() {
             const cover = projectCover(p)
             return (
               <li key={p.id}>
-                <Link className={s.project} to={{ pathname: '/archive', search: sheetSearch(p.id) }}>
+                <Link className={s.project} to={projectHref(p.id)}>
                   {cover && <img className={s.cover} src={assetUrl(cover.src)} alt="" width={cover.width} height={cover.height} loading="lazy" decoding="async" />}
                   <h3 className={s.projectName}>{p.name}</h3>
                   <p className={s.projectLine}>{p.tagline ?? p.summary}</p>

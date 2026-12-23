@@ -3,7 +3,7 @@ import { NAV_ORDER } from '@/config/places'
 import { SLIDE_ORDER, placeOfPath, transitionKind } from './viewTransitions'
 
 describe('페이지 전환 (메뉴 순서대로 좌우 밀기)', () => {
-  it('주소 이름이 같으면(?p= 로 창만 여닫기) 전환하지 않는다', () => {
+  it('주소 이름이 같으면(?gen= 로 목록만 바꾸기) 전환하지 않는다', () => {
     expect(transitionKind('/archive', '/archive')).toBeNull()
     expect(transitionKind('/', '')).toBeNull()
   })

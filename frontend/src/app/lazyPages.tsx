@@ -30,6 +30,7 @@ function lazyPage<M, P extends object>(page: PageModule<M>, pick: (m: M) => Comp
 }
 
 const Archive = lazyPage(PROJECTS_PAGE, (m) => m.ArchivePage)
+const ProjectDetail = lazyPage(PROJECTS_PAGE, (m) => m.ProjectPage)
 const Community = lazyPage(COMMUNITY_PAGE, (m) => m.CommunityPage)
 const Recruits = lazyPage(RECRUITS_PAGE, (m) => m.RecruitsPage)
 const Apply = lazyPage(APPLY_PAGE, (m) => m.ApplyPage)
@@ -45,7 +46,7 @@ const Login = lazyPage(LOGIN_PAGE, (m) => m.LoginPage)
 const Privacy = lazyPage(PRIVACY_PAGE, (m) => m.PrivacyPage)
 
 /**
- * 옮긴 주소로 그대로 넘긴다 (?p= · ?gen= · #upcoming 같은 뒤쪽은 그대로). 공유된 링크가 끊기지 않게.
+ * 옮긴 주소로 그대로 넘긴다 (?gen= · #upcoming 같은 뒤쪽은 그대로). 공유된 링크가 끊기지 않게.
  * 예전 /projects → /archive (2026-11-04), 예전 /community → /about (2026-11-05)
  */
 export function MovedTo({ pathname }: { pathname: string }) {
@@ -55,6 +56,10 @@ export function MovedTo({ pathname }: { pathname: string }) {
 /** 아카이브 (/archive): 프로젝트 · 세미나 */
 export function ArchivePage() {
   return <Archive />
+}
+/** 프로젝트 상세 (/archive/:projectId) */
+export function ProjectPage() {
+  return <ProjectDetail />
 }
 /** 소개 (/about): 예전 커뮤니티 페이지 자리 */
 export function CommunityPage() {
