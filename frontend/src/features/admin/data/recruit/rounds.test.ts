@@ -4,7 +4,7 @@ import type { AdminRepoError } from '../common/errors'
 import { setMockOptions } from '../common/mockContext'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
-import { applyStateOf, publishBlock, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, type RecruitmentInput, type RoundQuestion } from './rounds'
+import { applyStateOf, publishBlock, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, validateRoundEdit, type RecruitmentInput, type RoundQuestion } from './rounds'
 
 const NOW = Date.parse('2026-12-14T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
@@ -48,6 +48,10 @@ describe('모집 회차 규칙 (API-RCT-001 · 007 · 008)', () => {
     expect(validateRecruitmentInput(input())).toEqual({})
     expect(Object.keys(validateRecruitmentInput(input({ cohort: 0, title: ' ', tracks: [], applyEndAt: '2027-02-19T00:00:00+09:00' }))).sort()).toEqual(['applyEndAt', 'cohort', 'title', 'tracks'])
     expect(validateRecruitmentInput({ title: '바꾼 제목' })).toEqual({})
+    // 서버 목록(006)이 파트를 주지 않은 회차: 파트를 안 건드리면 묻지 않는다. 새 회차 · 파트를 아는 회차는 그대로 1개 이상
+    expect(validateRoundEdit({ tracks: [] }, input({ tracks: [] }))).toEqual({})
+    expect(Object.keys(validateRoundEdit({ tracks: ['FE'] }, input({ tracks: [] })))).toEqual(['tracks'])
+    expect(Object.keys(validateRoundEdit(null, input({ tracks: [] })))).toEqual(['tracks'])
   })
   it('상태 변경 표: 게시 예약은 지원폼 게시 뒤, 마감은 예약 · 모집 중만, 재개는 수동 마감 + 마감 전', () => {
     const ctx = { formPublished: false, now: NOW }

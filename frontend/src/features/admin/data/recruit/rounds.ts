@@ -49,7 +49,8 @@ export interface Recruitment extends RecruitmentInput {
   applicationCount: number
   /** 수동 마감이면 true (CLOSED 의 두 경우를 나눈다) */
   closedManually: boolean
-  created: AuditStamp
+  /** 만든 · 마지막으로 고친 기록. 서버(006 · 008)는 주지 않아 실제 연결에서는 null */
+  created: AuditStamp | null
   updated: AuditStamp | null
 }
 
@@ -89,6 +90,19 @@ export function validateRecruitmentInput(input: Partial<RecruitmentInput>): Reco
   if ('applyEndAt' in input && Number.isNaN(end)) e.applyEndAt = '지원 마감 일시를 골라 주세요.'
   else if (!Number.isNaN(start) && !Number.isNaN(end) && end <= start) e.applyEndAt = '마감은 시작보다 뒤여야 합니다.'
   if ('tracks' in input && !input.tracks?.length) e.tracks = '지원 파트를 1개 이상 골라 주세요.'
+  return e
+}
+
+/**
+ * 저장된 회차인데 지원 파트가 비어 있으면 서버가 아직 알려 주지 않은 것이다: 회차에는 파트가 늘 1개 이상 있고(007 · 008),
+ * 006 목록 응답에는 tracks · noticeMarkdown 이 없다 (httpRepository.ts). 예시 데이터에서는 늘 false.
+ */
+export const roundDetailsHidden = (r: Pick<Recruitment, 'tracks'> | null) => !!r && r.tracks.length === 0
+
+/** 수정 확인: 파트를 모르는 회차에서 파트를 건드리지 않았으면 '1개 이상' 을 묻지 않는다 (다른 칸만 고치려다 서버의 파트를 덮어쓰지 않게) */
+export function validateRoundEdit(round: Pick<Recruitment, 'tracks'> | null, input: RecruitmentInput): Record<string, string> {
+  const e = validateRecruitmentInput(input)
+  if (roundDetailsHidden(round) && input.tracks.length === 0) delete e.tracks
   return e
 }
 
@@ -138,6 +152,8 @@ export const QUESTION_TITLE_MAX = 200
 export const QUESTION_DESC_MAX = 500
 export const OPTION_MAX_LENGTH = 50
 export const OPTIONS_MAX = 10
+/** 한 폼의 문항 수 상한 (API-RCT-010) */
+export const QUESTIONS_MAX = 50
 
 /**
  * 문항 확인 (API-RCT-010 400: 선택형인데 options 없음 · maxLength 상한 초과 · 문항 ID 중복).
@@ -146,6 +162,7 @@ export const OPTIONS_MAX = 10
 export function validateQuestions(questions: readonly FormQuestion[], { publish }: { publish: boolean }): Record<string, string> {
   const e: Record<string, string> = {}
   if (publish && questions.length === 0) e.questions = '질문을 1개 이상 추가해 주세요.'
+  if (questions.length > QUESTIONS_MAX) e.questions = `질문은 ${QUESTIONS_MAX}개까지 넣을 수 있습니다.`
   const ids = new Set<string>()
   for (const q of questions) {
     if (ids.has(q.questionId)) e.questions = '같은 문항 ID 가 두 번 있습니다. 새로 고친 뒤 다시 저장해 주세요.'

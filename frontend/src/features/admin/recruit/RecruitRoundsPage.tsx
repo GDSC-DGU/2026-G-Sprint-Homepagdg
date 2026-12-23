@@ -60,7 +60,8 @@ export function RecruitRoundsPage() {
         <span className={s.stack}>
           <span className={s.roundTitle}>{r.title}</span>
           <span className={s.sub}>
-            {r.tracks.map(trackLabel).join(' · ')} · <span className="num">{r.rid}</span>
+            {r.tracks.length > 0 && `${r.tracks.map(trackLabel).join(' · ')} · `}
+            <span className="num">{r.rid}</span>
           </span>
         </span>
       ),
