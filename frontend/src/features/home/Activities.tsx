@@ -100,7 +100,7 @@ function Stage({ stage }: { stage: ActivityStage }) {
         <div key={w.title}>
           <p className={s.word}>{w.title}</p>
           <p className={s.wordBody}>
-            {[w.body, eventWhere(EVENTS, w.events, CURRENT)].filter(Boolean).map((line) => (
+            {[w.body, eventWhere(EVENTS, w.events, w.generation ?? CURRENT, w.generation !== undefined)].filter(Boolean).map((line) => (
               <span key={line}>{line}</span>
             ))}
           </p>

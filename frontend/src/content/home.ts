@@ -37,8 +37,8 @@ export type ActivityStage =
   | ({ kind: 'photo' } & PhotoCrop)
   /** projects 는 content/projects.json 의 id. 두 줄로 나눠 건다 */
   | { kind: 'covers'; label: string; projects: readonly (readonly string[])[] }
-  /** events 는 events.json 제목의 앞부분. 그 행사의 날짜와 장소를 자료에서 가져온다 */
-  | { kind: 'words'; items: readonly { title: string; body: string; events: string }[] }
+  /** events 는 events.json 제목의 앞부분. 그 행사의 날짜와 장소를 자료에서 가져온다. generation 이 없으면 지금 기수 */
+  | { kind: 'words'; items: readonly { title: string; body: string; events: string; generation?: number }[] }
 
 export interface Activity {
   id: string
@@ -97,14 +97,14 @@ export const HOME_ACTIVITIES = {
     {
       id: 'joint',
       title: '연합 행사',
-      body: ['홍익대 챕터와 교류하는 동홍동락, 함께 여는 해커톤 동지톤이 있습니다.'],
-      action: '다가오는 일정 보기',
-      to: '/about#upcoming',
+      body: ['4기는 홍익대 챕터와 동홍동락을, 3기는 동국대 동아리 8곳과 Dev Conference를 열었습니다.'],
+      action: '지난 일정 보기',
+      to: '/about?days=past#upcoming',
       stage: {
         kind: 'words',
         items: [
           { title: '동홍동락', body: '홍익대 챕터와 만나는 교류 행사', events: '동홍동락' },
-          { title: '동지톤', body: '홍익대 챕터와 이틀 동안 여는 해커톤', events: '동지톤' },
+          { title: 'Dev Conference', body: '동국대 동아리 8곳과 함께 연 콘퍼런스', events: '동국대 Dev Conference', generation: 3 },
         ],
       },
     },

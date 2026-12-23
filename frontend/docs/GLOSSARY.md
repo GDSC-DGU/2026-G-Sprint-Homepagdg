@@ -47,7 +47,7 @@ _피함_: 발표회, 최종 발표
 멤버가 주제를 정해 발표하는 한 꼭지. 1~3기 기록은 `content/seminars.json`.
 _피함_: 세션 (세션은 그날 모임 전체)
 
-**Camping Seminar · Study Jam · Solution Challenge · 동홍동락 · 동지톤**:
+**Camping Seminar · Study Jam · Solution Challenge · 동홍동락**:
 지난 기수의 행사 · 프로그램 이름. 풀이는 `content/glossary.ts`, 이름은 docs/CONTENT.md 1-1 의 '한 가지를 한 이름으로'를 따릅니다.
 
 ## 사이트 구조

@@ -30,7 +30,7 @@ export const SITE = {
 export const ABOUT_FACTS = [
   { id: 'sessions', label: '정기 세션', title: '화요일 파트별 실습' },
   { id: 'sprint', label: 'G-Sprint', title: '5팀 27명, 01.22 데모데이' },
-  { id: 'joint', label: '연합 행사', title: '동홍동락, 동지톤' },
+  { id: 'joint', label: '연합 행사', title: '동홍동락, Dev Conference' },
 ] as const
 
 /** 지난 모집에서 확인된 사실 (인스타그램 4기 모집 게시물 · Linktree 4기 지원서 기준). 5기 일정이 아니다 */
