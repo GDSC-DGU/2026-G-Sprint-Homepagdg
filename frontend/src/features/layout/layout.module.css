@@ -1,7 +1,7 @@
 /*
- * ── 머리말 (4기 Organizer 2026-11-16: 슈어소프트테크 머리말 그대로) ──
- * 높이 90 (폰 70), 본문과 같은 90% 틀. 맨 위에서는 바탕이 비치고, 내려가면 흰 바탕 + 그림자(0 10px 50px 15%).
- * 내리면 위로 숨고 올리면 나타난다 (0.4초). 가운데 메뉴는 1024 이상에서 (4기 Organizer 2026-11-17: 노트북 폭에서도 보이게). 평소 붙어 있다가 마우스를 올리면 벌어지며 흰 판이 내려온다.
+ * ── 머리말 (2026-12-23 새 디자인) ──
+ * 높이 72 (폰 60), 본문과 같은 1280 틀. 왼쪽 로고와 이름, 오른쪽 메뉴 · 검색 · 로그인.
+ * 맨 위에서는 바탕이 비치고, 내려가면 흰 바탕 + 1px 선. 내리면 위로 숨고 올리면 나타난다.
  */
 .header {
   position: sticky;
@@ -14,12 +14,12 @@
   view-transition-name: site-header;
   transition:
     transform var(--dur-header) var(--ease-reveal),
-    background var(--dur-header) var(--ease-reveal),
-    box-shadow var(--dur-header) var(--ease-reveal);
+    background var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out);
 }
 .header[data-scrolled] {
-  background: var(--white);
-  box-shadow: var(--shadow-header);
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
 }
 /* 내리면 숨는다. 노치 영역 띠까지 같이 올라간다 */
 .header[data-hidden] {
@@ -31,9 +31,8 @@
   }
 }
 
+/* 폰 메뉴 창의 위 줄도 같은 틀을 쓴다 (SitemapMenu) */
 .bar {
-  position: relative;
-  z-index: 2;
   display: flex;
   align-items: center;
   height: var(--header-h);
@@ -42,193 +41,52 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
+  gap: 8px;
+  min-height: 48px;
   margin-right: auto;
-  border-radius: var(--r-control);
+  border-radius: 8px;
+  color: var(--ink-900);
+  text-decoration: none;
 }
 .brandLogo {
   width: auto;
   height: 26px;
 }
+.brandName {
+  font: 700 20px/1 var(--font-num);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
 
-/*
- * 가운데 메뉴 (1024 이상, 슈어소프트테크 머리말을 다시 잰 값 · 4기 Organizer 2026-11-17).
- * 평소: 메뉴끼리 붙어 있다 (칸 좌우 30). 메뉴에 마우스를 올리거나 초점이 들어오면 0.3초 동안 칸이 좌우 60 으로 벌어지고,
- * 머리말 꼭대기부터 흰 판이 0.4초 동안 내려와(아래로만 그림자) 메뉴마다 아래 칸(16px 회색, 32 간격, 위아래 30)이 보인다.
- * 올린 메뉴는 주황 글자, 머리말 바닥의 2px 줄 하나가 올린 메뉴로 옆으로 미끄러진다 (0.35초).
- * 목록 묶음은 가운데에서 오른쪽으로 30 (그 사이트처럼 왼쪽 60 을 비우고 가운데 맞춤).
- */
-.gnb {
-  position: absolute;
-  inset: 0;
-  display: none;
-  justify-content: center;
-  pointer-events: none;
-}
-.gnbList {
-  --gnb-pad: 30px;
-  --gnb-pad-open: 60px;
-  position: relative;
+/* 메뉴 네 개. 지금 페이지는 굵게 (react-router 가 aria-current 를 붙인다) */
+.nav {
   display: flex;
-  height: 100%;
-  margin: 0 0 0 60px;
-  padding: 0;
-  list-style: none;
-  pointer-events: auto;
+  gap: clamp(16px, 2.5vw, 36px);
 }
-.gnbItem {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+.navLink,
+.account,
+.accountToggle {
+  display: inline-flex;
   align-items: center;
-  padding: 0 var(--gnb-pad);
-  transition: padding 0.3s var(--ease-reveal);
-}
-.header[data-gnb] .gnbItem {
-  padding: 0 var(--gnb-pad-open);
-}
-.gnbLink {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  height: var(--header-h);
-  font: 600 18px/1.2 var(--font-kr);
+  min-height: 48px;
+  font: 500 17px/1.4 var(--font-kr);
   color: var(--ink-900);
   text-decoration: none;
   white-space: nowrap;
-  transition: color 0.3s var(--ease-reveal);
 }
-.gnbItem[data-hover] .gnbLink,
-.gnbLink:focus-visible {
-  color: var(--gen-text);
-}
-/* 미끄러지는 줄: 머리말 바닥(1px 걸침)에 2px */
-.gnbBar {
-  position: absolute;
-  left: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--gen-text);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 0.35s var(--ease-reveal),
-    width 0.35s var(--ease-reveal),
-    opacity 0.2s var(--ease-reveal);
-}
-.gnbBar[data-on] {
-  opacity: 1;
-}
-/* 아래 칸은 메뉴 칸 폭을 넓히지 않게 떠 있다 (그 사이트의 dl: 칸 폭 = 메뉴 글자 + 좌우 여백) */
-.sub {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 30px 0;
-  list-style: none;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.3s var(--ease-reveal),
-    visibility 0.3s allow-discrete;
-}
-.header[data-gnb] .sub {
-  opacity: 1;
-  visibility: visible;
-}
-.subLink {
-  display: block;
-  font: 400 16px/24px var(--font-kr);
-  color: var(--ink-500);
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color var(--dur-hover) var(--ease-out);
-}
-/*
- * 흰 판: 머리말 꼭대기부터 (머리말 90 + 아래 칸) 높이로 0.4초 동안 내려온다. 그림자는 판 아래쪽에만 생긴다
- * (판이 꼭대기에서 시작해 위로 번지는 그림자가 화면 밖이다). 판 높이 = 머리말 + 위아래 30 + 줄 수 × 32 - 8
- */
-.gnbPanel {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  height: 0;
-  overflow: hidden;
-  background: var(--white);
-  pointer-events: none;
-  transition:
-    height 0.4s var(--ease-reveal),
-    box-shadow 0.4s var(--ease-reveal);
-}
-/* 판 안 머리말 바닥의 1px 선 (그 사이트처럼 화면 끝에서 끝까지) */
-.gnbPanel::before {
-  content: '';
-  position: absolute;
-  top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--line);
-}
-.header[data-gnb] {
-  background: transparent;
-  box-shadow: none;
-}
-.header[data-gnb] .gnbPanel {
-  height: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 60px + var(--gnb-rows-px, 88px));
-  box-shadow: var(--shadow-header);
-  pointer-events: auto;
-}
-@media (min-width: 1024px) {
-  .gnb {
-    display: flex;
-  }
-}
-/* 노트북 폭: 붙어 있을 때 22, 벌어질 때 40 (로고 · 오른쪽 버튼과 겹치지 않게) */
-@media (max-width: 1300px) {
-  .gnbList {
-    --gnb-pad: 22px;
-    --gnb-pad-open: 40px;
-    margin-left: 0;
-  }
-  .gnbLink {
-    font-size: 17px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gnbItem,
-  .gnbLink,
-  .gnbBar,
-  .sub,
-  .gnbPanel {
-    transition: none;
-  }
+.navLink[aria-current='page'] {
+  font-weight: 700;
 }
 
-/* 오른쪽 도구: 검색 · 전체 메뉴 (그림 25px, 사이 30) */
-.tools {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  margin-right: -10px;
-}
 .iconBtn {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0 -10px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: 12px;
   background: none;
   color: var(--ink-900);
   cursor: pointer;
@@ -238,57 +96,38 @@
   transform: scale(var(--press));
 }
 .iconBtn svg {
-  width: 25px;
-  height: 25px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
-
-@media (hover: hover) {
-  .subLink:hover {
-    color: var(--ink-900);
-  }
+/* 넓은 화면: 그림(22)과 옆 글자 사이가 메뉴 글자 사이와 같아 보이게 (버튼 안쪽 빈 13 을 뺀다) */
+.nav + .iconBtn {
+  margin-inline: calc(clamp(16px, 2.5vw, 36px) - 13px);
+}
+.menuBtn {
+  display: none;
 }
 
 /*
- * 로그인 자리 (F-COM-001): 검색 · 전체 메뉴 그림 왼쪽.
- * 로그인 전 [로그인] 글자 버튼 (메뉴 아래 칸과 같은 15 · 600). 로그인하면 이름 버튼 하나(1440 미만은 사람 그림만)를 누르면
- * 흰 판이 펼쳐진다: 이름 · 관리 유형 · (관리자 페이지) · 로그아웃. 가운데 메뉴가 벌어져도 겹치지 않는 폭.
+ * 로그인 자리 (F-COM-001). 로그인 전 [로그인], 로그인하면 이름 버튼 하나.
+ * 누르면 흰 판이 펼쳐진다: 어떤 회원으로 로그인했는지 · (관리자 페이지) · 로그아웃.
  */
 .account,
 .accountToggle {
-  display: inline-flex;
-  align-items: center;
   gap: 6px;
-  min-height: 44px;
-  margin: 0 -10px;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: 8px;
   background: none;
-  font: var(--t-ui);
-  color: var(--ink-900);
-  text-decoration: none;
-  white-space: nowrap;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.account:active,
-.accountToggle:active {
-  transform: scale(var(--press));
-}
 .accountMenu {
   position: relative;
-}
-.accountIcon {
-  width: 25px;
-  height: 25px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
 }
 .accountToggleName {
   max-width: 8em;
@@ -296,11 +135,11 @@
   text-overflow: ellipsis;
 }
 .accountCaret {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform var(--dur-hover) var(--ease);
@@ -310,42 +149,34 @@
 }
 .accountPanel {
   position: absolute;
-  top: calc(100% + 8px);
-  right: -10px;
+  top: calc(100% + 4px);
+  right: 0;
   display: grid;
-  min-width: 200px;
+  width: 232px;
   padding: 8px;
-  border-radius: var(--r-card);
-  background: var(--white);
-  box-shadow: var(--shadow-float), 0 0 0 1px var(--line);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-float);
 }
 .accountPanel[hidden] {
   display: none;
 }
-.accountPanelName {
-  display: grid;
-  gap: 2px;
-  margin-bottom: 6px;
-  padding: 10px 12px 12px;
-  border-bottom: 1px solid var(--line);
-  font: 600 16px/24px var(--font-kr);
-  color: var(--ink-900);
-  overflow-wrap: anywhere;
-}
-.accountPanelRole {
-  font: var(--t-meta);
-  color: var(--ink-700);
+.accountPanelNote {
+  padding: 10px 14px 6px;
+  font: 500 15px/23px var(--font-kr);
+  color: var(--ink-500);
 }
 .accountPanelItem {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
+  min-height: 48px;
+  padding: 0 14px;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: 10px;
   background: none;
-  font: 500 15px/22px var(--font-kr);
+  font: 700 17px/1.4 var(--font-kr);
   color: var(--ink-900);
   text-align: left;
   text-decoration: none;
@@ -355,170 +186,114 @@
   cursor: default;
   opacity: 0.6;
 }
+
 @media (hover: hover) {
-  .account:hover {
-    text-decoration-line: underline;
-    text-underline-offset: 4px;
+  .navLink:hover,
+  .account:hover,
+  .accountToggle:hover,
+  .iconBtn:hover {
+    color: var(--orange-text);
+  }
+  /* 검정 첫 화면(지원하기) 위에서는 옅은 주황으로 */
+  :global(.on-dark) > .nav .navLink:hover,
+  :global(.on-dark) > .iconBtn:hover,
+  :global(.on-dark) .account:hover,
+  :global(.on-dark) .accountToggle:hover {
+    color: var(--orange-soft-hover);
   }
   .accountPanelItem:not(:disabled):hover {
     background: var(--subtle);
   }
 }
-/* 1440 미만: 이름 · 화살표는 숨기고 사람 그림만 (가운데 메뉴가 벌어질 자리를 비운다) */
-@media (max-width: 1439px) {
-  .accountToggleName,
-  .accountCaret {
+
+@media (max-width: 767px) {
+  .nav,
+  .accountSlot {
     display: none;
   }
-}
-@media (min-width: 1440px) {
-  .accountIcon {
-    width: 22px;
+  .menuBtn {
+    display: grid;
+    margin-right: -12px;
+  }
+  .brandLogo {
     height: 22px;
+  }
+  .brandName {
+    font-size: 18px;
+  }
+  .iconBtn svg {
+    width: 24px;
+    height: 24px;
   }
 }
 
-@media (max-width: 767px) {
-  .brandLogo {
-    height: 24px;
-  }
-  .tools {
-    gap: 26px;
-  }
-  .accountIcon {
-    width: 22px;
-    height: 22px;
-  }
-  .iconBtn svg {
-    width: 22px;
-    height: 22px;
-  }
+/* 본문이 짧아도 꼬리말이 화면 맨 아래에 붙게 (공개 사이트에서만: 머리말이 있을 때) */
+:global(#root):has(> .header) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+:global(#root):has(> .header) > main {
+  flex: 1 0 auto;
 }
 
 /*
- * ── 꼬리말: 옅은 회색 띠 (4기 Figma 시안 2026-11) ──
- * 왼쪽 이름 · 주소 · 저작권 | 오른쪽 '채널 바로가기' 아이콘. 본문 좌우 끝선(.container)에 맞춘다.
- * 본문이 옅은 회색 JoinStrip 으로 끝나도 위 1px 선으로 나뉜다.
+ * ── 꼬리말 (2026-12-23 새 디자인) ──
+ * 옅은 회색 면 가운데에 링크 한 줄, 그 아래 주소 한 줄.
  */
-/* 꼬리말: dcamp 처럼 검정 면 (on-dark 가 글자 · 선 단계를 흰 쪽으로 바꾼다) */
 .footer {
-  margin-top: var(--gap-section);
-  padding: 56px 0 calc(56px + env(safe-area-inset-bottom, 0px));
-  background: var(--band-bg);
-  color: var(--ink-900);
+  margin-top: 104px;
+  padding: 52px 0 calc(64px + env(safe-area-inset-bottom, 0px));
+  background: var(--field);
 }
-/* 본문이 이야기 섹션(면)으로 끝나면 꼬리말을 바로 붙인다. 아카이브는 섹션이 탭 칸 안 한 단계 더 깊다 (main > .container > 탭 칸 > 띠) */
+/* 본문이 구역 면으로 끝나면 꼬리말을 바로 붙인다. 아카이브는 섹션이 탭 칸 안 한 단계 더 깊다 (main > .container > 탭 칸 > 띠) */
 :global(main):has(> :global(.story):last-child, > :last-child > :global(.story):last-child, > :last-child > :last-child > :global(.story):last-child) + .footer {
   margin-top: 0;
 }
-.footerGrid {
-  position: relative;
+.footerInner {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+/* 바로 위 구역도 같은 회색이면 한 면으로 이어지므로 선으로 나눈다 */
+:global(main):has(> :global(.story.field):last-child, > :last-child > :global(.story.field):last-child, > :last-child > :last-child > :global(.story.field):last-child) + .footer {
+  padding-top: 0;
+}
+:global(main):has(> :global(.story.field):last-child, > :last-child > :global(.story.field):last-child, > :last-child > :last-child > :global(.story.field):last-child) + .footer .footerInner {
+  padding-top: 28px;
+  border-top: 1px solid var(--field-line);
+}
+.footerLinks {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 32px 48px;
+  justify-content: center;
+  gap: 0 28px;
 }
-.footerInfo {
-  min-width: 0;
-  max-width: 760px;
-}
-.footerBrand {
-  font: 800 22px/28px var(--font-num);
-  letter-spacing: 0.01em;
-  color: var(--ink-900);
+.footerLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 16px/1.4 var(--font-kr);
+  color: var(--ink-700);
+  text-decoration: none;
 }
 .footerAddress {
-  margin-top: 6px;
-  font: 500 15px/24px var(--font-kr);
+  font: 500 15px/23px var(--font-kr);
   color: var(--ink-500);
-}
-.footerCopy {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 20px;
-  font: 400 13px/20px var(--font-num);
-  color: var(--ink-500);
-}
-
-/* 채널 바로가기: 오른쪽 정렬, 아이콘 44px 누르는 자리 (아이콘 그림은 20px) */
-.channels {
-  display: grid;
-  justify-items: end;
-  gap: 4px;
-}
-.channelsTitle {
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-.channelList {
-  display: flex;
-  margin-right: -12px;
-}
-.channel {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-control);
-  color: var(--ink-500);
-  transition:
-    color var(--dur-hover) var(--ease),
-    background-color var(--dur-hover) var(--ease);
-}
-.channel svg {
-  width: 20px;
-  height: 20px;
-}
-.channelFill {
-  fill: currentColor;
-}
-.channelLine {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linejoin: round;
-  stroke-linecap: round;
 }
 @media (hover: hover) {
-  .channel:hover {
-    background: var(--line);
-    color: var(--ink-900);
+  .footerLink:hover {
+    color: var(--orange-text);
   }
 }
-
 @media (max-width: 767px) {
   .footer {
-    padding-top: 40px;
+    margin-top: 76px;
+    padding: 40px 0 calc(52px + env(safe-area-inset-bottom, 0px));
   }
-  .footerGrid {
-    flex-direction: column;
-    gap: 28px;
-  }
-  .channels {
-    justify-items: start;
-  }
-  .channelList {
-    margin-right: 0;
-    margin-left: -12px;
-  }
-  .footerBrand {
-    font-size: 20px;
-  }
-  .footerAddress {
-    font-size: 14px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet,
-  .sheet::backdrop,
-  .navLink::after,
-  .applySheet {
-    transition: none;
-  }
-  .applySheet:active {
-    transform: none;
+  .footerLinks {
+    gap: 0 24px;
   }
 }

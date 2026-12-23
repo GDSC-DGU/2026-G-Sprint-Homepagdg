@@ -31,7 +31,20 @@
   --adm-side-hover: rgba(255, 255, 255, 0.07);
   --adm-side-active: rgba(138, 180, 248, 0.16);
   --adm-side-accent: #8ab4f8;
-  /* 회색 바탕 위 두 번째 버튼은 흰 바탕 + 1px 선 (공개 사이트 .story.field 와 같은 규칙) */
+  /* 버튼: 관리자는 아직 예전 모양 (검정 · 알약). 관리자 화면을 새 디자인으로 옮길 때 바꾼다 */
+  --btn-h: 52px;
+  --btn-px: 24px;
+  --btn-r: var(--r-pill);
+  --btn-fs: 16px;
+  --btn-fw: 600;
+  --btn-bg: var(--ink-900);
+  --btn-bg-hover: var(--black);
+  --btn-sm-h: 40px;
+  --btn-sm-px: 16px;
+  --btn-sm-r: var(--r-pill);
+  --btn-sm-fs: 15px;
+  --btn2-ink: var(--ink-900);
+  /* 회색 바탕 위 두 번째 버튼은 흰 바탕 + 1px 선 */
   --btn2-bg: #ffffff;
   --btn2-bg-hover: #ffffff;
   --btn2-line: var(--line-strong);
