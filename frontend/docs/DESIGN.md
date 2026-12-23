@@ -33,7 +33,7 @@
 > - 카드 hover: 0.6초 `--ease-soft` 로 2px 떠오름 + 옅은 그림자 (툭 올라가지 않게, 높이는 taste-skill 2px). 그림 hover 는 0.5초 1.03배.
 > - **구성도 dcamp 를 따른다** (같은 날 2차). 부품은 `src/features/dcamp/`:
 >   - 소개는 2026-12-23 새 디자인으로 옮겨 dcamp 부품을 지웠습니다.
->   - 지원하기 = dcamp 'dcamp batch': `ProgramHero`(제목 · 단추 · 정보 카드 셋) → `DarkProgram`(빛줄기 검정 띠 · 숫자 카드 · 주요 활동) → `QuoteRow`(회고) → 파트 · 달별 일정 → `Process` → Q 카드 FAQ → `StickyCta`(아래 고정 띠).
+>   - 지원하기는 2026-12-23 새 디자인으로 옮겨 dcamp 부품을 지웠습니다. 문구는 `src/content/recruits.ts`, 구역은 `src/features/pages/recruits/` 에 있습니다.
 >   - 아카이브 · 팀원 찾기 = dcamp 'Story' · 'Startup' 목록 머리: `PageHero`(지금 위치 · 제목 40 · 한 줄 · 검정 띠 카드).
 >   - 홈: 첫 화면 · 지도 · 프로젝트는 그대로, 그 아래 dcamp 홈 조각 — 다가오는 일정 엇갈린 카드(`UpcomingCards`) · `ImpactSection` 숫자 카드 2 × 2 · `NewsBand` 소식 띠. (2026-11-16 홈 개편 뒤 쓰지 않아 2026-12-12 코드 삭제)
 >   - 머리말은 `data-band="dark"` 섹션 위에 있으면 검정 띠로 바뀐다 (SiteHeader `useOnDark`).

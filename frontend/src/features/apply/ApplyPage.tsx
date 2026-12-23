@@ -78,7 +78,7 @@ export function ApplyPage() {
     <div className={`container ${s.page}`}>
       <Crumbs trail={[PLACE_BY_ID.recruits.label, '지원서']} />
       {body}
-      {DEV_SWITCH && <DevSwitch mode={open ? 'form' : 'closed'} />}
+      {DEV_SWITCH && <DevSwitch value={open ? 'open' : 'closed'} options={[{ value: 'open', label: '모집 중 (예시)' }, { value: 'closed', label: '모집 기간 아님' }]} />}
     </div>
   )
 }

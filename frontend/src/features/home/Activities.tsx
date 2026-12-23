@@ -5,7 +5,7 @@ import { HOME_ACTIVITIES, type Activity, type ActivityStage } from '@/content/ho
 import { CropPhoto, PhotoCaption } from '@/features/common/CropPhoto'
 import { assetUrl, projectCover } from '@/features/pages/projects/exhibit'
 import { fill } from './homeData'
-import { eventWhere } from './homeSchedule'
+import { eventWhere } from './scheduleRows'
 import s from './activities.module.css'
 
 const ITEMS: readonly Activity[] = HOME_ACTIVITIES.items

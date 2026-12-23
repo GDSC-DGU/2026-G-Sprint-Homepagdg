@@ -14,6 +14,14 @@ export function keepHyphenated(text: string): string {
   return text.replace(/([A-Za-z0-9])-(?=[A-Za-z])/g, `$1-${WORD_JOINER}`)
 }
 
+/**
+ * '할 수 있었다', '많은 것 같다' 처럼 붙여 읽는 말이 줄 끝에서 갈라지지 않게 사이를 줄바꿈 없는 빈칸으로 바꾼다.
+ * 가운데 정렬한 긴 인용문(지원하기 후기)에만 쓴다.
+ */
+export function keepPhrases(text: string): string {
+  return text.replace(/ 수 있/g, '\u00a0수\u00a0있').replace(/ (것|거) 같/g, ' $1\u00a0같')
+}
+
 const encoder = new TextEncoder()
 
 /**

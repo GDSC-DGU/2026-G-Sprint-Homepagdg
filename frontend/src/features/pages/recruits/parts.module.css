@@ -1,0 +1,123 @@
+.line {
+  display: block;
+}
+.parts {
+  max-width: 1080px;
+  margin: 48px auto 0;
+  border-bottom: 1px solid var(--line);
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 360fr) minmax(0, 720fr);
+  align-items: center;
+  padding: 28px 0;
+  border-top: 1px solid var(--line);
+}
+.part h3 {
+  margin: 0;
+  font: 700 34px/46px var(--font-kr);
+  letter-spacing: -0.022em;
+}
+.part p {
+  margin-top: 2px;
+  font: 500 18px/29px var(--font-kr);
+  color: var(--ink-700);
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+.example {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+.logoBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 68px;
+}
+.logo {
+  position: relative;
+  display: block;
+  width: min(var(--w), 100%);
+  overflow: hidden;
+  border-radius: var(--r);
+}
+.logo img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.example b,
+.none b {
+  display: block;
+  font: 700 18px/28px var(--font-kr);
+  letter-spacing: -0.01em;
+}
+.example b {
+  margin-top: 12px;
+}
+.example > span:last-child,
+.none span {
+  display: block;
+  font: 500 16px/25px var(--font-kr);
+  color: var(--ink-700);
+}
+.none {
+  text-align: center;
+}
+@media (hover: hover) {
+  .example:hover b {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (max-width: 767px) {
+  .parts {
+    margin-top: 28px;
+  }
+  .part {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 24px 0;
+  }
+  .part h3 {
+    font-size: 24px;
+    line-height: 34px;
+  }
+  .part p {
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .examples {
+    gap: 12px;
+  }
+  .example,
+  .none {
+    text-align: left;
+  }
+  .logoBox {
+    justify-content: flex-start;
+    height: 48px;
+  }
+  .logo {
+    width: min(calc(var(--w) * 0.7), 100%);
+    border-radius: calc(var(--r) * 0.7);
+  }
+  .example b,
+  .none b {
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .example b {
+    margin-top: 8px;
+  }
+  .example > span:last-child,
+  .none span {
+    font-size: 15px;
+    line-height: 22px;
+  }
+}

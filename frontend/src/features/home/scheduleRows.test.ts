@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EVENTS } from '@/content'
 import type { ScheduleEvent } from '@/domain/types'
-import { eventWhere, homeSchedule, scheduleNote } from './homeSchedule'
+import { eventWhere, homeSchedule, scheduleNote } from './scheduleRows'
 
 const PAGE = 'https://gdg.community.dev/events/details/x/'
 const ev = (id: string, date: string, extra: Partial<ScheduleEvent> = {}): ScheduleEvent => ({ id, date, title: id, kind: 'event', place: 'community', generation: 4, source: PAGE, ...extra })

@@ -1,108 +1,66 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
+import { RECRUIT_FAQ } from '@/content/recruits'
 import type { Faq } from '@/domain/types'
-import { useChanged } from '@/hooks/useChanged'
-import { FAQ_GROUP_LABEL, faqGroupOf, faqIdFromHash, groupFaqs, type FaqGroupId } from './faqGroups'
-import k from './recruit.module.css'
+import { Chips } from '@/features/common/Chips'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { faqGroupOf, faqIdFromHash, groupFaqs, type FaqGroupId } from './faqGroups'
+import k from './faq.module.css'
 
 const ORDER: readonly FaqGroupId[] = ['apply', 'activity']
 
-function QaList({ faqs, open, target }: { faqs: readonly Faq[]; open: ReadonlySet<string>; target: string | null }) {
-  return (
-    <ul className={k.faq}>
-      {faqs.map((f) => (
-        <li key={f.id}>
-          <details className={k.qa} id={`faq-${f.id}`} open={open.has(f.id) || f.id === target}>
-            <summary>
-              <span className={k.q}>{f.q}</span>
-              <span className={k.sign} aria-hidden="true" />
-            </summary>
-            <div className={k.a}>
-              <p>{f.a}</p>
-            </div>
-          </details>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 /**
- * 자주 묻는 질문: '지원' · '활동' 두 탭 (WAI-ARIA 탭 패턴).
- * 질문마다 id="faq-<faq.json id>" 가 붙는다. 홈 · 다른 페이지가 /recruits#faq-who 처럼 바로 가리키므로 id 는 바꾸지 않는다.
- * 답의 출처는 답마다 달지 않고 페이지 끝 출처 줄에 모은다.
- * - 화살표 ← → 로 탭을 옮기면 바로 그 묶음이 열린다 (Home · End 도). 탭 키는 선택된 탭 하나에만 멈춘다
- * - '#faq-who' 처럼 질문 하나를 가리키는 주소로 오면 그 질문이 든 탭을 열고 질문을 펼친다
- * - 한 묶음만 있으면 탭 없이 목록만
+ * 자주 묻는 질문: 칩 두 개(지원 · 활동)와 하나씩 펼치는 목록.
+ * - 질문마다 id="faq-<faq.json id>". 홈 · 검색이 /recruits#faq-who 처럼 바로 가리키므로 id 는 바꾸지 않는다. 그 주소로 오면 그 묶음을 열고 질문을 펼친다
+ * - 넓은 화면은 첫 질문을 펼친 채로, 폰은 모두 접은 채로 시작한다
  */
-export function FaqTabs({ faqs, open = [] }: { faqs: readonly Faq[]; open?: readonly string[] }) {
+export function FaqTabs({ faqs }: { faqs: readonly Faq[] }) {
   const { hash } = useLocation()
   const target = faqIdFromHash(hash)
+  const phone = useMediaQuery('(max-width: 767px)')
   const groups = useMemo(() => groupFaqs(faqs), [faqs])
-  const tabs = ORDER.filter((g) => groups[g].length > 0)
-  const [tab, setTab] = useState<FaqGroupId>(() => (target ? faqGroupOf(target) : (tabs[0] ?? 'apply')))
-  // 다른 질문을 가리키는 주소로 바뀌면 그 탭으로 (렌더 중에 맞추는 React 권장 방식)
+  const [tab, setTab] = useState<FaqGroupId>(target ? faqGroupOf(target) : 'apply')
+  // undefined = 아직 누르지 않음 (넓은 화면이면 첫 질문이 펼쳐져 있다), null = 모두 접음
+  const [picked, setPicked] = useState<string | null | undefined>(target ?? undefined)
+  // 다른 질문을 가리키는 주소로 바뀌면 그 질문으로 (렌더 중에 맞추는 React 권장 방식)
   const [seen, setSeen] = useState(target)
-  const moved = useChanged(tab) // 탭을 바꿨을 때만 패널이 페이드로 나타난다
   if (seen !== target) {
     setSeen(target)
-    if (target) setTab(faqGroupOf(target))
+    if (target) {
+      setTab(faqGroupOf(target))
+      setPicked(target)
+    }
   }
-  const openSet = useMemo(() => new Set(open), [open])
-  const base = useId()
-  const refs = useRef<Partial<Record<FaqGroupId, HTMLButtonElement | null>>>({})
-
-  if (tabs.length < 2) return <QaList faqs={faqs} open={openSet} target={target} />
-
-  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const i = tabs.indexOf(tab)
-    let next = -1
-    if (e.key === 'ArrowRight') next = (i + 1) % tabs.length
-    else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length
-    else if (e.key === 'Home') next = 0
-    else if (e.key === 'End') next = tabs.length - 1
-    if (next < 0) return
-    e.preventDefault()
-    setTab(tabs[next])
-    refs.current[tabs[next]]?.focus()
-  }
-
+  const list = groups[tab]
+  const open = picked === undefined ? (phone ? null : list[0]?.id) : picked
   return (
-    <div className={k.faqTabs}>
-      <div className={k.tablist} role="tablist" aria-label="질문 묶음">
-        {tabs.map((g) => {
-          const selected = g === tab
-          return (
-            <button
-              key={g}
-              ref={(el) => {
-                refs.current[g] = el
-              }}
-              type="button"
-              role="tab"
-              id={`${base}-tab-${g}`}
-              aria-selected={selected}
-              aria-controls={`${base}-panel-${g}`}
-              tabIndex={selected ? 0 : -1}
-              className={k.tab}
-              onClick={() => setTab(g)}
-              onKeyDown={onKeyDown}
-            >
-              {FAQ_GROUP_LABEL[g]}
-              <span className={`${k.tabCount} num`}>
-                <span className="visually-hidden"> </span>
-                {groups[g].length}
-                <span className="visually-hidden">개</span>
-              </span>
-            </button>
-          )
-        })}
-      </div>
-      {tabs.map((g) => (
-        <div key={g} role="tabpanel" id={`${base}-panel-${g}`} aria-labelledby={`${base}-tab-${g}`} hidden={g !== tab} className={moved ? 'fade-in' : undefined}>
-          <QaList faqs={groups[g]} open={openSet} target={target} />
-        </div>
-      ))}
+    <div className={k.faq}>
+      <Chips
+        label="질문 묶음"
+        options={ORDER.filter((g) => groups[g].length > 0).map((g) => ({ value: g, label: RECRUIT_FAQ.groups[g] }))}
+        value={tab}
+        onChange={(g) => {
+          setTab(g)
+          setPicked(undefined)
+        }}
+      />
+      <ul className={k.list}>
+        {list.map((f) => (
+          <li key={f.id} id={`faq-${f.id}`} className={k.item}>
+            <h3>
+              <button type="button" id={`faq-q-${f.id}`} aria-expanded={open === f.id} aria-controls={`faq-a-${f.id}`} onClick={() => setPicked(open === f.id ? null : f.id)}>
+                <span>{f.q}</span>
+                <svg className={k.sign} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+                  <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                </svg>
+              </button>
+            </h3>
+            <p id={`faq-a-${f.id}`} hidden={open !== f.id}>
+              {f.a}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

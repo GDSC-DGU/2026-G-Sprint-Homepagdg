@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FAQS, PROJECTS, PUBLIC_PROJECTS, isPublicProject } from '@/content'
-import { BAND, CLOSING, FEATURED_PROJECTS, HERO, PROJECTS_STORY, SPRINT_LINE, VOICES, voices, WAYS } from '@/content/story'
-import { isShowableVoice, projectCounts, restProjects, voiceColumns, VOICE_LIMIT } from './homeData'
+import { CLOSING, FEATURED_PROJECTS, HERO, PROJECTS_STORY, SPRINT_LINE, voices, WAYS } from '@/content/story'
+import { isShowableVoice, projectCounts, restProjects } from './homeData'
 
 /** 화면에 나오는 홈 문장 */
 const shown: { where: string; text: string }[] = [
@@ -11,9 +11,6 @@ const shown: { where: string; text: string }[] = [
   { where: 'PROJECTS_STORY.title', text: PROJECTS_STORY.title },
   ...PROJECTS_STORY.sub.map((t, i) => ({ where: `PROJECTS_STORY.sub[${i}]`, text: t })),
   { where: 'PROJECTS_STORY.more', text: PROJECTS_STORY.more },
-  { where: 'BAND.title', text: BAND.title },
-  { where: 'BAND.next.kicker', text: BAND.next.kicker },
-  ...BAND.lines.map((t, i) => ({ where: `BAND.lines[${i}]`, text: t })),
   ...WAYS.flatMap((w) => [
     { where: `WAYS.${w.id}.label`, text: w.label },
     { where: `WAYS.${w.id}.name`, text: w.name },
@@ -26,11 +23,10 @@ const shown: { where: string; text: string }[] = [
   { where: 'SPRINT_LINE.after', text: SPRINT_LINE.after },
   ...Object.entries(CLOSING.status).map(([k, t]) => ({ where: `CLOSING.status.${k}`, text: t })),
   { where: 'CLOSING.title', text: CLOSING.title },
-  { where: 'VOICES.title', text: VOICES.title },
 ]
 
 /** 주장 제목 (이야기 섹션 h2): 질문형 금지 */
-const claims = [PROJECTS_STORY.title, BAND.lines.join(' '), CLOSING.title, VOICES.title]
+const claims = [PROJECTS_STORY.title, CLOSING.title]
 
 /** 끝나는 문장 (~니다.) 만 */
 const sentences = shown.filter((x) => /[.]$/.test(x.text))
@@ -40,7 +36,7 @@ const SPACED_PARTICLE = /[A-Za-z0-9)] (은|는|이|가|을|를|으로|로|와|�
 
 describe('홈 문구 (content/story.ts)', () => {
   it('모든 블록에 출처가 있다', () => {
-    for (const x of [HERO, PROJECTS_STORY, FEATURED_PROJECTS, BAND, ...WAYS, CLOSING]) {
+    for (const x of [HERO, PROJECTS_STORY, FEATURED_PROJECTS, ...WAYS, CLOSING]) {
       const src = Array.isArray(x.source) ? x.source : [x.source]
       expect(src.length, JSON.stringify(x).slice(0, 60)).toBeGreaterThan(0)
       for (const s of src) expect(String(s).trim().length).toBeGreaterThan(0)
@@ -77,9 +73,7 @@ describe('홈 문구 (content/story.ts)', () => {
     }
   })
 
-  it('한 사실은 한 번: 띠 문장의 말 · G-Sprint 규모가 다른 문장에 다시 나오지 않는다', () => {
-    const others = shown.filter((x) => !x.where.startsWith('BAND.'))
-    expect(others.filter((x) => /각자 풀/.test(x.text)).map((x) => x.where)).toEqual([])
+  it('한 사실은 한 번: G-Sprint 규모가 다른 문장에 다시 나오지 않는다', () => {
     // G-Sprint 규모는 칸의 큰 숫자 한 곳에서만 말한다 (문장은 말하지 않는다)
     expect(shown.filter((x) => /\{teams\}|\{members\}/.test(x.text)).map((x) => x.where)).toEqual(['SPRINT_LINE.key'])
     // 화요일 세션: 시각은 큰 숫자, '매주 화요일' 은 작은 이름, 문장은 파트만
@@ -100,7 +94,6 @@ describe('홈 문구 (content/story.ts)', () => {
     }
     expect(SPRINT_LINE.key).toMatch(/^\{teams\}/)
     expect(new Set(WAYS.map((w) => w.link.to)).size).toBe(3)
-    expect(BAND.next.to).toMatch(/^\/about/)
   })
 
   it('연합 행사 칸의 큰 숫자는 문장에 적은 챕터 수와 같다', () => {
@@ -152,20 +145,11 @@ describe('홈 문구 (content/story.ts)', () => {
     for (const v of voices) expect(isShowableVoice(v), v.id).toBe(true)
   })
 
-  it('멤버 회고: 한국어 제목, 끝맺음을 한 말투로 맞추지 않는다 (원문 그대로), 아홉 사람 모두 굵은 한 줄이 있다', () => {
-    expect(VOICES.title).toBe('멤버 회고')
+  it('멤버 회고: 끝맺음을 한 말투로 맞추지 않는다 (원문 그대로), 아홉 사람 모두 굵은 한 줄이 있다', () => {
     const endings = new Set(voices.map((v) => (v.quote.trim().endsWith('습니다.') ? '습니다' : 'other')))
     expect(endings.size).toBe(2)
-    // 3 × 3 (4기 Organizer 2026-11-06): headline 이 없는 카드는 싣지 않는다
-    expect(voices).toHaveLength(VOICE_LIMIT)
+    // headline 이 없는 회고는 싣지 않는다 (4기 Organizer 2026-11-06)
     for (const v of voices) expect(v.headline?.trim(), v.id).toBeTruthy()
     expect(voices.map((v) => v.id)).not.toContain('retro-kim-gyuri')
-  })
-
-  it('멤버 회고 줄기: i 번째 사람은 i % 3 줄기, 줄기마다 세 사람', () => {
-    const cols = voiceColumns(voices, 3)
-    expect(cols.map((c) => c.length)).toEqual([3, 3, 3])
-    expect(cols[1].map((c) => c.index)).toEqual([1, 4, 7])
-    expect(cols.flat().map((c) => c.item)).toHaveLength(voices.length)
   })
 })

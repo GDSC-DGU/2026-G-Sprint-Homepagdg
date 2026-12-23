@@ -27,7 +27,9 @@
 }
 @media (max-width: 767px) {
   .img {
+    object-position: var(--pos-phone);
     transform: scale(var(--zoom-phone));
+    transform-origin: var(--pos-phone);
   }
   .caption,
   .caption[data-side='right'] {
