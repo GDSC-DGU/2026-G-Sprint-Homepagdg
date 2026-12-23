@@ -13,7 +13,9 @@ enum AuthErrorCode implements ErrorCode {
     REFRESH_TOKEN_REQUIRED(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요."),
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "로그인 정보 확인 불가. 다시 로그인해 주세요."),
     SESSION_EXPIRED(HttpStatus.UNAUTHORIZED, "로그인 시간 만료. 다시 로그인해 주세요."),
-    SESSION_REVOKED(HttpStatus.UNAUTHORIZED, "로그인이 해제됨. 다시 로그인해 주세요.");
+    SESSION_REVOKED(HttpStatus.UNAUTHORIZED, "로그인이 해제됨. 다시 로그인해 주세요."),
+    STUDENT_ID_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 학번"),
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 이메일");
 
     private final HttpStatus status;
     private final String defaultMessage;

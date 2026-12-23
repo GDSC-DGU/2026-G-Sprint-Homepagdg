@@ -53,6 +53,13 @@ $env:GOOGLE_CLIENT_ID = '여기에 Google OAuth 웹 클라이언트 ID 입력'
 - 값이 비어 있어도 서버는 시작하지만 중복 확인(API-RCT-003)은 500으로 실패합니다.
 - 모집 중에는 이 값을 바꾸지 않습니다. 바꾸면 기존 지원자의 키와 맞지 않아 같은 학번이 다시 지원할 수 있습니다.
 
+### 회원 등록 중복 방지 키
+
+- `AUTH_IDENTITY_KEY_HMAC_SECRET`에는 무작위 32바이트 이상을 Base64로 인코딩한 값을 설정합니다. Git Bash에서 `openssl rand -base64 32`로 생성할 수 있습니다. 로그인 JWT 및 지원서 중복 방지 비밀값과 구분하고, 개발 · 운영 환경마다 별도로 관리합니다.
+- 학번과 정규화한 이메일의 HMAC-SHA256 문서 ID를 `userIdentityKeys`에서 확인합니다. 키가 없는 기존 회원도 검사하며 회원 생성과 두 키의 생성은 같은 Firestore 트랜잭션에서 처리합니다. 회원 키가 만들어진 뒤에는 기존 키와 일치하도록 비밀값을 유지합니다.
+- 비밀값이 없어도 서버는 시작하지만 회원 등록의 중복 방지 키 생성은 실패합니다. 실제 Firestore에 연결하기 전에 기존 회원의 식별 키를 준비해야 합니다.
+- Firestore 없이 중복 검사와 키 생성 규칙을 확인하려면 `./gradlew.bat test --tests "*UserIdentity*Test"`를 실행합니다.
+
 ### Firestore 에뮬레이터
 
 local 프로필은 Firestore 에뮬레이터(`localhost:8180`, 프로젝트 `demo-gdgoc`)에 연결합니다. 실제 Firestore에는 닿지 않습니다. 에뮬레이터를 켜지 않아도 서버는 뜨지만, DB를 쓰는 API는 실패합니다.

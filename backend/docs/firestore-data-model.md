@@ -60,7 +60,7 @@ graph TD
   | 대상 | 형식 | 예 | 만드는 방법 |
   |---|---|---|---|
   | 회원 | `usr_` + 무작위 문자열 | `usr_7f3c9k2m1x0q` | 신규 회원 등록 시 서버 생성. 기존 회원은 Firestore 문서 ID 유지 |
-  | 중복 방지 키 | `student_` · `email_` · `google_` + HMAC | `email_<digest>` | 학번 · 정규화한 등록 이메일 · Google `sub`를 종류별로 구분해 서버 비밀키로 계산 |
+  | 중복 방지 키 | `student_` · `email_` · `google_` + HMAC | `email_<digest>` | 학번 · 정규화한 등록 이메일 · Google `sub`를 종류별로 구분하고, `AUTH_IDENTITY_KEY_HMAC_SECRET`으로 HMAC-SHA256 계산(소문자 16진수) |
   | 초대 링크 | SHA-256 해시 | `<tokenHash>` | 서버가 생성한 무작위 토큰을 해시 |
   | 세션 | UUID | `00000000-0000-4000-8000-000000000001` | 로그인 성공 시 서버 생성. 기존 형식 유지 |
   | 변경 이력 · 활동 사진 · 후기 | `log_` · `img_` · `review_` + 무작위 문자열 | `img_7f3c9k2m1x0q` | 서버 생성. 활동 사진은 `imageId`를 파일 ID로 사용 |
@@ -111,6 +111,8 @@ graph TD
 - 회원 등록 또는 Google 연결과 같은 트랜잭션에서 결정된 ID로 `create()` 합니다. 회원 등록 시 학번 키와 이메일 키를 함께 생성하고, 하나라도 중복이면 회원 생성 전체를 취소합니다. AUTH-010은 `409 / STUDENT_ID_ALREADY_EXISTS` 또는 `409 / EMAIL_ALREADY_EXISTS`, RCT-027은 `ALREADY_MEMBER`로 처리합니다. [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions)
 - AUTH-011의 등록 이메일 변경은 현재 회원의 이메일 키 해제 · 새 키 생성 · 회원 정보 수정을 같은 트랜잭션으로 처리합니다. 정규화 후 기존 이메일과 동일하면 기존 키를 유지하며, 다른 회원이 가진 이메일이면 `409 / EMAIL_ALREADY_EXISTS`입니다.
 - 도입 전 기존 회원(비활성 회원 포함)의 학번 · 등록 이메일 · Google `sub` 중복을 검사하고 충돌을 정리한 뒤 유효한 값의 키를 먼저 생성합니다. 기존 회원 ID와 Google 연결은 유지합니다. HMAC 비밀값은 환경별로 관리합니다.
+- 회원 등록 트랜잭션에서 식별 키가 존재하지 않아도 기존 `users`의 학번 · 이메일 필드만 읽어 정규화 후 비교합니다. 키가 생성되지 않은 기존 회원도 중복 검사를 통과하지 않도록 한 호환 처리입니다. 기존 회원 키 이관이 완료되어 일관성이 확인된 뒤 문서 ID 직접 조회만으로 처리할 수 있습니다.
+- 회원 식별 키의 비밀값 `AUTH_IDENTITY_KEY_HMAC_SECRET`은 Base64로 인코딩한 32바이트 이상의 별도 무작위 키를 사용합니다. 키를 변경하면 이미 등록된 식별 문서와 일치하지 않으므로 별도의 이관 절차 없이 교체하지 않습니다.
 
 #### 3-3. `authInvitations/{tokenHash}` — Google 연결 초대
 
