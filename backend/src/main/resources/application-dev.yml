@@ -9,6 +9,10 @@ logging:
 app:
   auth:
     allowed-origins: "${AUTH_ALLOWED_ORIGINS:https://dev.gdgoc-dgu.com}"
+    invitation-frontend-base-url: ${AUTH_INVITATION_FRONTEND_BASE_URL:https://dev.gdgoc-dgu.com}
+  mail:
+    mode: gmail
+    from-address: ${MAIL_FROM_ADDRESS:}
   firestore:
     project-id: ${GOOGLE_CLOUD_PROJECT:dev-gdgoc-dgu-homepage}   # 인증은 Cloud Run 서비스 계정(ADC). 키 파일 없음
   scoring:

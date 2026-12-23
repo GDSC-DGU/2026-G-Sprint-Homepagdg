@@ -60,6 +60,24 @@ $env:GOOGLE_CLIENT_ID = '여기에 Google OAuth 웹 클라이언트 ID 입력'
 - 비밀값이 없어도 서버는 시작하지만 회원 등록의 중복 방지 키 생성은 실패합니다. 실제 Firestore에 연결하기 전에 기존 회원의 식별 키를 준비해야 합니다.
 - Firestore 없이 중복 검사와 키 생성 규칙을 확인하려면 `./gradlew.bat test --tests "*UserIdentity*Test"`를 실행합니다.
 
+### 공통 메일 발송 (AUTH · RCT)
+
+`common.mail.MailSender`는 메일 수신자, 제목, 본문을 받아 발송 결과(`SENT`, `FAILED`, `UNKNOWN`)를 반환합니다. 발송 상태 저장과 업무 처리는 호출하는 영역에서 담당합니다. `SENT`는 메일 서버의 발송 수락이며 수신함 도착을 의미하지 않습니다.
+
+- local 프로필은 Mailpit SMTP(`localhost:1025`, `MAILPIT_HOST` · `MAILPIT_PORT`로 변경 가능)를 사용합니다. Mailpit UI인 `http://localhost:8025`에서 테스트 메일을 볼 수 있습니다.
+- dev · prod 프로필은 동아리 Gmail 계정의 Gmail API를 사용합니다. Google Cloud에서 Gmail API를 활성화하고 메일 발송용 OAuth 클라이언트에 `gmail.send` 권한을 승인한 뒤 다음 설정을 등록합니다.
+
+| 환경변수 | 용도 |
+| --- | --- |
+| `MAIL_FROM_ADDRESS` | 권한을 승인한 동아리 대표 발신 · 회신 이메일 |
+| `GMAIL_OAUTH_CLIENT_ID` | 메일 발송용 OAuth 클라이언트 ID |
+| `GMAIL_OAUTH_CLIENT_SECRET` | 메일 발송용 OAuth 클라이언트 보안 비밀번호 |
+| `GMAIL_OAUTH_REFRESH_TOKEN` | 동아리 Gmail 계정의 발송 권한 갱신 토큰 |
+
+OAuth 비밀값은 Secret Manager 또는 로컬 비공개 환경변수에 보관합니다. 설정이 없는 경우 발송은 `MAIL_AUTH_FAILED`로 실패하지만 기존 서버 기능은 시작할 수 있습니다. 초대 링크의 프론트엔드 주소는 프로필 기본 주소(`localhost:5173`, `dev.gdgoc-dgu.com`, `gdgoc-dgu.com`)를 사용하며 필요하면 `AUTH_INVITATION_FRONTEND_BASE_URL`로 지정합니다.
+
+메일 발송 중 응답을 확인하지 못한 경우 `UNKNOWN`을 반환하며 발송 함수에서 자동 재시도하지 않습니다. 실제 확정·기록 처리는 초대 발송 상태 기록 단계에서 연결합니다. [Gmail API 발송 안내](https://developers.google.com/workspace/gmail/api/guides/sending)
+
 ### Firestore 에뮬레이터
 
 local 프로필은 Firestore 에뮬레이터(`localhost:8180`, 프로젝트 `demo-gdgoc`)에 연결합니다. 실제 Firestore에는 닿지 않습니다. 에뮬레이터를 켜지 않아도 서버는 뜨지만, DB를 쓰는 API는 실패합니다.

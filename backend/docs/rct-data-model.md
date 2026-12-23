@@ -265,6 +265,7 @@ stages: {
 - 실패 목록의 `name`은 응답 때 지원서에서 읽습니다(개인정보를 작업 문서에 복사하지 않음).
 - 받는 주소는 발송 시점의 지원서 이메일입니다(RCT-026 규칙).
 - 메일 발송은 AUTH 담당(B)이 구현하는 공통 Gmail API 발송 기능을 재사용합니다. 모집 결과 메일의 발송 상태와 전형 결과 고정은 RCT에서 관리하며, 회원 초대 상태는 [AUTH 데이터 모델](firestore-data-model.md#3-3-authinvitationstokenhash--google-연결-초대)의 `authInvitations`에서 관리합니다.
+- `common.mail.MailSender`에 수신자 · 제목 · 본문을 전달하면 `SENT` · `FAILED` · `UNKNOWN` 결과와 오류 코드를 받습니다. `UNKNOWN`은 Gmail 수락 여부가 불확실한 상태이므로 결과를 고정하거나 자동 재발송하기 전에 모집 담당의 복구 기준을 확인합니다.
 
 ## 4. 주요 쓰기 흐름 (트랜잭션 경계)
 

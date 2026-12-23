@@ -3,6 +3,12 @@ app:
   auth:
     allowed-origins: "${AUTH_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}"
     refresh-cookie-secure: false
+    invitation-frontend-base-url: ${AUTH_INVITATION_FRONTEND_BASE_URL:http://localhost:5173}
+  mail:
+    mode: mailpit
+    from-address: no-reply@example.test
+    mailpit-host: ${MAILPIT_HOST:localhost}
+    mailpit-port: ${MAILPIT_PORT:1025}
   firestore:
     project-id: demo-gdgoc   # demo- 로 시작하는 ID는 에뮬레이터 전용 (실제 프로젝트에 닿지 않음)
     emulator-host: ${FIRESTORE_EMULATOR_HOST:localhost:8180}
