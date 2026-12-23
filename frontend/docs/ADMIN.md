@@ -118,6 +118,14 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 4. '예시 화면 · 예시 데이터' 표시 · 예시 계정 버튼 · '처음으로'는 http 일 때 숨깁니다 (`SampleData`, `LoginPage`).
 5. 권한은 서버가 최종 판단합니다. 화면의 `permissions.ts` 는 버튼 · 메뉴를 미리 막는 용도로 그대로 둡니다.
 
+**지금 붙인 구역: 모집** (`VITE_ADMIN_RECRUIT=live`, 2026-12-22)
+
+- `data/recruit/httpRepository.ts`: 서버에 있는 API 만 부릅니다 (회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013 · 재채점 014). 나머지(지원서 · 결과 메일 · 합격자 등록)는 `NOT_READY`.
+- 인증은 쿠키가 아니라 공개 사이트 로그인의 access token(`Authorization: Bearer`, `useAuth().getAccessToken`)입니다. 운영진으로 Google 로그인해야 합니다.
+- `AdminDataProvider` 가 예시 저장소 묶음에서 `recruit` 만 바꿔 끼웁니다. 저장 · 변경이 성공하면 저장소가 `adminKeys.section('recruit')` 쿼리를 다시 부릅니다 (위 3번을 화면마다 하지 않게).
+- 서버 응답에 없는 화면용 값은 저장소가 채웁니다: 009 · 012 의 404(아직 저장 전) → 빈 폼 · 빈 기준(version 0), 회차의 `closedManually` 는 `applyState`, `created` · `updated` 는 null. 006 목록에는 `tracks` · `noticeMarkdown` 이 없어 008 로 받은 값을 쓰고, 없으면 빈 값입니다 (서버에 006 응답 추가 요청 필요). 그동안 회차 수정 창은 비어 보이는 이유를 알리고, 건드리지 않은 파트 · 안내문은 보내지 않습니다 (`roundDetailsHidden`).
+- 사이드바 예시 안내는 '모집은 실제 서버'로 바뀝니다 (`SampleData`): 예시인 줄 알고 실제 모집을 바꾸지 않게.
+
 ## 4. 구역 폴더 약속 (2단계)
 
 | 담당 | 화면 폴더 | 데이터 폴더 |

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { trackLabel } from '@/features/apply/data/rules'
 import { errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import { fromKstInput, toKstInput, TRACKS, validateRecruitmentInput, type Recruitment, type RecruitmentInput, type RecruitmentPatch } from '../data/recruit/rounds'
+import { fromKstInput, toKstInput, TRACKS, roundDetailsHidden, validateRoundEdit, type Recruitment, type RecruitmentInput, type RecruitmentPatch } from '../data/recruit/rounds'
 import { Checkbox, DateTimeField, Dialog, TextArea, TextField, focusFirstInvalid } from '../ui'
 import { IconErrorMark } from '../ui/icons'
 import { Button, DialogError } from './badges'
@@ -54,6 +54,7 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string | null>(null)
   const cohortLocked = !!round && round.applicationCount > 0
+  const hidden = roundDetailsHidden(round)
 
   const update = <K extends keyof Draft>(key: K, value: Draft[K]) => {
     setDraft((d) => ({ ...d, [key]: value }))
@@ -80,7 +81,7 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
 
   const submit = async () => {
     setFormError(null)
-    const found = validateRecruitmentInput(toInput(draft))
+    const found = validateRoundEdit(round, toInput(draft))
     setErrors(found)
     if (Object.keys(found).length) return requestAnimationFrame(() => focusFirstInvalid(bodyRef.current))
     try {
@@ -148,6 +149,7 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
               <Checkbox key={t} label={trackLabel(t)} checked={draft.tracks.includes(t)} onChange={(e) => update('tracks', e.target.checked ? [...draft.tracks, t] : draft.tracks.filter((x) => x !== t))} />
             ))}
           </div>
+          {hidden && <p className={s.sub}>저장된 지원 파트를 아직 불러올 수 없어 비어 보입니다. 그대로 두면 바뀌지 않고, 고르면 고른 파트로 바뀝니다.</p>}
           {errors.tracks && (
             <p id="round-tracks-error" className={s.fieldError}>
               <IconErrorMark />
@@ -155,7 +157,7 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
             </p>
           )}
         </fieldset>
-        <TextArea label="모집 안내문" rows={4} value={draft.notice} onChange={(e) => update('notice', e.target.value)} help="선택. 지원서 맨 위에 보입니다 (Markdown)." />
+        <TextArea label="모집 안내문" rows={4} value={draft.notice} onChange={(e) => update('notice', e.target.value)} help={hidden ? '저장된 안내문을 아직 불러올 수 없어 비어 보입니다. 그대로 두면 바뀌지 않고, 적으면 적은 내용으로 바뀝니다.' : '선택. 지원서 맨 위에 보입니다 (Markdown).'} />
       </div>
     </Dialog>
   )

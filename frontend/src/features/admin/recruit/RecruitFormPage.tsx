@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { APPLICANT_FIELDS, trackLabel } from '@/features/apply/data/rules'
 import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
 import { kstDateTime } from '../data/recruit/rules'
-import { APPLY_STATE_LABEL, isChoice, normalizeQuestions, publishBlock, validateQuestions, type Recruitment, type RoundCriteria, type RoundForm, type RoundQuestion } from '../data/recruit/rounds'
+import { APPLY_STATE_LABEL, isChoice, normalizeQuestions, publishBlock, QUESTIONS_MAX, validateQuestions, type Recruitment, type RoundCriteria, type RoundForm, type RoundQuestion } from '../data/recruit/rounds'
 import { adminPath } from '../screens'
 import { EmptyState, PageHeader, Panel, StatusBadge, deleteConfirm, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
 import { IconLock } from '../ui/icons'
@@ -282,7 +282,7 @@ function FormEditor({ round, rounds, onSelect, form, criteria }: { round: Recrui
                 </li>
               ))}
               <li>
-                <span className="num">{APPLICANT_FIELDS.length + 1}</span> 지원 파트 ({round.tracks.map(trackLabel).join(' · ')})
+                <span className="num">{APPLICANT_FIELDS.length + 1}</span> 지원 파트{round.tracks.length > 0 && ` (${round.tracks.map(trackLabel).join(' · ')})`}
               </li>
             </ol>
             <p className={s.fixedHelp}>지원자 목록 · 중복 지원 확인 · 합격 후 계정 생성에 쓰므로 고칠 수 없습니다. 맨 아래 개인정보 · AI 채점 동의도 늘 붙습니다. AI 채점에는 보내지 않습니다.</p>
@@ -313,7 +313,7 @@ function FormEditor({ round, rounds, onSelect, form, criteria }: { round: Recrui
               ))}
             </ol>
           )}
-          <Button ref={addRef} variant="secondary" className={s.addQuestion} onClick={add}>
+          <Button ref={addRef} variant="secondary" className={s.addQuestion} onClick={add} disabledReason={questions.length >= QUESTIONS_MAX ? `질문은 ${QUESTIONS_MAX}개까지 넣을 수 있습니다.` : undefined}>
             + 질문 추가
           </Button>
         </Panel>

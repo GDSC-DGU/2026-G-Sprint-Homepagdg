@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH?: 'google' | 'example'
   /** 'live' 이면 사이트 안 지원서가 실제 API(/api/v1/recruitments/...)로 지원을 받고, 모집 상태도 서버의 현재 모집을 따른다. 그 밖에는 예시 지원서 · recruiting.json 날짜 (config/site.ts APPLY_FORM_LIVE) */
   readonly VITE_APPLY_FORM?: 'live'
+  /** 'live' 이면 관리자 모집 화면(회차 · 지원폼 · 평가 기준)이 실제 API(/api/v1/admin/...)를 부른다. 그 밖에는 예시 데이터 (data/recruit/httpRepository.ts) */
+  readonly VITE_ADMIN_RECRUIT?: 'live'
   /** Google 로그인 버튼의 웹 클라이언트 ID (공개 값. 로그인 방식이 google 일 때 쓴다) */
   readonly VITE_GOOGLE_CLIENT_ID?: string
   /** 'hash' 이면 #/projects 형태 주소 (정적 미리보기용), 아니면 /projects */

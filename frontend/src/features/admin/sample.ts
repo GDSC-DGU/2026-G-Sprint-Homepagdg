@@ -10,3 +10,6 @@ export const ADMIN_SAMPLE = !PROTOTYPE
 
 /** 예시 화면에서만 붙이는 문구 (프로토타입 보기에서는 빈 글자) */
 export const sampleOnly = (text: string): string => (ADMIN_SAMPLE ? text : '')
+
+/** 모집 화면(회차 · 지원폼 · 평가 기준)이 실제 서버에 저장하는지 (VITE_ADMIN_RECRUIT=live). 켜면 '이 탭에서만 바뀐다'는 예시 안내가 모집에는 맞지 않다 */
+export const ADMIN_RECRUIT_LIVE = import.meta.env.VITE_ADMIN_RECRUIT === 'live'

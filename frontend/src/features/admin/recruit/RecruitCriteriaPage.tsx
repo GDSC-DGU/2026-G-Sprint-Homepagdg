@@ -175,7 +175,11 @@ function CriteriaEditor({ round, rounds, onSelect, criteria, form }: { round: Re
         description="자동 점수(AI 채점)에 쓰는 평가 항목과 가중치를 회차마다 정합니다. 가중치 합계가 100일 때만 저장할 수 있습니다."
         meta={
           <>
-            {criteria.updated ? `기준 v${criteria.version} · 마지막 수정 ${formatDateTimeLong(criteria.updated.at)} · ${actorLabel(criteria.updated.by)}` : '아직 저장한 평가 기준이 없습니다.'}
+            {criteria.updated
+              ? `기준 v${criteria.version} · 마지막 수정 ${formatDateTimeLong(criteria.updated.at)} · ${actorLabel(criteria.updated.by)}`
+              : criteria.version > 0
+                ? `기준 v${criteria.version}`
+                : '아직 저장한 평가 기준이 없습니다.'}
             {dirty && (
               <span className={s.dirty}>
                 <span aria-hidden="true">●</span> 저장하지 않은 변경이 있습니다
