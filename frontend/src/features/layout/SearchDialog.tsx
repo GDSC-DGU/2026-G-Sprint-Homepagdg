@@ -8,7 +8,7 @@ import { useCampusActions } from '@/state/useCampus'
 import { usePlacePreview } from './placePreview'
 import { useModalDialog } from './useModalDialog'
 import { countByPlace, groupHits } from './searchGroups'
-import { targetOf } from './searchTarget'
+import { isOutside, targetOf } from './searchTarget'
 import s from './search.module.css'
 
 /** 입력이 멈추고 이만큼 뒤에 찾는다 (글자마다 서버를 부르지 않게) */
@@ -153,7 +153,8 @@ export function SearchDialog({ open, onClose, returnFallbacks }: Props) {
     // 고른 곳(지도 미리보기 · 장소 페이지)이 초점을 가져가므로 검색 버튼으로 돌려주지 않는다
     forgetFocus()
     dialogRef.current?.close()
-    if (opt.to) navigate(opt.to)
+    if (opt.to && isOutside(opt.to)) window.open(opt.to, '_blank', 'noopener,noreferrer')
+    else if (opt.to) navigate(opt.to)
     else if (pathname === '/') preview.show(opt.place, { reveal: true })
     else navigate(PLACE_BY_ID[opt.place].path)
   }
@@ -260,6 +261,7 @@ export function SearchDialog({ open, onClose, returnFallbacks }: Props) {
                       <span className={s.optMeta}>
                         {opt.meta}
                         {opt.sample && <span className="sample-badge">예시</span>}
+                        {opt.to && isOutside(opt.to) && <span className="visually-hidden"> (새 창)</span>}
                       </span>
                       {/* 고른 줄에만 보인다: Enter 로 연다 (아래 키 안내와 같은 내용이라 읽지 않는다) */}
                       <kbd className={s.optEnter} aria-hidden="true">

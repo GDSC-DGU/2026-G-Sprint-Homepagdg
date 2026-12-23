@@ -4,6 +4,7 @@ import { KIND_LABEL } from '@/config/kinds'
 import { PAGE_PLANS } from '@/config/pages'
 import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
+import { ABOUT_END, ABOUT_GENERATIONS, ABOUT_NOW, ABOUT_RECORD, ABOUT_TOP } from './about'
 import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, type Activity } from './home'
 import { photoById } from './photos'
 import { CHAPTER, CONTENT_ISSUES, CONTENT_UPDATED_AT, EVENTS, FAQS, GENERATIONS, isPublicProject, PROJECTS, projectsBasis, PUBLIC_PROJECTS, RECRUITING } from '.'
@@ -63,6 +64,7 @@ const SHOWN: Shown[] = [
   ...shownStrings(KIND_LABEL, 'config/kinds.ts'),
   ...shownStrings({ SCHEDULE, PREVIEWS, ARCHIVE }, 'data/mock/fixtures.ts'),
   ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END }, 'content/home.ts'),
+  ...shownStrings({ ABOUT_TOP, ABOUT_NOW, ABOUT_RECORD, ABOUT_GENERATIONS, ABOUT_END }, 'content/about.ts'),
 ]
 
 /** 영어 · 숫자 · 닫는 괄호 뒤에 띄어 쓴 조사 ('G-Sprint 는', 'TTS 로', 'AI 가') */
@@ -108,6 +110,19 @@ describe('홈 문구 (content/home.ts)', () => {
 
   it('활동은 모두 사이트 안 주소로 간다', () => {
     for (const a of items) expect(a.to, a.id).toMatch(/^\/[a-z]/)
+  })
+})
+
+describe('소개 문구 (content/about.ts)', () => {
+  it('사진은 공개 동의가 있는 사진이고, 프로젝트는 그 기수의 표지가 있는 작품이다', () => {
+    const photos = [ABOUT_TOP.photo, ...ABOUT_GENERATIONS.flatMap((g) => (g.photo ? [g.photo] : []))]
+    for (const c of photos) expect(photoById(c.photo), c.photo).toBeTruthy()
+    for (const g of ABOUT_GENERATIONS)
+      for (const id of g.projects) {
+        const p = PROJECTS.find((x) => x.id === id)
+        expect([p?.generation, p?.status, Boolean(p?.cover)], id).toEqual([g.n, 'done', true])
+        expect(p?.tagline, id).toMatch(/니다\.$/)
+      }
   })
 })
 

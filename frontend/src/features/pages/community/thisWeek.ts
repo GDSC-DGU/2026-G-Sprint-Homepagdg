@@ -31,7 +31,7 @@ export const REGULAR_UNTIL: Readonly<Record<number, string>> = { 4: '2026-12-29'
  * 그 기수의 첫 화요일 세션(공개 행사 페이지가 있는 세션)부터 REGULAR_UNTIL 까지 화요일마다 '정기 세션' 하나.
  * 그날 다른 하루짜리 일정(특강 · 발표 · MT · 휴회 …)이 있으면 그 일정이 그날 모임이라 넣지 않는다.
  * 여러 날에 걸친 기간(G-Sprint 팀별 개발 기간)은 그날 모임이 아니므로 정기 세션을 넣는다.
- * 지난 기록(기수별 기록) · 검색에는 쓰지 않는다: 다가오는 일정 · 달력에만.
+ * 지난 일정 · 검색에는 쓰지 않는다: 다가오는 일정 · 달력에만.
  */
 export function withRegularSessions(events: readonly ScheduleEvent[], rule: { generation: number; weekday: number } = REGULAR_SESSION, until: string | undefined = REGULAR_UNTIL[rule.generation]): ScheduleEvent[] {
   const mine = events.filter((e) => e.generation === rule.generation)

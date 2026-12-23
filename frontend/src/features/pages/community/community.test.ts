@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CHAPTER, EVENTS, GENERATIONS, PUBLIC_PROJECTS } from '@/content'
+import { EVENTS } from '@/content'
 import type { ScheduleEvent } from '@/domain/types'
-import { mainVenue, mainWeekday, partitionGeneration, stationLabel } from './archiveModel'
-import { countByGeneration, generationPeriod, highlightMentions, sortGenerations, tallies } from './history'
 import { dotDate, pageSources } from './pageSources'
-import { pastEvents } from '../records'
 import { meetingCycle, regularTime, weekState } from './thisWeek'
 import { isRoomCode, splitVenue } from './venue'
 
@@ -114,54 +111,6 @@ describe('regularTime (정기 세션 시간)', () => {
   })
 })
 
-describe('행사 기록 나누기', () => {
-  const gen = [
-    ev('cs3', '2026-03-13', { series: 'Camping Seminar', title: 'Camping Seminar 3회', venue: '정보문화관 P404' }),
-    ev('conf', '2026-03-10', { kind: 'event' }),
-    ev('cs2', '2026-03-06', { series: 'Camping Seminar', title: 'Camping Seminar 2회', venue: '정보문화관 P404' }),
-    ev('alumni', '2026-03-05', { series: 'Alumni Seminar' }),
-    ev('cs1', '2026-02-27', { series: 'Camping Seminar', title: 'Camping Seminar 1회', venue: '정보문화관 P205' }),
-    ev('ot', '2025-09-19', { kind: 'recruit', place: 'recruits' }),
-  ]
-
-  it('대표 행사 · 3회 이상 연속 세션(노선) · 그 밖의 기록', () => {
-    const p = partitionGeneration(gen)
-    expect(p.signature.map((e) => e.id)).toEqual(['conf'])
-    expect(p.routes).toHaveLength(1)
-    expect(p.routes[0].series).toBe('Camping Seminar')
-    expect(p.routes[0].events.map((e) => e.id)).toEqual(['cs1', 'cs2', 'cs3'])
-    expect(p.rows.map((e) => e.id)).toEqual(['alumni', 'ot'])
-  })
-
-  it('2회뿐인 시리즈는 줄로 남긴다', () => {
-    const p = partitionGeneration(gen.filter((e) => e.id !== 'cs3'))
-    expect(p.routes).toEqual([])
-    expect(p.rows.map((e) => e.id)).toEqual(['cs2', 'alumni', 'cs1', 'ot'])
-  })
-
-  it('실제 3기: Camping Seminar 14회가 노선 하나가 된다', () => {
-    const third = EVENTS.filter((e) => e.generation === 3).sort((a, b) => b.date.localeCompare(a.date))
-    const p = partitionGeneration(third)
-    const cs = p.routes.find((r) => r.series === 'Camping Seminar')
-    expect(cs?.events).toHaveLength(14)
-    expect(p.signature.map((e) => e.id)).toContain('3rd-dev-conference')
-    expect(mainWeekday(cs?.events ?? [])).toBe('금')
-    expect(mainVenue(cs?.events ?? [])).toBe('정보문화관 P404')
-  })
-
-  it('요일 · 장소는 절반 이상일 때만', () => {
-    expect(mainWeekday([{ date: '2026-10-13' }, { date: '2026-10-14' }, { date: '2026-10-15' }])).toBeNull()
-    expect(mainWeekday([])).toBeNull()
-    expect(mainVenue([{ venue: 'A' }, { venue: 'B' }, {}])).toBeNull()
-  })
-
-  it('역 이름은 회차', () => {
-    expect(stationLabel({ title: 'Camping Seminar 12회' }, 0)).toBe('12회')
-    expect(stationLabel({ title: 'Gemini Study Jams 2주차' }, 0)).toBe('2주차')
-    expect(stationLabel({ title: 'Alumni Seminar' }, 1)).toBe('2')
-  })
-})
-
 describe('페이지 끝 출처 한 줄', () => {
   it('갱신 날짜는 요일 없이 점으로', () => {
     expect(dotDate('2026-10-18')).toBe('2026.10.18')
@@ -189,33 +138,5 @@ describe('페이지 끝 출처 한 줄', () => {
       ['인스타그램', 'https://www.instagram.com/gdg.donggukuniv/'],
       ['4기 Organizer 이도윤 확인', null],
     ])
-  })
-})
-
-describe('기수별 기록 (시안 C 홈 기록에서 옮김)', () => {
-  it('기간: 시작~끝, 지금 기수는 끝을 비우고, 모르면 빈 글자', () => {
-    expect(generationPeriod({ start: '2023-09', end: '2024-07' })).toBe('2023.09~2024.07')
-    expect(generationPeriod({ start: '2026-09' })).toBe('2026.09~')
-    expect(generationPeriod({})).toBe('')
-  })
-
-  it('숫자 한 줄은 0 을 뺀다', () => {
-    expect(tallies(244, 45, 23).map((t) => `${t.label} ${t.value}${t.unit}`)).toEqual(['그룹 멤버 244명', '지난 행사 45건', '공개 프로젝트 23개'])
-    expect(tallies(undefined, 0, 3).map((t) => t.id)).toEqual(['projects'])
-  })
-
-  it('기수별 지난 행사 수 · 카드의 대표 기록 자리', () => {
-    expect([...countByGeneration([ev('a', '2026-09-15', { generation: 4 }), ev('b', '2025-09-19', { generation: 3 }), ev('c', '2025-10-10', { generation: 3 }), ev('d', '2025-01-01', { generation: undefined })])]).toEqual([
-      [4, 1],
-      [3, 2],
-    ])
-    const gens = sortGenerations([...GENERATIONS].reverse())
-    expect(gens.map((g) => g.n)).toEqual([1, 2, 3, 4])
-    expect(highlightMentions(gens).length).toBe(gens.reduce((n, g) => n + g.highlights.length, 0))
-  })
-
-  it('실제 콘텐츠: 그룹 멤버 244명 · 지난 행사 45건 (2026.10.18 기준) · 공개 프로젝트 26개 (2026.11.04 노션 모음집 반영)', () => {
-    const past = pastEvents(EVENTS, '2026-10-18')
-    expect(tallies(CHAPTER.members?.value, past.length, PUBLIC_PROJECTS.length).map((t) => t.value)).toEqual([244, 45, 26])
   })
 })

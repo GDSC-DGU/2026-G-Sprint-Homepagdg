@@ -87,7 +87,7 @@ _피함_: 다크 섹션, 배너 (배너는 아래 '검정 띠 카드')
 _피함_: 히어로 배너, 공지 카드
 
 **dcamp 부품**:
-dcamp.kr 구성을 따라 만든 부품 (`src/features/dcamp/`). `DarkHero`(소개 맨 위 검정 머리) · `Evolution`(Our Evolution 기수 줄) · `MissionBand`(사진 한 면 + Mission) · `WorkCards`(How We Work 카드) · `ProgramHero`(지원하기 머리 + 정보 카드 셋) · `DarkProgram`(지원하기 검정 띠 + 주요 활동) · `QuoteRow`(지원하기 회고 줄) · `Process`(지원 절차 01~04) · `StickyCta`(아래 고정 띠). 공통 부품은 `src/features/common/` (`StorySection` · `JoinStrip` · `PhotoStrip`, README.md).
+dcamp.kr 구성을 따라 만든 부품 (`src/features/dcamp/`). `ProgramHero`(지원하기 머리 + 정보 카드 셋) · `DarkProgram`(지원하기 검정 띠 + 주요 활동) · `QuoteRow`(지원하기 회고 줄) · `Process`(지원 절차 01~04) · `StickyCta`(아래 고정 띠). 공통 부품은 `src/features/common/` (`StorySection` · `JoinStrip` · `PhotoStrip`, README.md).
 
 **스냅샷**:
 서버가 없을 때 쓰는 저장소 안 JSON (`content/*.json`, `data/snapshot`). 서버가 생기면 `data/http` 로 바뀝니다.
@@ -108,7 +108,7 @@ _피함_: 변수, 테마값
 | 이즈 인 | `--ease-in` | 닫힘 · 사라짐. 열림보다 짧게 (`--dur-short-exit` 150ms, `--dur-long-exit` 280ms) |
 | 스프링 | `--ease-spring` | 팀원 찾기 '모집 중만 보기' 손잡이 (지도 미리보기는 2026-11-16 홈 개편으로 홈에서 빠짐) |
 | 바운스 | `--ease-bounce` | 지금은 쓰는 곳 없음 (홈 '4기의 1년' 이 2026-11-16 홈 개편으로 빠짐) |
-| 순차 등장 | `--stagger` 40ms | 페이지마다 한 곳: 소개 How We Work · 지원하기 주요 활동 · 아카이브 G-Sprint 단계 (`hooks/useStaggerReveal.ts`) |
+| 순차 등장 | `--stagger` 40ms | 페이지마다 한 곳: 지원하기 주요 활동 · 아카이브 G-Sprint 단계 (`hooks/useStaggerReveal.ts`) |
 | 페이드 | `.fade-in` | 탭 패널 (FAQ · 아카이브 보기 · 기수), 링크 복사 알림, 검색 결과 |
 | 슬라이드 | `--dur-long` | 폰 메뉴가 오른쪽에서 들어오고 오른쪽으로 나간다 |
 | 확대 전환 | View Transition `sheet-box` | 목록의 프로젝트 줄 → 자세히 보기 창 |
