@@ -30,13 +30,13 @@ export const LOG_TYPES: readonly UserLogType[] = [
 export const LOG_TYPE_LABEL: Record<UserLogType, string> = {
   USER_CREATED: '사용자 추가',
   USERS_BULK_REGISTERED: '일괄 등록',
-  ROLE_CHANGED: '관리 유형 변경',
-  INVITATION_SENT: '초대 링크 발송',
-  INVITATION_RESENT: '초대 링크 재발송',
-  GOOGLE_ACCOUNT_LINKED: 'Google 계정 연결',
-  GOOGLE_ACCOUNT_UNLINKED: 'Google 계정 연결 해제',
+  ROLE_CHANGED: '유형 변경',
+  INVITATION_SENT: '초대 메일 발송',
+  INVITATION_RESENT: '초대 메일 재발송',
+  GOOGLE_ACCOUNT_LINKED: 'Google 연결',
+  GOOGLE_ACCOUNT_UNLINKED: 'Google 연결 해제',
   USER_DEACTIVATED: '비활성화',
-  USER_REACTIVATED: '재활성화',
+  USER_REACTIVATED: '다시 활성화',
   PERSONAL_DATA_DELETED: '개인정보 삭제',
 }
 
@@ -51,18 +51,21 @@ export function logActor(a: ActorRef, selfId?: string): UserHistoryEntry['actor'
 export const logActorLabel = (a: UserHistoryEntry['actor']) => a.name ?? '삭제된 회원'
 export const logTargetLabel = (t: UserHistoryEntry['target']) => t.name ?? '삭제된 회원'
 
+/** 메일을 보내지 못한 이력인지. API 에 결과 칸이 없어 내용 문장으로 본다 */
+export const isMailFailure = (h: Pick<UserHistoryEntry, 'type' | 'content'>) => (h.type === 'INVITATION_SENT' || h.type === 'INVITATION_RESENT') && /못했|실패/.test(h.content)
+
 // ── 내용 문장 (작업 내용만, 개인정보 값은 넣지 않는다. ROLE_LABEL 이 모두 받침으로 끝나 '으로'를 붙인다) ──
 
 export const contentOf = {
-  created: (role: Role, cohort: number) => `${cohort}기 ${ROLE_LABEL[role]}으로 추가함`,
-  bulkRegistered: (cohort: number) => `최종 합격자를 ${cohort}기 일반 회원으로 일괄 등록함`,
-  roleChanged: (from: Role, to: Role) => `관리 유형을 ${ROLE_LABEL[from]}에서 ${ROLE_LABEL[to]}으로 바꾸고 로그인을 해제함`,
-  invitation: (sent: boolean) => (sent ? '초대 링크 메일을 보냄 (72시간 유효)' : '초대 링크 메일 발송에 실패함'),
-  linked: () => 'Google 계정을 연결함',
-  unlinked: () => 'Google 계정 연결을 해제하고 로그인을 해제함',
-  deactivated: () => '회원 계정을 비활성화하고 로그인을 해제함',
-  reactivated: () => '회원 계정을 재활성화함',
-  purged: () => '비활성화 1년이 지나 개인정보를 삭제함',
+  created: (role: Role, cohort: number) => `${cohort}기 ${ROLE_LABEL[role]}으로 추가했습니다.`,
+  bulkRegistered: (cohort: number) => `최종 합격자를 ${cohort}기 일반 회원으로 일괄 등록했습니다.`,
+  roleChanged: (from: Role, to: Role) => `${ROLE_LABEL[from]}에서 ${ROLE_LABEL[to]}으로 변경하고 로그아웃했습니다.`,
+  invitation: (sent: boolean) => (sent ? '초대 링크를 보냈습니다. 72시간 동안 사용할 수 있습니다.' : '메일을 보내지 못했습니다.'),
+  linked: () => 'Google 계정을 연결했습니다.',
+  unlinked: () => 'Google 계정 연결을 해제하고 로그아웃했습니다.',
+  deactivated: () => '계정을 비활성화하고 로그아웃했습니다.',
+  reactivated: () => '계정을 다시 활성화했습니다.',
+  purged: () => '비활성화 후 1년이 지나 개인정보를 삭제했습니다.',
 }
 
 export interface UserHistoryInput {

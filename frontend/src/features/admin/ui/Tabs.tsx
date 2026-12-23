@@ -17,7 +17,20 @@ export interface TabItem<V extends string> {
  *   <Tabs label="지원서" value={tab} onChange={setTab} items={[{ value: 'answers', label: '응답', panel: <Answers/> }, …]} />
  * 주소가 다른 화면 사이(지원폼 질문 ↔ 평가 기준)는 NavTabs.
  */
-export function Tabs<V extends string>({ label, items, value, onChange }: { label: string; items: readonly TabItem<V>[]; value: V; onChange: (v: V) => void }) {
+export function Tabs<V extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  end,
+}: {
+  label: string
+  items: readonly TabItem<V>[]
+  value: V
+  onChange: (v: V) => void
+  /** 탭 줄 오른쪽 끝 (안내 펼치기 등) */
+  end?: ReactNode
+}) {
   const base = useId()
   const refs = useRef(new Map<V, HTMLButtonElement>())
   const index = Math.max(0, items.findIndex((t) => t.value === value))
@@ -33,30 +46,33 @@ export function Tabs<V extends string>({ label, items, value, onChange }: { labe
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className={s.tabs} onKeyDown={onKeyDown}>
-        {items.map((t) => {
-          const selected = t.value === value
-          return (
-            <button
-              key={t.value}
-              ref={(el) => {
-                if (el) refs.current.set(t.value, el)
-                else refs.current.delete(t.value)
-              }}
-              type="button"
-              role="tab"
-              id={`${base}-tab-${t.value}`}
-              aria-selected={selected}
-              aria-controls={`${base}-panel-${t.value}`}
-              tabIndex={selected ? 0 : -1}
-              className={s.tab}
-              onClick={() => onChange(t.value)}
-            >
-              {t.label}
-              {t.count !== undefined && <span className={s.tabCount}>{formatNumber(t.count)}</span>}
-            </button>
-          )
-        })}
+      <div className={s.tabRow}>
+        <div role="tablist" aria-label={label} className={s.tabs} onKeyDown={onKeyDown}>
+          {items.map((t) => {
+            const selected = t.value === value
+            return (
+              <button
+                key={t.value}
+                ref={(el) => {
+                  if (el) refs.current.set(t.value, el)
+                  else refs.current.delete(t.value)
+                }}
+                type="button"
+                role="tab"
+                id={`${base}-tab-${t.value}`}
+                aria-selected={selected}
+                aria-controls={`${base}-panel-${t.value}`}
+                tabIndex={selected ? 0 : -1}
+                className={s.tab}
+                onClick={() => onChange(t.value)}
+              >
+                {t.label}
+                {t.count !== undefined && <span className={s.tabCount}>{formatNumber(t.count)}</span>}
+              </button>
+            )
+          })}
+        </div>
+        {end}
       </div>
       {items.map((t) => (
         <div key={t.value} role="tabpanel" id={`${base}-panel-${t.value}`} aria-labelledby={`${base}-tab-${t.value}`} hidden={t.value !== value} tabIndex={0}>

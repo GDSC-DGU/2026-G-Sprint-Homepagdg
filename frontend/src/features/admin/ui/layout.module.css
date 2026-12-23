@@ -193,6 +193,60 @@
   }
 }
 
+/* 이름이 칸 안에 있는 고르기 ('종류 전체') · 날짜 */
+.inlineSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.inlineSelect > span {
+  position: absolute;
+  left: 14px;
+  color: var(--ink-500);
+  pointer-events: none;
+}
+.inlineSelect select {
+  appearance: none;
+  width: 100%;
+  height: 40px;
+  /* 이름 글자 수(--n)만큼 비켜서 시작 */
+  padding: 0 38px 0 calc(22px + var(--n) * 0.92em);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat;
+  font: 500 15px/1.2 var(--font-kr);
+  color: var(--ink-900);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.dates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-700);
+}
+.dates input {
+  width: 150px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--input-line);
+  border-radius: 10px;
+  background: var(--paper);
+  font: 500 15px/1.2 var(--font-kr);
+  color: var(--ink-900);
+}
+.dates input[aria-invalid='true'] {
+  border-color: var(--adm-danger);
+  box-shadow: inset 0 0 0 1px var(--adm-danger);
+}
+@media (hover: hover) {
+  .inlineSelect select:hover {
+    border-color: var(--ink-900);
+  }
+}
+
 /* 선택 줄: 'N개 선택됨' + 할 일 */
 .bulk {
   display: flex;
@@ -220,6 +274,19 @@
 }
 
 /* ── 탭 (화면 안 영역 바꾸기 · 주소가 다른 탭) ── */
+.tabRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.tabRow > .tabs {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
 .tabs {
   display: flex;
   gap: 28px;
@@ -293,6 +360,23 @@
   color: var(--white);
 }
 
+/* ── 알아 둘 것 한 덩어리: 주의(노랑) · 실패(빨강) · 방금 한 일(회색) ── */
+.callout {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--adm-warn-soft);
+  color: var(--adm-warn-ink);
+  word-break: keep-all;
+}
+.callout[data-tone='info'] {
+  background: var(--adm-off);
+  color: var(--ink-900);
+}
+.callout[data-tone='danger'] {
+  background: var(--adm-danger-soft);
+  color: var(--adm-danger-hover);
+}
+
 /* ── 이름과 값 (글 · 소식 자세히, 포스터) ── */
 .facts {
   margin: 0;
@@ -335,6 +419,17 @@
 }
 
 @media (max-width: 767px) {
+  .tabRow {
+    display: block;
+    box-shadow: none;
+  }
+  .tabRow > .tabs {
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  /* 탭 줄 끝의 버튼은 탭 아래로 (글자만 있는 버튼이라 안쪽 여백만큼 당겨 줄을 맞춘다) */
+  .tabRow > :not(.tabs) {
+    margin: 8px 0 -8px -14px;
+  }
   .title {
     font-size: 27px;
   }
@@ -343,6 +438,10 @@
   }
   .panelBody:not(.flush) {
     padding: 14px 20px 20px;
+  }
+  .toolbarEnd {
+    flex: 1 1 100%;
+    margin-left: 0;
   }
   .search {
     width: 100%;

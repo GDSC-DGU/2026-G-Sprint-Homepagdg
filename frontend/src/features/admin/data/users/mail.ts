@@ -1,7 +1,4 @@
-import { CHAPTER } from '@/content'
 import { sampleOnly } from '../../sample'
-import { maskStudentId } from '../common/mask'
-import type { IsoTime } from '../common/types'
 import { INVITATION_HOURS } from './rules'
 import type { AdminUser, InvitationState } from './types'
 
@@ -26,23 +23,16 @@ export interface InvitationMailContent {
   subject: string
   /** 본문 줄 */
   lines: string[]
-  /** 링크 버튼 글자 */
-  linkLabel: string
-  expiresAt: IsoTime
 }
 
-/** 초대 메일 내용 (예시 화면에서 '보낸 메일 보기'로 보여 준다) */
-export function invitationMailContent(user: Pick<AdminUser, 'name' | 'studentId'>, expiresAt: IsoTime): InvitationMailContent {
+/** 초대 메일 내용 (추가한 뒤 '메일 내용 보기'). 메일은 서버가 쓰므로 서버에 붙일 때 그 문구와 맞춘다 */
+export function invitationMailContent(user: Pick<AdminUser, 'name'>): InvitationMailContent {
   return {
     subject: `[GDGoC DGU] Google 계정을 연결해 주세요${sampleOnly(' (예시 메일)')}`,
     lines: [
       `${user.name}님, 안녕하세요.`,
-      `학번 ${maskStudentId(user.studentId)} 계정에 Google 계정을 연결할 수 있는 링크를 보내 드립니다.`,
-      `링크는 ${INVITATION_HOURS}시간 동안 한 번만 쓸 수 있습니다. 학교 계정이 아니어도 어떤 Google 계정이든 연결할 수 있습니다.`,
-      '연결하면 그 Google 계정으로 로그인해 글 · 댓글을 쓸 수 있습니다.',
-      `문의: GDGoC DGU 운영진 (${CHAPTER.email})`,
+      'GDGoC DGU 홈페이지에 로그인할 때 사용할 Google 계정을 연결해 주세요.',
+      `링크는 ${INVITATION_HOURS}시간 동안 한 번만 사용할 수 있습니다. 학교 계정이 아니어도 연결할 수 있습니다.`,
     ],
-    linkLabel: 'Google 계정 연결하기',
-    expiresAt,
   }
 }

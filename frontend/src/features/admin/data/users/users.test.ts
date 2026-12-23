@@ -6,7 +6,8 @@ import { setMockOptions } from '../common/mockContext'
 import { canChangeRole, canDeactivateUser, canReactivateUser, canResendInvitation, canUnlinkGoogle, LAST_ACTIVE_ADMIN, type PermissionActor } from '../permissions'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
-import { LOG_TYPES } from './history'
+import { contentOf, isMailFailure, LOG_TYPES } from './history'
+import { everyUser, listUsers } from './linkFilter'
 import { simulateInvitationMail } from './mail'
 import { bulkRegisterUsers } from './registration'
 import { INVITATION_HOURS, purgeAtOf, recentRange, RESEND_GAP_MS, validateUserInput } from './rules'
@@ -39,7 +40,7 @@ const target = (id: string, role: 'ADMIN' | 'GENERAL', isActive = true, googleEm
 
 describe('사용자 관리 권한 · 상태 규칙 (F-AUTH-007 · 008, F-AUTH-003)', () => {
   it('비활성화: 자기 자신 · 이미 비활성 · 마지막 활성 운영진은 막는다', () => {
-    expect(canDeactivateUser(me, target('user-admin-a', 'ADMIN'), 3).reason).toBe('자기 자신은 비활성화할 수 없습니다.')
+    expect(canDeactivateUser(me, target('user-admin-a', 'ADMIN'), 3).reason).toBe('내 계정은 비활성화할 수 없습니다.')
     expect(canDeactivateUser(me, target('x', 'GENERAL', false), 3).reason).toBe('이미 비활성 상태입니다.')
     expect(canDeactivateUser(me, target('b', 'ADMIN'), 1).reason).toBe(LAST_ACTIVE_ADMIN)
     expect(canDeactivateUser(me, target('b', 'ADMIN'), 2).allowed).toBe(true)
@@ -66,13 +67,13 @@ describe('사용자 관리 권한 · 상태 규칙 (F-AUTH-007 · 008, F-AUTH-00
   it('칸 검사: 추가는 모두 필수 · 학번 10자리, 수정은 보낸 칸만', () => {
     expect(validateUserInput({}, 'create')).toEqual({
       name: '이름을 입력해 주세요.',
-      studentId: '학번은 숫자 10자리로 입력해 주세요.',
-      email: '이메일 형식을 확인해 주세요.',
-      role: '관리 유형을 골라 주세요.',
-      cohort: '기수를 골라 주세요.',
+      studentId: '학번 숫자 10자리를 모두 입력해 주세요.',
+      email: '이메일 형식을 확인해 주세요. 예: name@example.com',
+      role: '유형을 선택해 주세요.',
+      cohort: '기수를 선택해 주세요.',
     })
     expect(validateUserInput({ name: '예시', studentId: '2026000130', email: 'a@example.com', role: 'GENERAL', cohort: 5 }, 'create')).toEqual({})
-    expect(validateUserInput({ email: 'nope' }, 'update')).toEqual({ email: '이메일 형식을 확인해 주세요.' })
+    expect(validateUserInput({ email: 'nope' }, 'update')).toEqual({ email: '이메일 형식을 확인해 주세요. 예: name@example.com' })
     expect(validateUserInput({ cohort: 4 }, 'update')).toEqual({})
   })
 
@@ -118,13 +119,31 @@ describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
     expect(all.total).toBe(21)
     expect(all.items).toHaveLength(20)
     expect(all.counts).toEqual({ all: 21, ADMIN: 6, GENERAL: 15 })
-    expect(all.activeAdmins).toBe(5)
     expect(all.pendingLinks).toBe(5)
     expect(all.items[0]).toEqual({ userId: 'user-admin-a', name: '운영진A', maskedStudentId: '2026****01', email: 'admin-a@example.com', googleEmail: 'admin-a@gmail.example.com', role: 'ADMIN', cohort: 4, isActive: true, googleConnected: true })
     expect((await repos.users.list({ role: 'ADMIN' })).total).toBe(6)
     expect((await repos.users.list({ keyword: 'member03@gmail' })).items.map((r) => r.userId)).toEqual(['user-member-03'])
     expect((await repos.users.list({ keyword: '2026000001' })).items.map((r) => r.userId)).toEqual(['user-admin-a'])
     expect((await repos.users.get('user-admin-a')).studentId).toBe('2026000001')
+  })
+
+  it('연결 상태로 거르기: 서버에 조건이 없어 받아서 거르고 쪽을 다시 나눈다', async () => {
+    const { repos } = await signedIn()
+    const waiting = await listUsers(repos.users, 'pending', { page: 1, pageSize: 10 })
+    expect(waiting.items.map((u) => u.userId)).toEqual(['user-admin-c', 'user-member-04', 'user-member-09', 'user-member-14', 'user-member-99'])
+    expect(waiting).toMatchObject({ total: 5, page: 1, totalPages: 1, pendingLinks: 5, counts: { all: 21 } })
+    const linked = await listUsers(repos.users, 'linked', { role: 'GENERAL', page: 9, pageSize: 10 })
+    expect(linked).toMatchObject({ total: 11, page: 2, totalPages: 2 })
+    expect(linked.items).toHaveLength(1)
+    // 비활성이고 연결도 안 된 사람은 어느 쪽도 아니다 (초대 메일을 보낼 수 없다)
+    await repos.users.setActive(['user-member-99'], false)
+    expect((await everyUser(repos.users, 'pending', {})).some((u) => u.userId === 'user-member-99')).toBe(false)
+    expect(await everyUser(repos.users, undefined, { keyword: '운영진' })).toHaveLength(6)
+  })
+
+  it('보내지 못한 메일 이력을 알아본다', () => {
+    expect(isMailFailure({ type: 'INVITATION_SENT', content: contentOf.invitation(false) })).toBe(true)
+    expect(isMailFailure({ type: 'INVITATION_RESENT', content: contentOf.invitation(true) })).toBe(false)
   })
 
   it('추가: 연결 대기로 들어가고 초대 메일을 보낸다. 학번 중복은 409, 메일이 실패해도 등록은 유지', async () => {
@@ -138,7 +157,7 @@ describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
       ['INVITATION_SENT', '운영진A'],
     ])
     const dup = await rejects(repos.users.create({ name: '다른 사람', studentId: '2026000130', email: 'x@example.com', role: 'GENERAL', cohort: 5 }))
-    expect([dup.code, dup.message]).toEqual(['CONFLICT', '이미 등록된 학번이에요.'])
+    expect([dup.code, dup.message]).toEqual(['CONFLICT', '이미 등록된 학번입니다.'])
     const bad = await repos.users.create({ name: '예시 멤버 31', studentId: '2026000131', email: 'bounce31@example.com', role: 'ADMIN', cohort: 5 })
     expect(bad.invitationEmailSent).toBe(false)
     expect(store.get('users').users.some((u) => u.id === bad.userId)).toBe(true)
@@ -152,13 +171,13 @@ describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
     expect(d.email).toBe('new01@example.com')
     expect(store.get('users').history.length).toBe(before)
     await repos.users.update('user-member-01', { role: 'ADMIN' })
-    expect(lastHistory()[0]).toMatchObject({ type: 'ROLE_CHANGED', content: '관리 유형을 일반 회원에서 운영진으로 바꾸고 로그인을 해제함', target: { userId: 'user-member-01' } })
+    expect(lastHistory()[0]).toMatchObject({ type: 'ROLE_CHANGED', content: '일반 회원에서 운영진으로 변경하고 로그아웃했습니다.', target: { userId: 'user-member-01' } })
   })
 
   it('일괄 비활성화 · 재활성화: 하나라도 안 되면 전체를 처리하지 않는다', async () => {
     const { repos, user, lastHistory } = await signedIn()
     const self = await rejects(repos.users.setActive(['user-member-01', 'user-admin-a'], false))
-    expect([self.code, self.message]).toEqual(['FORBIDDEN', '자기 자신은 비활성화할 수 없습니다.'])
+    expect([self.code, self.message]).toEqual(['FORBIDDEN', '내 계정은 비활성화할 수 없습니다.'])
     expect(user('user-member-01').isActive).toBe(true)
     expect((await rejects(repos.users.setActive(['user-member-01', 'user-member-11'], false))).code).toBe('CONFLICT')
     await repos.users.setActive(['user-member-01', 'user-member-02'], false)
@@ -177,7 +196,6 @@ describe('사용자 관리 예시 저장소 (API-AUTH-006~013)', () => {
     await repos.users.update('user-admin-f', { role: 'GENERAL' })
     const last = await rejects(repos.users.update('user-admin-a', { role: 'GENERAL' }))
     expect([last.code, last.message]).toEqual(['CONFLICT', LAST_ACTIVE_ADMIN])
-    expect((await repos.users.list({})).activeAdmins).toBe(1)
   })
 
   it('초대 메일 재발송: 1분 간격, 연결된 사용자 · 비활성은 막고, 실패하면 502', async () => {

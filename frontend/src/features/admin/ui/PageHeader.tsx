@@ -127,3 +127,12 @@ export function Facts({ items }: { items: readonly Fact[] }) {
     </dl>
   )
 }
+
+/** 폼 안에서 알아 둘 것 한 덩어리: warn 저장하면 생기는 일 · danger 못 한 일 · info 방금 한 일. 나타날 때 화면 읽기가 읽는다 */
+export function Callout({ tone = 'warn', children }: { tone?: 'warn' | 'danger' | 'info'; children: ReactNode }) {
+  return (
+    <p className={s.callout} data-tone={tone} role={tone === 'danger' ? 'alert' : 'status'}>
+      {children}
+    </p>
+  )
+}

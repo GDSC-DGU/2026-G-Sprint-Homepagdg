@@ -89,6 +89,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             title={pending.title}
             body={pending.body}
             items={pending.items}
+            unit={pending.unit}
+            facts={pending.facts}
             confirmLabel={pending.confirmLabel}
             cancelLabel={pending.cancelLabel}
             tone={pending.tone}

@@ -27,13 +27,13 @@ export interface PermissionActor {
 export type PermissionTarget = Pick<UserCore, 'id' | 'role' | 'isActive' | 'googleEmail'>
 
 /** 명세 안내 문구 (F-AUTH-007 예외 4, API-AUTH-011 · 012 의 409 LAST_ACTIVE_ADMIN) */
-export const LAST_ACTIVE_ADMIN = '활성 운영진이 최소 1명 있어야 해요.'
+export const LAST_ACTIVE_ADMIN = '활성 상태인 운영진이 한 명 이상 있어야 합니다.'
 
 // ── 관리자 화면 · 메뉴 ──
 
 /** F-AUTH-007 2 · 3: 운영진(ADMIN)이고 활성인 계정만 */
 export function canUseAdmin(u: Pick<UserCore, 'role' | 'isActive'>): Decision {
-  if (u.role !== 'ADMIN') return no('운영진만 쓸 수 있는 페이지입니다.')
+  if (u.role !== 'ADMIN') return no('운영진만 사용할 수 있는 화면입니다.')
   if (!u.isActive) return no('비활성화된 사용자입니다. 운영진에게 문의해 주세요.')
   return ok
 }
@@ -81,7 +81,7 @@ export function canAccessPath(role: AdminRole, pathname: string): boolean {
  */
 export function canDeactivateUser(actor: PermissionActor, target: PermissionTarget, activeAdminCount: number): Decision {
   if (!target.isActive) return no('이미 비활성 상태입니다.')
-  if (target.id === actor.id) return no('자기 자신은 비활성화할 수 없습니다.')
+  if (target.id === actor.id) return no('내 계정은 비활성화할 수 없습니다.')
   if (target.role === 'ADMIN' && activeAdminCount <= 1) return no(LAST_ACTIVE_ADMIN)
   return ok
 }
@@ -104,7 +104,7 @@ export function canChangeRole(target: PermissionTarget, next: Role, activeAdminC
 /** 초대 메일 재발송 (API-AUTH-006): 활성이고 Google 계정이 아직 연결되지 않은 사용자만 */
 export function canResendInvitation(target: PermissionTarget): Decision {
   if (!target.isActive) return no('비활성 사용자에게는 초대 메일을 보낼 수 없습니다.')
-  if (target.googleEmail) return no('이미 Google 계정이 연결된 사용자입니다. 계정을 바꾸려면 먼저 연결을 해제해 주세요.')
+  if (target.googleEmail) return no('이미 Google 계정을 연결한 사용자입니다. 계정을 바꾸려면 먼저 연결을 해제해 주세요.')
   return ok
 }
 

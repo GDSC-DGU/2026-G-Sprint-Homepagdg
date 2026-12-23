@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { Button } from './Button'
 import { formatNumber } from './format'
 import { IconSearch } from './icons'
@@ -133,5 +133,33 @@ export function BulkBar({ count, unit = '개', onClear, all, children }: { count
         선택 해제
       </Button>
     </div>
+  )
+}
+
+/** 이름이 칸 안에 보이는 고르기 (목록 위 거르기: '종류 전체 ⌄'). 진짜 <select> */
+export function InlineSelect<V extends string>({ label, options, value, onChange, width }: { label: string; options: readonly { value: V; label: string }[]; value: V; onChange: (v: V) => void; width: number }) {
+  return (
+    <label className={s.inlineSelect} style={{ width, '--n': label.length } as CSSProperties}>
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as V)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** 직접 고르는 기간: [시작일] 부터 [종료일] 까지 */
+export function DateRange({ from, to, max, invalid, onChange }: { from: string; to: string; max?: string; invalid?: boolean; onChange: (range: { from: string; to: string }) => void }) {
+  return (
+    <span className={s.dates}>
+      <input type="date" aria-label="시작일" value={from} max={max} aria-invalid={invalid || undefined} onChange={(e) => onChange({ from: e.target.value, to })} />
+      부터
+      <input type="date" aria-label="종료일" value={to} max={max} aria-invalid={invalid || undefined} onChange={(e) => onChange({ from, to: e.target.value })} />
+      까지
+    </span>
   )
 }

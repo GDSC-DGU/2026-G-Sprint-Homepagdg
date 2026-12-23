@@ -3,8 +3,8 @@
  *   import { Button, DataTable, Dialog, PageHeader, useToast } from '@/features/admin/ui'
  */
 export { Button, ButtonLink, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
-export { PageHeader, Panel, EmptyState, Facts, type Fact } from './PageHeader'
-export { Toolbar, TotalCount, SearchBox, FilterTabs, BulkBar, type FilterOption } from './Toolbar'
+export { PageHeader, Panel, EmptyState, Facts, Callout, type Fact } from './PageHeader'
+export { Toolbar, TotalCount, SearchBox, FilterTabs, BulkBar, InlineSelect, DateRange, type FilterOption } from './Toolbar'
 export { DataTable, Pagination, PhoneRow, RowTitle, TablePager, type Column, type DataTableProps, type SortState, type TableSelection } from './DataTable'
 export { Dialog, ConfirmDialog, type DialogProps } from './Dialog'
 export { TextField, TextArea, SelectField, DateTimeField, Checkbox, RadioGroup, type RadioOption, type SelectOption } from './fields'

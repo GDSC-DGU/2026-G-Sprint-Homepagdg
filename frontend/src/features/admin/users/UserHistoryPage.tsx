@@ -1,137 +1,155 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRef } from 'react'
+import { keepPrevious, useClampPage } from '../boards/listHooks'
+import { useListParams } from '../boards/useListParams'
 import { useNow } from '../dashboard/useNow'
-import { adminKeys, errorMessage, useAdminRepos } from '../data'
-import { LOG_TYPE_LABEL, LOG_TYPES, logActorLabel, logTargetLabel } from '../data/users/history'
-import { HISTORY_PAGE_SIZE, kstYmd, recentRange } from '../data/users/rules'
+import { errorMessage } from '../data/common/errors'
+import { adminKeys } from '../data/queryKeys'
+import { useAdminRepos } from '../data/useAdminData'
+import { LOG_TYPE_LABEL, LOG_TYPES, isMailFailure, logActorLabel, logTargetLabel } from '../data/users/history'
+import { kstYmd, recentRange } from '../data/users/rules'
 import type { UserHistoryEntry, UserHistoryQuery, UserLogType } from '../data/users/types'
 import { screenById } from '../screens'
-import { Button, DataTable, DateTimeField, EmptyState, PageHeader, Pagination, SearchBox, SelectField, TotalCount, formatDateTime, formatPeriod, type Column } from '../ui'
+import { Button, DataTable, DateRange, EmptyState, InlineSelect, PageHeader, PhoneRow, RowTitle, SearchBox, StatusBadge, TablePager, Toolbar, formatWhen, type Column } from '../ui'
 import s from './users.module.css'
 
 const screen = screenById('P-AMB-03')
 
-type TypeFilter = '' | UserLogType
-type Period = '7' | '30' | '90' | '365' | 'custom'
+type TypeFilter = 'all' | UserLogType
+type Period = '7' | '30' | '90' | '365' | 'own'
 
+const TYPES: { value: TypeFilter; label: string }[] = [{ value: 'all', label: '전체' }, ...LOG_TYPES.map((t) => ({ value: t, label: LOG_TYPE_LABEL[t] }))]
 const PERIODS: { value: Period; label: string }[] = [
   { value: '7', label: '최근 7일' },
   { value: '30', label: '최근 30일' },
   { value: '90', label: '최근 90일' },
   { value: '365', label: '최근 1년' },
-  { value: 'custom', label: '직접 지정' },
+  { value: 'own', label: '직접 입력' },
 ]
+/** 처음 기간 (F-AUTH-009 3) */
+const FIRST_PERIOD: Period = '30'
+
+/** 한 일 한 문장. 보내지 못한 메일은 배지를 앞에 붙인다 */
+const content = (h: UserHistoryEntry) =>
+  isMailFailure(h) ? (
+    <span className={s.failed}>
+      <StatusBadge tone="danger">실패</StatusBadge>
+      {h.content}
+    </span>
+  ) : (
+    h.content
+  )
 
 const columns: Column<UserHistoryEntry>[] = [
-  { key: 'at', header: '일시', cell: (h) => <span className="num">{formatDateTime(h.createdAt)}</span>, nowrap: true, width: '152px' },
-  {
-    key: 'actor',
-    header: '처리자',
-    cell: (h) => <span className={h.actor.type === 'ADMIN' ? undefined : s.quiet}>{logActorLabel(h.actor)}</span>,
-    nowrap: true,
-    width: '120px',
-  },
-  { key: 'target', header: '대상', rowHeader: true, cell: (h) => <span className={h.target.userId ? s.name : s.quiet}>{logTargetLabel(h.target)}</span>, width: '140px' },
-  { key: 'type', header: '종류', cell: (h) => <span className={s.actionLabel}>{LOG_TYPE_LABEL[h.type]}</span>, nowrap: true, width: '150px' },
-  { key: 'content', header: '내용', cell: (h) => h.content },
+  { key: 'at', header: '일시', width: '118px', nowrap: true, cell: (h) => <span className={s.soft}>{formatWhen(h.createdAt)}</span> },
+  { key: 'actor', header: '처리자', width: '92px', nowrap: true, cell: (h) => logActorLabel(h.actor) },
+  { key: 'target', header: '대상', width: '104px', rowHeader: true, cell: (h) => <RowTitle>{logTargetLabel(h.target)}</RowTitle> },
+  { key: 'type', header: '종류', width: '150px', nowrap: true, cell: (h) => LOG_TYPE_LABEL[h.type] },
+  { key: 'content', header: '내용', cell: (h) => <span className={s.soft}>{content(h)}</span> },
 ]
 
 /**
- * 사용자 변경 이력 (P-AMB-03, F-AUTH-009, API-AUTH-013).
- * 누가 · 언제 · 누구에게 · 무엇을, 최신순 20건씩. 종류 · 기간(기본 최근 30일) · 검색(처리자 · 대상 이름 · 내용).
- * 이력은 고칠 수도 지울 수도 없다 (버튼 없음). 개인정보가 삭제된 회원은 '삭제된 회원'으로 보인다.
+ * 변경 이력 (P-AMB-03, F-AUTH-009, API-AUTH-013): 누가 · 언제 · 누구에게 · 무엇을, 최신순 20건씩.
+ * 종류 · 기간(처음은 최근 30일) · 검색(처리자 · 대상 이름 · 내용)은 주소에 둔다. 이력은 고치거나 지울 수 없어 버튼이 없다.
  */
 export function UserHistoryPage() {
   const repos = useAdminRepos()
   const now = useNow()
-  const today = kstYmd(now)
-  const [type, setType] = useState<TypeFilter>('')
-  const [period, setPeriod] = useState<Period>('30')
-  const [custom, setCustom] = useState(() => recentRange(now))
-  const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const headingRef = useRef<HTMLHeadingElement>(null)
+  const lp = useListParams()
+  const headRef = useRef<HTMLHeadingElement>(null)
 
-  const range = period === 'custom' ? custom : recentRange(now, Number(period))
-  const rangeError = period !== 'custom' ? null : !custom.startDate || !custom.endDate ? '시작일과 종료일을 모두 골라 주세요.' : custom.startDate > custom.endDate ? '시작일이 종료일보다 늦습니다.' : null
-  const query: UserHistoryQuery = { type: type || undefined, startDate: range.startDate, endDate: range.endDate, keyword: keyword || undefined, page }
-  const history = useQuery({ queryKey: adminKeys.section('users', 'history', query), queryFn: () => repos.users.history(query), placeholderData: keepPreviousData, enabled: !rangeError })
+  const type: TypeFilter = LOG_TYPES.find((t) => t === lp.get('type')) ?? 'all'
+  const period: Period = PERIODS.find((p) => p.value === lp.get('days'))?.value ?? FIRST_PERIOD
+  const own = period === 'own'
+  const range = own ? { startDate: lp.get('from'), endDate: lp.get('to') } : recentRange(now, Number(period))
+  const rangeError = !own ? null : !range.startDate || !range.endDate ? '시작일과 종료일을 모두 선택해 주세요.' : range.startDate > range.endDate ? '종료일은 시작일이나 그 뒤로 선택해 주세요.' : null
+  const q = lp.get('q')
+  const page = lp.num('page')
+  const query: UserHistoryQuery = { type: type === 'all' ? undefined : type, ...range, keyword: q || undefined, page }
+  const history = useQuery({ queryKey: adminKeys.section('users', 'history', query), queryFn: () => repos.users.history(query), placeholderData: keepPrevious, enabled: !rangeError })
   const data = rangeError ? undefined : history.data
+  useClampPage('page', page, history.isPlaceholderData ? undefined : data?.page, lp.set)
 
-  const reset = (fn: () => void) => {
-    fn()
-    setPage(1)
-  }
-  const changePage = (p: number) => {
-    setPage(p)
-    headingRef.current?.focus({ preventScroll: true })
-    headingRef.current?.scrollIntoView({ block: 'start' })
+  const pickPeriod = (p: Period) => {
+    // 직접 입력은 보고 있던 기간에서 시작한다
+    const from = p === 'own' ? range.startDate : null
+    const to = p === 'own' ? range.endDate : null
+    lp.set({ days: p === FIRST_PERIOD ? null : p, from, to, page: null })
   }
 
   return (
     <>
-      <PageHeader
-        title={screen.title}
-        description={screen.summary}
-      />
-
-      <h2 ref={headingRef} tabIndex={-1} className={s.listHeading}>
+      <PageHeader title={screen.title} description={screen.summary} />
+      <h2 ref={headRef} tabIndex={-1} className={`visually-hidden ${s.listHead}`}>
         변경 이력 목록
       </h2>
-      <div className={s.historyFilters}>
-        <SelectField
-          label="종류"
-          options={[{ value: '', label: '전체' }, ...LOG_TYPES.map((t) => ({ value: t, label: LOG_TYPE_LABEL[t] }))]}
-          value={type}
-          onChange={(e) => reset(() => setType(e.target.value as TypeFilter))}
-          className={s.periodField}
-        />
-        <SelectField label="기간" options={PERIODS} value={period} onChange={(e) => reset(() => setPeriod(e.target.value as Period))} className={s.periodField} />
-        {period === 'custom' && (
-          <>
-            <DateTimeField label="시작일" value={custom.startDate} max={today} onChange={(e) => reset(() => setCustom((c) => ({ ...c, startDate: e.target.value })))} error={rangeError} className={s.dateField} />
-            <DateTimeField label="종료일" value={custom.endDate} max={today} onChange={(e) => reset(() => setCustom((c) => ({ ...c, endDate: e.target.value })))} className={s.dateField} />
-          </>
-        )}
-        <div className={s.searchSlot}>
-          <SearchBox label="변경 이력 검색" placeholder="처리자 · 대상 이름 · 내용" value={keyword} onSearch={(v) => reset(() => setKeyword(v))} width={260} />
-        </div>
-      </div>
-      <div className={s.countRow}>
-        <TotalCount total={data?.total ?? 0} unit="건" searching={!!keyword} />
-        {!rangeError && (
-          <p className={s.rangeNote}>
-            기간 <span className="num">{formatPeriod(range.startDate, range.endDate)}</span> · 최신순 · {HISTORY_PAGE_SIZE}건씩
-          </p>
-        )}
-      </div>
-
+      <Toolbar
+        start={
+          <div className={s.filters}>
+            <InlineSelect<TypeFilter> label="종류" width={216} options={TYPES} value={type} onChange={(t) => lp.set({ type: t === 'all' ? null : t, page: null })} />
+            <InlineSelect<Period> label="기간" width={172} options={PERIODS} value={period} onChange={pickPeriod} />
+            {own && <DateRange from={range.startDate} to={range.endDate} max={kstYmd(now)} invalid={!!rangeError} onChange={({ from, to }) => lp.set({ from, to, page: null })} />}
+          </div>
+        }
+        end={<SearchBox label="변경 이력 검색" placeholder="이름, 내용 검색" value={q} onSearch={(v) => lp.set({ q: v || null, page: null })} />}
+      />
       <DataTable
-        caption="사용자 변경 이력"
+        caption={`변경 이력 목록${data ? `, ${data.page}쪽` : ''}`}
+        fixed
         rows={rangeError ? [] : data?.items}
         rowKey={(h) => h.logId}
         loading={history.isFetching}
         error={
-          history.isError && !data ? (
-            <span className={s.errorRow}>
+          history.isError &&
+          !rangeError && (
+            <>
               {errorMessage(history.error)}
               <Button variant="secondary" size="xs" onClick={() => void history.refetch()}>
                 다시 불러오기
               </Button>
-            </span>
-          ) : undefined
-        }
-        empty={
-          rangeError ? (
-            <EmptyState title="기간을 확인해 주세요." description={rangeError} />
-          ) : (
-            <EmptyState title="조건에 맞는 이력이 없어요." description="기간을 넓히거나 종류를 '전체'로 바꿔 보세요." />
+            </>
           )
         }
+        empty={
+          <EmptyState
+            title={rangeError ? '기간을 확인해 주세요' : '검색 결과가 없습니다'}
+            description={rangeError ?? '기간을 늘리거나 다른 종류를 선택해 보세요.'}
+            action={
+              <Button variant="secondary" onClick={() => lp.set({ type: null, days: null, from: null, to: null, q: null, page: null })}>
+                필터 초기화하기
+              </Button>
+            }
+          />
+        }
         columns={columns}
-        minWidth={880}
+        minWidth={700}
+        phone={(h) => (
+          <PhoneRow
+            title={`${logTargetLabel(h.target)}, ${LOG_TYPE_LABEL[h.type]}`}
+            sub={
+              <>
+                <span className={s.phoneContent}>{content(h)}</span>
+                <span className={s.phoneWhen}>
+                  {formatWhen(h.createdAt)}, {logActorLabel(h.actor)}
+                </span>
+              </>
+            }
+          />
+        )}
+        footer={
+          data && (
+            <TablePager
+              data={data}
+              unit="건"
+              label="변경 이력 목록 쪽"
+              onPage={(n) => {
+                lp.set({ page: n })
+                headRef.current?.focus()
+              }}
+            />
+          )
+        }
       />
-      {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={changePage} label="변경 이력 페이지" />}
     </>
   )
 }

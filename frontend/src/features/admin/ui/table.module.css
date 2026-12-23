@@ -188,6 +188,16 @@
 .rowTitleButton:focus-visible {
   outline-offset: -2px;
 }
+.rowName {
+  overflow: hidden;
+  font: 700 15px/22px var(--font-kr);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowName + .rowSub {
+  margin-top: 0;
+  padding-bottom: 0;
+}
 .rowSub {
   overflow: hidden;
   margin-top: -6px;

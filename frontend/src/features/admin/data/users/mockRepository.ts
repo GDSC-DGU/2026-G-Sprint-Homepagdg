@@ -51,7 +51,7 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
   const patch = (userId: string, fields: Partial<AdminUser>) => (s: UsersState): UsersState => ({ ...s, users: s.users.map((u) => (u.id === userId ? { ...u, ...fields } : u)) })
   const actorFor = () => {
     const actor = requireActor(ctx)
-    if (actor.kind !== 'admin') throw new AdminRepoError('FORBIDDEN', '운영진만 쓸 수 있습니다.')
+    if (actor.kind !== 'admin') throw new AdminRepoError('FORBIDDEN', '운영진만 사용할 수 있습니다.')
     return actor
   }
 
@@ -64,7 +64,6 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
         return {
           ...paginate(rows, { page, pageSize }),
           counts: { all: found.length, ADMIN: found.filter((u) => u.role === 'ADMIN').length, GENERAL: found.filter((u) => u.role === 'GENERAL').length },
-          activeAdmins: activeAdminsOf(users),
           pendingLinks: users.filter((u) => u.isActive && u.googleEmail === null).length,
         }
       }),
@@ -124,7 +123,7 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
     setActive: (userIds, isActive) =>
       respond(() => {
         const actor = actorFor()
-        if (!userIds.length) throw new AdminRepoError('VALIDATION', '사용자를 1명 이상 골라 주세요.')
+        if (!userIds.length) throw new AdminRepoError('VALIDATION', '사용자를 한 명 이상 선택해 주세요.')
         const users = state().users
         const targets = userIds.map((id) => users.find((u) => u.id === id))
         if (targets.some((t) => !t)) throw new AdminRepoError('NOT_FOUND', '선택한 사용자 중 찾을 수 없는 사용자가 있습니다.')
@@ -134,7 +133,7 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
           const bad = list.find((t) => !canReactivateUser(t).allowed)
           if (bad) throw new AdminRepoError('CONFLICT', `${bad.name}: ${canReactivateUser(bad).reason}`)
         } else {
-          if (list.some((t) => t.id === actor.id)) throw new AdminRepoError('FORBIDDEN', '자기 자신은 비활성화할 수 없습니다.')
+          if (list.some((t) => t.id === actor.id)) throw new AdminRepoError('FORBIDDEN', '내 계정은 비활성화할 수 없습니다.')
           const already = list.find((t) => !t.isActive)
           if (already) throw new AdminRepoError('CONFLICT', `${already.name}: 이미 비활성 상태입니다.`)
           // 여러 명을 한꺼번에 비활성화해도 활성 운영진이 0명이 되면 안 된다
@@ -157,11 +156,11 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
         if (!d.allowed) throw new AdminRepoError(u.isActive ? 'CONFLICT' : 'FORBIDDEN', d.reason)
         const now = ctx.now()
         const wait = resendWaitMs(u.invitation?.sentAt, now)
-        if (wait > 0) throw new AdminRepoError('RATE_LIMITED', `초대 메일은 1분 간격으로 다시 보낼 수 있습니다 (${Math.ceil(wait / 1000)}초 뒤).`)
+        if (wait > 0) throw new AdminRepoError('RATE_LIMITED', `초대 메일은 1분에 한 번만 보낼 수 있습니다. ${Math.ceil(wait / 1000)}초 뒤에 다시 보내 주세요.`)
         if (!simulateInvitationMail(u.email)) {
           // 실패하면 아직 유효한 이전 링크는 그대로 쓸 수 있다 (F-AUTH-003 1). 다시 누르기까지의 1분은 센다
           ctx.store.set('users', patch(userId, { invitation: u.invitation ? { ...u.invitation, sentAt: new Date(now).toISOString(), mailFailed: true } : newInvitation(now, false) }))
-          throw new AdminRepoError('MAIL_FAILED', '초대 메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.')
+          throw new AdminRepoError('MAIL_FAILED', '초대 메일을 보내지 못했습니다. 이메일 주소를 확인해 주세요.')
         }
         save(patch(userId, { invitation: newInvitation(now, true) }), [{ actor, target: u, type: 'INVITATION_RESENT', content: contentOf.invitation(true) }])
       }),
@@ -182,9 +181,9 @@ export function createMockUsersRepository(ctx: MockContext): UsersRepository {
 
     history: ({ type, startDate, endDate, keyword, page }) =>
       respond(() => {
-        if (!!startDate !== !!endDate) throw new AdminRepoError('VALIDATION', '시작일과 종료일을 함께 골라 주세요.')
+        if (!!startDate !== !!endDate) throw new AdminRepoError('VALIDATION', '시작일과 종료일을 모두 선택해 주세요.')
         const range = startDate && endDate ? { startDate, endDate } : recentRange(ctx.now())
-        if (range.startDate > range.endDate) throw new AdminRepoError('VALIDATION', '시작일이 종료일보다 늦습니다.')
+        if (range.startDate > range.endDate) throw new AdminRepoError('VALIDATION', '종료일은 시작일이나 그 뒤로 선택해 주세요.')
         const rows = state()
           .history.filter((h) => !type || h.type === type)
           .filter((h) => {

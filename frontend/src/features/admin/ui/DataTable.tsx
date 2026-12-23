@@ -228,13 +228,17 @@ export function DataTable<T>(props: DataTableProps<T>) {
   )
 }
 
-/** 이름 칸: 누르면 그 줄을 연다. 글자처럼 보이는 버튼 한 줄, 넘치면 말줄임. sub 는 좁은 화면에서 접은 칸의 내용 */
-export function RowTitle({ children, sub, light, onOpen, buttonRef }: { children: ReactNode; sub?: ReactNode; light?: boolean; onOpen: () => void; buttonRef?: (el: HTMLButtonElement | null) => void }) {
+/** 이름 칸: 누르면 그 줄을 연다. 글자처럼 보이는 버튼 한 줄, 넘치면 말줄임. sub 는 아래 줄 (이메일 · 좁은 화면에서 접은 칸). 여는 버튼이 줄에 따로 있으면 onOpen 없이 글자만 */
+export function RowTitle({ children, sub, light, onOpen, buttonRef }: { children: ReactNode; sub?: ReactNode; light?: boolean; onOpen?: () => void; buttonRef?: (el: HTMLButtonElement | null) => void }) {
   return (
     <span className={s.rowTitle}>
-      <button ref={buttonRef} type="button" className={s.rowTitleButton} data-light={light || undefined} aria-haspopup="dialog" onClick={onOpen}>
-        {children}
-      </button>
+      {onOpen ? (
+        <button ref={buttonRef} type="button" className={s.rowTitleButton} data-light={light || undefined} aria-haspopup="dialog" onClick={onOpen}>
+          {children}
+        </button>
+      ) : (
+        <span className={s.rowName}>{children}</span>
+      )}
       {sub && <span className={s.rowSub}>{sub}</span>}
     </span>
   )
@@ -364,7 +368,7 @@ function SelectAll<T>({ rows, rowKey, selection }: { rows: readonly T[]; rowKey:
 }
 
 /**
- * (예전) 표 밖의 페이지 나누기: [이전] 1 2 3 … 9 [다음]. 아직 옮기지 않은 화면(사용자 · 변경 이력 · 지원자)만 쓴다. 새 화면은 TablePager.
+ * (예전) 표 밖의 페이지 나누기: [이전] 1 2 3 … 9 [다음]. 아직 옮기지 않은 화면(지원자)만 쓴다. 새 화면은 TablePager.
  */
 export function Pagination({ page, totalPages, onChange, label }: { page: number; totalPages: number; onChange: (page: number) => void; label: string }) {
   if (totalPages <= 1) return null

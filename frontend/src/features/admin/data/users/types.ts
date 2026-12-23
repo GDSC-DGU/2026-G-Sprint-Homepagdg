@@ -60,8 +60,6 @@ export interface UserListQuery extends PageQuery {
 export interface UserListResult extends Page<UserRow> {
   /** 탭마다 인원 수 (검색어 반영) */
   counts: Record<'all' | Role, number>
-  /** 활성 운영진 수: '활성 운영진 최소 1명' 규칙을 화면에서 미리 막으려고 */
-  activeAdmins: number
   /** Google 연결 대기 중인 활성 사용자 수 (목록 위 안내) */
   pendingLinks: number
 }
@@ -105,7 +103,7 @@ export interface UserHistoryEntry {
   actor: { type: 'ADMIN' | 'SELF' | 'SYSTEM'; userId: string | null; name: string | null }
   target: { userId: string | null; name: string | null }
   type: UserLogType
-  /** 작업 내용만 ('회원 계정을 비활성화함'). 이름 · 이메일 같은 개인정보 값은 넣지 않는다 */
+  /** 작업 내용만 ('계정을 비활성화하고 로그아웃했습니다.'). 이름 · 이메일 같은 개인정보 값은 넣지 않는다 */
   content: string
 }
 

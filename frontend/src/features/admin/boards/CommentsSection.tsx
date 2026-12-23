@@ -9,7 +9,7 @@ import { CommentPanel } from './CommentPanel'
 import { PostPanel } from './PostPanel'
 import { BOARD_PAGE_SIZE } from './pageSize'
 import { POST_NOUN, authorText } from './display'
-import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useFocusAfterRefetch, useHighlight, useSelection } from './listHooks'
+import { keepPrevious, pageSizeOf, rowId, useClampPage, useCompactTable, useFocusAfterRefetch, useHighlight, useSelection } from './listHooks'
 import { useAction } from './useAction'
 import { useListParams } from './useListParams'
 import s from './boards.module.css'
@@ -32,7 +32,7 @@ export function CommentsSection({ board }: { board: BoardId }) {
     placeholderData: keepPrevious,
   })
   const items = comments.data?.items
-  const selection = useSelection<CommentRow>(`${board}|${cq}`)
+  const selection = useSelection<CommentRow>(`${board}|${cq}`, rowId)
   const { ref: headRef, request: focusHead } = useFocusAfterRefetch(comments.isFetching)
   useClampPage('cpage', page, comments.isPlaceholderData ? undefined : comments.data?.page, lp.set)
   const remove = useAction((ids: string[]) => repos.boards.deleteComments(ids))
