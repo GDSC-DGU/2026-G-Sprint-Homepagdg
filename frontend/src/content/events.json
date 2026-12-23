@@ -1,6 +1,6 @@
 {
   "note": "행사 · 일정 스냅샷. 지난 행사는 gdg.community.dev 행사 상세 페이지(url · source), 다가오는 일정은 4기 운영 계획 기준. scripts/sync-events.mjs로 다시 받는다. 고치는 법은 docs/CONTENT.md.",
-  "updatedAt": "2026-12-22",
+  "updatedAt": "2026-12-23",
   "events": [
     { "id": "2nd-ot", "date": "2024-09-19", "title": "2기 OT", "originalTitle": "GDG on Campus DGU 2st Orientation", "kind": "recruit", "place": "recruits", "generation": 2, "venue": "정보문화관", "url": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-orientation/", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-orientation/" },
     { "id": "2nd-camping-2", "date": "2024-10-10", "title": "Camping Seminar 2회", "originalTitle": "GDG on Campus DGU 2st Camping Seminar", "kind": "session", "place": "community", "generation": 2, "series": "Camping Seminar", "venue": "정보문화관 P404", "url": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-camping-seminar/", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdg-on-campus-dgu-2st-camping-seminar/" },
@@ -49,14 +49,11 @@
     { "id": "4th-sprint-kickoff", "date": "2026-10-13", "title": "G-Sprint 킥오프와 팀 회의", "originalTitle": "GDGoC DGU G-Sprint Kickoff: Team Meetings", "kind": "sprint", "place": "projects", "generation": 4, "venue": "정보문화관 P301", "url": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdgoc-dgu-g-sprint-kickoff-team-meetings/", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdgoc-dgu-g-sprint-kickoff-team-meetings/" },
     { "id": "4th-rest-mid", "date": "2026-10-20", "title": "중간고사 휴회", "kind": "rest", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-sprint-mid", "date": "2026-10-27", "title": "G-Sprint 중간 발표", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-dhdr-1", "date": "2026-11-02", "title": "동홍동락 1차", "venue": "홍익대", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
+    { "id": "4th-dhdr-1", "date": "2026-11-02", "title": "동홍동락 1차", "venue": "홍익대", "kind": "event", "place": "community", "generation": 4, "source": "4기 Organizer 확인 (2026.12.23)" },
     { "id": "4th-sprint-build", "date": "2026-11-03", "endDate": "2026-11-30", "title": "G-Sprint 팀별 개발 기간", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-sprint-mid-team", "date": "2026-11-17", "title": "G-Sprint 팀별 중간 발표", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 운영 계획 (4기 Organizer 이도윤 추가, 2026.11.06)" },
-    { "id": "4th-seminar-fin", "date": "2026-12-01", "title": "금융권 IT 현업자 세미나", "kind": "session", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-rest-final", "date": "2026-12-08", "title": "기말고사 휴회", "kind": "rest", "place": "community", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-mt", "date": "2026-12-15", "title": "MT", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-dhdr-2", "date": "2026-12-22", "title": "동홍동락 2차", "venue": "동국대 신공학관", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-demo-day", "date": "2027-01-22", "title": "G-Sprint 데모데이 (홈커밍)", "note": "선배들이 팀별 서비스를 보고 평가합니다.", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 Organizer 공지 (2026.12.22)" },
-    { "id": "4th-dongjithon", "date": "2027-01-30", "endDate": "2027-01-31", "title": "동지톤", "note": "홍익대 챕터와 이틀 동안 여는 해커톤입니다. 동국대에서 진행합니다.", "venue": "동국대", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" }
+    { "id": "4th-demo-day", "date": "2027-01-22", "title": "G-Sprint 데모데이 (홈커밍)", "note": "선배들이 팀별 서비스를 보고 평가합니다.", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 Organizer 확정 (2026.12.23)" },
+    { "id": "4th-mt", "date": "2027-01-30", "endDate": "2027-01-31", "title": "MT", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획 (4기 Organizer 2026.12.23)" }
   ]
 }

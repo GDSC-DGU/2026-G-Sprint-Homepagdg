@@ -55,7 +55,7 @@ const ACTIVITIES: DarkCard[] = [
   { id: 'sprint', icon: 'sprint', title: GLOSSARY['g-sprint'].term, lines: [GLOSSARY['g-sprint'].short, '아이디어부터 배포까지 서비스 하나', 'Google 기술을 하나 이상 씁니다'] },
   { id: 'demo', icon: 'star', title: GLOSSARY['demo-day'].term, lines: [GLOSSARY['demo-day'].short, ...(SPRINT_OK ? [<>4기는 <span className="num">{dot(SPRINT.demoDay)}</span></>] : [])] },
   { id: 'seminar', icon: 'mic', title: '멤버 세미나', lines: ['멤버가 주제를 정해 직접 발표합니다', <>{genSpan(SEMINAR_GENS)}기 발표 <span className="num">{SEMINARS.length}</span>개</>] },
-  { id: 'joint', icon: 'people', title: '연합 행사', lines: [`${GLOSSARY['dong-hong'].term}: ${GLOSSARY['dong-hong'].short}`, '동지톤'] },
+  { id: 'joint', icon: 'people', title: '연합 행사', lines: [`${GLOSSARY['dong-hong'].term}: ${GLOSSARY['dong-hong'].short}`, 'Dev Conference: 동국대 동아리 8곳과 함께 연 콘퍼런스'] },
 ]
 
 /** 모집 과정 (지난 기수 실제 일정) */

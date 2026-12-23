@@ -213,7 +213,7 @@
     text-align: left;
   }
   .word {
-    font-size: 46px;
+    font-size: min(46px, 12vw);
   }
   .wordBody {
     margin-top: 6px;

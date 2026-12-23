@@ -19,7 +19,6 @@ export const SYNONYMS: ReadonlyArray<readonly [match: string, add: string]> = [
   ['demoday', '데모데이 demo day 데모 발표 시연'],
   ['해커톤', 'hackathon 공모전'],
   ['hackathon', '해커톤 공모전'],
-  ['동지톤', 'hackathon 해커톤 공모전'],
   ['g-sprint', 'g sprint 지스프린트 스프린트 sprint 팀 프로젝트'],
   ['ot', 'orientation 오리엔테이션 오티'],
   ['orientation', 'ot 오리엔테이션 오티'],

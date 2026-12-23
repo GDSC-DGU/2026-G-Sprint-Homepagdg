@@ -50,7 +50,7 @@ export function withRegularSessions(events: readonly ScheduleEvent[], rule: { ge
 export const REGULAR_SOURCE = '4기 정기 세션 (매주 화요일 18:00, 4기 Organizer 2026.11.06)'
 export const isRegularFill = (e: Pick<ScheduleEvent, 'source'>) => e.source === REGULAR_SOURCE
 
-/** 여러 날에 걸친 기간인지 (G-Sprint 팀별 개발 기간 · 동지톤 등) */
+/** 여러 날에 걸친 기간인지 (G-Sprint 팀별 개발 기간 · 1박 2일 MT 등) */
 export const isPeriod = (e: Pick<ScheduleEvent, 'date' | 'endDate'>) => Boolean(e.endDate && e.endDate !== e.date)
 
 const dow = (ymd: string) => new Date(dayValue(ymd)).getUTCDay()

@@ -57,7 +57,7 @@ export const GLOSSARY: Record<TermId, TermDef> = {
     term: '동홍동락',
     short: '동국대와 홍익대 교류전',
     long: '동국대와 홍익대 챕터의 교류전입니다.',
-    source: '4기 운영 계획',
+    source: '4기 Organizer 확인 (2026.12.23)',
   },
   'core-member': {
     term: '코어 멤버',

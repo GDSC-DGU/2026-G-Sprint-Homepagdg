@@ -40,5 +40,6 @@ describe('행사가 열린 날과 장소', () => {
     const list = [ev('2', '2026-12-22', { title: '동홍동락 2차', venue: '동국대' }), ev('1', '2026-11-02', { title: '동홍동락 1차', venue: '홍익대' }), ev('0', '2025-11-02', { title: '동홍동락', generation: 3 })]
     expect(eventWhere(list, '동홍동락', 4)).toBe('11월 2일 홍익대, 12월 22일 동국대')
     expect(eventWhere([ev('t', '2027-01-30', { title: '동지톤', endDate: '2027-01-31', venue: '동국대' })], '동지톤', 4)).toBe('1월 30일~31일 동국대')
+    expect(eventWhere(list, '동홍동락', 3, true)).toBe('2025년 11월 2일')
   })
 })

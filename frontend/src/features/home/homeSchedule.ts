@@ -31,14 +31,14 @@ export function scheduleNote(e: ScheduleEvent): string {
 
 const md = (ymd: string) => `${+ymd.slice(5, 7)}월 ${+ymd.slice(8, 10)}일`
 
-/** 그 기수에 연 행사의 날짜와 장소 한 줄: '11월 2일 홍익대, 12월 22일 동국대 신공학관'. 제목이 title 로 시작하는 일정만 */
-export function eventWhere(events: readonly ScheduleEvent[], title: string, generation: number | undefined): string {
+/** 그 기수에 연 행사의 날짜와 장소 한 줄: '11월 2일 홍익대, 12월 22일 동국대 신공학관'. 제목이 title 로 시작하는 일정만. 지난 기수 행사는 withYear 로 해도 적는다 */
+export function eventWhere(events: readonly ScheduleEvent[], title: string, generation: number | undefined, withYear = false): string {
   return events
     .filter((e) => e.title.startsWith(title) && e.generation === generation)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((e) => {
       const tail = !e.endDate || e.endDate === e.date ? '' : `~${e.date.slice(0, 7) === e.endDate.slice(0, 7) ? `${+e.endDate.slice(8, 10)}일` : md(e.endDate)}`
-      return [`${md(e.date)}${tail}`, e.venue].filter(Boolean).join(' ')
+      return [`${withYear ? `${e.date.slice(0, 4)}년 ` : ''}${md(e.date)}${tail}`, e.venue].filter(Boolean).join(' ')
     })
     .join(', ')
 }
