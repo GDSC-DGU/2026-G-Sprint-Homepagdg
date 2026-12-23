@@ -342,6 +342,11 @@ img {
   font-size: var(--btn-fs, 18px);
   box-shadow: inset 0 0 0 1px var(--btn2-line, transparent);
 }
+/* 되돌릴 수 없는 일의 버튼 (팝업 안에서만): .btn-primary 와 같이 쓴다 */
+.btn-danger {
+  --btn-bg: var(--tone-red-strong);
+  --btn-bg-hover: var(--tone-red-ink);
+}
 /* 글자만 있는 버튼: 뒤로 가기 · 취소 */
 .btn-plain {
   display: inline-flex;

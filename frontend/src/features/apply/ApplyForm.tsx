@@ -11,12 +11,12 @@ import { applyErrorText } from './data/errorText'
 import { ApplyError } from './data/repository'
 import { APPLICANT_FIELDS, clearDraft, emptyDraft, endText, isStudentId, overBy, presetTrack, qKey, stepOfError, stepProblems, stepProgress, toRequest, validateDraft, visibleQuestions } from './data/rules'
 import type { ApplicationForm, ApplicationResult, ApplyStep, Consents, CurrentRecruitment } from './data/types'
-import { ErrorText } from './fields'
+import { ErrorText } from '@/features/form/fields'
 import { StepBasic } from './StepBasic'
 import { StepQuestions } from './StepQuestions'
 import { StepReview } from './StepReview'
 import { useApplyDraft, type SaveState } from './useApplyDraft'
-import { useLeaveGuard } from './useLeaveGuard'
+import { useLeaveGuard } from '@/features/form/useLeaveGuard'
 import s from './apply.module.css'
 
 const NO_CONSENT: Consents = { privacy: false, ai: false }
@@ -119,7 +119,7 @@ export function ApplyForm({ current, form, onDone, onClosed }: { current: Curren
   const problems = tried[step] && step < 3 ? stepProblems(errors, step) : []
 
   const dirty = Object.values(draft.applicant).some((v) => v.trim()) || Object.keys(draft.answers).length > 0
-  const leave = useLeaveGuard(dirty && !submit.isPending, sent, () => save())
+  const leave = useLeaveGuard(dirty && !submit.isPending, sent, { onAsk: () => save() })
 
   // 상태를 바꾼 뒤 초점을 옮긴다. 제목이면 맨 위로, 오류 칸이면 위 목록과 칸이 함께 보이게
   const focusNext = useRef<string | null>(null)
@@ -350,7 +350,7 @@ export function ApplyForm({ current, form, onDone, onClosed }: { current: Curren
         </button>
         <button
           type="button"
-          className={`btn-primary ${s.danger}`}
+          className="btn-primary btn-danger"
           onClick={() => {
             clearDraft(form.rid)
             reset(emptyDraft())

@@ -12,7 +12,7 @@ import type { FieldErrors } from './rules'
 export interface TeamsRepository {
   /** 목록 (최신순, 한 쪽 10개). 분류 · 모집 상태 · 파트 · 검색어(제목 · 내용 · 작성자)를 함께 적용 */
   list(query: ListQuery): Promise<ListPage>
-  /** 머리 안내판 숫자 + 옆 칸 (마감 임박 · 많이 본 글) */
+  /** 목록 위 숫자: 전체 글 · 모집 중인 글 */
   summary(): Promise<BoardSummary>
   /** 이 글의 이전 글(더 오래된) · 다음 글(더 새로운) */
   adjacent(id: string): Promise<Adjacent>
@@ -55,11 +55,7 @@ export class TeamsError extends Error {
   }
 }
 
-/** 명세 안내 문구 (F-AUTH-002 예외 1, API 401) */
-export const NOT_AUTHOR_MESSAGE = '작성자만 수정 · 삭제할 수 있어요.'
-export const LOGIN_REQUIRED_MESSAGE = '로그인이 필요합니다.'
-
-export function errorText(e: unknown): string {
-  if (e instanceof TeamsError) return e.message
-  return '잠시 문제가 생겼습니다. 다시 시도해 주세요.'
+/** 화면에 보일 오류 문장: 서버가 이유를 알려 주면 그것을, 모르면 하던 일에 맞는 fallback 을 쓴다 */
+export function errorText(e: unknown, fallback: string): string {
+  return e instanceof TeamsError ? e.message : fallback
 }

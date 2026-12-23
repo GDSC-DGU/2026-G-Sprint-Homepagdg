@@ -29,3 +29,20 @@
     border-color: var(--ink-900);
   }
 }
+@media (max-width: 767px) {
+  .chips[data-scroll] {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin: -4px calc(var(--side-r) * -1) -4px calc(var(--side) * -1);
+    padding: 4px var(--side-r) 4px var(--side);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chips[data-scroll]::-webkit-scrollbar {
+    display: none;
+  }
+  .chips[data-scroll] .chip {
+    height: 44px;
+    padding: 0 15px;
+  }
+}

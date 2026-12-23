@@ -1,4 +1,4 @@
-/* 지원서의 입력칸 · 선택지 · 체크 칸. 테두리는 흰 바탕에서 3:1 이 넘는 --input-line */
+/* 입력 화면(지원서 · 모집 글 쓰기)의 입력칸 · 선택지 · 체크 칸. 테두리는 흰 바탕에서 3:1 이 넘는 --input-line */
 .input {
   display: block;
   width: 100%;
@@ -34,6 +34,34 @@ textarea.input {
 .input[aria-invalid]:focus-visible {
   outline: 2px solid var(--tone-red-strong);
   outline-offset: 2px;
+}
+
+.select {
+  position: relative;
+  display: block;
+}
+.select select {
+  padding-right: 44px;
+  appearance: none;
+  cursor: pointer;
+}
+.select svg {
+  position: absolute;
+  top: calc(50% - 11px);
+  right: 14px;
+  color: var(--ink-700);
+  pointer-events: none;
+}
+.select[data-small] select {
+  height: 48px;
+  padding: 0 38px 0 14px;
+  font-size: 16px;
+}
+.select[data-small] svg {
+  top: calc(50% - 10px);
+  right: 12px;
+  width: 20px;
+  height: 20px;
 }
 
 .error {
@@ -162,6 +190,9 @@ input:checked + .mark svg {
 }
 @media (hover: hover) {
   .choice:hover:not(:has(input:checked), [data-error]) {
+    border-color: var(--ink-900);
+  }
+  .select select:hover {
     border-color: var(--ink-900);
   }
 }

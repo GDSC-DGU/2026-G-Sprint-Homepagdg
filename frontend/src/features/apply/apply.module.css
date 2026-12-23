@@ -415,10 +415,6 @@
   opacity: 0.6;
   cursor: progress;
 }
-.danger {
-  --btn-bg: var(--tone-red-strong);
-  --btn-bg-hover: var(--tone-red-ink);
-}
 @media (hover: hover) {
   .edit:hover,
   .details summary:hover {

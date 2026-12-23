@@ -36,7 +36,6 @@ export const APPLY_IN_APP = {
 export const APPLY_STEP1 = {
   title: '기본 정보를 입력해 주세요',
   lead: ['입력한 정보는 지원자 선발과 결과 안내에 사용합니다.', 'AI에는 보내지 않습니다.'],
-  optional: '(선택)',
   hint: { studentId: '숫자 10자리를 입력해 주세요.', email: '이 주소로 서류 결과를 보내 드립니다.' },
   placeholder: { major: '예: 컴퓨터공학전공', email: 'name@example.com', phone: '010-0000-0000' },
   part: '어떤 파트에 지원하나요?',

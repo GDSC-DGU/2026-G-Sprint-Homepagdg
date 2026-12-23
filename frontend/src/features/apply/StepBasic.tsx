@@ -2,9 +2,9 @@ import { APPLY_STEP1 } from '@/content/apply'
 import { RECRUIT_PARTS } from '@/content/recruits'
 import type { Applicant, ApplyDraft } from './data/types'
 import { APPLICANT_FIELDS, trackLabel, trackPart } from './data/rules'
-import { Choices, ErrorText, Optional } from './fields'
-import { fieldAria } from './fieldAria'
-import f from './fields.module.css'
+import { Choices, ErrorText, Optional } from '@/features/form/fields'
+import { fieldAria } from '@/features/form/fieldAria'
+import f from '@/features/form/fields.module.css'
 import s from './apply.module.css'
 
 const HINT: Partial<Record<keyof Applicant, string>> = APPLY_STEP1.hint

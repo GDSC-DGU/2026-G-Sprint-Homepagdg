@@ -12,11 +12,11 @@
 > - **주황**: 주 버튼과 고른 것에만 쓰고 넓은 면에는 칠하지 않습니다. `--orange`(주 버튼, 흰 글씨 19px 굵게부터) · `--orange-strong`(작은 버튼) · `--orange-text`(주황 글자) · `--orange-soft`(두 번째 버튼, 고른 칸).
 > - **버튼**: `.btn-primary` 는 한 화면에 하나. 둘째는 `.btn-secondary`, 작은 크기는 `.btn-sm`. 모서리 `--r-btn` 16. 관리자 화면은 아직 예전 모양입니다(`features/admin/shell/admin.module.css` 의 `--btn-*`).
 > - **큰 제목**은 다섯 크기만: `--h-96` 홈 이름 · `--h-76` 지원하기 첫 제목과 홈 마지막 · `--h-64` 화면 제목과 마지막 권유 · `--h-46` 구역 제목 · `--h-40` 글 상세. 자간은 같은 숫자의 `--ls-*`.
-> - **정렬은 화면 가운데가 기준**입니다. 넓은 화면에서는 구역 제목이 가운데, 내용은 좌우 여백이 같은 단에 놓습니다. 카드와 사진 1280(`--max`) · 목록과 표 880(`--w-list`) · 폼과 읽는 글 720(`--w-form`) · 로그인 440(`--w-login`). 단 안의 줄과 긴 글은 왼쪽 맞춤. 폰은 첫 화면과 마지막 권유와 꼬리말만 가운데, 구역 제목은 왼쪽.
+> - **정렬은 화면 가운데가 기준**입니다. 넓은 화면에서는 구역 제목이 가운데, 내용은 좌우 여백이 같은 단에 놓습니다. 카드와 사진 1280(`--max`) · 팀원 찾기 목록 1040 · 목록과 표 880(`--w-list`) · 모집 글 760 · 폼과 읽는 글 720(`--w-form`) · 로그인 440(`--w-login`). 단 안의 줄과 긴 글은 왼쪽 맞춤. 폰은 첫 화면과 마지막 권유와 꼬리말만 가운데, 구역 제목은 왼쪽.
 > - **구역**은 `.band`(위아래 104, 폰 76), 옅은 회색은 `.band.soft`. 머리는 `.band-head` 안에 `.band-title` 과 `.band-sub`, 구역 끝 버튼은 `.band-more`. 안쪽 폭은 `.container`. 본보기는 `features/home`.
-> - **화면 첫머리**(홈과 지원하기 제외)는 `.page-top` 안에 `.page-title`(64)과 `.page-lead`(21), 모두 가운데. **마지막 권유**는 `features/common/PageEnd.tsx`(옅은 회색, 꼬리말과 한 면). 하나를 고르는 칩은 `features/common/Chips.tsx`(고른 것만 검정). 본보기는 소개(`features/pages/CommunityPage.tsx`).
-> - **폼**: 입력칸 높이 56, 테두리 `--input-line`, 이름표는 칸 위, 필수가 아니면 '(선택)'. 고른 것은 주황(하나 고르기는 동그라미, 여러 개는 네모). 오류는 칸 아래에 무엇을 어떻게 고칠지 적습니다. 본보기는 지원서(`features/apply/fields.tsx`).
-> - **끝났거나 할 수 없는 화면**은 `features/common/Notice.tsx`, **팝업**은 `features/common/Dialog.tsx`(되돌릴 수 없는 일과 나갈 때만, 폰은 아래 시트), **순서**는 `features/common/StepList.tsx`. 뒤로 가기 · 취소는 글자만 있는 `.btn-plain`.
+> - **화면 첫머리**(홈과 지원하기 제외)는 `.page-top` 안에 `.page-title`(64)과 `.page-lead`(21), 모두 가운데. **마지막 권유**는 `features/common/PageEnd.tsx`(옅은 회색, 꼬리말과 한 면). 하나를 고르는 칩은 `features/common/Chips.tsx`(고른 것만 검정. 목록 위에서는 `scroll` 로 폰에서 옆으로 민다). 본보기는 소개(`features/pages/CommunityPage.tsx`).
+> - **폼**: 입력칸 높이 56, 테두리 `--input-line`, 이름표는 칸 위, 필수가 아니면 '(선택)'. 고른 것은 주황(하나 고르기는 동그라미, 여러 개는 네모). 오류는 칸 아래에 무엇을 어떻게 고칠지 적습니다. 조각은 `features/form/`(입력칸 · `Choices` · `Select` · `useLeaveGuard`), 본보기는 지원서와 모집 글 쓰기(`features/teams/PostForm.tsx`).
+> - **끝났거나 할 수 없는 화면**은 `features/common/Notice.tsx`(한 구역만이면 같은 파일의 `Failed` · `Empty`), **팝업**은 `features/common/Dialog.tsx`(되돌릴 수 없는 일과 나갈 때만, 폰은 아래 시트), **순서**는 `features/common/StepList.tsx`. 뒤로 가기 · 취소는 글자만 있는 `.btn-plain`, 되돌릴 수 없는 일은 팝업 안에서만 `.btn-primary.btn-danger`(빨강). 찾은 말 표시는 `features/common/Highlight.tsx`.
 > - **머리말**: 72(폰 60). 로고와 이름 | 메뉴 네 개 · 검색 · 로그인. 폰은 메뉴 버튼을 누르면 흰 화면 가득 목록. 아래로 펼쳐지는 칸과 오른쪽 빠른 메뉴는 없앴습니다.
 > - **꼬리말**: 옅은 회색 면 가운데에 링크 한 줄, 주소 한 줄.
 > - **사진**: 한 장을 한 자리에만 쓰고 기수와 날짜를 적습니다. `features/common/CropPhoto.tsx` 의 `CropPhoto` · `PhotoCaption` 을 씁니다. 자르는 자리는 `PhotoCrop`(`content/home.ts`).
@@ -36,7 +36,7 @@
 > - **구성도 dcamp 를 따른다** (같은 날 2차). 부품은 `src/features/dcamp/`:
 >   - 소개는 2026-12-23 새 디자인으로 옮겨 dcamp 부품을 지웠습니다.
 >   - 지원하기는 2026-12-23 새 디자인으로 옮겨 dcamp 부품을 지웠습니다. 문구는 `src/content/recruits.ts`, 구역은 `src/features/pages/recruits/` 에 있습니다.
->   - 아카이브 · 팀원 찾기 = dcamp 'Story' · 'Startup' 목록 머리: `PageHero`(지금 위치 · 제목 40 · 한 줄 · 검정 띠 카드).
+>   - 아카이브와 팀원 찾기도 2026-12-23 새 디자인으로 옮겼습니다. `PageHero` 는 '준비 중' 페이지에만 남아 있습니다.
 >   - 홈: 첫 화면 · 지도 · 프로젝트는 그대로, 그 아래 dcamp 홈 조각 — 다가오는 일정 엇갈린 카드(`UpcomingCards`) · `ImpactSection` 숫자 카드 2 × 2 · `NewsBand` 소식 띠. (2026-11-16 홈 개편 뒤 쓰지 않아 2026-12-12 코드 삭제)
 >   - 머리말은 `data-band="dark"` 섹션 위에 있으면 검정 띠로 바뀐다 (SiteHeader `useOnDark`).
 >   - 주황 글자는 흰 바탕 대비 때문에 `--gen-text`(#C2410C), 큰 글자만 #E8590C. 검정 위 주황은 dcamp 그대로 #FF5E27.

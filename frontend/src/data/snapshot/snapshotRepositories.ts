@@ -3,21 +3,22 @@ import { CHAPTER, EVENTS, FAQS, PROJECTS, RECRUITING, SEMINARS } from '@/content
 import type { PreviewPlace, Repositories } from '@/data/repositories'
 import { REVIEWS, TEAMS_STATUS } from '@/data/mock/fixtures'
 import type { ArchiveDoc, Faq, PreviewItem, Project, ScheduleEvent, Seminar } from '@/domain/types'
-import { kstToday } from '@/lib/date'
+import { dotDate, kstToday } from '@/lib/date'
 import { withoutStalePlans } from '@/content/plan'
 import { PROTOTYPE } from '@/config/site'
+import { projectCover } from '@/features/pages/projects/exhibit'
 import { createSampleSeed } from '@/features/teams/data/sampleSeed'
 import { createKeywordSearch } from '@/services/search/keywordSearch'
 import { expandKeywords } from '@/services/search/synonyms'
 
-const dotDate = (ymd: string) => ymd.replaceAll('-', '.')
-
 function eventDateLabel(e: Pick<ScheduleEvent, 'date' | 'endDate'>): string {
   if (!e.endDate || e.endDate === e.date) return dotDate(e.date)
-  return `${dotDate(e.date)}~${e.endDate.slice(0, 4) === e.date.slice(0, 4) ? dotDate(e.endDate.slice(5)) : dotDate(e.endDate)}`
+  return `${dotDate(e.date)}~${e.endDate.slice(0, 4) === e.date.slice(0, 4) ? dotDate(e.endDate).slice(5) : dotDate(e.endDate)}`
 }
 
-/** 검색 대상: 행사 · 프로젝트 · 자주 묻는 질문. id 는 'event-' · 'project-' · 'faq-' 로 나눠 겹치지 않게 한다 */
+const latestFirst = (a: { date: string }, b: { date: string }) => b.date.localeCompare(a.date)
+
+/** 검색 대상: 행사 · 프로젝트 · 세미나 · 자주 묻는 질문 (행사와 세미나는 최근 것부터). id 는 'event-' · 'project-' · 'faq-' 로 나눠 겹치지 않게 한다 */
 export function buildArchive(
   events: readonly ScheduleEvent[] = EVENTS,
   projects: readonly Project[] = PROJECTS,
@@ -26,12 +27,13 @@ export function buildArchive(
 ): ArchiveDoc[] {
   const eventDocs = events
     .filter((e) => e.kind !== 'rest')
+    .sort(latestFirst)
     .map(
       (e): ArchiveDoc => ({
         id: `event-${e.id}`,
         place: e.place,
         title: e.title,
-        meta: [eventDateLabel(e), e.generation ? `${e.generation}기` : '', e.venue ?? ''].filter(Boolean).join(', '),
+        meta: [e.venue ?? KIND_LABEL[e.kind], e.generation ? `${e.generation}기` : '', eventDateLabel(e)].filter(Boolean).join(', '),
         keywords: expandKeywords(e.title, e.originalTitle, e.series, KIND_LABEL[e.kind], e.venue, e.generation ? `${e.generation}기` : '', e.date.slice(0, 4)),
       }),
     )
@@ -41,9 +43,10 @@ export function buildArchive(
       id: `project-${p.id}`,
       place: 'projects',
       title: p.name,
-      meta: [p.program, p.program.includes(String(p.year)) ? '' : String(p.year), p.generation ? `${p.generation}기` : '', p.status === 'in-progress' ? '진행 중' : '']
-        .filter(Boolean)
-        .join(', '),
+      meta: [p.generation ? `${p.generation}기` : '', p.program, p.program.includes(String(p.year)) ? '' : String(p.year)].filter(Boolean).join(', '),
+      ...(p.summary ? { summary: p.summary } : {}),
+      ...(projectCover(p) ? { image: projectCover(p)?.src } : {}),
+      tags: p.stack ?? [],
       keywords: expandKeywords(p.name, p.summary, p.program, ...(p.stack ?? []), String(p.year), p.generation ? `${p.generation}기` : '', '프로젝트 project'),
     }),
   )
@@ -52,17 +55,18 @@ export function buildArchive(
       id: `faq-${f.id}`,
       place: 'recruits',
       title: f.q,
-      meta: '자주 묻는 질문',
+      meta: '',
+      summary: f.a,
       keywords: expandKeywords(f.a, '질문 faq 지원 안내'),
     }),
   )
   // 세미나 발표: 제목 · 발표자 · 기수로 찾는다 (아카이브 '세미나'로 이어진다)
-  const seminarDocs = seminars.map(
+  const seminarDocs = [...seminars].sort(latestFirst).map(
     (s): ArchiveDoc => ({
       id: `seminar-${s.id}`,
       place: 'projects',
       title: s.title,
-      meta: [s.date.replaceAll('-', '.'), `${s.generation}기`, s.speaker].filter(Boolean).join(', '),
+      meta: [s.speaker && `${s.speaker} 발표`, `${s.generation}기`, dotDate(s.date)].filter(Boolean).join(', '),
       keywords: expandKeywords(s.title, s.speaker, `${s.generation}기`, s.date.slice(0, 4), '세미나 발표 자료 seminar'),
     }),
   )

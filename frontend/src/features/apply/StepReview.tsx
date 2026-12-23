@@ -4,7 +4,7 @@ import { APPLY_CONSENT, APPLY_STEP1, APPLY_STEP3 } from '@/content/apply'
 import { Chevron } from '@/features/common/Glyphs'
 import type { ApplyDraft, Consents, FormQuestion } from './data/types'
 import { APPLICANT_FIELDS, fullUrl, qKey, trackLabel } from './data/rules'
-import { Check, ErrorText } from './fields'
+import { Check, ErrorText } from '@/features/form/fields'
 import s from './apply.module.css'
 
 /** 답을 읽기 좋은 글로: 여러 개 고르기는 한 줄에 하나, 주소는 https:// 까지 */

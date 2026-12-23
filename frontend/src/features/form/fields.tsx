@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react'
-import { APPLY_STEP1 } from '@/content/apply'
+import type { ComponentProps, ReactNode } from 'react'
 import s from './fields.module.css'
+
+/**
+ * 입력 화면이 같이 쓰는 조각 (지원서 · 모집 글 쓰기). 모양은 fields.module.css.
+ */
 
 /** 오류 한 줄: 무엇을 어떻게 고칠지. 색만으로 알리지 않게 그림을 붙인다 */
 export function ErrorText({ children }: { children: ReactNode }) {
@@ -14,8 +17,9 @@ export function ErrorText({ children }: { children: ReactNode }) {
   )
 }
 
+/** 이름표 옆 '(선택)' */
 export function Optional() {
-  return <span className={s.optional}>{APPLY_STEP1.optional}</span>
+  return <span className={s.optional}>(선택)</span>
 }
 
 export interface ChoiceOption {
@@ -53,6 +57,18 @@ export function Choices({ id, labelId, options, value, multi = false, error, req
         </p>
       )}
     </>
+  )
+}
+
+/** 고르는 칸. 폰에서도 그 기기의 고르기 창이 열리게 실제 select 를 쓴다. small 은 목록 위 필터 (높이 48) */
+export function Select({ small = false, className = '', ...rest }: ComponentProps<'select'> & { small?: boolean }) {
+  return (
+    <span className={`${s.select} ${className}`} data-small={small || undefined}>
+      <select {...rest} className={s.input} />
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+        <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
   )
 }
 

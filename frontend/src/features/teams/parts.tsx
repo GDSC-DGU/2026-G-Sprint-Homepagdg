@@ -1,96 +1,201 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { useAuth } from '@/features/auth/authContext'
-import { closingSoon, deadlineLabel, initials, pageWindow, partShort } from './data/rules'
-import type { Author, RecruitStatus, TeamPartId, TeamsCategory } from './data/types'
+import type { UseQueryResult } from '@tanstack/react-query'
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { TEAMS_EXAMPLE, TEAMS_LIST, TEAMS_LOAD } from '@/content/teams'
+import { Highlight } from '@/features/common/Highlight'
+import { Failed, Notice } from '@/features/common/Notice'
+import { fill } from '@/features/home/homeData'
+import { excerpt } from '@/lib/text'
+import { authorLabel, dueBadge, initials, lineOf, pageWindow, partsLabel, timeAgo } from './data/rules'
+import { TEAMS_SAMPLE } from './data/teamsRepo'
+import type { Author, ListQuery, RecruitStatus, TeamPost, Ymd } from './data/types'
 import s from './teams.module.css'
 
-/**
- * 팀원 찾기 화면 조각: 분류 · 상태 · 파트 표시, 예시 안내, 쪽 번호, 팝업(되묻기).
- * 분류 색: 장소색과 같은 구글 4색을 글자 · 테두리에 쓸 때는 흰 바탕 4.5:1 이상으로 짙게 (tokens.css 의 --place-*-text).
- */
-const CATEGORY_TONE: Record<TeamsCategory, string> = {
-  프로젝트: 'project',
-  스터디: 'study',
-  소모임: 'club',
-  공모전: 'contest',
-  기타: 'etc',
+/** 글로 갈 때 넘기는 것: 목록의 거르기 · 쪽(from), 목록에서 바로 왔는지(direct), 글 화면에 띄울 한 줄(flash) */
+export interface FromList {
+  from?: string
+  direct?: boolean
+  flash?: string
 }
 
-export function CategoryTag({ category }: { category: TeamsCategory }) {
+/** 화면 조각에 쓰는 선 그림 (24 격자, 글자색) */
+const PATHS = {
+  left: 'M15 5l-7 7 7 7',
+  right: 'M9 5l7 7-7 7',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.2 16.2L21 21',
+  x: 'M6 6l12 12M18 6L6 18',
+  filter: 'M4 6h16M7 12h10M10 18h4',
+  clip: 'M20 11.5l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.8 17a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6',
+  doc: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+} as const
+
+/** label 이 있으면 뜻이 있는 그림, 없으면 꾸밈 */
+export function Icon({ name, size = 20, label }: { name: keyof typeof PATHS; size?: number; label?: string }) {
   return (
-    <span className={s.cat} data-tone={CATEGORY_TONE[category]}>
-      <span className={s.tagText}>{category}</span>
+    <svg viewBox="0 0 24 24" width={size} height={size} className={s.icon} {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })} focusable="false">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}
+
+/** 마감까지 남은 날 배지 */
+export function DueTag({ post: p, today, big = false }: { post: { endDate: Ymd; status: RecruitStatus }; today: Ymd; big?: boolean }) {
+  const { label, tone } = dueBadge(p.endDate, p.status, today)
+  return (
+    <span className={s.tag} data-tone={tone} data-big={big || undefined}>
+      {label}
     </span>
   )
 }
 
-export function StatusTag({ status }: { status: RecruitStatus }) {
+/** 이름 동그라미 (이름 뒤 두 글자) */
+export function Avatar({ author }: { author: Author }) {
   return (
-    <span className={s.status} data-open={status === '모집중' || undefined}>
-      {/* 저장 값은 '모집중', 보이는 글자는 '모집 중' (거르기 단추와 같게) */}
-      <span className={s.tagText}>{status === '모집중' ? '모집 중' : status}</span>
-    </span>
-  )
-}
-
-/** 마감까지 남은 날: 'D-5' · '오늘 마감'. 3일 안이면 빨갛게 (마감 임박) */
-export function DeadlineTag({ endDate, status, today }: { endDate: string; status: RecruitStatus; today: string }) {
-  const label = deadlineLabel(endDate, status, today)
-  if (!label) return null
-  return (
-    <span className={`${s.deadline} num`} data-soon={closingSoon(endDate, status, today) || undefined}>
-      <span className={s.tagText}>{label}</span>
-    </span>
-  )
-}
-
-/** 새 글 (24시간 안) */
-export function NewTag() {
-  return (
-    <span className={s.newTag}>새 글</span>
-  )
-}
-
-/** 이름 동그라미 (이름 뒤 두 글자). 옅은 회색 한 가지 · 글자 13px 이상 (이름마다 다른 파스텔색은 뺐다: 화면 검토 2026-11-05) */
-export function Avatar({ author, size = 32 }: { author: Author; size?: number }) {
-  return (
-    <span className={s.avatar} style={{ width: size, height: size, fontSize: 13 }} aria-hidden="true">
+    <span className={s.avatar} aria-hidden="true">
       {initials(author.name)}
     </span>
   )
 }
 
-/** 구하는 파트: 'Frontend' 'Backend' 칸. 고르지 않았으면 '파트 무관' */
-export function PartTags({ parts, compact = false }: { parts: readonly TeamPartId[]; compact?: boolean }) {
-  if (parts.length === 0) return <span className={s.partsAny}>{compact ? '무관' : '파트 무관'}</span>
+/** 넓은 화면과 폰에서 다른 문구 */
+export function Fit({ text, short }: { text: string; short: string }) {
   return (
-    <span className={s.parts} lang="en">
-      {parts.map((p) => (
-        <span key={p} className={s.part}>
-          <span className={s.tagText}>{partShort(p)}</span>
-        </span>
-      ))}
-    </span>
+    <>
+      <span className={s.wide}>{text}</span>
+      <span className={s.phone}>{short}</span>
+    </>
   )
 }
 
-/** 예시 화면 안내 (백엔드 연결 전). 로그인하면 글쓰기 · 댓글 · 수정을 직접 해 볼 수 있다고 알려 준다 */
-export function SampleNotice({ compact = false }: { compact?: boolean }) {
-  const { mode, status } = useAuth()
+/** 예시 화면 안내 한 줄 (백엔드가 생기면 사라진다) */
+export function SampleLine({ text, short = text }: { text: string; short?: string }) {
+  if (!TEAMS_SAMPLE) return null
   return (
-    <aside className={s.sample} aria-label="예시 화면 안내">
-      <span className="sample-badge">예시</span>
-      <p>
-        {compact ? (
-          '아래 글은 실제 모집 글이 아닌 예시입니다. 쓴 글은 이 탭에만 남고 새로고침하면 사라집니다.'
-        ) : (
-          <>
-            게시판을 준비하는 동안 보여 드리는 예시 화면입니다. 아래 글은 실제 모집 글이 아니고, 새로 쓴 글과 댓글은 이 탭에만 남아 새로고침하면 사라집니다.
-          </>
-        )}
-        {status !== 'member' && (mode === 'example' ? ' 써 보려면 로그인 화면의 [예시 회원으로 로그인]으로 들어오면 됩니다.' : ' 로그인하면 글쓰기와 댓글을 써 볼 수 있습니다.')}
+    <p className={s.sample}>
+      <Fit text={text} short={short} />
+    </p>
+  )
+}
+
+/** 뒤로 가는 링크 + 예시 안내 (글 보기 위) */
+export function BackLink({ to, children, onClick }: { to: string; children: ReactNode; onClick?: (e: MouseEvent) => void }) {
+  return (
+    <Link className={s.back} to={to} onClick={onClick}>
+      <Icon name="left" />
+      {children}
+    </Link>
+  )
+}
+export function PostTop({ children }: { children: ReactNode }) {
+  return (
+    <div className={s.topRow}>
+      {children}
+      <SampleLine text={TEAMS_EXAMPLE.post} short={TEAMS_EXAMPLE.postShort} />
+    </div>
+  )
+}
+
+interface RowProps {
+  posts: readonly TeamPost[]
+  from: string
+  today: Ymd
+  now: number
+  /** 찾는 말 (소문자) */
+  words?: readonly string[]
+  sort?: ListQuery['sort']
+  /** 글 보기 아래 '모집 중인 다른 글': 넓은 화면에서 작성자 칸을 뺀다 */
+  brief?: boolean
+}
+
+/**
+ * 글 줄 목록. 줄 전체가 링크다.
+ * 넓은 화면: 배지 | 제목 · 본문 한 줄 · 분류와 조건 | 작성자 · 시각과 댓글. 폰: 배지와 분류 | 작성자와 시각 → 제목 → 본문 한 줄 → 조건과 댓글.
+ */
+export function PostRows({ posts, from, today, now, words = [], sort, brief = false }: RowProps) {
+  const room = window.innerWidth < 768 ? 16 : 40
+  return (
+    <ul className={s.rows} data-brief={brief || undefined}>
+      {posts.map((p) => {
+        const ago = timeAgo(p.createdAt, now)
+        const tail = sort === 'views' ? fill(TEAMS_LIST.views, { n: p.views }) : fill(TEAMS_LIST.comments, { n: p.commentCount })
+        const clip = p.attachments.length > 0 && <Icon name="clip" size={18} label={TEAMS_LIST.clip} />
+        return (
+          <li key={p.id}>
+            <Link to={`/teams/${p.id}`} state={{ from, direct: !brief } satisfies FromList} className={s.row} data-closed={p.status === '마감' || undefined}>
+              <span className={s.rowTag}>
+                <DueTag post={p} today={today} />
+                <span className={s.phone}>{p.category}</span>
+              </span>
+              <span className={s.rowTitle}>
+                <Highlight text={p.title} words={words} />
+                {clip && <span className={s.wide}>{clip}</span>}
+              </span>
+              <span className={s.rowLine}>
+                <Highlight text={excerpt(lineOf(p.content, words), words, room)} words={words} />
+              </span>
+              <span className={s.rowMeta}>
+                <span className={s.wide}>{p.category}</span>
+                <span>{partsLabel(p.parts)}</span>
+                {p.headcount && <span>{fill(TEAMS_LIST.people, { n: p.headcount })}</span>}
+                <span className={s.phone}>{tail}</span>
+              </span>
+              <span className={s.rowSide}>
+                <span className={s.wide}>
+                  <b>
+                    <Highlight text={authorLabel(p.author)} words={words} />
+                  </b>
+                  <span>{ago}</span>
+                  <span>{tail}</span>
+                </span>
+                <span className={s.phone}>
+                  {clip}
+                  <span>
+                    {p.author.name}, {ago}
+                  </span>
+                </span>
+              </span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
+ * 글을 아직 못 받았을 때: 불러오는 중(0.3초 안에 끝나면 보이지 않는다) · 인터넷 끊김 · 불러오지 못함.
+ * lines 는 자리만 보여 줄 줄 수
+ */
+export function LoadState({ query: q, lines = 5 }: { query: Pick<UseQueryResult, 'isError' | 'fetchStatus' | 'refetch'>; lines?: number }) {
+  if (q.isError)
+    return (
+      <Failed
+        title={TEAMS_LOAD.failed.title}
+        body={TEAMS_LOAD.failed.body}
+        action={
+          <button type="button" className="btn-secondary" onClick={() => void q.refetch()}>
+            {TEAMS_LOAD.failed.retry}
+          </button>
+        }
+      />
+    )
+  if (q.fetchStatus === 'paused') return <Failed title={TEAMS_LOAD.offline.title} body={TEAMS_LOAD.offline.body} />
+  return (
+    <div className={s.loading}>
+      <p className="visually-hidden" role="status">
+        {TEAMS_LOAD.loading}
       </p>
-    </aside>
+      {Array.from({ length: lines }, (_, i) => (
+        <div key={i} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -98,113 +203,29 @@ export function SampleNotice({ compact = false }: { compact?: boolean }) {
 export function Pagination({ page, pageCount, onPage }: { page: number; pageCount: number; onPage: (n: number) => void }) {
   if (pageCount <= 1) return null
   return (
-    <nav className={s.pager} aria-label="쪽 번호">
-      <button type="button" className={s.pageBtn} onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label="이전 쪽">
-        <Chevron dir="left" />
+    <nav className={s.pager} aria-label={TEAMS_LIST.pages}>
+      <button type="button" onClick={() => onPage(page - 1)} disabled={page <= 1} aria-label={TEAMS_LIST.prev}>
+        <Icon name="left" />
       </button>
       {pageWindow(page, pageCount).map((n) => (
-        <button key={n} type="button" className={`${s.pageBtn} num`} onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined}>
+        <button key={n} type="button" onClick={() => onPage(n)} aria-current={n === page ? 'page' : undefined}>
           {n}
-          <span className="visually-hidden">쪽</span>
+          <span className="visually-hidden">{TEAMS_LIST.page}</span>
         </button>
       ))}
-      <button type="button" className={s.pageBtn} onClick={() => onPage(page + 1)} disabled={page >= pageCount} aria-label="다음 쪽">
-        <Chevron dir="right" />
+      <button type="button" onClick={() => onPage(page + 1)} disabled={page >= pageCount} aria-label={TEAMS_LIST.next}>
+        <Icon name="right" />
       </button>
     </nav>
   )
 }
 
-function Chevron({ dir }: { dir: 'left' | 'right' }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={s.icon}>
-      <path d={dir === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
-    </svg>
-  )
-}
-
-export function SearchIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={s.icon}>
-      <circle cx="11" cy="11" r="6.5" />
-      <path d="M16 16l4.5 4.5" />
-    </svg>
-  )
-}
-
-/**
- * 팝업: 진짜 <dialog> + showModal (바깥은 누를 수 없고 초점이 안에 갇힌다. Esc 로 닫힘, 닫히면 연 버튼으로 초점이 돌아간다).
- * 팝업 안 오류는 팝업 안 글로 보여 준다.
- */
-export function Modal({ open, onClose, title, description, children, footer, onSubmit }: { open: boolean; onClose: () => void; title: ReactNode; description?: ReactNode; children?: ReactNode; footer: ReactNode; onSubmit?: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  const descId = useId()
+/** 일이 끝났거나 할 수 없을 때: 게시함 · 삭제함 · 없는 글 · 작성자가 아님. 바뀐 화면을 읽도록 제목으로 초점을 옮긴다 */
+export function EndNotice({ title, body, children }: { title: readonly string[]; body: readonly string[]; children: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    const d = ref.current
-    if (!d || typeof d.showModal !== 'function') return
-    if (open && !d.open) d.showModal()
-    if (!open && d.open) d.close()
-  }, [open])
-  return (
-    <dialog
-      ref={ref}
-      className={s.modal}
-      aria-labelledby={titleId}
-      aria-describedby={description ? descId : undefined}
-      onCancel={(e) => {
-        e.preventDefault()
-        onClose()
-      }}
-    >
-      <form
-        className={s.modalBody}
-        onSubmit={(e) => {
-          e.preventDefault()
-          e.stopPropagation()
-          onSubmit?.()
-        }}
-      >
-        <h2 id={titleId} className={s.modalTitle}>
-          {title}
-        </h2>
-        {description && (
-          <p id={descId} className={s.modalDesc}>
-            {description}
-          </p>
-        )}
-        {children}
-        <div className={s.modalFoot}>{footer}</div>
-      </form>
-    </dialog>
-  )
-}
-
-/** 되묻기 팝업 ('게시글을 삭제할까요?', '작성 중인 내용이 사라집니다.') */
-export function ConfirmDialog({ open, title, description, confirmLabel, cancelLabel = '취소', onConfirm, onClose, busy = false, error }: { open: boolean; title: ReactNode; description?: ReactNode; confirmLabel: string; cancelLabel?: string; onConfirm: () => void; onClose: () => void; busy?: boolean; error?: string | null }) {
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      onSubmit={onConfirm}
-      title={title}
-      description={description}
-      footer={
-        <>
-          <button type="button" className={`btn-secondary btn-sm ${s.lineBtn}`} onClick={onClose}>
-            {cancelLabel}
-          </button>
-          <button type="submit" className="btn-primary btn-sm" disabled={busy}>
-            {confirmLabel}
-          </button>
-        </>
-      }
-    >
-      {error && (
-        <p className={s.error} role="alert">
-          {error}
-        </p>
-      )}
-    </Modal>
-  )
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    ref.current?.focus({ preventScroll: true })
+  }, [])
+  return <Notice short titleRef={ref} title={title} lead={body} actions={children} />
 }

@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { PROTOTYPE } from '@/config/site'
 import { useAuth } from '@/features/auth/authContext'
 import type { TeamsRepository } from './repository'
 import { createSampleTeamsRepository } from './sampleRepository'
@@ -8,16 +7,11 @@ import type { ListQuery, PostInput, PostUpdate, Viewer } from './types'
 
 /**
  * 백엔드 API 가 생기기 전에는 예시 저장소(sampleRepository: 이 탭의 메모리, 새로고침하면 처음으로)를 쓴다.
- * TEAMS_SAMPLE 이면 화면 위에 '예시 화면' 안내가 붙고 머리 안내판이 '준비 중'을 말한다.
- * 프로토타입 보기(config/site.ts 의 PROTOTYPE: 개발 화면 · 휴대폰 미리보기)에서는 운영 중인 것처럼 안내 없이 보인다.
+ * TEAMS_SAMPLE 이면 화면마다 '예시 화면입니다' 한 줄이 붙는다: 지어낸 글이 실제 멤버 글처럼 보이지 않게
+ * (docs/CONTENT.md '지어낸 예시 글' 원칙, AI 티 점검 2026-11-05).
  * 백엔드가 생기면: http 구현을 만들어 아래 TEAMS_REPO 를 바꾸고, TEAMS_SAMPLE 을 false 로.
  */
-export const TEAMS_SAMPLE = !PROTOTYPE
-/**
- * 글이 예시 저장소에서 오는지 (백엔드 전에는 늘 그렇다). 프로토타입 보기(PROTOTYPE)에서도 '예시 글' 안내 한 줄은 붙인다:
- * 지어낸 글이 실제 멤버 글처럼 보이지 않게 (docs/CONTENT.md '지어낸 예시 글' 원칙, AI 티 점검 2026-11-05)
- */
-export const TEAMS_SAMPLE_DATA = true // 백엔드(http 구현)로 바꾸면 false
+export const TEAMS_SAMPLE: boolean = true
 
 const TEAMS_REPO: TeamsRepository = createSampleTeamsRepository()
 
@@ -39,9 +33,9 @@ export const teamsKeys = {
 /** 게시판은 자주 바뀌어서 30초가 지나면 다시 부른다 (전역 기본 5분) */
 const FRESH = 30_000
 
-export function useTeamsList(q: ListQuery) {
+export function useTeamsList(q: ListQuery, enabled = true) {
   const repo = useTeamsRepo()
-  return useQuery({ queryKey: teamsKeys.list(q), queryFn: () => repo.list(q), staleTime: FRESH, placeholderData: keepPreviousData })
+  return useQuery({ queryKey: teamsKeys.list(q), queryFn: () => repo.list(q), staleTime: FRESH, enabled, placeholderData: keepPreviousData })
 }
 
 export function useTeamsSummary() {
