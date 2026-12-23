@@ -11,7 +11,21 @@ import { CHAPTER } from '@/content'
  * 내용을 바꾸면 시행일을 새로 정하고, 지원서 동의란의 요약(content/apply.ts 의 APPLY_CONSENT)도 함께 맞춘다 (F-COM-005 규칙 4).
  */
 
-export type PolicyBlock = { kind: 'p'; text: string } | { kind: 'list'; items: readonly string[] } | { kind: 'table'; caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }
+/**
+ * p: 문단 · list: 점 목록 · terms: 이름과 내용 (href 가 있으면 내용이 링크) · table: 머리글이 있는 두 칸 표.
+ * 폰에서는 terms 와 table 모두 이름 아래에 내용이 온다 (features/pages/PrivacyPage).
+ */
+export type PolicyBlock =
+  | { kind: 'p'; text: string }
+  | { kind: 'list'; items: readonly string[] }
+  | { kind: 'terms'; items: readonly PolicyTerm[] }
+  | { kind: 'table'; caption: string; head: readonly [string, string]; rows: readonly (readonly [string, string])[] }
+
+export interface PolicyTerm {
+  name: string
+  text: string
+  href?: string
+}
 
 export interface PolicySection {
   /** 목차 · 링크용 (#retention) */
@@ -33,7 +47,7 @@ export const PRIVACY_OFFICER = { name: '이도윤', role: 'GDGoC DGU 4기 Organi
 
 /** 처리 위탁 · 국외 이전을 받는 곳 (모두 미국 회사) */
 export const PRIVACY_PROCESSORS = [
-  { name: 'Google LLC', service: 'Google Cloud', task: '홈페이지 운영 · 데이터 보관' },
+  { name: 'Google LLC', service: 'Google Cloud', task: '홈페이지 운영, 데이터 보관' },
   { name: 'Google LLC', service: 'Gemini', task: '지원서 평가 보조 (AI)' },
   { name: 'Google LLC', service: 'Gmail', task: '안내 메일 발송' },
   { name: 'Vercel Inc.', service: 'Vercel', task: '홈페이지 호스팅' },
@@ -54,11 +68,11 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     blocks: [
       { kind: 'p', text: '동아리는 다음 목적으로 개인정보를 처리하며, 목적이 바뀌면 미리 동의를 받는 등 필요한 조치를 합니다.' },
       {
-        kind: 'list',
+        kind: 'terms',
         items: [
-          '동아리원 모집: 지원서 접수, 서류 · 면접 심사, 면접 일정 안내, 전형 결과 안내, 최종 합격자의 회원 계정 생성',
-          '회원 관리: 초대 메일 발송, Google 계정 로그인, 본인 확인, 권한 관리',
-          '홈페이지 운영: 게시글 · 댓글의 작성자 표시와 관리, 부정 이용 방지',
+          { name: '동아리원 모집', text: '지원서 접수, 서류와 면접 심사, 면접 일정 안내, 전형 결과 안내, 최종 합격자의 회원 계정 생성' },
+          { name: '회원 관리', text: '초대 메일 발송, Google 계정 로그인, 본인 확인, 권한 관리' },
+          { name: '홈페이지 운영', text: '게시글과 댓글의 작성자 표시와 관리, 부정 이용 방지' },
         ],
       },
     ],
@@ -75,7 +89,7 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
           ['지원자', '이름, 학번, 학과, 이메일, 연락처(선택), 지원 파트, 지원서 질문에 대한 응답(링크 포함)'],
           ['회원', '이름, 학번, 이메일, 기수'],
           ['Google 로그인', 'Google 계정 고유 식별자, 로그인 이메일'],
-          ['게시판 이용', '작성한 게시글 · 댓글 · 첨부파일'],
+          ['게시판 이용', '작성한 게시글, 댓글, 첨부파일'],
           ['자동으로 생기는 정보', '접속 기록(IP 주소, 접속 일시 등), 쿠키'],
         ],
       },
@@ -96,7 +110,7 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
           ['로그인 기록', '로그아웃하거나 로그인 시간이 끝날 때까지'],
         ],
       },
-      { kind: 'p', text: "회원 정보를 파기한 뒤에도 그 회원이 쓴 게시글 · 댓글은 남을 수 있으며, 작성자는 '탈퇴된 사용자'로 표시합니다." },
+      { kind: 'p', text: "회원 정보를 파기한 뒤에도 그 회원이 쓴 게시글과 댓글은 남을 수 있으며, 작성자는 '탈퇴된 사용자'로 표시합니다." },
     ],
   },
   {
@@ -104,10 +118,10 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     title: '개인정보의 파기 절차 및 방법',
     blocks: [
       {
-        kind: 'list',
+        kind: 'terms',
         items: [
-          '파기 절차: 보유 기간이 지난 개인정보는 지체 없이 파기하고, 파기한 내역을 기록합니다.',
-          '파기 방법: 전자적 파일 형태의 정보는 복구할 수 없는 방법으로 삭제합니다. 종이에 출력한 정보는 분쇄하거나 소각합니다.',
+          { name: '파기 절차', text: '보유 기간이 지난 개인정보는 지체 없이 파기하고, 파기한 내역을 기록합니다.' },
+          { name: '파기 방법', text: '전자적 파일 형태의 정보는 복구할 수 없는 방법으로 삭제합니다. 종이에 출력한 정보는 분쇄하거나 소각합니다.' },
         ],
       },
     ],
@@ -126,7 +140,7 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
         kind: 'table',
         caption: '수탁자와 위탁 업무',
         head: ['수탁자', '위탁 업무'],
-        rows: PRIVACY_PROCESSORS.map((p) => [`${p.name} (${p.service})`, p.task]),
+        rows: PRIVACY_PROCESSORS.map((p) => [`${p.name} (${p.service})`, p.task] as const),
       },
       { kind: 'p', text: '수탁자가 위탁 업무 외에 개인정보를 처리하지 않도록 하고, 안전하게 처리하는지 감독합니다. 수탁자나 위탁 업무가 바뀌면 이 처리방침으로 알립니다.' },
     ],
@@ -137,13 +151,13 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     blocks: [
       { kind: 'p', text: '위 수탁자는 해외 회사이므로, 위탁 업무를 위해 개인정보가 국외로 이전될 수 있습니다.' },
       {
-        kind: 'list',
+        kind: 'terms',
         items: [
-          '이전받는 자: Google LLC, Vercel Inc. (미국)',
-          '이전 항목: 위 처리 항목 중 위탁 업무에 필요한 항목',
-          '이전 시기 및 방법: 홈페이지를 이용할 때 네트워크를 통해 전송',
-          '이용 목적 및 보유 기간: 위탁 업무 수행, 위 보유 기간 동안',
-          '거부 방법: 국외 이전을 원하지 않으면 지원 · 회원 가입을 하지 않을 수 있습니다. 다만 이 경우 지원과 로그인을 할 수 없습니다.',
+          { name: '이전받는 자', text: 'Google LLC, Vercel Inc. (미국)' },
+          { name: '이전 항목', text: '위 처리 항목 중 위탁 업무에 필요한 항목' },
+          { name: '이전 시기 및 방법', text: '홈페이지를 이용할 때 네트워크를 통해 전송' },
+          { name: '이용 목적 및 보유 기간', text: '위탁 업무 수행, 위 보유 기간 동안' },
+          { name: '거부 방법', text: '국외 이전을 원하지 않으면 지원이나 회원 가입을 하지 않을 수 있습니다. 다만 이 경우 지원과 로그인을 할 수 없습니다.' },
         ],
       },
     ],
@@ -164,7 +178,7 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
   },
   {
     id: 'rights',
-    title: '정보주체의 권리 · 의무 및 행사 방법',
+    title: '정보주체의 권리, 의무 및 행사 방법',
     blocks: [
       {
         kind: 'list',
@@ -180,18 +194,18 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     title: '개인정보의 안전성 확보 조치',
     blocks: [
       {
-        kind: 'list',
+        kind: 'terms',
         items: [
-          '관리적 조치: 개인정보를 다루는 사람을 운영진으로 최소화하고, 처리 내역을 기록합니다.',
-          '기술적 조치: 개인정보는 암호화된 통신으로 주고받고, 접근 권한을 관리합니다.',
-          '물리적 조치: 개인정보는 수탁자의 보안 시설에 보관합니다.',
+          { name: '관리적 조치', text: '개인정보를 다루는 사람을 운영진으로 최소화하고, 처리 내역을 기록합니다.' },
+          { name: '기술적 조치', text: '개인정보는 암호화된 통신으로 주고받고, 접근 권한을 관리합니다.' },
+          { name: '물리적 조치', text: '개인정보는 수탁자의 보안 시설에 보관합니다.' },
         ],
       },
     ],
   },
   {
     id: 'cookies',
-    title: '자동으로 개인정보를 수집하는 장치의 설치 · 운영 및 거부',
+    title: '자동으로 개인정보를 수집하는 장치의 설치, 운영 및 거부',
     blocks: [
       {
         kind: 'list',
@@ -209,8 +223,11 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     blocks: [
       { kind: 'p', text: '개인정보 처리에 관한 문의, 불만 처리, 피해 구제는 아래로 연락해 주세요.' },
       {
-        kind: 'list',
-        items: [`성명: ${PRIVACY_OFFICER.name} (${PRIVACY_OFFICER.role})`, `이메일: ${PRIVACY_OFFICER.email}`],
+        kind: 'terms',
+        items: [
+          { name: '성명', text: `${PRIVACY_OFFICER.name} (${PRIVACY_OFFICER.role})` },
+          { name: '이메일', text: PRIVACY_OFFICER.email, href: `mailto:${PRIVACY_OFFICER.email}` },
+        ],
       },
     ],
   },
@@ -220,12 +237,12 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
     blocks: [
       { kind: 'p', text: '개인정보 침해에 대한 신고나 상담이 필요하면 아래 기관에 문의할 수 있습니다.' },
       {
-        kind: 'list',
+        kind: 'terms',
         items: [
-          '개인정보분쟁조정위원회: 1833-6972 (www.kopico.go.kr)',
-          '개인정보침해신고센터: 118 (privacy.kisa.or.kr)',
-          '대검찰청: 1301 (www.spo.go.kr)',
-          '경찰청: 182 (ecrm.police.go.kr)',
+          { name: '개인정보분쟁조정위원회', text: '1833-6972 (www.kopico.go.kr)' },
+          { name: '개인정보침해신고센터', text: '118 (privacy.kisa.or.kr)' },
+          { name: '대검찰청', text: '1301 (www.spo.go.kr)' },
+          { name: '경찰청', text: '182 (ecrm.police.go.kr)' },
         ],
       },
     ],

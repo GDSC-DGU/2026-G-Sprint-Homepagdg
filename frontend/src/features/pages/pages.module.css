@@ -131,53 +131,6 @@
   color: var(--ink-700);
 }
 
-/* ── 갈 수 있는 곳 (찾을 수 없음 페이지): 줄 전체가 사이트 안 링크, 끝에 → ── */
-.destinations {
-  border-top: 1px solid var(--ink-900);
-}
-.destination {
-  display: grid;
-  grid-template-columns: 8.5em minmax(0, 1fr) auto;
-  column-gap: 24px;
-  align-items: baseline;
-  min-height: 56px;
-  padding: 15px 0;
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-}
-.destination::after {
-  content: '';
-  width: 16px;
-  height: 16px;
-  background: currentColor;
-  -webkit-mask: var(--icon-chevron) center / contain no-repeat;
-  mask: var(--icon-chevron) center / contain no-repeat;
-  align-self: center;
-  color: var(--ink-500);
-  transition: transform var(--dur-hover) var(--ease);
-}
-.destName {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 600 17px/26px var(--font-kr);
-}
-.destDesc {
-  font: 400 15px/24px var(--font-kr);
-  color: var(--ink-700);
-}
-@media (hover: hover) {
-  .destination:hover .destName {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 4px;
-  }
-  .destination:hover::after {
-    color: var(--ink-900);
-    transform: translateX(3px);
-  }
-}
-
 /* 상태 글자 ('준비 중'): 바탕 없이 1px 테두리 */
 .statusTag {
   display: inline-flex;
@@ -211,36 +164,6 @@
 }
 .notes li::before {
   content: '– ';
-}
-
-.path {
-  font: 500 13px/20px ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: var(--ink-900);
-  padding: 1px 6px;
-  border-radius: var(--r-tag);
-  background: var(--subtle);
-}
-
-/* ── 오류 화면 (머리말 없이 혼자) ── */
-.errorMain {
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding-top: 24px;
-}
-.errorBrand {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: 700 17px/1 var(--font-num);
-  letter-spacing: -0.01em;
-  text-decoration: none;
-}
-.errorActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 28px;
-  margin-top: 40px;
 }
 
 /* ── 태블릿 · 폰: 섹션 머리를 내용 위로 ── */
@@ -285,26 +208,5 @@
   }
   .meta {
     margin-top: 16px;
-  }
-  .destination {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 2px;
-  }
-  .destDesc {
-    grid-column: 1;
-  }
-  .destination::after {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .destination::after {
-    transition: none;
-  }
-  .destination:hover::after {
-    transform: none;
   }
 }

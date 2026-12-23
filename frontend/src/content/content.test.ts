@@ -10,7 +10,9 @@ import { ARCHIVE_SEMINARS, ARCHIVE_SPRINT, ARCHIVE_TOP, PROJECT_PAGE } from './a
 import { RECRUIT_ACTIONS, RECRUIT_ACTIVITIES, RECRUIT_END, RECRUIT_FAQ, RECRUIT_GUIDE, RECRUIT_HERO, RECRUIT_PARTS, RECRUIT_PROCESS, RECRUIT_VALUES, RECRUIT_VOICES } from './recruits'
 import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, RECRUIT_STRIP, type Activity } from './home'
 import { LOGIN, LOGIN_EXAMPLE, LOGIN_GOOGLE, LOGIN_IN_APP, LOGIN_STATES } from './login'
+import { NOT_FOUND, PAGE_ERROR } from './errors'
 import { photoById } from './photos'
+import { PRIVACY_INTRO, PRIVACY_SECTIONS } from './privacy'
 import { SEARCH, SEARCH_KINDS, SEARCH_PAGES, SEARCH_TRIES } from './search'
 import { SESSION_ENDED, SESSION_NOTICE, SIGNED_OUT, TEMPORARY_ERROR } from './session'
 import { TEAMS_COMMENT, TEAMS_EMPTY, TEAMS_ERRORS, TEAMS_EXAMPLE, TEAMS_LEAVE, TEAMS_LIST, TEAMS_LOAD, TEAMS_POST, TEAMS_REMOVE, TEAMS_TOP, TEAMS_WRITE } from './teams'
@@ -32,7 +34,7 @@ const NOT_SHOWN = new Set(['id', 'date', 'endDate', 'start', 'end', 'updatedAt',
   // 프로젝트의 GitHub 숫자 · 그림 경로 (언어 이름은 기술 이름처럼 그대로 보여 준다)
   'firstCommit', 'lastCommit', 'statsAsOf', 'languages', 'src',
   // 홈 문구(content/home.ts)의 사진 id · 자르는 자리 · 이동 주소
-  'photo', 'pos', 'to', 'ids'])
+  'photo', 'pos', 'to', 'ids', 'href'])
 
 /** public/project-images 에 실제로 있는 그림 파일 ('/public/project-images/x.webp') */
 const PUBLIC_IMAGES = new Set(Object.keys(import.meta.glob('/public/project-images/*')))
@@ -78,6 +80,8 @@ const SHOWN: Shown[] = [
   ...shownStrings({ TEAMS_TOP, TEAMS_EXAMPLE, TEAMS_LIST, TEAMS_EMPTY, TEAMS_LOAD, TEAMS_POST, TEAMS_COMMENT, TEAMS_REMOVE, TEAMS_WRITE, TEAMS_LEAVE, TEAMS_ERRORS }, 'content/teams.ts'),
   ...shownStrings({ LOGIN, LOGIN_STATES, LOGIN_GOOGLE, LOGIN_EXAMPLE, LOGIN_IN_APP }, 'content/login.ts'),
   ...shownStrings({ SESSION_NOTICE, SESSION_ENDED, SIGNED_OUT, TEMPORARY_ERROR }, 'content/session.ts'),
+  ...shownStrings({ NOT_FOUND, PAGE_ERROR }, 'content/errors.ts'),
+  ...shownStrings({ PRIVACY_INTRO, PRIVACY_SECTIONS }, 'content/privacy.ts'),
   ...shownStrings({ SEARCH, SEARCH_KINDS, SEARCH_PAGES, SEARCH_TRIES }, 'content/search.ts'),
 ]
 

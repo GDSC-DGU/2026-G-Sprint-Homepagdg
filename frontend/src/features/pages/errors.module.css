@@ -1,0 +1,87 @@
+/* 없는 주소(NotFoundPage)와 오류 화면(ErrorPage). 안내 부분은 common/Notice. 2026-12-23 새 디자인 */
+.others {
+  width: min(var(--w-form), 100%);
+  margin-top: 72px;
+  text-align: left;
+}
+.others h2 {
+  margin-bottom: 14px;
+  font: 700 24px/34px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.others li {
+  border-top: 1px solid var(--line);
+}
+.others li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.others a {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 76px;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.others b {
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.015em;
+}
+.others span {
+  font: 500 17px/25px var(--font-kr);
+  color: var(--ink-700);
+}
+.others svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ink-500);
+}
+
+/* 오류 화면: 머리말이 있던 자리에 로고만 */
+.top {
+  display: flex;
+  align-items: center;
+  height: var(--header-h);
+}
+.error {
+  padding-bottom: 104px;
+}
+.mail {
+  margin-top: 24px;
+  font: 500 17px/44px var(--font-kr);
+}
+
+@media (hover: hover) {
+  .others a:hover b {
+    color: var(--orange-text);
+  }
+}
+@media (max-width: 767px) {
+  .others {
+    margin-top: 56px;
+  }
+  .others h2 {
+    font-size: 22px;
+    line-height: 31px;
+  }
+  .others a {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: 2px;
+    min-height: 80px;
+  }
+  .others b {
+    font-size: 19px;
+  }
+  .others span {
+    grid-row: 2;
+    font-size: 16px;
+  }
+  .others svg {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+  }
+  .error {
+    padding-bottom: 76px;
+  }
+}

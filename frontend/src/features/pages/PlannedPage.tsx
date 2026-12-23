@@ -1,47 +1,17 @@
 import type { ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
 import { PAGE_PLANS, type PagePlan, type PagePlanId } from '@/config/pages'
-import { NAV_ORDER, PLACE_BY_ID, navLabel, placeColor } from '@/config/places'
+import { PLACE_BY_ID } from '@/config/places'
 import { SHOW_PLAN } from '@/config/site'
 import { CONTENT_UPDATED_AT } from '@/content'
-import type { PlaceId } from '@/domain/types'
 import { JoinStrip } from '@/features/common'
 import { PageHero } from '@/features/pagehero/PageHero'
 import { useToday } from '@/hooks/useToday'
 import { DetourLink } from './community/Signage'
 import { dateLabel } from './format'
-import { Mark, PageHead, Section } from './PageParts'
+import { NotFoundPage } from './NotFoundPage'
+import { Section } from './PageParts'
 import s from './pages.module.css'
 import { usePageTitle } from '@/hooks/usePageTitle'
-
-/** 지금 열려 있는 페이지와 그 페이지에서 볼 수 있는 것 */
-const OPEN_PAGES: Partial<Record<PlaceId, string>> = {
-  about: '캠퍼스 지도와 대표 프로젝트',
-  projects: '지난 프로젝트와 세미나 발표',
-  community: '다가오는 일정과 기수별 행사 기록',
-  teams: '프로젝트, 스터디 팀원 모집 글',
-  recruits: '지원 자격, 지난 모집 기록, 자주 묻는 질문',
-}
-
-/** 지금 볼 수 있는 페이지로 가는 줄 목록 (찾을 수 없음 페이지). 사이트 안 이동이라 화살표는 없다 */
-function Destinations() {
-  const ids = NAV_ORDER.filter((id) => OPEN_PAGES[id])
-  return (
-    <ul className={s.destinations}>
-      {ids.map((id) => (
-        <li key={id}>
-          <Link to={PLACE_BY_ID[id].path} className={s.destination}>
-            <span className={s.destName}>
-              <Mark color={placeColor(id)} />
-              {navLabel(id)}
-            </span>
-            <span className={s.destDesc}>{OPEN_PAGES[id]}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 /** 팀 내부용 기획 메모. 외부 방문자에게는 보이지 않는다 (SHOW_PLAN: npm run dev 또는 VITE_SHOW_PLAN=true) */
 function PlanNotes({ id, plan }: { id: PagePlanId; plan: PagePlan }) {
@@ -114,30 +84,6 @@ export function PlannedPage({ id }: { id: PagePlanId }) {
       {SHOW_PLAN && <PlanNotes id={id} plan={plan} />}
 
       <JoinStrip variant={id === 'teams' ? 'teams' : 'default'} />
-    </div>
-  )
-}
-
-/** 없는 주소. 머리말 · 꼬리말 안에서 보인다 */
-export function NotFoundPage() {
-  const { pathname } = useLocation()
-  usePageTitle('페이지 없음')
-  return (
-    <div className={`container ${s.page}`}>
-      <PageHead
-        wide
-        eyebrow={<span className="num">404</span>}
-        title="이 주소에는 페이지가 없습니다"
-        lead="주소가 바뀌었거나 없는 페이지입니다."
-        meta={
-          <>
-            요청한 주소 <code className={s.path}>{pathname}</code>
-          </>
-        }
-      />
-      <Section id="elsewhere" title="갈 수 있는 곳">
-        <Destinations />
-      </Section>
     </div>
   )
 }
