@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from '@/features/admin/data/common/accounts'
 import { AuthError, authModeFrom, createExampleAuthApi, createHttpAuthApi, EXAMPLE_MEMBERS, isSignedOutError } from './authApi'
-import { isInAppBrowser, loginPath, newerSession, parseSession, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
+import { isInAppBrowser, openOutsideHref } from '@/lib/inApp'
+import { loginPath, newerSession, parseSession, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
 
 const T0 = Date.parse('2026-11-18T06:00:00Z')
 const MIN = 60_000
@@ -84,6 +85,12 @@ describe('앱 안 브라우저 (외부 브라우저 안내 P-COM-011)', () => {
     expect(isInAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 312.0.0')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 NAVER(inapp; search; 2000; 12.1.0)')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 14; SM-S921N; wv) AppleWebKit/537.36 Version/4.0 Chrome/129.0 Mobile Safari/537.36')).toBe(true)
+  })
+  it('기본 브라우저로 여는 주소: 카카오톡과 안드로이드만, 나머지는 주소를 복사하게 한다', () => {
+    const url = 'https://gdg.example/recruits/apply?part=ai#x'
+    expect(openOutsideHref('Mozilla/5.0 (iPhone) KAKAOTALK 10.4.5', url)).toBe(`kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`)
+    expect(openOutsideHref('Mozilla/5.0 (Linux; Android 14; wv) Instagram 312.0', url)).toMatch(/^intent:\/\/gdg\.example\/recruits\/apply\?part=ai#Intent;scheme=https;/)
+    expect(openOutsideHref('Mozilla/5.0 (iPhone) Instagram 312.0', url)).toBeNull()
   })
   it('보통 브라우저는 아니다', () => {
     expect(isInAppBrowser('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36')).toBe(false)

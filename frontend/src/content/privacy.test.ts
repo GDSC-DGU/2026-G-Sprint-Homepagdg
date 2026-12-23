@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CHAPTER } from '@/content'
+import { APPLY_CONSENT } from './apply'
 import { koreanDate, PRIVACY_EFFECTIVE_DATE, PRIVACY_INTRO, PRIVACY_OFFICER, PRIVACY_PROCESSOR_SUMMARY, PRIVACY_PROCESSORS, PRIVACY_SECTIONS, type PolicyBlock } from './privacy'
 
 const textOf = (b: PolicyBlock): string[] => (b.kind === 'p' ? [b.text] : b.kind === 'list' ? [...b.items] : [b.caption, ...b.head, ...b.rows.flat()])
@@ -32,7 +33,7 @@ describe('개인정보 처리방침 (F-COM-005)', () => {
 
   it('처리 위탁: Google Cloud · Gemini · Gmail · Vercel', () => {
     expect(PRIVACY_PROCESSORS.map((p) => p.service)).toEqual(['Google Cloud', 'Gemini', 'Gmail', 'Vercel'])
-    expect(PRIVACY_PROCESSOR_SUMMARY).toBe('Google LLC (Google Cloud · Gemini · Gmail), Vercel Inc. (Vercel)')
+    expect(PRIVACY_PROCESSOR_SUMMARY).toBe('Google LLC (Google Cloud, Gemini, Gmail), Vercel Inc. (Vercel)')
   })
 
   it('명세의 보유 기간과 같다 (지원서 제출 후 1년 · 회원 비활성화 후 1년)', () => {
@@ -45,8 +46,14 @@ describe('개인정보 처리방침 (F-COM-005)', () => {
     for (const s of ['HttpOnly', '해시', '토큰', '오전 3시', 'PIN']) expect(t, s).not.toContain(s)
   })
 
-  it('AI 에는 이름 · 학번 · 학과 · 이메일을 보내지 않는다고 적는다 (F-RCT-004 규칙 2)', () => {
-    expect(allText.join('\n')).toContain('이름 · 학번 · 학과 · 이메일은 AI에 보내지 않습니다')
+  it('AI 에는 이름 · 학번 · 학과 · 이메일 · 연락처를 보내지 않는다고 적고, 지원서 동의란 요약도 같다 (F-RCT-004 규칙 2, F-COM-005 규칙 4)', () => {
+    expect(allText.join('\n')).toContain('이름, 학번, 학과, 이메일, 연락처는 AI에 보내지 않습니다')
+    expect(APPLY_CONSENT.aiList.join('\n')).toContain('이름, 학번, 학과, 이메일, 연락처는 보내지 않습니다')
+    const items = allText.find((t) => t.includes('지원서 질문에 대한 응답'))
+    for (const x of ['이름', '학번', '학과', '이메일', '연락처(선택)', '지원 파트']) {
+      expect(items, x).toContain(x)
+      expect(APPLY_CONSENT.summary[0].v, x).toContain(x)
+    }
   })
 
   it('AI 에 보낸 응답은 학습 · 개선에 쓰이지 않는다고 적는다 (Gemini 유료)', () => {

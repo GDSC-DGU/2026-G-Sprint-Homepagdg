@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { usePageTitle } from '@/hooks/usePageTitle'
+import { isInAppBrowser } from '@/lib/inApp'
 import { AuthError } from './authApi'
 import { useAuth } from './authContext'
 import { GOOGLE_CLIENT_ID, loadGoogleIdentity, waitForButtonFrame } from './googleIdentity'
-import { isInAppBrowser, safeNextPath, SESSION_EXPIRED, TEMPORARY_ERROR } from './session'
+import { safeNextPath, SESSION_EXPIRED, TEMPORARY_ERROR } from './session'
 import s from './auth.module.css'
 
 /**

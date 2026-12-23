@@ -87,7 +87,7 @@ _피함_: 다크 섹션, 배너 (배너는 아래 '검정 띠 카드')
 _피함_: 히어로 배너, 공지 카드
 
 **dcamp 부품**:
-dcamp.kr 구성을 따라 만든 부품 (`src/features/dcamp/`). 새 디자인으로 옮기면서 지우고 있고, 지금은 `Crumbs`(지원서 · 팀원 찾기의 현재 위치)만 남아 있습니다. 공통 부품은 `src/features/common/` (`StorySection` · `JoinStrip` · `PhotoStrip`, README.md).
+dcamp.kr 구성을 따라 만든 부품 (`src/features/dcamp/`). 새 디자인으로 옮기면서 지우고 있고, 지금은 `Crumbs`(팀원 찾기의 현재 위치)만 남아 있습니다. 공통 부품은 `src/features/common/` (`StorySection` · `JoinStrip` · `PhotoStrip`, README.md).
 
 **스냅샷**:
 서버가 없을 때 쓰는 저장소 안 JSON (`content/*.json`, `data/snapshot`). 서버가 생기면 `data/http` 로 바뀝니다.

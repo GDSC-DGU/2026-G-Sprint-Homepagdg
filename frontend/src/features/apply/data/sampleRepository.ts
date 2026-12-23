@@ -8,24 +8,13 @@ import type { ApplicationForm, ApplyState, CurrentRecruitment, FormQuestion } fr
 export const SAMPLE_RID = `rct_${RECRUITING.current.generation}`
 export const SAMPLE_TRACKS = ['FE', 'BE', 'AI', 'DESIGN'] as const
 
-/**
- * 예시 지원폼 문항 (API-RCT-002 모양 그대로). 운영진이 실제 지원폼을 게시하면 서버 문항으로 바뀐다.
- * 문항 타입 다섯 가지와 trackOnly 를 하나씩 보여 주려고 넣은 예시다.
- */
+/** 예시 지원폼 문항 (API-RCT-002 모양 그대로). 운영진이 실제 지원폼을 게시하면 서버 문항으로 바뀐다 */
 export const SAMPLE_QUESTIONS: readonly FormQuestion[] = [
-  { questionId: 'q-motivation', type: 'LONG_TEXT', title: '지원 동기를 적어 주세요.', description: '500자 이내', required: true, maxLength: 500 },
-  { questionId: 'q-experience', type: 'LONG_TEXT', title: '팀으로 무언가를 만들어 본 경험과 그때 맡은 역할을 적어 주세요.', required: true, maxLength: 1000 },
-  { questionId: 'q-plan', type: 'LONG_TEXT', title: '이번 기수에서 해 보고 싶은 활동과 그 이유를 적어 주세요.', required: true, maxLength: 1000 },
-  {
-    questionId: 'q-session',
-    type: 'SINGLE_CHOICE',
-    title: '정기 세션(매주 화요일 18:00)에 참석할 수 있나요?',
-    required: true,
-    options: ['모두 참석할 수 있음', '대부분 참석할 수 있음', '참석이 어려운 주가 있음'],
-  },
-  { questionId: 'q-interest', type: 'MULTI_CHOICE', title: '관심 있는 활동을 모두 골라 주세요.', required: false, options: ['정기 세션', 'G-Sprint', '스터디', '해커톤 · 공모전'] },
-  { questionId: 'q-fe-work', type: 'URL', title: '직접 만든 화면을 볼 수 있는 주소', description: 'Frontend 지원자만. 배포 주소나 GitHub', required: false, trackOnly: ['FE'] },
-  { questionId: 'q-link', type: 'URL', title: 'GitHub · 포트폴리오 주소', required: false },
+  { questionId: 'q-motivation', type: 'LONG_TEXT', title: '지원 동기를 알려 주세요.', description: '활동하면서 이루고 싶은 목표를 구체적으로 작성해 주세요.', required: true, maxLength: 500 },
+  { questionId: 'q-experience', type: 'LONG_TEXT', title: '팀으로 무언가를 만들어 본 경험과 그때 맡은 역할을 알려 주세요.', description: '어려웠던 점과 해결한 과정도 함께 작성해 주세요.', required: true, maxLength: 1000 },
+  { questionId: 'q-plan', type: 'LONG_TEXT', title: '이번 기수에서 해 보고 싶은 활동과 그 이유를 알려 주세요.', description: '참여할 수 있는 시간도 함께 작성해 주세요.', required: true, maxLength: 1000 },
+  { questionId: 'q-session', type: 'SINGLE_CHOICE', title: '정기 세션(매주 화요일 18:00)에 참석할 수 있나요?', required: true, options: ['매주 참석할 수 있음', '가끔 빠질 수 있음', '자주 빠질 수 있음'] },
+  { questionId: 'q-link', type: 'URL', title: 'GitHub 또는 포트폴리오 링크', description: '없으면 입력하지 않아도 됩니다.', required: false },
 ]
 
 export interface SampleOptions {
@@ -112,7 +101,7 @@ export function createSampleApplyRepository({ now = () => Date.now(), delay = 30
         studentIds.add(req.applicant.studentId)
         emails.add(email)
         seq += 1
-        return { aid: `a_sample_${seq}`, submittedAt: new Date(now()).toISOString() }
+        return { aid: `예시-${String(seq).padStart(4, '0')}`, submittedAt: new Date(now()).toISOString() }
       }),
   }
 }

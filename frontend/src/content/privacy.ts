@@ -8,7 +8,7 @@ import { CHAPTER } from '@/content'
  * - 처리 위탁 · 국외 이전 · 보호책임자 · 시행일: 4기 Organizer 2026-11-20 확정
  * - AI 채점은 Gemini API 유료(결제 연결) 사용, 가장 싼 모델 (4기 Organizer 2026-11-20). 유료는 보낸 내용을 Google 이 개선에 쓰지 않아 위탁으로 적는다.
  *   무료로 바꾸면 Google 이 개선에 쓰고 사람이 검토할 수 있어(Gemini API 추가 약관 'Unpaid Services'), 제3자 제공으로 다시 적어야 한다.
- * 내용을 바꾸면 시행일을 새로 정하고, 지원서 동의란의 요약(features/apply/ApplyPage.tsx)도 함께 맞춘다 (F-COM-005 규칙 4).
+ * 내용을 바꾸면 시행일을 새로 정하고, 지원서 동의란의 요약(content/apply.ts 의 APPLY_CONSENT)도 함께 맞춘다 (F-COM-005 규칙 4).
  */
 
 export type PolicyBlock = { kind: 'p'; text: string } | { kind: 'list'; items: readonly string[] } | { kind: 'table'; caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }
@@ -39,9 +39,9 @@ export const PRIVACY_PROCESSORS = [
   { name: 'Vercel Inc.', service: 'Vercel', task: '홈페이지 호스팅' },
 ] as const
 
-/** 지원서 동의란 · 관리자 미리보기 요약용 한 줄: 'Google LLC (Google Cloud · Gemini · Gmail), Vercel Inc. (Vercel)' */
+/** 지원서 동의란 · 관리자 미리보기 요약용 한 줄: 'Google LLC (Google Cloud, Gemini, Gmail), Vercel Inc. (Vercel)' */
 export const PRIVACY_PROCESSOR_SUMMARY = [...new Set(PRIVACY_PROCESSORS.map((p) => p.name))]
-  .map((name) => `${name} (${PRIVACY_PROCESSORS.filter((p) => p.name === name).map((p) => p.service).join(' · ')})`)
+  .map((name) => `${name} (${PRIVACY_PROCESSORS.filter((p) => p.name === name).map((p) => p.service).join(', ')})`)
   .join(', ')
 
 export const PRIVACY_INTRO =
@@ -72,7 +72,7 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
         caption: '구분별 처리 항목',
         head: ['구분', '항목'],
         rows: [
-          ['지원자', '이름, 학번, 학과, 이메일, 지원서 질문에 대한 응답(링크 포함)'],
+          ['지원자', '이름, 학번, 학과, 이메일, 연락처(선택), 지원 파트, 지원서 질문에 대한 응답(링크 포함)'],
           ['회원', '이름, 학번, 이메일, 기수'],
           ['Google 로그인', 'Google 계정 고유 식별자, 로그인 이메일'],
           ['게시판 이용', '작성한 게시글 · 댓글 · 첨부파일'],
@@ -155,9 +155,9 @@ export const PRIVACY_SECTIONS: readonly PolicySection[] = [
       {
         kind: 'list',
         items: [
-          '지원서 응답 일부를 AI로 분석해 운영진이 참고할 점수를 만듭니다. 이름 · 학번 · 학과 · 이메일은 AI에 보내지 않습니다.',
+          '지원서 응답 일부를 AI로 채점해 운영진이 참고할 점수를 만듭니다. 이름, 학번, 학과, 이메일, 연락처는 AI에 보내지 않습니다.',
           'AI(Google Gemini)에 보낸 응답은 Google의 AI 학습이나 서비스 개선에 쓰이지 않습니다.',
-          '합격 여부는 운영진이 결정합니다. AI 분석에 대한 문의는 아래 개인정보 보호책임자에게 할 수 있습니다.',
+          '합격 여부는 운영진이 결정합니다. AI 채점에 대한 문의는 아래 개인정보 보호책임자에게 할 수 있습니다.',
         ],
       },
     ],

@@ -1,6 +1,7 @@
 import { RECRUITING } from '@/content'
 import type { RecruitStatus } from '@/content/recruitingStatus'
 import { RECRUIT_PROCESS } from '@/content/recruits'
+import { StepList, type StepItem } from '@/features/common/StepList'
 import { fill } from '@/features/home/homeData'
 import { dotSpan } from './status'
 import k from './process.module.css'
@@ -45,7 +46,8 @@ function LastTime({ gen }: { gen: number }) {
 /** 이번 모집 과정: 번호와 세로 선. 지원서를 받는 동안에는 첫 단계가 주황. 관리자에서 올린 포스터가 있으면 넓은 화면에서 옆에 보인다 */
 function Steps({ st }: { st: RecruitStatus }) {
   const { title, steps } = RECRUIT_PROCESS.open
-  const now = st.state === 'open' ? 0 : -1
+  const span = st.deadline ? (st.opensAt ? dotSpan(st.opensAt, st.deadline) : `~${dotSpan(st.deadline)}`) : '모집 기간'
+  const list = steps.map((x, i): StepItem => ({ ...x, when: fill(x.when, { span }), state: i === 0 && st.state === 'open' ? 'now' : undefined }))
   return (
     <section id="process" className="band soft" aria-labelledby="process-title">
       <div className="container">
@@ -57,26 +59,7 @@ function Steps({ st }: { st: RecruitStatus }) {
           </h2>
         </div>
         <div className={k.plan}>
-          <ol className={k.steps}>
-            {steps.map((s, i) => (
-              <li key={s.name} className={k.step} aria-current={i === now ? 'step' : undefined}>
-                <span className={k.no} aria-hidden="true">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3>{s.name}</h3>
-                  <p className={k.stepWhen}>{fill(s.when, { span: st.deadline ? (st.opensAt ? dotSpan(st.opensAt, st.deadline) : `~${dotSpan(st.deadline)}`) : '모집 기간' })}</p>
-                  <p>
-                    {s.body.map((line) => (
-                      <span key={line} className={k.line}>
-                        {line}{' '}
-                      </span>
-                    ))}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <StepList className={k.steps} steps={list} />
           {st.posterUrl && <img className={k.poster} src={st.posterUrl} alt={`${st.generation}기 모집 포스터`} loading="lazy" decoding="async" />}
         </div>
       </div>

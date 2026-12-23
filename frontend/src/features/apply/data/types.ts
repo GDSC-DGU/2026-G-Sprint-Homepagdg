@@ -97,12 +97,17 @@ export interface ApiFailure {
   message: string
 }
 
-/** 화면에서 쓰는 쓰던 지원서 (임시 보관 단위). 복수 선택 답은 배열 */
+/** 화면에서 쓰는 쓰던 지원서 (임시 보관 단위). 복수 선택 답은 배열. 보관할 때는 어느 단계였는지와 저장한 시각(ISO)도 남긴다 */
 export interface ApplyDraft {
   applicant: Applicant
   track: string
   answers: Record<string, string | string[]>
+  step?: ApplyStep
+  savedAt?: string
 }
+
+/** 1 기본 정보와 파트, 2 질문, 3 확인과 동의 */
+export type ApplyStep = 1 | 2 | 3
 
 /** 동의 두 개 (기능 명세 F-RCT-005). API 에는 privacyConsent 만 보낸다. AI 채점 동의는 화면 체크박스로만 받는다 (2026-11-17 결정, 서버로 보내지 않음) */
 export interface Consents {
