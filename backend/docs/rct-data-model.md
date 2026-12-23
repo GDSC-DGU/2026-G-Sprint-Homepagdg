@@ -264,6 +264,7 @@ stages: {
 - `sent` · `failed` 수(RCT-025)는 저장하지 않고 `status`별 `count()`로 구합니다. 재발송으로 성공하면 자동으로 옮겨 세어집니다.
 - 실패 목록의 `name`은 응답 때 지원서에서 읽습니다(개인정보를 작업 문서에 복사하지 않음).
 - 받는 주소는 발송 시점의 지원서 이메일입니다(RCT-026 규칙).
+- 메일 발송은 AUTH 담당(B)이 구현하는 공통 Gmail API 발송 기능을 재사용합니다. 모집 결과 메일의 발송 상태와 전형 결과 고정은 RCT에서 관리하며, 회원 초대 상태는 [AUTH 데이터 모델](firestore-data-model.md#3-3-authinvitationstokenhash--google-연결-초대)의 `authInvitations`에서 관리합니다.
 
 ## 4. 주요 쓰기 흐름 (트랜잭션 경계)
 
@@ -273,6 +274,7 @@ stages: {
 | RCT-011 게시 | 기준 버전 확인 → 폼 버전 `PUBLISHED` → 회차 `publishedFormVersion` 갱신 | |
 | RCT-013 기준 저장 | 회차 읽기 → 문항 검사용 폼 읽기 → 새 기준 버전 생성 → 회차 `currentCriteriaVersion` 갱신 | `needsRescore`는 저장 후 집계 |
 | RCT-019 일괄 결과 | 최대 500건이라 **배치 쓰기**를 나눠 실행. 건별로 지원서 갱신 + 이력 | 건별 성공 · 제외를 모아 응답 |
+| RCT-027 회원 등록 | AUTH-010 공통 회원 등록 서비스에서 학번 · 정규화한 등록 이메일의 고유 키와 회원을 함께 생성 | 회원 등록 커밋 후 초대 메일 발송. 중복은 `ALREADY_MEMBER`, 회원 등록 성공 후 발송 실패 또는 수락 여부 불명은 `INVITATION_FAILED`로 처리. 초대 결과는 AUTH에서, 지원서의 `member` 처리 결과는 RCT에서 기록 |
 | RCT-028 채점 시작 | `PENDING`이면 `RUNNING` + 새 `runId` · `startedAt` 기록. 이미 `RUNNING`이면 건너뜀 | |
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
 | RCT-031 멈춘 채점 | 지원서마다 따로: 여전히 멈춘 상태인지 다시 확인 → `PENDING` + `runId = null` + `requestedAt` 갱신. `RUNNING`에서 되돌리면 `attempts` +1(3회 초과면 `FAILED`) | 커밋 뒤 채점 작업 다시 등록. 등록 실패는 5분 뒤 다시 잡힘 |
@@ -305,7 +307,7 @@ stages: {
 
 | 상대 | 맞출 내용 |
 |---|---|
-| AUTH | `users/{userId}`의 `name` · `role`(`ADMIN`/`GENERAL`) · 활성 여부 필드 이름(RCT-021 면접관 검증), 현재 사용자 정보를 얻는 공통 코드, RCT-027에서 부를 회원 생성 진입점과 중복 기준(학번 · 이메일) |
+| AUTH | `users/{userId}`의 `name` · `role`(`ADMIN`/`GENERAL`) · 활성 여부 필드 이름(RCT-021 면접관 검증), 현재 사용자 정보를 얻는 공통 코드, RCT-027에서 재사용하는 AUTH-010 회원 생성 · 초대 서비스와 학번 · 정규화한 등록 이메일 중복 기준. RCT-029는 B 담당 공통 Gmail API 발송 기능을 사용 |
 | OPS | 포스터 파일 참조 방식(`posterFileId` vs URL 저장), OPS-011 개인정보 정리 때 지울 필드와 컬렉션(`applications`, `applicationKeys`, `reviews`, `history`, `recipients`) |
 | HOM | 모집 기간을 바꾸면 일정도 바뀌는 연결 방식(RCT-008) |
 | FE | 관리자 화면의 데이터 계층이 아직 예전 API(`ARC-*`)와 회차 없는 구조를 씀. `rid` 기준으로 맞추기 |
