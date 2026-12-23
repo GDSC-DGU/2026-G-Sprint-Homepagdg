@@ -5,6 +5,7 @@ import { PAGE_PLANS } from '@/config/pages'
 import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
 import { ABOUT_END, ABOUT_GENERATIONS, ABOUT_NOW, ABOUT_RECORD, ABOUT_TOP } from './about'
+import { ARCHIVE_SEMINARS, ARCHIVE_SPRINT, ARCHIVE_TOP, PROJECT_PAGE } from './archive'
 import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, type Activity } from './home'
 import { photoById } from './photos'
 import { CHAPTER, CONTENT_ISSUES, CONTENT_UPDATED_AT, EVENTS, FAQS, GENERATIONS, isPublicProject, PROJECTS, projectsBasis, PUBLIC_PROJECTS, RECRUITING } from '.'
@@ -65,6 +66,7 @@ const SHOWN: Shown[] = [
   ...shownStrings({ SCHEDULE, PREVIEWS, ARCHIVE }, 'data/mock/fixtures.ts'),
   ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END }, 'content/home.ts'),
   ...shownStrings({ ABOUT_TOP, ABOUT_NOW, ABOUT_RECORD, ABOUT_GENERATIONS, ABOUT_END }, 'content/about.ts'),
+  ...shownStrings({ ARCHIVE_TOP, ARCHIVE_SEMINARS, ARCHIVE_SPRINT, PROJECT_PAGE }, 'content/archive.ts'),
 ]
 
 /** 영어 · 숫자 · 닫는 괄호 뒤에 띄어 쓴 조사 ('G-Sprint 는', 'TTS 로', 'AI 가') */
@@ -123,6 +125,19 @@ describe('소개 문구 (content/about.ts)', () => {
         expect([p?.generation, p?.status, Boolean(p?.cover)], id).toEqual([g.n, 'done', true])
         expect(p?.tagline, id).toMatch(/니다\.$/)
       }
+  })
+})
+
+describe('아카이브 카드와 상세 문구 (content/projects.json)', () => {
+  it('공개 프로젝트는 모두 표지와 짧은 문장이 있고, 설명은 짧은 문장을 되풀이하지 않는다', () => {
+    for (const p of PUBLIC_PROJECTS) {
+      expect(p.cover, p.id).toBeTruthy()
+      expect(p.tagline, p.id).toMatch(/니다\.$/)
+      if (p.detail) {
+        expect(p.detail, p.id).toMatch(/니다\.$/)
+        expect(p.detail, p.id).not.toContain(p.tagline)
+      }
+    }
   })
 })
 

@@ -56,9 +56,9 @@ describe('아이콘 타일', () => {
   it('표지 그림이 없으면 그리지 않는다', () => {
     expect(projectIcon({ id: 'smile', name: 'Smile', cover: undefined })).toBeNull()
   })
-  it('이름 뒤 괄호 설명은 빼고, 누르면 자세히 보기 창으로', () => {
+  it('이름 뒤 괄호 설명은 빼고, 누르면 프로젝트 상세로', () => {
     const t = projectIcon({ id: 'todai', name: '토닥이 (TodAi)', cover })
-    expect(t).toMatchObject({ name: '토닥이', to: { pathname: '/archive', search: '?p=todai' }, width: 400, height: 400 })
+    expect(t).toMatchObject({ name: '토닥이', to: '/archive/todai', width: 400, height: 400 })
     expect(t?.src.endsWith('project-images/todai.webp')).toBe(true)
   })
 })

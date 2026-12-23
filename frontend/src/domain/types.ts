@@ -84,6 +84,8 @@ export interface Project {
   name: string
   /** 카드에 쓰는 아주 짧은 한 문장. 없으면 summary 를 쓴다 */
   tagline?: string
+  /** 상세 화면에서 tagline 아래에 붙는 설명. tagline 이 한 말은 되풀이하지 않는다. 없으면 비운다 */
+  detail?: string
   /** 한 줄 설명 (README 기준, 없으면 비움) */
   summary?: string
   /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … */
@@ -113,7 +115,7 @@ export interface Project {
   statsAsOf?: string
   /** 표지 그림. 없으면 화면이 이름 · 연도 · 언어 비율로 글자 표지를 그린다 */
   cover?: ProjectImage
-  /** 자세히 보기 창에 더 보여 줄 그림 (화면 캡처 · 구조도) */
+  /** 그 밖의 그림 (화면 캡처 · 구조도 · 로고). 화면에는 로고만 쓴다 */
   images?: ProjectImage[]
 }
 

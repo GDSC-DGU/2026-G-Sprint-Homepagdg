@@ -73,7 +73,7 @@ const icons = ['agriguard', 'todai', 'clarity'].map((id) => byId.get(id)).map((p
 <IconTile {...projectIcon(p)!} />                              // 한 장만
 ```
 
-- `projectIcon(p)` 는 표지 그림이 없으면 `null`(IconRow 가 건너뜀), 이름 뒤 괄호 설명을 빼고, 누르면 `/projects?p=id`(자세히 보기 창).
+- `projectIcon(p)` 는 표지 그림이 없으면 `null`(IconRow 가 건너뜀), 이름 뒤 괄호 설명을 빼고, 누르면 `/archive/<id>`(프로젝트 상세).
 - 화면 캡처 · 소개 그림(cover.kind 가 screen · promo)은 아이콘 크기에서 알아볼 수 없으니 줄에 넣지 않습니다 (`cover.kind === 'logo'` 만).
 - 작은 크기에서 가로 : 세로가 2 이상인 로고(InGlo · Bravication · Wave)는 `width` · `height` 를 보고 판을 가로로 늘립니다. 그래서 `projectIcon` 이 넘기는 `width` · `height` 를 지우지 마세요.
 - 그림은 `alt=""`, 링크 이름 = 보이는 프로젝트 이름. 타일 전체가 링크(44px 이상).

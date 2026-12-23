@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { PLACE_BY_ID } from '@/config/places'
 import { SITE } from '@/config/site'
-import { CHAPTER } from '@/content'
+import { CHAPTER, PROJECTS } from '@/content'
 import type { PlaceId } from '@/domain/types'
 import { pageTitle, SITE_TITLE } from '@/hooks/usePageTitle'
-import { routeFile, routeHtml, routeUrl, type SeoRoute } from '../../scripts/route-html.mjs'
+import { projectRoutes, routeFile, routeHtml, routeUrl, type SeoRoute } from '../../scripts/route-html.mjs'
 import INDEX from '../../index.html?raw'
 import ROBOTS from '../../public/robots.txt?raw'
 import SITEMAP from '../../public/sitemap.xml?raw'
@@ -54,6 +54,14 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
       expect(twice.match(/<noscript>/g)?.length, r.path).toBe(1)
       expect(twice.match(/<link rel="canonical"/g)?.length, r.path).toBe(1)
     }
+  })
+
+  it('프로젝트 상세: 완성 프로젝트마다 하나, 제목은 화면과 같고 설명이 비지 않는다', () => {
+    const list = projectRoutes(PROJECTS)
+    expect(list).toHaveLength(PROJECTS.filter((p) => p.status === 'done').length)
+    expect(list.find((r) => r.path === '/archive/artrun')?.title).toBe(pageTitle('ArtRun'))
+    expect(routeFile('/archive/artrun')).toBe('archive/artrun.html')
+    for (const r of list) expect(r.description, r.path).toBeTruthy()
   })
 
   it('글자 속 따옴표 · 꺾쇠는 HTML 로 바꿔 넣는다', () => {

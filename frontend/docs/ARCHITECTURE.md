@@ -124,8 +124,8 @@ flowchart LR
 
 ## 13. 하위 페이지의 계산은 화면 밖에서
 
-- 소개 '이번 주' · 매주 화요일 정기 세션 채우기(`pages/community/thisWeek.ts`), 기록 묶기(`archive.ts`), 지원 안내 한 해 · 네 파트(`pages/recruits/batches.ts` · `parts.ts`), 프로젝트 전시실 묶기 · 표지 고르기(`pages/projects/exhibit.ts`), G-Sprint 띠 단계 · 주장(`pages/projects/sprint.ts`)은 DOM 없이 계산하고 테스트합니다.
-- 프로젝트 자세히 보기 창은 브라우저 기본 `<dialog>` 이고, 열린 프로젝트를 주소 `?p=<id>` 에 남겨 링크로 공유됩니다. 라우터를 건드리지 않고 검색 매개변수만 씁니다.
+- 소개 '이번 주' · 매주 화요일 정기 세션 채우기(`pages/community/thisWeek.ts`), 지원 안내 한 해 · 네 파트(`pages/recruits/batches.ts` · `parts.ts`), 프로젝트 기수 묶음 · 표지 고르기(`pages/projects/generations.ts` · `exhibit.ts`), G-Sprint 단계(`pages/projects/sprint.ts`)은 DOM 없이 계산하고 테스트합니다.
+- 프로젝트 상세는 `/archive/<id>` 주소의 화면입니다. 예전 주소 `/archive?p=<id>` 는 그 화면으로 옮깁니다. 빌드할 때 프로젝트마다 HTML 을 하나씩 만들어(`scripts/route-html.mjs`) 링크를 공유하면 그 프로젝트의 이름과 설명이 보입니다.
 - 프로젝트 그림은 `teamCleared` 로 팀 확인 여부를 들고 다닙니다. `SHOW_UNCLEARED_IMAGES` 하나로 '확인된 그림만'으로 바꿀 수 있습니다.
 
 ## 14. 접근성에서 지킨 것

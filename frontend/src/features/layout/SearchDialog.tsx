@@ -20,7 +20,7 @@ interface Option {
   title: string
   meta: string
   sample?: boolean
-  /** 그 항목이 바로 보이는 주소 (프로젝트 자세히 보기 창 · 세미나 검색). 없으면 장소 페이지 */
+  /** 그 항목이 바로 보이는 주소 (프로젝트 상세 · 세미나 검색). 없으면 장소 페이지 */
   to?: string
 }
 

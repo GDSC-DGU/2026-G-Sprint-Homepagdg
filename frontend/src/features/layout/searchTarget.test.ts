@@ -9,8 +9,8 @@ const EV = [
 
 describe('검색 결과 → 그 항목이 보이는 주소', () => {
   it('프로젝트 · 세미나 · 질문', () => {
-    expect(targetOf({ id: 'project-yakjosim', title: '약조심', meta: '' }, '2026-11-05')).toBe('/archive?p=yakjosim')
-    const sem = targetOf({ id: 'seminar-x', title: 'TestCode', meta: '2025.03.27 · 2기 · 안성우' }, '2026-11-05')!
+    expect(targetOf({ id: 'project-yakjosim', title: '약조심', meta: '' }, '2026-11-05')).toBe('/archive/yakjosim')
+    const sem = targetOf({ id: 'seminar-x', title: 'TestCode', meta: '2025.03.27, 2기, 안성우' }, '2026-11-05')!
     expect(sem).toContain('view=seminars')
     expect(sem).toContain('gen=2')
     expect(sem.endsWith('#archive-views')).toBe(true)

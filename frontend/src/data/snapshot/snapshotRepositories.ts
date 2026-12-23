@@ -35,7 +35,7 @@ export function buildArchive(
         keywords: expandKeywords(e.title, e.originalTitle, e.series, KIND_LABEL[e.kind], e.venue, e.generation ? `${e.generation}기` : '', e.date.slice(0, 4)),
       }),
     )
-  // 자세히 보기 창이 열리는 완성 프로젝트만 (진행 중인 줄은 아카이브에 보이지 않는다: QA 2026-11-05)
+  // 상세 화면이 있는 완성 프로젝트만 (진행 중인 줄은 아카이브에 보이지 않는다: QA 2026-11-05)
   const projectDocs = projects.filter((p) => p.status === 'done').map(
     (p): ArchiveDoc => ({
       id: `project-${p.id}`,

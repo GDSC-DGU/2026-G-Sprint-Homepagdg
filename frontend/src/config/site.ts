@@ -42,7 +42,8 @@ export const RECRUIT_FACTS = [
 
 /**
  * 4기 G-Sprint 일정 (확정).
- * 발제 · 팀빌딩은 팀 계획, 10.13 은 공개 행사 'G-Sprint Kickoff: Team Meetings' (events.json 4th-sprint-kickoff) 와 같은 날이다.
+ * 발제 · 팀 구성은 팀 계획, 10.13 은 공개 행사 'G-Sprint Kickoff: Team Meetings' (events.json 4th-sprint-kickoff) 와 같은 날이다.
+ * 개발은 결과물 제출 마감(2027.01.08)까지. 데모데이가 미뤄지면서 마감도 늘었다.
  * 데모데이는 12.29 에서 2027.01.22 홈커밍으로 미뤄졌다. 선배 기수가 평가한다 (4기 Organizer 2026-12-22).
  */
 export const SPRINT = {
@@ -50,10 +51,10 @@ export const SPRINT = {
   demoDay: '2027-01-22',
   steps: [
     { label: '발제', when: '09.22', date: '2026-09-22' },
-    { label: '팀빌딩', when: '10.06', date: '2026-10-06' },
+    { label: '팀 구성', when: '10.06', date: '2026-10-06' },
     { label: '킥오프', when: '10.13', date: '2026-10-13' },
     { label: '중간 발표', when: '10.27', date: '2026-10-27' },
-    { label: '개발', when: '11월', date: '2026-11-03' },
+    { label: '개발', when: '11.03~01.08', date: '2026-11-03', endDate: '2027-01-08' },
     { label: '데모데이', when: '01.22', date: '2027-01-22', note: '홈커밍' },
   ],
 } as const

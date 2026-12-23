@@ -3,19 +3,20 @@ import { EVENTS } from '@/content'
 import type { ScheduleEvent, SearchHit } from '@/domain/types'
 import { seminarHref } from '@/features/pages/archive/seminars'
 import { DAYS_PARAM } from '@/features/pages/community/about'
+import { projectHref } from '@/features/pages/projects/links'
 
 /**
  * 검색 결과 id → 그 항목이 바로 보이는 주소 (QA 2026-11-05: 장소 페이지 맨 위로만 가던 것을 고침).
- * - 'project-<id>' → 아카이브 자세히 보기 창
- * - 'seminar-<id>' → 아카이브 세미나의 그 기수 탭에서 그 제목으로 찾은 화면 (기수는 meta '2025.04.03 · 2기 · 발표자' 에서)
+ * - 'project-<id>' → 프로젝트 상세
+ * - 'seminar-<id>' → 아카이브 세미나의 그 기수 탭에서 그 제목으로 찾은 화면 (기수는 meta '2025.04.03, 2기, 발표자' 에서)
  * - 'faq-<id>' → 지원 안내의 그 질문 (답이 펼쳐진다)
  * - 'event-<id>' → 다가오는 일정이면 소개의 일정, 지난 일정은 공개 행사 페이지(사이트 밖, 새 창). 행사 페이지가 없으면 소개의 지난 일정
  */
 export function targetOf(doc: Pick<SearchHit['doc'], 'id' | 'title' | 'meta'>, today: string, events: readonly Pick<ScheduleEvent, 'id' | 'date' | 'endDate' | 'url'>[] = EVENTS): string | undefined {
   const archive = PLACE_BY_ID.projects.path
-  if (doc.id.startsWith('project-')) return `${archive}?p=${encodeURIComponent(doc.id.slice('project-'.length))}`
+  if (doc.id.startsWith('project-')) return projectHref(doc.id.slice('project-'.length))
   if (doc.id.startsWith('seminar-')) {
-    const gen = Number(doc.meta?.match(/(?:^| )(\d+)기(?: |$)/)?.[1])
+    const gen = Number(doc.meta?.match(/(?:^| )(\d+)기(?=[ ,]|$)/)?.[1])
     return gen ? seminarHref({ generation: gen, title: doc.title }) : `${archive}?view=seminars#archive-views`
   }
   if (doc.id.startsWith('faq-')) return `${PLACE_BY_ID.recruits.path}#faq-${doc.id.slice('faq-'.length)}`
