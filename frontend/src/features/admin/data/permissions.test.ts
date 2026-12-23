@@ -5,7 +5,7 @@ import { AREA_ACCESS, areaOfPath, canAccessPath, canUseAdmin, PERMISSION_TABLE }
 describe('관리자 화면에 들어올 수 있는 계정 (F-AUTH-007 2 · 3)', () => {
   it('운영진(ADMIN)이고 활성인 계정만', () => {
     expect(canUseAdmin({ role: 'ADMIN', isActive: true }).allowed).toBe(true)
-    expect(canUseAdmin({ role: 'GENERAL', isActive: true })).toEqual({ allowed: false, reason: '운영진만 쓸 수 있는 페이지입니다.' })
+    expect(canUseAdmin({ role: 'GENERAL', isActive: true })).toEqual({ allowed: false, reason: '운영진만 사용할 수 있는 화면입니다.' })
     expect(canUseAdmin({ role: 'ADMIN', isActive: false }).allowed).toBe(false)
   })
 })

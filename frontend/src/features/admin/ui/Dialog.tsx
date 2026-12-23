@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import { Button } from './Button'
 import type { ConfirmText } from './confirmText'
+import { Facts } from './PageHeader'
 import { IconClose } from './icons'
 import s from './overlay.module.css'
 
@@ -184,6 +185,8 @@ export function ConfirmDialog({
   title,
   body,
   items,
+  unit = '개',
+  facts,
   confirmLabel,
   cancelLabel = '닫기',
   tone = 'default',
@@ -217,10 +220,15 @@ export function ConfirmDialog({
           {items.slice(0, ITEMS_SHOWN).map((t, i) => (
             <li key={i}>{t}</li>
           ))}
-          {items.length > ITEMS_SHOWN && <li>외 {items.length - ITEMS_SHOWN}개</li>}
+          {items.length > ITEMS_SHOWN && (
+            <li>
+              외 {items.length - ITEMS_SHOWN}
+              {unit}
+            </li>
+          )}
         </ul>
       ) : (
-        children
+        (facts && <Facts items={facts} />) ?? children
       )}
     </Dialog>
   )

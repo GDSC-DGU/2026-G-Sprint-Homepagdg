@@ -121,9 +121,11 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
             { key: 'actions', header: '관리', hideHeader: true, cell: (r) => <Button variant="secondary" size="xs" aria-label={`${r.title} 삭제`}>삭제</Button> }]} />
 ```
 - `fixed` 면 칸 너비가 고정되고(걸러도 흔들리지 않음) 너비를 비운 칸이 나머지를 가집니다. 긴 글자는 말줄임.
-- 표 밖의 `<Pagination>` · `<TotalCount>` 는 아직 옮기지 않은 화면(사용자 · 변경 이력 · 지원자)만 씁니다. 새 화면은 `TablePager`.
+- 표 밖의 `<Pagination>` · `<TotalCount>` 는 아직 옮기지 않은 화면(지원자)만 씁니다. 새 화면은 `TablePager`.
 - 표는 넓으면 자기 상자 안에서만 가로로 넘어갑니다 (`minWidth`, 기본 720). 페이지 전체 가로 넘침은 0 이어야 합니다.
 - 행을 눌러 이동(P-ARC-02)은 이름 칸에 진짜 `<Link>` 를 둡니다 (행 전체 onClick 만으로는 키보드가 못 갑니다).
+- 줄에 여는 버튼([수정])이 따로 있으면 `RowTitle` 에 `onOpen` 을 주지 않고 글자만 둡니다 (사용자).
+- 종류나 기간처럼 고를 것이 많은 거르기는 `<InlineSelect label="종류" width={216} … />`, 직접 고르는 기간은 `<DateRange … />`.
 - 같은 행의 버튼은 `aria-label` 에 무엇의 버튼인지 ('예시 멤버 01 수정').
 
 **팝업 · 확인 · 토스트**
@@ -140,7 +142,8 @@ toast.error(errorMessage(e))
 ```
 - `<dialog>` + showModal: 초점 가두기 · Esc · 닫으면 연 버튼으로 초점. 배경 클릭으로 닫지 않습니다. 닫을 수 없는 팝업은 `dismissible={false}`.
 - `size="side"`: 화면 오른쪽 판 (한 줄 자세히 · 추가와 수정). 쓰던 내용이 있으면 `guarded` 를 주고 `onClose` 에서 `leaveConfirm(editing, '닫기')` 로 묻습니다.
-- **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다).
+- **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다). 한 덩어리로 알릴 때는 `<Callout tone="warn|danger|info">` (저장하면 생기는 일 · 못 한 일 · 방금 한 일).
+- 확인 팝업에 누르기 전에 볼 값(받는 주소 등)은 `facts`, 대상이 사람이면 `unit: '명'`.
 - 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('글 3개 삭제하기'), 그만두는 버튼은 '닫기'(쓰던 글을 두고 나갈 때만 '계속 작성하기'). 단위: 개 · 명 · 건 · 장.
 
 **폼** — label · 도움말 · 오류가 입력 칸에 이어집니다. 비워도 되는 칸에는 `optional`('(선택)'이 붙음). 오류가 있으면 도움말 자리에 오류가 나옵니다. 제출 때 `focusFirstInvalid(formEl)`.

@@ -104,9 +104,9 @@ export function linkTodo(pendingLinks: number): AdminTodo | null {
   return {
     id: 'links',
     title: `Google 계정을 연결하지 않은 사용자 ${pendingLinks}명을 확인해 주세요`,
-    detail: '초대 링크는 72시간 동안만 쓸 수 있습니다. 만료되었으면 초대 메일을 다시 보내 주세요.',
+    detail: '초대 링크는 72시간 동안만 사용할 수 있습니다. 만료되었으면 초대 메일을 다시 보내 주세요.',
     action: '사용자 보기',
-    to: adminPath.users,
+    to: `${adminPath.users}?link=pending`,
   }
 }
 

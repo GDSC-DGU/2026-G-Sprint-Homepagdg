@@ -11,11 +11,11 @@ const EMPTY: ReadonlyMap<string, unknown> = new Map<string, unknown>()
  * 표에서 고른 줄. 목록(탭 · 거르기 · 검색)이 바뀌면 비우고, 쪽을 넘기는 동안은 남는다.
  * 다른 쪽에서 고른 것을 잊고 지우는 일이 없게, 고른 개수는 선택 줄에 · 이름은 삭제 확인 팝업에 보인다.
  */
-export function useSelection<T extends { id: string }>(listKey: string) {
+export function useSelection<T>(listKey: string, idOf: (row: T) => string) {
   const none = () => EMPTY as ReadonlyMap<string, T>
   const [state, setState] = useState<{ key: string; rows: ReadonlyMap<string, T> }>({ key: listKey, rows: none() })
   const rows = state.key === listKey ? state.rows : none()
-  const put = (list: Iterable<T>) => setState({ key: listKey, rows: new Map([...list].map((r) => [r.id, r])) })
+  const put = (list: Iterable<T>) => setState({ key: listKey, rows: new Map([...list].map((r) => [idOf(r), r])) })
   return {
     rows: [...rows.values()],
     selected: new Set(rows.keys()) as ReadonlySet<string>,
@@ -23,14 +23,17 @@ export function useSelection<T extends { id: string }>(listKey: string) {
     change: (ids: ReadonlySet<string>, visible: readonly T[]) => {
       const next = new Map(rows)
       for (const r of visible)
-        if (ids.has(r.id)) next.set(r.id, r)
-        else next.delete(r.id)
+        if (ids.has(idOf(r))) next.set(idOf(r), r)
+        else next.delete(idOf(r))
       put(next.values())
     },
     put,
     clear: () => setState({ key: listKey, rows: none() }),
   }
 }
+
+/** 글 · 댓글 줄의 id (useSelection 에 넘긴다) */
+export const rowId = (r: { id: string }) => r.id
 
 /** 한 쪽에 볼 개수 (주소의 size). 고를 수 있는 값이 아니면 처음 값 */
 export const pageSizeOf = (raw: number, first: number): number => (pageSizes(first).includes(raw) ? raw : first)

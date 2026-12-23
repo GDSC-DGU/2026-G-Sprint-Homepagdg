@@ -1,3 +1,5 @@
+import type { Fact } from './PageHeader'
+
 /**
  * 확인 팝업 문구 규칙 (모든 관리자 화면이 같은 말투를 쓰도록).
  *
@@ -14,6 +16,10 @@ export interface ConfirmText {
   body?: string
   /** 대상 이름 목록. 다섯 개까지 보이고 나머지는 '외 N개' */
   items?: readonly string[]
+  /** items 를 세는 단위 (기본 '개', 사람은 '명') */
+  unit?: string
+  /** 누르기 전에 확인할 값 (받는 주소 등) */
+  facts?: readonly Fact[]
   confirmLabel: string
   /** 그만두는 버튼 (기본 '닫기') */
   cancelLabel?: string

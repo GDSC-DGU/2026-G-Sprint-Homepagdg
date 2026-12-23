@@ -31,7 +31,7 @@ import {
 import { PostPanel, RecruitState } from './PostPanel'
 import { POST_NOUN, authorText, boardCategories } from './display'
 import { BOARD_PAGE_SIZE, PINNED_MAX } from './pageSize'
-import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useFocusAfterRefetch, useHighlight, useSelection } from './listHooks'
+import { keepPrevious, pageSizeOf, rowId, useClampPage, useCompactTable, useFocusAfterRefetch, useHighlight, useSelection } from './listHooks'
 import { useAction } from './useAction'
 import { useListParams } from './useListParams'
 import s from './boards.module.css'
@@ -69,7 +69,7 @@ export function PostsSection({ board }: { board: BoardId }) {
     enabled: !teams,
   })
   const isPinned = (p: PostRow) => !!pinned.data?.includes(p.id)
-  const selection = useSelection<PostRow>(`${board}|${category}|${q}`)
+  const selection = useSelection<PostRow>(`${board}|${category}|${q}`, rowId)
   const { ref: headRef, request: focusHead } = useFocusAfterRefetch(posts.isFetching)
   useClampPage('page', page, posts.isPlaceholderData ? undefined : posts.data?.page, lp.set)
 

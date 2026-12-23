@@ -6,8 +6,8 @@ import { contentOf, logActor } from './history'
 import { INVITATION_HOURS } from './rules'
 import type { AdminUser, InvitationState, UserHistoryEntry, UserLogType, UsersState } from './types'
 
-/** seed 모양을 바꾸면 1 올린다 (4: 2026-12 새 명세 ADMIN · GENERAL · 초대 링크로 바꿈) */
-export const USERS_SEED_VERSION = 4
+/** seed 모양을 바꾸면 1 올린다 (4: 2026-12 새 명세 ADMIN · GENERAL · 초대 링크로 바꿈, 5: 이력 문장을 습니다체로) */
+export const USERS_SEED_VERSION = 5
 
 /** 4기 최종 합격자 일괄 등록으로 들어온 멤버 (SAMPLE_ACCOUNTS 번호) */
 const JOINED_4 = [1, 2, 4, 6, 7, 8, 10, 12, 13]
