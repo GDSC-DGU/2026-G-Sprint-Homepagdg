@@ -1,12 +1,11 @@
 import { stageResultLabel, type MailStatus, type ScoringStatus, type Stage, type StageResult } from '../data/recruit/applications'
-import { adminPath } from '../screens'
 import { forwardRef, useRef, type ReactNode } from 'react'
-import { Button as UiButton, NavTabs, StatusBadge, type ButtonProps } from '../ui'
+import { Button as UiButton, StatusBadge, type ButtonProps } from '../ui'
 import { useOverflowX } from '../ui/useOverflowX'
 import { STAGE_RESULT_TONE } from './hooks'
 import s from './recruit.module.css'
 
-/** 모집 관리 상태 배지 · 탭 · 팝업 오류 (글자 + 모양, 색만으로 말하지 않는다) */
+/** 지원자 화면의 상태 배지 · 팝업 오류 (글자 + 모양, 색만으로 말하지 않는다) */
 
 /** 전형 결과 배지: '서류 합격' · '면접 불합격' · '미정' */
 export function StageResultBadge({ stage, result }: { stage: Stage; result: StageResult }) {
@@ -44,20 +43,6 @@ export function MailBadge({ status }: { status: MailStatus }) {
 
 /** 결과 메일을 보내 바꿀 수 없는 결과 (resultFixed) */
 export const FixedBadge = () => <StatusBadge tone="locked">결과 고정</StatusBadge>
-
-/** 지원폼 작성의 두 탭 ('지원폼 질문' ↔ '평가 기준'). 같은 회차를 보게 ?rid= 를 이어 간다 */
-export function FormTabs({ rid }: { rid?: string | null }) {
-  const q = rid ? `?rid=${encodeURIComponent(rid)}` : ''
-  return (
-    <NavTabs
-      label="지원서 질문과 평가 기준"
-      items={[
-        { to: `${adminPath.recruitForm}${q}`, label: '지원폼 질문' },
-        { to: `${adminPath.recruitCriteria}${q}`, label: '평가 기준' },
-      ]}
-    />
-  )
-}
 
 /** 팝업 안 오류 문장 (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽어서, 팝업 안에 글로) */
 export function DialogError({ message }: { message: string | null }) {

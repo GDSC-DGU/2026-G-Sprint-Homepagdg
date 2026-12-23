@@ -167,6 +167,9 @@
   padding-inline: 16px;
   pointer-events: none;
 }
+:global(body):has([data-save-bar]) .toasts {
+  bottom: 88px;
+}
 .toastRegion {
   display: grid;
   justify-items: center;
@@ -248,6 +251,9 @@
   }
   .toasts {
     bottom: 16px;
+  }
+  :global(body):has([data-save-bar]) .toasts {
+    bottom: 116px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -286,6 +286,8 @@ export function ApplyForm({ current, form, onDone, onClosed }: { current: Curren
               ))}
             </p>
           )}
+          {/* 운영진이 모집 회차에 적은 안내문 (P-ARC-11). 줄바꿈만 살린다 */}
+          {step === 1 && !!current.noticeMarkdown?.trim() && <p className={s.notice}>{current.noticeMarkdown.trim()}</p>}
         </header>
 
         {step === 1 && (

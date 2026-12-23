@@ -273,7 +273,7 @@
   margin-left: auto;
 }
 
-/* ── 탭 (화면 안 영역 바꾸기 · 주소가 다른 탭) ── */
+/* ── 탭 (화면 안 영역 바꾸기) ── */
 .tabRow {
   display: flex;
   align-items: center;
@@ -310,8 +310,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.tab[aria-selected='true'],
-.tab[aria-current='page'] {
+.tab[aria-selected='true'] {
   border-bottom-color: var(--ink-900);
   color: var(--ink-900);
 }
@@ -397,6 +396,41 @@
   overflow-wrap: anywhere;
 }
 
+/* ── 저장 줄: 화면 아래에 붙는다. 안쪽 폭은 본문과 같다 ── */
+.saveSpace {
+  height: 64px;
+}
+.saveBar {
+  position: fixed;
+  z-index: 15;
+  right: 0;
+  bottom: 0;
+  left: var(--adm-side-w);
+  padding: 11px var(--adm-gutter);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.saveBar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.saveBar p {
+  font-weight: 700;
+  word-break: keep-all;
+}
+.saveActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+:global(html):has([data-save-bar]) {
+  scroll-padding-bottom: 88px;
+}
+
 /* ── 빈 상태 ── */
 .empty {
   display: grid;
@@ -418,7 +452,28 @@
   margin-top: 12px;
 }
 
+@media (max-width: 1023px) {
+  .saveBar {
+    left: 0;
+  }
+}
 @media (max-width: 767px) {
+  .saveBar {
+    padding-inline: 20px;
+  }
+  .saveBar > div {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .saveActions {
+    flex: 1 1 100%;
+  }
+  .saveActions > :last-child {
+    flex: 1;
+  }
+  .saveSpace {
+    height: 96px;
+  }
   .tabRow {
     display: block;
     box-shadow: none;
@@ -426,8 +481,11 @@
   .tabRow > .tabs {
     box-shadow: inset 0 -1px 0 var(--line);
   }
-  /* 탭 줄 끝의 버튼은 탭 아래로 (글자만 있는 버튼이라 안쪽 여백만큼 당겨 줄을 맞춘다) */
+  /* 탭 줄 끝에 둔 것은 탭 아래로. 글자만 있는 버튼은 안쪽 여백만큼 당겨 줄을 맞춘다 */
   .tabRow > :not(.tabs) {
+    margin-top: 12px;
+  }
+  .tabRow > button {
     margin: 8px 0 -8px -14px;
   }
   .title {

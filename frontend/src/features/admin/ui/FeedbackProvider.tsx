@@ -55,8 +55,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const seq = useRef(0)
   const push = useCallback((tone: Tone, message: string, action?: ToastAction) => {
     const id = ++seq.current
-    // 같은 문장이 쌓이지 않게, 최대 3개
-    setToasts((prev) => [...prev.filter((t) => t.message !== message), { id, tone, message, action }].slice(-3))
+    // 새 알림이 앞의 알림을 대신한다. 직접 닫는 오류만 남긴다 (모두 2개까지)
+    setToasts((prev) => [...prev.filter((t) => t.tone === 'error' && t.message !== message), { id, tone, message, action }].slice(-2))
   }, [])
   const close = useCallback((id: number) => setToasts((prev) => prev.filter((t) => t.id !== id)), [])
   const toastApi = useMemo<ToastApi>(() => ({ success: (m, a) => push('success', m, a), info: (m, a) => push('info', m, a), error: (m) => push('error', m) }), [push])

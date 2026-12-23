@@ -13,10 +13,6 @@
   font: 400 14px/22px var(--font-kr);
   color: var(--ink-500);
 }
-.help {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
 .dash {
   color: var(--ink-500);
 }
@@ -49,17 +45,6 @@
   vertical-align: -3px;
   margin-right: 6px;
 }
-.dirty {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 12px;
-  font: 600 14px/20px var(--font-kr);
-  color: var(--adm-warn-ink);
-}
-.dirty > span {
-  color: var(--adm-warn);
-}
 .fieldError {
   display: flex;
   align-items: flex-start;
@@ -89,8 +74,6 @@
   font: 400 14px/22px var(--font-kr);
   color: var(--ink-700);
 }
-.notice,
-.infoNote,
 .failBox {
   display: flex;
   gap: 12px;
@@ -99,13 +82,6 @@
   border-radius: 12px;
   font: 400 15px/24px var(--font-kr);
   color: var(--ink-700);
-}
-.notice {
-  background: var(--adm-warn-soft);
-  color: var(--adm-warn-ink);
-}
-.infoNote {
-  background: var(--field);
 }
 .failBox {
   margin: 12px 0 0;
@@ -118,22 +94,12 @@
   height: 18px;
   margin-top: 3px;
 }
-.notice .noticeIcon {
-  color: var(--adm-warn);
-}
 .failBox .noticeIcon {
   color: var(--adm-danger);
 }
 .failBoxTitle {
   font-weight: 700;
   color: inherit;
-}
-.notice a,
-.statusWarn a,
-.infoNote a {
-  color: inherit;
-  font-weight: 600;
-  text-underline-offset: 3px;
 }
 
 /* 표 (팝업 · 판 안의 작은 표): 진짜 <table> */
@@ -184,182 +150,10 @@
   color: var(--ink-700);
 }
 
-/* ── 지원폼 작성 (P-ARC-01) ── */
-.statusBar {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.statusLine,
-.statusWarn {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  font: 400 15px/24px var(--font-kr);
-}
-.statusSub {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.statusWarn {
-  color: var(--adm-warn-ink);
-}
-.formStack {
-  display: grid;
-  gap: 20px;
-}
-.fixedBox {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--field);
-}
-.fixedTitle {
-  font: 700 15px/22px var(--font-kr);
-}
-.fixedList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.fixedList li {
-  padding: 4px 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-tag);
-  background: var(--paper);
-  font: 600 14px/20px var(--font-kr);
-}
-.fixedList :global(.num) {
-  margin-right: 4px;
-  color: var(--ink-500);
-}
-.fixedHelp {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-.qlist,
-.critList {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.qcard {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-}
-.critList > .qcard {
-  border: 0;
-}
-.qcardHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  padding: 10px 12px 10px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.qcardTitle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  font: 700 16px/24px var(--font-kr);
-}
-.qcardMeta {
-  margin-left: 8px;
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.qcardTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.qcardBody {
-  display: grid;
-  gap: 14px;
-  padding: 14px 16px 16px;
-}
-.qcardRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px 24px;
-}
-.typeField {
-  width: 200px;
-}
 .maxField {
   width: 140px;
 }
-/* 보일 파트 · 회차의 지원 파트 고르기 */
-.trackPick {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.trackChecks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
-}
 
-/* ── 모집 회차 (P-ARC-11) ── */
-.roundPicker {
-  max-width: 360px;
-  margin-bottom: 16px;
-}
-.roundFlow {
-  margin-bottom: 12px;
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.roundTitle {
-  font: 600 15px/22px var(--font-kr);
-}
-.roundActions {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.roundForm {
-  display: grid;
-  gap: 20px;
-}
-.roundGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 16px;
-}
-.requiredCheck {
-  margin-top: 24px;
-}
-.options {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .optionsLegend {
   display: flex;
   align-items: baseline;
@@ -368,178 +162,7 @@
   font: 600 14px/20px var(--font-kr);
   color: var(--ink-900);
 }
-.optionList {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.optionRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-}
-.options > button {
-  justify-self: start;
-}
-.addQuestion {
-  margin-top: 16px;
-}
 
-/* 지원서 미리보기 (P-ARC-10): 지원자 화면처럼 */
-.applyPreview {
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--paper);
-}
-.applyEyebrow {
-  font: var(--t-eyebrow);
-  color: var(--ink-700);
-}
-.applyTitle {
-  margin-top: 4px;
-  font: var(--t-h3);
-  letter-spacing: var(--ls-h3);
-}
-.applyPeriod {
-  margin-top: 4px;
-  font: 500 15px/24px var(--font-kr);
-  color: var(--ink-700);
-}
-.applyNotice {
-  margin-bottom: 12px;
-  font: 400 14px/22px var(--font-kr);
-  color: var(--ink-700);
-  white-space: pre-wrap;
-}
-.applyNote {
-  margin-top: 8px;
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.applyForm {
-  display: grid;
-  gap: 20px;
-  margin-top: 20px;
-}
-.applyField {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.applyLabel {
-  padding: 0;
-  font: 600 15px/22px var(--font-kr);
-  color: var(--ink-900);
-}
-.star {
-  color: var(--adm-danger-ink);
-}
-.applyInput {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: var(--paper);
-  font: 400 15px/22px var(--font-kr);
-  color: var(--ink-900);
-}
-textarea.applyInput {
-  resize: vertical;
-}
-.applyInput:focus {
-  border-color: var(--ink-900);
-}
-.applyChoices {
-  display: grid;
-  gap: 2px;
-}
-.applyChoice {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  font: 400 15px/22px var(--font-kr);
-  cursor: pointer;
-}
-.applyChoice input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--ink-900);
-}
-.consents {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 16px 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-.consentRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.aiNotice {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--field);
-  font: 400 14px/22px var(--font-kr);
-}
-.aiNotice summary {
-  min-height: 32px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.aiNotice ul {
-  margin: 6px 0 0;
-  padding-left: 20px;
-}
-.privacy {
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--field);
-}
-.privacyTitle {
-  font: 700 15px/22px var(--font-kr);
-}
-.privacyList {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 6px 16px;
-  margin-top: 8px;
-  font: 400 14px/22px var(--font-kr);
-}
-.privacyList dt {
-  font-weight: 600;
-  color: var(--ink-700);
-}
-
-/* ── 평가 기준 (P-ARC-07) ── */
-.emptyCriteria {
-  margin-bottom: 20px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-card);
-}
-.emptyCriteria .fieldError {
-  justify-content: center;
-  padding-bottom: 16px;
-}
-.critGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 160px;
-  gap: 16px;
-  align-items: start;
-}
 .questionPick {
   display: grid;
   gap: 4px;
@@ -552,36 +175,6 @@ textarea.applyInput {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 0 20px;
-}
-.saveBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 24px;
-  margin-top: 24px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--paper);
-}
-.saveBar > :last-child {
-  margin-left: auto;
-}
-.saveBar > label {
-  flex: 1 1 320px;
-}
-.totalBox {
-  display: grid;
-  gap: 4px;
-}
-.totalLine {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 600 15px/24px var(--font-kr);
-}
-.totalLine strong {
-  font: 700 22px/28px var(--font-num);
 }
 
 /* ── 지원자 관리 (P-ARC-02) ── */
@@ -973,8 +566,7 @@ textarea.applyInput {
   font: 600 15px/24px var(--font-kr);
 }
 .resultForm,
-.interviewForm,
-.tplForm {
+.interviewForm {
   display: grid;
   gap: 14px;
 }
@@ -1005,13 +597,6 @@ textarea.applyInput {
 .lockLine .inlineIcon {
   margin-top: 3px;
 }
-.failReason {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  color: var(--adm-danger-ink);
-}
 .formActions {
   display: flex;
   justify-content: flex-end;
@@ -1037,123 +622,13 @@ textarea.applyInput {
   min-width: 200px;
 }
 
-/* ── 이메일 템플릿 (P-ARC-06) ── */
-.tplLayout {
-  display: grid;
-  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-.tplListBox {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  overflow: hidden;
-}
-.tplListTitle {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--line);
-  font: 700 15px/22px var(--font-kr);
-}
-.tplList {
-  margin: 0;
-  padding: 6px;
-  list-style: none;
-}
-.tplItem {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  text-align: left;
-  font: inherit;
-  color: var(--ink-900);
-  cursor: pointer;
-}
-.tplItem[aria-current='true'] {
-  background: var(--adm-select);
-  box-shadow: inset 3px 0 0 var(--ink-900);
-}
-@media (hover: hover) {
-  .tplItem:hover:not([aria-current='true']) {
-    background: var(--subtle);
-  }
-}
-.tplName {
-  font: 600 15px/22px var(--font-kr);
-}
-.tplStamp {
-  font: 400 13px/18px var(--font-kr);
-  color: var(--ink-500);
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.chipsLabel {
-  flex-basis: 100%;
-  font: 600 14px/20px var(--font-kr);
-}
-.chip {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--paper);
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-900);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .chip:hover {
-    background: var(--subtle);
-    border-color: var(--ink-500);
-  }
-}
-.tplActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.varList {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 6px 16px;
-  margin-top: 12px;
-  font: 400 14px/20px var(--font-kr);
-}
-.varList div {
-  display: flex;
-  gap: 8px;
-  min-width: 0;
-}
-.varList dt {
-  font-weight: 600;
-  white-space: nowrap;
-}
-.varList dd {
-  color: var(--ink-700);
-  overflow-wrap: anywhere;
-}
-
 /* ── 좁을 때 (1280 미만: 본문 약 700–950px) ── */
 @media (max-width: 1279px) {
-  .detailGrid,
-  .tplLayout {
+  .detailGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (max-width: 767px) {
-  .roundGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .critGrid,
   .interviewGrid,
   .trace {
     grid-template-columns: minmax(0, 1fr);
@@ -1161,20 +636,8 @@ textarea.applyInput {
   .statTiles {
     grid-template-columns: minmax(0, 1fr);
   }
-  .privacyList {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .applyPreview {
-    padding: 16px;
-  }
   .answer dd {
     padding-left: 0;
-  }
-  .saveBar > :last-child {
-    margin-left: 0;
-  }
-  .requiredCheck {
-    margin-top: 0;
   }
 }
 
@@ -1186,15 +649,6 @@ textarea.applyInput {
 .nameCell {
   min-width: 168px;
 }
-
-.sectionHeading {
-  margin: 4px 0 12px;
-  font: 700 17px/26px var(--font-kr);
-}
-.qcardTitle .qcardMeta {
-  margin-left: 0;
-}
-.check + .tableBox,
 label + .tableBox {
   margin-top: 8px;
 }
@@ -1237,11 +691,6 @@ label + .tableBox {
   display: flex;
   justify-content: flex-end;
   margin-top: 20px;
-}
-.chipKey {
-  margin-left: 4px;
-  font: 400 12px/16px var(--font-num);
-  color: var(--ink-500);
 }
 .excludedBox {
   margin-top: 12px;

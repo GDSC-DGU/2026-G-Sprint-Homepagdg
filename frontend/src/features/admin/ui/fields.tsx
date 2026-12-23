@@ -71,26 +71,41 @@ function Count({ id, length, limit }: { id: string; length: number; limit: numbe
   )
 }
 
-type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 글자 수 한도 (넘으면 숫자가 빨갛게, 몇 자를 줄일지 알린다. 입력을 막지는 않는다) */ limit?: number }
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & {
+    /** 글자 수 한도 (넘으면 숫자가 빨갛게, 몇 자를 줄일지 알린다. 입력을 막지는 않는다) */
+    limit?: number
+    /** 칸 안 오른쪽의 단위 ('기' · '자' · '점') */
+    unit?: string
+  }
 
 /** 한 줄 입력. type 은 text · email · url · search · password · number … */
-export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error: given, required, optional, hideLabel, className, limit, id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error: given, required, optional, hideLabel, className, limit, unit, id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
   const length = measure(input.value)
   const error = given || overText(length, limit)
+  const box = (
+    <input
+      {...input}
+      ref={ref}
+      id={i.input}
+      className={s.input}
+      required={required}
+      aria-invalid={error ? true : input['aria-invalid']}
+      aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
+    />
+  )
   return (
     <div className={`${s.field} ${className ?? ''}`}>
       <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
-      <input
-        {...input}
-        ref={ref}
-        id={i.input}
-        className={s.input}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
-      />
+      {unit ? (
+        <span className={s.withUnit}>
+          {box}
+          <span className={s.unit}>{unit}</span>
+        </span>
+      ) : (
+        box
+      )}
       <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} /> : undefined} />
     </div>
   )
@@ -272,6 +287,61 @@ export function RadioGroup<V extends string>({
               {o.label}
               {o.description && <span className={s.checkDesc}>{o.description}</span>}
             </span>
+          </label>
+        ))}
+      </div>
+      <FieldText i={i} help={help} error={error} />
+    </fieldset>
+  )
+}
+
+/**
+ * 여러 개 고르기 (fieldset + 체크박스). look: chips 짧은 칩 (파트) · list 한 줄에 하나 (채점할 질문).
+ * all 을 주면 맨 앞에 '모든 파트' 같은 칩이 붙는다: 아무것도 고르지 않은 것과 같은 뜻이고, 누르면 고른 것을 비운다.
+ */
+export function CheckGroup<V extends string>({
+  legend,
+  options,
+  values,
+  onChange,
+  help,
+  error,
+  disabled,
+  look = 'chips',
+  all,
+}: {
+  legend: ReactNode
+  options: readonly { value: V; label: ReactNode }[]
+  values: readonly V[]
+  /** options 순서로 정리한 값 (options 에 없는 값은 뒤에 그대로) */
+  onChange: (values: V[]) => void
+  help?: ReactNode
+  error?: string | null
+  disabled?: boolean
+  look?: 'chips' | 'list'
+  all?: string
+}) {
+  const i = ids(useId())
+  const toggle = (value: V, on: boolean) => {
+    const next = on ? [...values, value] : values.filter((v) => v !== value)
+    const known = options.map((o) => o.value)
+    onChange([...known.filter((v) => next.includes(v)), ...next.filter((v) => !known.includes(v))])
+  }
+  const item = look === 'chips' ? s.chip : s.check
+  return (
+    <fieldset className={`${s.fieldset} ${s.field}`} aria-describedby={describedBy(i, help, error, false)} aria-invalid={error ? true : undefined} disabled={disabled}>
+      <legend className={s.label}>{legend}</legend>
+      <div className={look === 'chips' ? s.chips : s.checkList}>
+        {all && (
+          <label className={item}>
+            <input type="checkbox" checked={values.length === 0} onChange={() => onChange([])} />
+            <span>{all}</span>
+          </label>
+        )}
+        {options.map((o) => (
+          <label key={o.value} className={item}>
+            <input type="checkbox" checked={values.includes(o.value)} onChange={(e) => toggle(o.value, e.target.checked)} />
+            <span>{o.label}</span>
           </label>
         ))}
       </div>

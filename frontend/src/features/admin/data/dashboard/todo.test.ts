@@ -3,7 +3,8 @@ import { AdminRepoError } from '../common/errors'
 import type { RecruitRepository } from '../recruit/repository'
 import type { Recruitment, RoundCriteria, RoundForm } from '../recruit/rounds'
 import type { UsersRepository } from '../users/repository'
-import { linkTodo, loadTodos, prepareTodo, reviewTodos, type StageSnapshot } from './todo'
+import type { StageSnapshot } from '../recruit/progress'
+import { linkTodo, loadTodos, prepareTodo, reviewTodos } from './todo'
 
 const NOW = Date.parse('2027-02-20T12:00:00+09:00')
 const round = (x: Partial<Recruitment> = {}): Recruitment => ({

@@ -1,5 +1,4 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
 import { formatNumber } from './format'
 import s from './layout.module.css'
 
@@ -15,7 +14,6 @@ export interface TabItem<V extends string> {
 /**
  * 탭 (한 화면 안에서 영역 바꾸기, WAI-ARIA tabs): ← → Home End 로 옮기고, 고른 탭의 내용만 보인다.
  *   <Tabs label="지원서" value={tab} onChange={setTab} items={[{ value: 'answers', label: '응답', panel: <Answers/> }, …]} />
- * 주소가 다른 화면 사이(지원폼 질문 ↔ 평가 기준)는 NavTabs.
  */
 export function Tabs<V extends string>({
   label,
@@ -80,23 +78,5 @@ export function Tabs<V extends string>({
         </div>
       ))}
     </div>
-  )
-}
-
-/**
- * 주소가 다른 화면을 탭처럼 잇는 줄 (지원폼 작성: '지원폼 질문' /admin/recruit/form ↔ '평가 기준' /admin/recruit/form/criteria).
- * 진짜 링크(nav)라 새 탭으로 열 수 있고, 지금 화면은 aria-current="page".
- */
-export function NavTabs({ label, items }: { label: string; items: readonly { to: string; label: ReactNode; end?: boolean }[] }) {
-  return (
-    <nav aria-label={label}>
-      <div className={s.tabs}>
-        {items.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end ?? true} className={s.tab}>
-            {t.label}
-          </NavLink>
-        ))}
-      </div>
-    </nav>
   )
 }

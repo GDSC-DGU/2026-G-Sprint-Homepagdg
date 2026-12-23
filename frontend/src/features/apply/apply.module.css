@@ -165,6 +165,15 @@
 .lead span {
   display: block;
 }
+.notice {
+  max-width: 640px;
+  margin-top: 16px;
+  font: 400 16px/26px var(--font-kr);
+  color: var(--ink-700);
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 
 /* ── 1단계 ── */
 .fields {
