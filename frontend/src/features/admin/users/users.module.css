@@ -176,10 +176,11 @@
   align-items: flex-start;
   gap: 12px;
   margin-bottom: 16px;
+  --input-h: 40px;
 }
-/* 라벨이 없는 검색 칸을 라벨(20) + 간격(6)만큼 내려 입력 칸 줄을 맞춘다 */
+/* 라벨이 없는 검색 칸을 라벨(22) + 간격(6)만큼 내려 입력 칸 줄을 맞춘다 */
 .searchSlot {
-  padding-top: 26px;
+  padding-top: 28px;
 }
 .periodField {
   width: 160px;

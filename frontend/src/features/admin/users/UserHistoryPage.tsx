@@ -5,9 +5,11 @@ import { adminKeys, errorMessage, useAdminRepos } from '../data'
 import { LOG_TYPE_LABEL, LOG_TYPES, logActorLabel, logTargetLabel } from '../data/users/history'
 import { HISTORY_PAGE_SIZE, kstYmd, recentRange } from '../data/users/rules'
 import type { UserHistoryEntry, UserHistoryQuery, UserLogType } from '../data/users/types'
-import { adminPath } from '../screens'
+import { screenById } from '../screens'
 import { Button, DataTable, DateTimeField, EmptyState, PageHeader, Pagination, SearchBox, SelectField, TotalCount, formatDateTime, formatPeriod, type Column } from '../ui'
 import s from './users.module.css'
+
+const screen = screenById('P-AMB-03')
 
 type TypeFilter = '' | UserLogType
 type Period = '7' | '30' | '90' | '365' | 'custom'
@@ -69,9 +71,8 @@ export function UserHistoryPage() {
   return (
     <>
       <PageHeader
-        back={{ to: adminPath.users, label: '사용자 관리' }}
-        title="사용자 변경 이력"
-        description="누가 언제 어떤 사용자에게 무엇을 했는지 최신순으로 보여 줍니다. 이력은 수정하거나 삭제할 수 없습니다."
+        title={screen.title}
+        description={screen.summary}
       />
 
       <h2 ref={headingRef} tabIndex={-1} className={s.listHeading}>

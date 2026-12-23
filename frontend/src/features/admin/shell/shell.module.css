@@ -1,6 +1,6 @@
 /*
- * 관리자 틀: 왼쪽 사이드바(248) + 본문. 공개 사이트 머리말 · 꼬리말 · 페이지 전환은 쓰지 않는다.
- * 1024 미만: 사이드바가 위 띠로 접히고(메뉴 열기 버튼), 위에 '넓은 화면에 맞춰져 있습니다' 안내.
+ * 관리자 틀: 왼쪽 옅은 회색 메뉴(232) + 흰 본문(최대 1120, 가운데). 공개 사이트의 머리말 · 꼬리말 · 페이지 전환은 쓰지 않는다.
+ * 1024 미만: 위에 60 짜리 띠만 남고, 메뉴 버튼을 누르면 화면 가득 목록이 나온다.
  * 페이지 전체 가로 넘침은 0 (넓은 표는 자기 상자 안에서만 넘긴다).
  */
 .shell {
@@ -9,11 +9,10 @@
   min-height: 100vh;
 }
 
-/* ── 사이드바: 바깥 칸은 페이지 끝까지 회색, 안쪽 판은 화면 높이에 붙어 있다 ── */
+/* ── 메뉴: 바깥 칸은 페이지 끝까지 회색, 안쪽은 화면 높이에 붙어 있다 ── */
 .sideCol {
-  --focus: var(--adm-side-accent);
-  background: var(--adm-side);
-  color: var(--adm-side-ink);
+  border-right: 1px solid var(--line);
+  background: var(--field);
 }
 .sidebar {
   position: sticky;
@@ -22,211 +21,247 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  padding: 20px 16px 16px;
   overflow-y: auto;
 }
 .top {
-  display: grid;
-  gap: 12px;
-  padding: 20px 16px 16px;
-}
-.brandRow {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  margin-bottom: 8px;
 }
 .brand {
   display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 32px;
-  padding: 0 4px;
-  border-radius: 8px;
-  font: 700 17px/24px var(--font-num);
-  letter-spacing: -0.02em;
-  color: #fff;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font: 700 16px/1 var(--font-kr);
+  color: var(--ink-900);
   text-decoration: none;
 }
-.brandSub {
-  font: 600 14px/20px var(--font-kr);
-  letter-spacing: 0;
-  color: var(--adm-side-muted);
+.brand img {
+  width: auto;
+  height: 18px;
 }
-
-/* 예시 표시: 늘 보이되 조용하게 (점선 테두리 = 사이트의 '예시' 표기와 같은 모양) */
-.sample {
+.menuBtn {
   display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px dashed rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  background: transparent;
-}
-.sampleTag {
-  font: 700 13px/20px var(--font-kr);
-  color: #fff;
-}
-.sampleText {
-  font: 400 13px/20px var(--font-kr);
-  color: var(--adm-side-muted);
-}
-.sampleReset {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  margin-top: 2px;
+  place-items: center;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border: 0;
+  border-radius: 12px;
   background: none;
-  font: 600 13px/20px var(--font-kr);
-  color: var(--adm-side-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  color: var(--ink-900);
   cursor: pointer;
 }
 
-.collapsible {
+.panel {
   display: flex;
   flex: 1;
   flex-direction: column;
-  min-height: 0;
 }
-.nav {
-  flex: 1;
-  padding: 4px 12px 16px;
+.group {
+  margin: 16px 0 4px;
+  padding: 0 12px;
+  font: 700 13px/20px var(--font-kr);
+  color: var(--ink-500);
 }
-.navList {
-  display: grid;
-  gap: 2px;
-}
-.groupLabel {
-  display: block;
-  padding: 14px 10px 4px;
-  font: 600 13px/20px var(--font-kr);
-  color: var(--adm-side-muted);
-}
-.subList {
+.nav ul {
   display: grid;
   gap: 2px;
 }
 .link {
   display: flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 10px;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 12px;
   border-radius: 10px;
-  font: 600 15px/22px var(--font-kr);
-  color: #c4c7cc;
+  color: var(--ink-700);
   text-decoration: none;
-  transition:
-    background var(--dur-hover) var(--ease),
-    color var(--dur-hover) var(--ease);
 }
-.subList .link {
-  padding-left: 18px;
-}
-/* 지금 메뉴: 옅은 파랑 면 + 흰 글자 + 왼쪽 파랑 띠 */
 .link[aria-current='page'] {
-  background: var(--adm-side-active);
-  color: #fff;
-  box-shadow: inset 3px 0 0 var(--adm-side-accent);
+  background: var(--paper);
+  font-weight: 700;
+  color: var(--ink-900);
 }
 
-.account {
+.foot {
   display: grid;
-  gap: 10px;
-  margin: 0 12px 16px;
-  padding: 14px 12px 12px;
-  border-top: 1px solid var(--adm-side-line);
+  gap: 2px;
+  margin-top: auto;
+  padding: 20px 12px 0;
 }
-.accountName {
-  font: 600 15px/22px var(--font-kr);
-  color: #fff;
+.name {
+  font: 700 15px/22px var(--font-kr);
 }
-.accountRole {
+.name span {
+  margin-left: 6px;
   font-weight: 500;
-  color: var(--adm-side-muted);
+  color: var(--ink-500);
 }
-.accountActions {
+.footLinks {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  gap: 16px;
 }
-.homeLink {
+.footLinks > *,
+.sample button {
   display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  font: 600 14px/20px var(--font-kr);
-  color: #c4c7cc;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 14px/20px var(--font-kr);
+  color: var(--ink-700);
   text-decoration: none;
-  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* 예시 데이터 안내 (예시 화면에서만) */
+.sample {
+  margin-top: 20px;
+  padding: 12px 12px 4px;
+  border-top: 1px solid var(--field-line);
+  font: 500 13px/20px var(--font-kr);
+  color: var(--ink-500);
+}
+.sample button {
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @media (hover: hover) {
   .link:hover:not([aria-current='page']) {
-    background: var(--adm-side-hover);
-    color: #fff;
+    background: rgb(255 255 255 / 0.7);
   }
-  .homeLink:hover,
-  .sampleReset:hover {
-    color: #fff;
-    text-decoration-line: underline;
+  .brand:hover,
+  .footLinks > *:hover,
+  .sample button:hover {
+    color: var(--orange-text);
   }
 }
 
 /* ── 본문 ── */
 .content {
   min-width: 0;
+  padding: 32px var(--adm-gutter) 72px;
 }
 .content:focus {
   outline: none;
 }
+.main {
+  max-width: 1120px;
+  margin-inline: auto;
+}
 .narrow {
   display: none;
 }
-.main {
-  width: 100%;
-  max-width: 1360px;
-  padding: 32px var(--adm-gutter) 72px;
-}
 
-/* ── 1024 미만: 데스크톱 전용 안내 + 사이드바 접기 ── */
 @media (max-width: 1023px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
   }
   .sideCol {
-    border-bottom: 1px solid var(--adm-side-line);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
   }
   .sidebar {
     position: static;
-    height: auto;
+    height: 60px;
+    padding: 0;
     overflow: visible;
   }
   .top {
-    padding: 12px 16px;
+    height: 60px;
+    margin: 0;
+    padding: 0 8px;
   }
-  .nav {
-    padding-top: 0;
+  .brand {
+    font-size: 17px;
+  }
+  .panel {
+    position: fixed;
+    inset: 61px 0 0;
+    padding: 12px 8px 40px;
+    background: var(--paper);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .group {
+    margin-top: 20px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 23px;
+  }
+  .nav ul {
+    gap: 0;
+  }
+  .link {
+    height: 50px;
+    border-radius: 12px;
+    font-size: 18px;
+    color: var(--ink-900);
+  }
+  .link::after {
+    width: 20px;
+    height: 20px;
+    background: var(--ink-500);
+    mask: var(--icon-chevron) center / contain no-repeat;
+    content: '';
+  }
+  .link[aria-current='page'] {
+    background: var(--adm-off);
+  }
+  .foot {
+    gap: 0;
+    margin: 24px 12px 0;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+  }
+  .name {
+    margin-bottom: 4px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .footLinks {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .footLinks > * {
+    min-height: 48px;
+    font-size: 17px;
+    color: var(--ink-900);
+  }
+  .sample {
+    margin-inline: 12px;
+    padding-inline: 0;
+    border-top-color: var(--line);
+    font-size: 15px;
+    line-height: 23px;
+  }
+  .sample button {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .content {
+    --adm-gutter: 20px;
+    padding-block: 24px 56px;
   }
   .narrow {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 12px 16px;
-    border-bottom: 1px solid var(--line);
-    font: 500 14px/22px var(--font-kr);
-    color: var(--ink-700);
-  }
-  .narrow svg {
-    flex: none;
-    margin-top: 3px;
-  }
-  .main {
-    --adm-gutter: 16px;
-    padding-top: 24px;
+    display: block;
+    max-width: 1120px;
+    margin: 36px auto 0;
+    font: 500 15px/23px var(--font-kr);
+    color: var(--ink-500);
   }
 }

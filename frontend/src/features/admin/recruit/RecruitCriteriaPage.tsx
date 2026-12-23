@@ -14,7 +14,7 @@ import {
   type RoundCriteria,
   type RoundForm,
 } from '../data/recruit/rounds'
-import { adminPath } from '../screens'
+import { adminPath, screenById } from '../screens'
 import { Checkbox, EmptyState, PageHeader, Panel, StatusBadge, TextArea, TextField, deleteConfirm, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
 import { IconErrorMark, IconInfo } from '../ui/icons'
 import { Button, FormTabs } from './badges'
@@ -22,6 +22,8 @@ import { useAction, useAnnouncer, useLeaveGuard } from './hooks'
 import { RoundPicker } from './RoundPicker'
 import { useRound, withRid } from './useRound'
 import s from './recruit.module.css'
+
+const screen = screenById('P-ARC-07')
 
 interface EditItem {
   key: string
@@ -49,7 +51,7 @@ export function RecruitCriteriaPage() {
   const rid = round.rid
   const criteria = useQuery({ queryKey: adminKeys.section('recruit', 'round-criteria', rid), queryFn: () => repos.recruit.getRoundCriteria(rid!), enabled: !!rid })
   const form = useQuery({ queryKey: adminKeys.section('recruit', 'round-form', rid), queryFn: () => repos.recruit.getRoundForm(rid!), enabled: !!rid })
-  const header = <PageHeader title="평가 기준 설정" description="자동 점수(AI 채점)에 쓰는 평가 항목과 가중치를 회차마다 정합니다. 가중치 합계가 100일 때만 저장할 수 있습니다." />
+  const header = <PageHeader title={screen.title} description={screen.summary} />
 
   if (round.list.data && !round.current) {
     return (
@@ -171,8 +173,8 @@ function CriteriaEditor({ round, rounds, onSelect, criteria, form }: { round: Re
   return (
     <div ref={rootRef}>
       <PageHeader
-        title="평가 기준 설정"
-        description="자동 점수(AI 채점)에 쓰는 평가 항목과 가중치를 회차마다 정합니다. 가중치 합계가 100일 때만 저장할 수 있습니다."
+        title={screen.title}
+        description={screen.summary}
         meta={
           <>
             {criteria.updated
@@ -275,9 +277,6 @@ function CriteriaEditor({ round, rounds, onSelect, criteria, form }: { round: Re
                   >
                     <legend className={s.optionsLegend}>
                       평가할 질문
-                      <span className={s.req} aria-hidden="true">
-                        필수
-                      </span>
                     </legend>
                     <p id={`${it.key}-q-help`} className={s.help}>
                       이 항목에서 AI가 읽을 응답입니다. 1~{CRITERIA_QUESTIONS_MAX}개 고릅니다 (지원폼 v{form.version} 기준).

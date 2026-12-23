@@ -6,7 +6,7 @@ import { trackLabel } from '@/features/apply/data/rules'
 import { adminKeys, errorMessage, useAdminRepos } from '../data'
 import { STAGE_MAIL_LABEL } from '../data/recruit/mail'
 import { SKIP_REASON_LABEL, STAGE_LABEL, stageResultLabel, type ApplicationListQuery, type ApplicationRow, type ApplicationSort, type Stage } from '../data/recruit/applications'
-import { adminPath } from '../screens'
+import { adminPath, screenById } from '../screens'
 import { BulkBar, DataTable, Dialog, EmptyState, FilterTabs, PageHeader, Pagination, SearchBox, SelectField, StatusBadge, TextArea, Toolbar, TotalCount, formatDate, formatDateTime, formatDateTimeLong, useToast, type Column } from '../ui'
 import { BulkResultDialog } from './BulkResultDialog'
 import { MailFlowDialog } from './MailFlowDialog'
@@ -16,6 +16,8 @@ import { keepPrevious, kstShort, useAction, useApplicationListParams, useOpened,
 import { RoundPicker } from './RoundPicker'
 import { useRound, withRid } from './useRound'
 import s from './recruit.module.css'
+
+const screen = screenById('P-ARC-02')
 
 /** 메일 발송 · 합격자 등록은 새 명세(RCT-024~027)로 옮기는 동안 막는다 (2026-12-14 결정) */
 
@@ -99,7 +101,7 @@ export function ApplicantsPage() {
   const submittedCell = (r: ApplicationRow) => (
     <span className={s.stack}>
       <span className="num">{formatDate(r.submittedAt)}</span>
-      <span className={`${s.sub} num`}>{formatDateTime(r.submittedAt).slice(11)}</span>
+      <span className={`${s.sub} num`}>{formatDateTime(r.submittedAt).slice(-5)}</span>
     </span>
   )
   const version = data?.criteriaVersion ?? 0
@@ -155,7 +157,7 @@ export function ApplicantsPage() {
   if (round.list.data && !round.current) {
     return (
       <>
-        <PageHeader title="지원자 관리" />
+        <PageHeader title={screen.title} />
         <EmptyState
           title="모집 회차가 없습니다."
           description="지원서는 모집 회차마다 받습니다. 먼저 모집 회차를 만들어 주세요."
@@ -172,8 +174,8 @@ export function ApplicantsPage() {
   return (
     <>
       <PageHeader
-        title="지원자 관리"
-        description="접수된 지원서를 전형별로 보고 결과를 정합니다. AI 점수는 참고 점수이며 합격 여부는 운영진이 정합니다."
+        title={screen.title}
+        description={screen.summary}
         actions={
           <>
             {params.stage === 'INTERVIEW' && (
@@ -309,7 +311,7 @@ export function ApplicantsPage() {
               description="지원폼을 게시하고 회차를 게시 예약하면, 지원 기간 동안 받은 지원서가 여기에 쌓입니다."
               action={
                 <Link className="link-go" to={withRid(adminPath.recruitForm, rid)}>
-                  지원폼 작성으로
+                  지원서 질문 보기
                 </Link>
               }
             />
@@ -394,8 +396,8 @@ function UnlockDialog({ stageName, onClose, onSubmit }: { stageName: string; onC
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={busy}>
+            닫기
           </Button>
           <Button type="submit" busy={busy}>
             확정 해제

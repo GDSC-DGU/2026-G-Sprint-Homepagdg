@@ -156,8 +156,8 @@ export function EmailDialog({ a, open, onClose }: { a: ApplicationDetail; open: 
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={run.pending}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={run.pending}>
+            닫기
           </Button>
           <Button type="submit" busy={run.pending}>
             저장

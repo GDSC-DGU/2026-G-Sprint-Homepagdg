@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { EmptyState } from './PageHeader'
-import { IconErrorMark, IconSort } from './icons'
+import { IconSort } from './icons'
 import { pageList } from './pagination'
 import { useOverflowX } from './useOverflowX'
 import s from './table.module.css'
@@ -123,7 +123,6 @@ export function DataTable<T>({ caption, showCaption, columns, rows, rowKey, load
               <tr>
                 <td colSpan={colCount} className={s.message}>
                   <div className={s.errorRow} role="alert">
-                    <IconErrorMark />
                     {error}
                   </div>
                 </td>
@@ -236,7 +235,7 @@ export function Pagination({ page, totalPages, onChange, label }: { page: number
     <nav className={s.pagination} aria-label={label}>
       <ul className={s.pages}>
         <li>
-          <button type="button" className={`${s.page} ${s.pageText}`} disabled={page <= 1} onClick={() => onChange(page - 1)}>
+          <button type="button" className={s.page} disabled={page <= 1} onClick={() => onChange(page - 1)}>
             이전
           </button>
         </li>
@@ -255,7 +254,7 @@ export function Pagination({ page, totalPages, onChange, label }: { page: number
           ),
         )}
         <li>
-          <button type="button" className={`${s.page} ${s.pageText}`} disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
+          <button type="button" className={s.page} disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
             다음
           </button>
         </li>

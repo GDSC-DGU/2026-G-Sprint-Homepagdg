@@ -106,8 +106,8 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={save.pending}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={save.pending}>
+            닫기
           </Button>
           <Button type="submit" busy={save.pending}>
             {round ? '저장' : '만들기'}
@@ -140,9 +140,6 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
         <fieldset className={s.trackPick} aria-invalid={errors.tracks ? true : undefined} aria-describedby={errors.tracks ? 'round-tracks-error' : undefined}>
           <legend className={s.optionsLegend}>
             지원 파트
-            <span className={s.req} aria-hidden="true">
-              필수
-            </span>
           </legend>
           <div className={s.trackChecks}>
             {TRACKS.map((t) => (
@@ -157,7 +154,7 @@ export function RoundDialog({ round, nextCohort, onClose, onSaved }: { round: Re
             </p>
           )}
         </fieldset>
-        <TextArea label="모집 안내문" rows={4} value={draft.notice} onChange={(e) => update('notice', e.target.value)} help={hidden ? '저장된 안내문을 아직 불러올 수 없어 비어 보입니다. 그대로 두면 바뀌지 않고, 적으면 적은 내용으로 바뀝니다.' : '선택. 지원서 맨 위에 보입니다 (Markdown).'} />
+        <TextArea label="모집 안내문" optional rows={4} value={draft.notice} onChange={(e) => update('notice', e.target.value)} help={hidden ? '저장된 안내문을 아직 불러올 수 없어 비어 보입니다. 그대로 두면 바뀌지 않고, 적으면 적은 내용으로 바뀝니다.' : '선택. 지원서 맨 위에 보입니다 (Markdown).'} />
       </div>
     </Dialog>
   )

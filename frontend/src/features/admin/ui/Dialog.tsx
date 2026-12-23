@@ -15,12 +15,12 @@ function canTakeFocus(el: HTMLElement | null): el is HTMLElement {
 
 export interface DialogProps {
   open: boolean
-  /** Esc · [닫기] · [취소]로 닫을 때. dismissible=false 면 부르지 않는다 */
+  /** Esc · [닫기]로 닫을 때. dismissible=false 면 부르지 않는다 */
   onClose: () => void
   title: ReactNode
   description?: ReactNode
   children?: ReactNode
-  /** 아래 버튼 줄 (오른쪽 정렬: [취소] [주 행동]) */
+  /** 아래 버튼 줄 (오른쪽 정렬: 글자만 있는 [닫기] + 결과를 적은 버튼 하나) */
   footer?: ReactNode
   /** 버튼 줄 왼쪽 (삭제 · 보조 안내) */
   footerStart?: ReactNode
@@ -42,7 +42,7 @@ export interface DialogProps {
  * 팝업 안 오류는 토스트가 아니라 팝업 안 글로 보여 준다 (팝업이 열린 동안 바깥 알림은 화면 읽기가 못 읽는다).
  *
  *   <Dialog open={open} onClose={() => setOpen(false)} title="리뷰 추가" size="md" onSubmit={save}
- *     footer={<><Button variant="secondary" onClick={() => setOpen(false)}>취소</Button><Button type="submit" busy={saving}>저장</Button></>}>
+ *     footer={<><Button variant="ghost" onClick={() => setOpen(false)}>닫기</Button><Button type="submit" busy={saving}>저장하기</Button></>}>
  *     <TextField label="이름" required … />
  *   </Dialog>
  */
@@ -107,7 +107,8 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
             </p>
           )}
         </div>
-        {dismissible && (
+        {/* 묻는 팝업(sm)은 아래 [닫기]로 닫는다 */}
+        {dismissible && size !== 'sm' && (
           <button type="button" className={s.close} aria-label="닫기" onClick={() => onClose()}>
             <IconClose />
           </button>
@@ -158,7 +159,7 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
 
 /**
  * 확인 팝업 (삭제 · 비활성화 · 발송 …). 문구는 ui/confirmText.ts 규칙을 따른다.
- * 열리면 [취소]에 초점 (되돌리기 어려운 일을 Enter 한 번으로 하지 않게).
+ * 열리면 [닫기]에 초점 (되돌리기 어려운 일을 Enter 한 번으로 하지 않게).
  *
  *   <ConfirmDialog open={!!target} {...deleteConfirm('게시글', ids.length, '삭제한 게시글은 홈페이지 목록에서 사라집니다.')}
  *     busy={removing} onConfirm={remove} onCancel={() => setTarget(null)} />
@@ -186,8 +187,8 @@ export function ConfirmDialog({
       initialFocus={cancelRef}
       footer={
         <>
-          <Button ref={cancelRef} variant="secondary" onClick={onCancel} disabled={busy}>
-            취소
+          <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={busy}>
+            닫기
           </Button>
           <Button variant={tone === 'danger' ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>
             {confirmLabel}

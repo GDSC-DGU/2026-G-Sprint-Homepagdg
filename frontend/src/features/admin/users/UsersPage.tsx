@@ -6,7 +6,7 @@ import { ROLE_LABEL, type Role } from '../data/common/types'
 import { canDeactivateUser, canResendInvitation, LAST_ACTIVE_ADMIN } from '../data/permissions'
 import { INVITATION_HOURS, RESEND_GAP_MS, resendWaitMs, USERS_PAGE_SIZE } from '../data/users/rules'
 import type { UserListQuery, UserListResult, UserRow } from '../data/users/types'
-import { adminPath } from '../screens'
+import { adminPath, screenById } from '../screens'
 import { BulkBar, Button, ButtonLink, DataTable, FilterTabs, PageHeader, Pagination, SearchBox, Toolbar, TotalCount, useToast, type Column } from '../ui'
 import { StatusDialog, UnlinkDialog, type ActionDone } from './ActionDialogs'
 import { ActiveBadge, GoogleLinkBadge } from './badges'
@@ -14,6 +14,8 @@ import { asTarget, ROLE_GUIDE } from './display'
 import { useCountdown, useFocusKeeper } from './hooks'
 import { UserFormDialog, type UserFormDone, type UserFormTarget } from './UserFormDialog'
 import s from './users.module.css'
+
+const screen = screenById('P-AMB-01')
 
 type RoleFilter = 'all' | Role
 
@@ -159,14 +161,14 @@ export function UsersPage() {
   return (
     <>
       <PageHeader
-        title="사용자 관리"
-        description="운영진 · 일반 회원을 추가 · 수정하고, Google 계정 연결과 활성 상태를 관리합니다. 운영진끼리는 권한 차이가 없습니다."
+        title={screen.title}
+        description={screen.summary}
         actions={
           <>
             <ButtonLink variant="secondary" to={adminPath.userHistory}>
-              변경 이력
+              변경 이력 보기
             </ButtonLink>
-            <Button onClick={() => form.open({ mode: 'add' })}>사용자 추가</Button>
+            <Button onClick={() => form.open({ mode: 'add' })}>사용자 추가하기</Button>
           </>
         }
       />

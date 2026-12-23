@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import { deleteConfirm, doneMessage, objectParticle } from './confirmText'
-import { formatDate, formatDateTime, formatDateTimeLong, formatDay, formatPeriod, relativeTime } from './format'
+import { formatDate, formatDateTime, formatDateTimeLong, formatDay, formatDaySpan, formatPeriod, relativeTime } from './format'
 import { pageList } from './pagination'
 
-describe('날짜 · 시각 표기 (한국 시간, 명세 표기)', () => {
+describe('날짜 · 시각 표기 (한국 시간)', () => {
   it('UTC 시각도 한국 날짜 · 시각으로', () => {
     // 2026-10-23 05:00 UTC = 14:00 KST (금)
-    expect(formatDateTimeLong('2026-10-23T05:00:00Z')).toBe('2026.10.23 (금) 14:00')
-    expect(formatDateTime('2026-10-31T15:30:00Z')).toBe('2026.11.01 00:30')
-    expect(formatDate('2026-11-01')).toBe('2026.11.01')
-    expect(formatDay('2026-10-14')).toBe('2026.10.14 (수)')
+    expect(formatDateTimeLong('2026-10-23T05:00:00Z')).toBe('2026.10.23(금) 14:00')
+    expect(formatDateTime('2026-10-31T15:30:00Z')).toBe('2026.11.1 00:30')
+    expect(formatDate('2026-11-01')).toBe('2026.11.1')
+    expect(formatDay('2026-10-14')).toBe('2026.10.14(수)')
   })
   it('기간', () => {
-    expect(formatPeriod('2026-10-23', '2026-10-25')).toBe('2026.10.23 – 10.25')
-    expect(formatPeriod('2026-12-31', '2027-01-01')).toBe('2026.12.31 – 2027.01.01')
+    expect(formatPeriod('2026-10-23', '2026-10-25')).toBe('2026.10.23~10.25')
+    expect(formatPeriod('2026-12-31', '2027-01-01')).toBe('2026.12.31~2027.1.1')
     expect(formatPeriod('2026-10-23', null)).toBe('2026.10.23')
+    expect(formatDaySpan('2027-01-30', '2027-01-31')).toBe('2027.1.30(토)~1.31(일)')
+    expect(formatDaySpan('2026-12-31', '2027-01-01')).toBe('2026.12.31(목)~2027.1.1(금)')
+    expect(formatDaySpan('2027-01-22', '2027-01-22')).toBe('2027.1.22(금)')
   })
   it('경과 시간 (대시보드)', () => {
     const now = Date.parse('2026-11-01T03:00:00Z')
@@ -22,13 +25,13 @@ describe('날짜 · 시각 표기 (한국 시간, 명세 표기)', () => {
     expect(relativeTime('2026-11-01T02:48:00Z', now)).toBe('12분 전')
     expect(relativeTime('2026-11-01T00:00:00Z', now)).toBe('3시간 전')
     expect(relativeTime('2026-10-30T03:00:00Z', now)).toBe('2일 전')
-    expect(relativeTime('2026-10-01T03:00:00Z', now)).toBe('2026.10.01')
+    expect(relativeTime('2026-10-01T03:00:00Z', now)).toBe('2026.10.1')
   })
 })
 
 describe('확인 문구 규칙', () => {
   it('명세 문구: 선택한 N개의 게시글을 삭제할까요?', () => {
-    expect(deleteConfirm('게시글', 3)).toEqual({ title: '선택한 3개의 게시글을 삭제할까요?', body: undefined, confirmLabel: '삭제', tone: 'danger' })
+    expect(deleteConfirm('게시글', 3)).toEqual({ title: '선택한 3개의 게시글을 삭제할까요?', body: undefined, confirmLabel: '게시글 삭제하기', tone: 'danger' })
     expect(deleteConfirm('댓글', 1).title).toBe('이 댓글을 삭제할까요?')
     expect(deleteConfirm('사용자', 2).title).toBe('선택한 2명의 사용자를 삭제할까요?')
   })

@@ -171,8 +171,8 @@ export function UserFormDialog({ target, open, activeAdmins, onClose, onDone }: 
     </>
   ) : (
     <>
-      <Button variant="secondary" onClick={onClose} disabled={saving}>
-        취소
+      <Button variant="ghost" onClick={onClose} disabled={saving}>
+        닫기
       </Button>
       <Button type="submit" busy={saving} disabled={isEdit && !detail}>
         {isEdit ? '저장' : '추가'}

@@ -17,11 +17,6 @@
   font: 400 14px/20px var(--font-kr);
   color: var(--ink-500);
 }
-.req {
-  margin-left: 6px;
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
 .dash {
   color: var(--ink-500);
 }
@@ -1207,6 +1202,7 @@ label + .tableBox {
   margin-top: 8px;
 }
 .lockBar {
+  margin: 12px 0 28px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

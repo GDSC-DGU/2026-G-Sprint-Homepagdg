@@ -1,216 +1,209 @@
-/*
- * 대시보드 (P-ACM-03). 큰 숫자 · 큰 장면 없이: 지표는 한 판 안의 네 칸(괘선으로 나눔), 아래 두 단(게시글 · 댓글 | 일정).
- */
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+/* 대시보드 (P-ACM-03): 지금 할 일(판 하나) → 최근 글 | 최근 댓글 → 다가오는 일정. 2026-12-23 새 디자인 */
+
+/* ── 지금 할 일 ── */
+.todo {
+  padding: 0 28px 4px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-  background: var(--paper);
-}
-.metric {
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-  padding: 16px 20px 18px;
-}
-.metric + .metric {
-  border-left: 1px solid var(--line);
-}
-.metric dt {
-  font: 600 14px/20px var(--font-kr);
   color: var(--ink-700);
 }
-.metric dd {
+.todo h2 {
+  padding: 18px 0 14px;
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.018em;
+  color: var(--ink-900);
+}
+.todo h2 span {
+  margin-left: 8px;
+  font-weight: 500;
+  color: var(--ink-500);
+}
+.todo li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  min-height: 84px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.todo li > div {
   display: grid;
   gap: 2px;
 }
-.value {
-  font: 600 28px/36px var(--font-num);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+.todo li > a {
+  flex: none;
+  min-width: 156px;
+}
+.todoTitle {
+  font: 700 17px/26px var(--font-kr);
+  letter-spacing: -0.01em;
   color: var(--ink-900);
 }
-.unit {
-  margin-left: 2px;
-  font: 600 16px/24px var(--font-kr);
-  letter-spacing: 0;
-}
-.sub {
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.note {
-  margin-top: 8px;
-  font: 400 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
 
-.grid {
+/* ── 목록: 줄 전체가 링크 ── */
+.pair {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  align-items: start;
-  gap: 20px;
-  margin-top: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 48px;
 }
-.col {
-  display: grid;
-  gap: 20px;
+.block {
   min-width: 0;
+  margin-top: 40px;
 }
-
-/* 목록: 줄 전체가 링크 (게시판 관리로 이동) */
-.list {
-  display: grid;
+.blockHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  margin-bottom: 8px;
 }
-.list > li + li {
+.blockHead h2 {
+  font: 700 18px/27px var(--font-kr);
+  letter-spacing: -0.015em;
+}
+.fresh {
+  color: var(--ink-700);
+}
+.list li {
   border-top: 1px solid var(--line);
 }
-.item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+.list a {
+  display: flex;
   align-items: center;
-  gap: 4px 16px;
+  justify-content: space-between;
+  gap: 20px;
   min-height: 56px;
-  padding: 10px 20px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-radius: 10px;
   color: var(--ink-900);
   text-decoration: none;
 }
-.itemMain {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.itemMeta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.itemTitle {
+.list :is(b, a > span) {
   overflow: hidden;
-  font: 600 15px/22px var(--font-kr);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.itemText {
-  overflow: hidden;
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-700);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.list b {
+  font-weight: 700;
 }
-.time {
-  font: 500 13px/20px var(--font-kr);
+.list time,
+.left {
+  flex: none;
+  font-size: 14px;
   color: var(--ink-500);
-  white-space: nowrap;
-}
-
-/* 일정 */
-.schedule {
-  display: grid;
-}
-.schedule > li + li {
-  border-top: 1px solid var(--line);
 }
 .event {
   display: grid;
-  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
-  gap: 12px;
-  padding: 12px 20px;
-}
-.date {
-  display: grid;
-  align-content: start;
+  grid-template-columns: 176px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 12px;
+  min-height: 56px;
 }
 .day {
-  font: 600 17px/24px var(--font-num);
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-.weekday {
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.eventBody {
-  display: grid;
-  justify-items: start;
-  gap: 4px;
-  min-width: 0;
-}
-.eventTitle {
-  font: 600 15px/22px var(--font-kr);
-}
-.period {
-  font: 500 13px/20px var(--font-num);
-  color: var(--ink-500);
+  color: var(--ink-700);
 }
 
-.state {
-  padding: 20px;
-  font: 500 14px/22px var(--font-kr);
-  color: var(--ink-500);
+/* ── 상태 ── */
+.none,
+.failed,
+.skeleton {
+  padding: 20px 0 24px;
+  border-top: 1px solid var(--line);
+  color: var(--ink-700);
 }
-.stateError {
+.failed {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px 16px;
+  font-weight: 700;
   color: var(--adm-danger-ink);
 }
 .skeleton {
   display: grid;
-  gap: 10px;
-  padding: 16px 20px;
+  gap: 18px;
 }
 .skeleton span {
-  height: 12px;
-  border-radius: 6px;
+  height: 18px;
+  border-radius: 8px;
   background: var(--field);
 }
 
 @media (hover: hover) {
-  .item:hover {
+  .list a:hover {
     background: var(--subtle);
-  }
-  .item:hover .itemTitle {
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 3px;
-  }
-}
-.item:focus-visible {
-  outline-offset: -2px;
-}
-
-@media (max-width: 1279px) {
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .metric:nth-child(3) {
-    border-left: 0;
-  }
-  .metric:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 1023px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
+  .todo {
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .todo h2 {
+    padding: 12px 0;
+    font-size: 21px;
   }
 }
-@media (max-width: 479px) {
-  .metrics {
+@media (max-width: 767px) {
+  .pair {
     grid-template-columns: minmax(0, 1fr);
   }
-  .metric + .metric {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .item {
+  .todo li {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 0 20px;
+  }
+  .todo li > a {
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 16px;
+  }
+  .list a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20px;
+    gap: 2px 12px;
+    align-content: center;
+    min-height: 72px;
+    margin: 0;
+    padding: 10px 0;
+    border-radius: 0;
+  }
+  .list a::after {
+    grid-area: 1 / 2 / 3;
+    align-self: center;
+    width: 20px;
+    height: 20px;
+    background: var(--ink-500);
+    mask: var(--icon-chevron) center / contain no-repeat;
+    content: '';
+  }
+  .list b {
+    font-size: 16px;
+  }
+  .list time,
+  .left {
+    font-size: 15px;
+  }
+  .event {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 2px 16px;
+    min-height: 72px;
+  }
+  .event b {
+    grid-row: 1;
+  }
+  .day {
+    grid-row: 2;
+    color: var(--ink-500);
+  }
+  .left {
+    grid-row: 1 / 3;
   }
 }

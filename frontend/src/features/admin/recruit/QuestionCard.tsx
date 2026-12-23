@@ -76,12 +76,13 @@ export function QuestionCard({ q, no, first, last, tracks, errors, onChange, onM
           placeholder="예: 지원 동기를 적어 주세요."
           onChange={(e) => onChange({ ...q, title: e.target.value })}
         />
-        <TextField label="설명" value={q.description ?? ''} limit={QUESTION_DESC_MAX} placeholder="선택. 질문 아래 작은 글씨로 보입니다." onChange={(e) => onChange({ ...q, description: e.target.value })} />
+        <TextField label="설명" optional value={q.description ?? ''} limit={QUESTION_DESC_MAX} placeholder="질문 아래 작은 글씨로 보입니다." onChange={(e) => onChange({ ...q, description: e.target.value })} />
         <div className={s.qcardRow}>
           <SelectField label="질문 유형" options={TYPE_OPTIONS} value={q.type} className={s.typeField} onChange={(e) => onChange(retype(q, e.target.value as RoundQuestionType))} />
           {hasMaxLength(q.type) && (
             <TextField
               label="최대 글자 수"
+              optional
               type="number"
               inputMode="numeric"
               min={1}

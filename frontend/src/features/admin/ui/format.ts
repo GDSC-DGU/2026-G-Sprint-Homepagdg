@@ -1,5 +1,5 @@
 /**
- * 관리자 화면의 날짜 · 시각 · 숫자 표기 (명세서 표기를 따른다: '2026.10.23 (금) 14:00').
+ * 관리자 화면의 날짜 · 시각 · 숫자 표기. 공개 화면의 짧은 날짜와 같다: '2026.10.23(금) 14:00', 기간은 '~' (2026-12-23 새 디자인).
  * 시각은 모두 한국 시간으로 보여 준다 (보는 사람 컴퓨터의 시간대와 상관없이).
  */
 const WEEKDAYS = '일월화수목금토'
@@ -18,7 +18,7 @@ function kstParts(input: string | number | Date): KstParts {
   const ms = typeof input === 'number' ? input : input instanceof Date ? input.getTime() : Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(input) ? `${input}T00:00:00+09:00` : input)
   const t = new Date(ms + KST)
   const p = (n: number) => String(n).padStart(2, '0')
-  return { y: String(t.getUTCFullYear()), m: p(t.getUTCMonth() + 1), d: p(t.getUTCDate()), hh: p(t.getUTCHours()), mm: p(t.getUTCMinutes()), wd: WEEKDAYS[t.getUTCDay()] }
+  return { y: String(t.getUTCFullYear()), m: String(t.getUTCMonth() + 1), d: String(t.getUTCDate()), hh: p(t.getUTCHours()), mm: p(t.getUTCMinutes()), wd: WEEKDAYS[t.getUTCDay()] }
 }
 
 /** '2026.10.23' (ISO 시각 또는 'YYYY-MM-DD') */
@@ -27,10 +27,10 @@ export function formatDate(input: string | number | Date): string {
   return `${y}.${m}.${d}`
 }
 
-/** '2026.10.23 (금)' */
+/** '2026.10.23(금)' */
 export function formatDay(input: string | number | Date): string {
   const { y, m, d, wd } = kstParts(input)
-  return `${y}.${m}.${d} (${wd})`
+  return `${y}.${m}.${d}(${wd})`
 }
 
 /** '2026.10.23 14:00' (표 안) */
@@ -39,19 +39,27 @@ export function formatDateTime(input: string | number | Date): string {
   return `${y}.${m}.${d} ${hh}:${mm}`
 }
 
-/** '2026.10.23 (금) 14:00' (메일 변수 {{면접일시}} · 상세) */
+/** '2026.10.23(금) 14:00' */
 export function formatDateTimeLong(input: string | number | Date): string {
   const { y, m, d, hh, mm, wd } = kstParts(input)
-  return `${y}.${m}.${d} (${wd}) ${hh}:${mm}`
+  return `${y}.${m}.${d}(${wd}) ${hh}:${mm}`
 }
 
-/** 기간: '2026.10.23 – 10.25' · 하루면 '2026.10.23' · 해가 다르면 둘 다 연도 */
+/** 요일까지 적는 기간: '2027.1.30(토)~1.31(일)' · 하루면 '2027.1.22(금)' (대시보드 일정) */
+export function formatDaySpan(start: string, end: string | null | undefined): string {
+  if (!end || end === start) return formatDay(start)
+  const a = kstParts(start)
+  const b = kstParts(end)
+  return `${formatDay(start)}~${a.y === b.y ? '' : `${b.y}.`}${b.m}.${b.d}(${b.wd})`
+}
+
+/** 기간: '2026.10.23~10.25' · 하루면 '2026.10.23' · 해가 다르면 둘 다 연도 */
 export function formatPeriod(start: string, end: string | null | undefined): string {
   if (!end || end === start) return formatDate(start)
   const a = kstParts(start)
   const b = kstParts(end)
-  if (a.y !== b.y) return `${formatDate(start)} – ${formatDate(end)}`
-  return `${formatDate(start)} – ${b.m}.${b.d}`
+  if (a.y !== b.y) return `${formatDate(start)}~${formatDate(end)}`
+  return `${formatDate(start)}~${b.m}.${b.d}`
 }
 
 /**

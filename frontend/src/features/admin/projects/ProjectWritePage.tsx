@@ -53,7 +53,7 @@ function EditProject({ id }: { id: string }) {
   if (project.isPending)
     return (
       <>
-        <PageHeader back={{ to: listPath, label: '프로젝트 관리' }} title="프로젝트 수정" />
+        <PageHeader back={{ to: listPath, label: '프로젝트' }} title="프로젝트 수정" />
         <p className={s.state} role="status">
           프로젝트를 불러오는 중입니다
         </p>
@@ -62,7 +62,7 @@ function EditProject({ id }: { id: string }) {
   if (project.isError || !project.data)
     return (
       <>
-        <PageHeader back={{ to: listPath, label: '프로젝트 관리' }} title="프로젝트 수정" />
+        <PageHeader back={{ to: listPath, label: '프로젝트' }} title="프로젝트 수정" />
         <EmptyState
           title={isAdminRepoError(project.error) && project.error.code === 'NOT_FOUND' ? '프로젝트를 찾을 수 없습니다.' : errorMessage(project.error)}
           description="이미 삭제되었거나 주소가 바뀌었을 수 있습니다. 목록에서 다시 골라 주세요."
@@ -205,7 +205,7 @@ function ProjectForm({ project }: { project?: AdminProject }) {
   return (
     <>
       <PageHeader
-        back={{ to: listPath, label: '프로젝트 관리' }}
+        back={{ to: listPath, label: '프로젝트' }}
         title={editing ? '프로젝트 수정' : '프로젝트 등록'}
         description={editing ? '내용을 고쳐 [저장]하면 바로 반영됩니다. 공개를 끄면 Projects 페이지에서 바로 숨깁니다.' : '처음에는 비공개로 등록됩니다. 다 채운 뒤 공개하면 Projects 페이지에 표시됩니다.'}
         meta={meta}
@@ -227,7 +227,6 @@ function ProjectForm({ project }: { project?: AdminProject }) {
           <div className={s.drop}>
             <FileDrop
               label="썸네일"
-              required
               rule={FILE_RULES.projectImage}
               value={draft.thumbnail && { url: draft.thumbnail.imageUrl, name: imageName(draft.thumbnail) }}
               busy={thumbUploading}
@@ -255,9 +254,9 @@ function ProjectForm({ project }: { project?: AdminProject }) {
             <h2 id="project-detail" className={s.cardTitle}>
               상세 소개
             </h2>
-            <p className={s.cardDesc}>프로젝트를 눌렀을 때 보이는 내용입니다. 모두 선택입니다.</p>
+            <p className={s.cardDesc}>프로젝트를 눌렀을 때 보이는 내용입니다.</p>
           </div>
-          <TextArea label="상세 설명" rows={8} value={draft.description} onChange={(e) => update('description', e.target.value)} help="무엇을 만들었는지, 어떤 문제를 풀었는지 적습니다. 일반 텍스트로 보입니다." />
+          <TextArea label="상세 설명" optional rows={8} value={draft.description} onChange={(e) => update('description', e.target.value)} help="무엇을 만들었는지, 어떤 문제를 풀었는지 적습니다. 일반 텍스트로 보입니다." />
           <ImagesField
             images={draft.images}
             nameOf={imageName}
@@ -275,7 +274,7 @@ function ProjectForm({ project }: { project?: AdminProject }) {
             </h2>
             <p className={s.cardDesc}>팀원과 링크는 선택입니다. 링크 주소는 https:// 로 시작해야 합니다.</p>
           </div>
-          <TextField label="팀원" value={draft.members} onChange={(e) => update('members', e.target.value)} help="팀원 이름을 쉼표로 구분해 적습니다." autoComplete="off" />
+          <TextField label="팀원" optional value={draft.members} onChange={(e) => update('members', e.target.value)} help="팀원 이름을 쉼표로 구분해 적습니다." autoComplete="off" />
           <LinksField
             links={draft.links}
             errors={errors}
@@ -371,7 +370,8 @@ function ImagesField({
             추가 이미지 {images.length}장
           </p>
           <FileDrop
-            label={`추가 이미지 (${images.length}/${PROJECT_IMAGE_MAX})`}
+            label={`추가 이미지 ${images.length}/${PROJECT_IMAGE_MAX}`}
+            optional
             rule={FILE_RULES.projectImage}
             value={null}
             preview="file"
