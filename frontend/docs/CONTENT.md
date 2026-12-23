@@ -34,7 +34,8 @@
 | `recruiting.json` | 다음 모집 날짜 · 지원서 주소 · 지난 모집 기록 | 모집 공지를 올릴 때 (날짜 세 칸) |
 | `chapter.json` | 멤버 수, 오거나이저, 이메일, G-Sprint 숫자 | 학기마다 |
 | `home.ts`, `about.ts`, `archive.ts`, `recruits.ts`, `apply.ts` | 홈, 소개, 아카이브, 지원하기, 지원서의 문구, 걸어 둘 사진과 프로젝트. 숫자와 날짜는 다른 파일에서 가져옵니다 | 문구를 바꿀 때. 새 기수가 시작하면 `about.ts` 의 `ABOUT_GENERATIONS` 맨 앞에 지난 기수 한 묶음 |
-| `privacy.ts` | 개인정보 처리방침 (/privacy): 시행일, 보호책임자, 처리 위탁, 조항 | 바뀔 때마다 시행일을 새로 정함. 지원서 동의란 요약(`apply.ts` 의 `APPLY_CONSENT`) · 관리자 지원서 미리보기도 같이 맞춤 (F-COM-005) |
+| `privacy.ts` | 개인정보 처리방침 (/privacy): 시행일, 보호책임자, 처리 위탁, 조항. '이름: 내용' 꼴은 `terms`, 표는 `table`, 나머지는 `p` 와 `list` | 바뀔 때마다 시행일을 새로 정함. 지원서 동의란 요약(`apply.ts` 의 `APPLY_CONSENT`) · 관리자 지원서 미리보기도 같이 맞춤 (F-COM-005) |
+| `errors.ts` | 404 와 오류 화면 문구 | 문구를 바꿀 때. 404 의 페이지 목록은 `search.ts` 의 `SEARCH_PAGES`(`quick`)를 같이 씁니다 |
 
 파일마다 맨 위에 `updatedAt` 이 있습니다. 고친 날짜(YYYY-MM-DD)로 바꿔 주세요. `events.json` 의 날짜는 사이트 아래쪽 '갱신' 표시에도 쓰입니다.
 

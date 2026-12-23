@@ -3,7 +3,12 @@ import { CHAPTER } from '@/content'
 import { APPLY_CONSENT } from './apply'
 import { koreanDate, PRIVACY_EFFECTIVE_DATE, PRIVACY_INTRO, PRIVACY_OFFICER, PRIVACY_PROCESSOR_SUMMARY, PRIVACY_PROCESSORS, PRIVACY_SECTIONS, type PolicyBlock } from './privacy'
 
-const textOf = (b: PolicyBlock): string[] => (b.kind === 'p' ? [b.text] : b.kind === 'list' ? [...b.items] : [b.caption, ...b.head, ...b.rows.flat()])
+function textOf(b: PolicyBlock): string[] {
+  if (b.kind === 'p') return [b.text]
+  if (b.kind === 'list') return [...b.items]
+  if (b.kind === 'terms') return b.items.flatMap((x) => [x.name, x.text])
+  return [b.caption, ...b.head, ...b.rows.flat()]
+}
 const allText = [PRIVACY_INTRO, ...PRIVACY_SECTIONS.flatMap((s) => [s.title, ...s.blocks.flatMap(textOf)])]
 
 describe('개인정보 처리방침 (F-COM-005)', () => {

@@ -28,6 +28,8 @@ export const PROJECTS_PAGE = pageModule(() => import('@/features/pages/archive')
 export const COMMUNITY_PAGE = pageModule(() => import('@/features/pages/CommunityPage'))
 export const RECRUITS_PAGE = pageModule(() => import('@/features/pages/RecruitsPage'))
 export const PLANNED_PAGE = pageModule(() => import('@/features/pages/PlannedPage'))
+/** 없는 주소 (404) */
+export const NOT_FOUND_PAGE = pageModule(() => import('@/features/pages/NotFoundPage'))
 /** 지원서 페이지 (/recruits/apply) */
 export const APPLY_PAGE = pageModule(() => import('@/features/apply'))
 /** 팀원 찾기: 목록 · 글 · 쓰기 한 덩어리 */
@@ -51,5 +53,5 @@ export const ADMIN_APP = pageModule(() => import('@/features/admin/AdminRoot'))
 export function preloadPages() {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
   if (saveData) return
-  for (const page of [PROJECTS_PAGE, COMMUNITY_PAGE, RECRUITS_PAGE, TEAMS_PAGE, SEARCH_PAGE, PLANNED_PAGE]) page.load().catch(() => {})
+  for (const page of [PROJECTS_PAGE, COMMUNITY_PAGE, RECRUITS_PAGE, TEAMS_PAGE, SEARCH_PAGE]) page.load().catch(() => {})
 }

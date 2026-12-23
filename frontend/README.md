@@ -39,10 +39,11 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/teams/write` · `/teams/<id>/edit` | 모집 글 쓰기 · 수정. 로그인한 회원만(로그인 전에 오면 로그인했다가 돌아옴, F-BRD-003). 길이는 제목 100자 · 내용 1,000자 · 댓글 160자로, API 명세의 바이트 제한(300 · 3000 · 500)을 늘 지키는 값이다. 첨부 2개. 쓰다가 나가면 한 번 묻는다. 문구는 `content/teams.ts` |
 | `/search?q=…` | 검색: 추천 검색어와 바로 가기, 종류별 결과(페이지, 프로젝트, 세미나, 행사, 자주 묻는 질문). 머리말 돋보기나 `⌘K` / `Ctrl+K` 로 온다. 문구와 추천 검색어는 `content/search.ts`, 같은 뜻 낱말은 `services/search/synonyms.ts` |
 | `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아간다. 상황에 따라 제목과 안내가 바뀐다(`auth/session.ts` 의 `loginView`): 1시간이 지남, 연결 안 된 계정, 비활성화된 계정, 새 탭에서 로그인함, 앱 안 브라우저. 문구는 `content/login.ts`. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼. 개발 화면에서는 왼쪽 아래 '개발' 상자로 상황을 바꿔 본다 |
-| `/privacy` | 개인정보 처리방침 (P-COM-008): 시행일 · 목차 · 조항. 꼬리말 · 로그인 화면 · 지원서 동의란에서 링크하고, Google 로그인 동의 화면에 이 주소를 등록함. 내용은 `src/content/privacy.ts` |
+| `/privacy` | 개인정보 처리방침 (P-COM-008): 시행일 · 목차 · 조항(`/privacy#ai` 처럼 조항으로 바로 갈 수 있음). 꼬리말 · 로그인 화면 · 지원서 동의란에서 링크하고, Google 로그인 동의 화면에 이 주소를 등록함. 내용은 `src/content/privacy.ts` |
 | `/admin` | 관리자 화면 (예시 데이터). 운영진(ADMIN)만, 머리말의 '관리자 페이지' 버튼으로 (docs/ADMIN.md) |
+| 그 밖의 주소 | 404 (`features/pages/NotFoundPage.tsx`): 홈으로 가기와 메뉴에 있는 페이지 목록. 화면을 그리거나 받다가 오류가 나면 `ErrorPage.tsx`: 새로 고침 · 홈 · 이메일, 인터넷이 끊겼으면 연결되는 대로 스스로 다시 연다. 문구는 `content/errors.ts` |
 
-모든 페이지는 옅은 회색 '5기에서 만나요'(JoinStrip) → 먹색 꼬리말(둘러보기 · 현재 위치 작은 지도 · 연락)로 끝납니다. /recruits 는 페이지 자체가 같은 내용이라 JoinStrip 없이 꼬리말로 바로 갑니다.
+공개 페이지는 모두 옅은 회색 꼬리말(링크 한 줄, 주소 한 줄)로 끝납니다. 홈, 소개, 지원하기는 그 앞에 마지막 권유를 둡니다(소개와 지원하기는 `features/common/PageEnd.tsx`).
 
 - 로그인: 머리말 오른쪽 [로그인]. 로그인은 1시간 유지(연장 없음), 55분에 화면 아래에서 예고, 글을 쓰는 중에 끝나면 '다시 로그인해 주세요' 팝업(쓰던 내용은 그대로, 새 탭에서 로그인하면 이어서 저장. 문구는 `content/session.ts`), access token 은 메모리에만 두고 새로고침하면 refresh token 쿠키로 되찾습니다 (`src/features/auth`, F-AUTH-001).
 - 팀 기획 메모(들어갈 기능, 정할 것, 와이어프레임 번호)는 `npm run dev` 에서만 보입니다. 배포본에서 보려면 `VITE_SHOW_PLAN=true`.
@@ -75,7 +76,7 @@ src/
     search/      검색 화면
     teams/       팀원 찾기 (목록 · 글 · 글쓰기)
     glossary/    처음 보는 낱말 풀이 (G-Sprint(한 학기 팀 프로젝트))
-    pages/       프로젝트 · 커뮤니티 · 지원 안내 · 준비 중 · 오류 페이지 + 공통 조각(PageParts: 참고 섹션 · 바깥 링크 · 거르기)
+    pages/       소개 · 아카이브 · 지원하기 · 개인정보 처리방침 · 404 · 오류 페이지 + 예전 공통 조각(PageParts: 참고 섹션 · 바깥 링크 · 거르기)
       archive/   프로젝트 목록 · 세미나 목록 · 지금 기수의 G-Sprint 단계
       projects/  프로젝트 카드 · 상세 화면 · 기수 묶음
       community/ 소개의 구역(지금 기수와 일정 · 지난 기수) · 정기 세션 채우기 · 안내판 조각(호실 · 출처 한 줄)
