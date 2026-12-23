@@ -1,10 +1,9 @@
 /*
- * GDGoC DGU 디자인 토큰 — '캠퍼스 안내판' · 시안 E '지도는 표지, 나머지는 전시장' (docs/DESIGN.md)
- * 색은 '어디'를 뜻한다: 장소색은 지도 지붕 · 장소 표식(이름표 네모) · 일정 표식에만.
- * 기수색(주황)은 '지금 기수' 표시에만, 그 위 글자는 ink-900.
- * 면은 세 가지뿐: 흰(--paper) · 옅은 회색(--field) · 먹색(--band-bg). 섹션 단위로만 칠한다.
+ * GDGoC DGU 디자인 토큰 (docs/DESIGN.md)
+ * 2026-12-23 새 디자인: 흰 바탕 · 구역은 옅은 회색 · 글자는 검정 세 단계. 주황은 주 버튼과 고른 것에만 쓰고 넓은 면에는 칠하지 않는다.
+ * 면은 두 가지: 흰(--paper) · 옅은 회색(--field). 검정(--band-bg)은 지원하기 첫 화면에만 남긴다.
  * 밝은 화면 하나로 고정한다 (다크 모드를 따라가지 않음, 팀 결정 2026-10-16).
- * 2026-11-06: 4기 Organizer 결정으로 dcamp.kr 의 디자인을 따른다 — 따뜻한 회색(#ECEAE8) 면 · 검정 글자 · 8px 모서리 · 알약 버튼.
+ * 화면을 하나씩 옮기는 중이라 예전 화면만 쓰는 값(장소색 · dcamp · --t-display 등)이 남아 있다. 다 옮기면 지운다.
  */
 
 /*
@@ -14,26 +13,38 @@
 :root,
 .on-light {
   /* 바탕 · 선 */
-  --paper: #fffdfb; /* 아주 조금 따뜻한 흰 (hallmark 7b) */
-  --subtle: #f5f3f1; /* hover · 누름 면 전용 (섹션 면은 --field). dcamp hover 면 */
-  --line: #e3e0dd;
-  --line-strong: #d5d2cf; /* dcamp gray2 */
+  --paper: #ffffff;
+  --subtle: #f5f5f5; /* hover · 누름 면 (구역 면은 --field) */
+  --line: #e6e6e6;
+  --line-strong: #cccccc; /* 칩 · 버튼 테두리 */
 
-  /* 글자 (dcamp gray4 계열. ink-500 보다 옅은 글자는 쓰지 않는다: 흰 5.7:1 · --field 위 4.7:1) */
+  /* 글자 세 단계: 제목과 본문 · 설명 · 보조. ink-500 보다 옅은 글자는 쓰지 않는다 (흰 5.7:1 · --field 위 5.3:1) */
   --ink-900: #111111;
-  --ink-700: #595453;
-  --ink-500: #6b6664;
+  --ink-700: #555555;
+  --ink-500: #666666;
 
-  /* 포커스 링: 밝은 면은 파랑, 먹색 면은 #8AB4F8 (8.2:1) */
-  --focus: #4285f4;
+  /* 포커스 링: 밝은 면은 검정, 검정 면은 흰색 */
+  --focus: #111111;
 }
 
 :root {
   color-scheme: light;
 
-  /* 면 (섹션 단위, dcamp gray1). 따뜻한 회색 면 위 ink-900 15.7:1 · ink-700 6.2:1 · ink-500 4.7:1 */
-  --field: #eceae8;
-  --field-line: #dedad6; /* 옅은 면 위 1px 안쪽 선 · 그림 타일 테두리 */
+  /* 구역 면. 흰 면과 번갈아 쓴다 */
+  --field: #f5f5f5;
+  --field-line: #dddddd; /* 옅은 면 위 1px 선 */
+
+  /*
+   * 주황 (2026-12-23). 화면마다 주 버튼 하나와 고른 것에만 쓴다.
+   * --orange 위 흰 글씨는 3.55:1 이라 19px 굵게부터만. 그보다 작은 버튼은 --orange-strong (4.52:1).
+   */
+  --orange: #f05200;
+  --orange-hover: #d94a00;
+  --orange-strong: #d24700;
+  --orange-strong-hover: #b83e00;
+  --orange-text: #b03a00; /* 주황 글자: 흰 6.1:1 · 구역 면 5.6:1 */
+  --orange-soft: #fff0e6; /* 두 번째 버튼 · 고른 칸 */
+  --orange-soft-hover: #ffe3d1;
 
   /* 장소색 = 구글 4색. 글자 · 테두리 · 면에는 쓰지 않는다 */
   --g-blue: #4285f4;
@@ -55,14 +66,12 @@
   /* 기수색: 4기 주황. '지금 기수' 표시에만 */
   --gen: #ff6309;
   --on-gen: #111111;
-  /* 주황을 글자로 쓸 때 (dcamp 의 주황 이름표: 'dcamp batch' 처럼 제목 위 한 줄). 흰 바탕 5.2:1 */
-  --gen-text: #c2410c;
+  --gen-text: var(--orange-text); /* 예전 이름 */
 
   /* 떠 있는 것(지도 미리보기 · 바텀시트 · 검색 창 · 겹친 폰 화면)에만 */
   --shadow-float: 0 12px 32px rgba(17, 17, 17, 0.12);
   /* 카드에 마우스를 올렸을 때 (넓고 옅게) */
   --shadow-lift: 0 18px 40px -12px rgba(17, 17, 17, 0.16);
-  --shadow-header: 0 10px 50px rgba(17, 17, 17, 0.15); /* 슈어소프트테크 머리말 */
 
   /* 글꼴: 한글 문장은 Pretendard, 숫자 덩어리 · 영문 워드마크만 Google Sans Flex */
   --font-kr: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -92,7 +101,23 @@
   --ls-num: -0.03em;
   --ls-num-m: -0.02em;
 
+  /*
+   * 새 디자인의 큰 제목은 다섯 크기만 (2026-12-23). 화면을 옮길 때 --t-display · --t-section 대신 쓴다.
+   * 96 홈 이름 · 76 지원하기 첫 제목과 홈 마지막 · 64 화면 제목과 마지막 권유 · 46 구역 제목 · 40 글 상세 제목
+   */
+  --h-96: 700 clamp(46px, 6.7vw, 96px)/1.15 var(--font-num);
+  --h-76: 700 clamp(44px, 5.3vw, 76px)/1.2 var(--font-kr);
+  --h-64: 700 clamp(38px, 4.45vw, 64px)/1.24 var(--font-kr);
+  --h-46: 700 clamp(30px, 3.2vw, 46px)/1.3 var(--font-kr);
+  --h-40: 700 clamp(30px, 2.8vw, 40px)/1.34 var(--font-kr);
+  --ls-96: -0.035em;
+  --ls-76: -0.028em;
+  --ls-64: -0.025em;
+  --ls-46: -0.022em;
+  --ls-40: -0.024em;
+
   /* 모양 */
+  --r-btn: 16px; /* 공개 화면 버튼 (2026-12-23) */
   /* 모서리 (dcamp: 카드 · 그림 · 입력 8px, 버튼은 알약) */
   --r-tag: 4px; /* 태그 */
   --r-control: 8px; /* 입력 · 거르기 */
@@ -110,13 +135,17 @@
   --head-gap: 56px; /* 섹션 머리 → 내용 */
 
   /* 격자 */
-  /* 본문 틀 (4기 Organizer 2026-11-16: 슈어소프트테크와 같게) — 화면 폭의 90%, 가장 넓을 때 1590. 좌우 여백은 5% (폰 20) */
-  --max: 1590px;
+  /* 본문 틀 (2026-12-23): 가장 넓을 때 1280, 좌우 여백 80 까지 (폰 20). 모든 구역이 화면 가운데를 기준으로 놓인다 */
+  --max: 1280px;
   --gutter: 24px;
-  --side: max(20px, 5vw, env(safe-area-inset-left, 0px));
-  --side-r: max(20px, 5vw, env(safe-area-inset-right, 0px));
-  /* 머리말 높이 (슈어소프트테크 90, 폰 70) */
-  --header-h: 90px;
+  --side: max(clamp(20px, 5.56vw, 80px), env(safe-area-inset-left, 0px));
+  --side-r: max(clamp(20px, 5.56vw, 80px), env(safe-area-inset-right, 0px));
+  /* 1280 안에서 가운데에 놓는 단: 목록과 표 · 폼과 읽는 글 · 로그인 */
+  --w-list: 880px;
+  --w-form: 720px;
+  --w-login: 440px;
+  /* 머리말 높이 (폰 60) */
+  --header-h: 72px;
 
   /*
    * 움직임 9가지 (4기 Organizer 2026-11-06 · hallmark craft § 5 · impeccable craft floor).
@@ -215,7 +244,12 @@
     --gap-section-near: 64px;
     --story-pad: 72px;
     --head-gap: 28px;
-    --header-h: 70px;
+    --header-h: 60px;
+    --h-96: 700 clamp(38px, 11.8vw, 46px)/1.2 var(--font-num);
+    --h-76: 700 40px/1.26 var(--font-kr);
+    --h-64: 700 36px/1.3 var(--font-kr);
+    --h-46: 700 29px/1.34 var(--font-kr);
+    --h-40: 700 27px/1.38 var(--font-kr);
   }
 }
 
@@ -231,8 +265,8 @@
   --ls-hero: -0.035em;
 
   /* 먹색 면 (먹색 바탕 위 흰색 · 회색 단계). band-ink-3 도 바탕과 6.6:1 */
-  --band-bg: #0a0909; /* dcamp: 검정. --black 과 같은 값 (hallmark 7a: 순수한 #000 은 쓰지 않는다) */
-  --band-ink: #fffdfb;
+  --band-bg: #0f0d0c; /* 지원하기 첫 화면 */
+  --band-ink: #ffffff;
   --band-ink-2: #d5d2cf; /* 13.9:1 */
   --band-ink-3: #a8a3a1; /* 8.4:1, 먹색 위 가장 옅은 글자 */
   --band-line: #333131;
@@ -264,25 +298,25 @@
 }
 
 /*
- * ── 색 토큰 (hallmark 48 · 7a: 색은 모두 여기서만 정한다. 순수 흰 · 검정 대신 아주 조금 따뜻하게) ──
+ * ── 색 토큰 (색은 모두 여기서만 정한다) ──
  * 컴포넌트 CSS 에는 #색 · rgba 를 쓰지 않는다. 새 색이 필요하면 여기에 이름을 붙여 더한다.
  */
 :root {
-  --white: #fffdfb;
-  --black: #0a0909;
+  --white: #ffffff;
+  --black: #0a0a0a;
   /* dcamp 주황: 검정 위 글자 · 장식 (흰 바탕 글자는 --gen-text, 큰 글자는 --brand-large) */
   --brand: #ff5e27;
   --brand-large: #e8590c;
   --brand-deep: #3a1a0e; /* 검정 카드 위 주황 아이콘 바탕 */
-  --gen-text-deep: #ad3709; /* 따뜻한 회색 위 주황 글자 4.9:1 */
+  --gen-text-deep: var(--orange-text); /* 예전 이름 */
   --band-ink-4: #948f8d; /* 검정 위 이름표 회색 6.6:1 */
   --band-line-strong: #4a4645;
   --band-card: #1a1919;
   --band-card-hover: #232222;
   --band-mute: #595453; /* 회색 띠 (QuoteBanner) */
   --line-art: #b8b3b0; /* 선 그림 획 */
-  --field-hover: #e4e1de;
-  --focus-dark: #8ab4f8;
+  --field-hover: #eeeeee;
+  --focus-dark: #ffffff;
   --hero-shade: #15191f;
   --ink-600: #5b6069;
   --band-raise-hover: #3a3837;
