@@ -1,5 +1,6 @@
 package com.gdgocdgu.homepage.auth;
 
+import com.gdgocdgu.homepage.common.security.SecureTokens;
 import com.gdgocdgu.homepage.common.error.ApiException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -11,10 +12,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.spec.SecretKeySpec;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -30,10 +27,8 @@ class LoginSessionIssuer {
 
     static final String ISSUER = "gdgoc-dgu-homepage";
     static final MacAlgorithm ACCESS_TOKEN_ALGORITHM = MacAlgorithm.HS256;
-    private static final Base64.Encoder TOKEN_ENCODER = Base64.getUrlEncoder().withoutPadding();
     private static final JwsHeader ACCESS_TOKEN_HEADER = JwsHeader.with(ACCESS_TOKEN_ALGORITHM).build();
 
-    private final SecureRandom random = new SecureRandom();
     private final JwtEncoder accessTokenEncoder;
 
     LoginSessionIssuer(@Value("${AUTH_ACCESS_TOKEN_SECRET:}") String signingSecret) {
@@ -46,10 +41,8 @@ class LoginSessionIssuer {
         String sessionId = UUID.randomUUID().toString();
         String accessToken = encodeAccessToken(member, sessionId, now, now.plus(ACCESS_TOKEN_LIFETIME));
 
-        byte[] secret = new byte[32];
-        random.nextBytes(secret);
         // refresh token = "세션 ID.무작위 값". 앞부분으로 세션 문서를 찾고, DB에는 전체의 해시만 둔다.
-        String refreshToken = sessionId + "." + TOKEN_ENCODER.encodeToString(secret);
+        String refreshToken = sessionId + "." + SecureTokens.randomToken();
         return new LoginSession(sessionId, member, now, now.plus(SESSION_LIFETIME),
                 accessToken, refreshToken, hash(refreshToken));
     }
@@ -91,12 +84,7 @@ class LoginSessionIssuer {
 
     /** refresh token 의 SHA-256 해시 (Base64url). 세션 문서의 refreshTokenHash 와 비교한다 */
     static String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return TOKEN_ENCODER.encodeToString(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", e);
-        }
+        return SecureTokens.hash(token);
     }
 
     private String encodeAccessToken(LoginMember member, String sessionId, Instant issuedAt, Instant expiresAt) {
