@@ -143,6 +143,8 @@ toast.error(errorMessage(e))
 - `<dialog>` + showModal: 초점 가두기 · Esc · 닫으면 연 버튼으로 초점. 배경 클릭으로 닫지 않습니다. 닫을 수 없는 팝업은 `dismissible={false}`.
 - `size="side"`: 화면 오른쪽 판 (한 줄 자세히 · 추가와 수정). 쓰던 내용이 있으면 `guarded` 를 주고 `onClose` 에서 `leaveConfirm(editing, '닫기')` 로 묻습니다.
 - **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다). 한 덩어리로 알릴 때는 `<Callout tone="warn|danger|info">` (저장하면 생기는 일 · 못 한 일 · 방금 한 일).
+- 새 알림이 앞의 알림을 대신합니다. 직접 닫아야 하는 오류만 남아 두 개까지 보입니다.
+- 저장한 뒤에는 새 값을 받을 때까지 버튼을 처리 중으로 둡니다: `await list.refetch({ cancelRefetch: false })` (모집 화면). 저장했는데 '저장 전'이 잠깐 남아 보이지 않게.
 - 확인 팝업에 누르기 전에 볼 값(받는 주소 등)은 `facts`, 대상이 사람이면 `unit: '명'`.
 - 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('글 3개 삭제하기'), 그만두는 버튼은 '닫기'(쓰던 글을 두고 나갈 때만 '계속 작성하기'). 단위: 개 · 명 · 건 · 장.
 
@@ -150,9 +152,11 @@ toast.error(errorMessage(e))
 ```tsx
 <TextField label="제목" required value={title} onChange={…} error={errors.title} limit={60} help="…" />   // 글자 수와 '3자를 줄여 주세요.' 가 저절로
 <TextArea label="상세 설명" optional limit={200} … />
+<TextField label="최대 글자 수" unit="자" inputMode="numeric" … />   // 단위는 칸 안 오른쪽에
 <SelectField label="기수" placeholder="기수 선택" options={[{ value: '4', label: '4기' }]} … />
 <Checkbox label="공개" description="끄면 홈에서 바로 숨깁니다." checked={isPublic} onChange={…} />
 <RadioGroup legend="관리 유형" name="role" look="cards" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />   // cards 나란한 칸 · chips 짧은 칩(기수)
+<CheckGroup legend="지원 파트" options={TRACKS} values={tracks} onChange={setTracks} />   // 여러 개 고르기. look="list" 한 줄에 하나 · all="모든 파트" 비우면 모두
 <SwitchRow label="홈페이지에 공개" description="저장하면 바로 공개됩니다." checked={isPublic} onChange={…} />
 <DateTimeField kind="datetime-local" stepMinutes={10} label="면접 일시" help="10분 단위 · 한국 시간" … />
 <FileDrop label="대표 이미지" pickLabel="이미지 선택하기" replaceLabel="이미지 바꾸기" rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
@@ -162,7 +166,7 @@ toast.error(errorMessage(e))
 ```tsx
 <StatusBadge tone="danger">발송 실패</StatusBadge>       // success · danger · warning · pending · locked · muted · neutral (뜻은 글자, 색은 거들기)
 <Tabs label="지원서" items={[…]} value={tab} onChange={setTab} />                 // 화면 안 영역
-<NavTabs label="지원폼" items={[{ to: adminPath.recruitForm, label: '지원폼 질문' }, { to: adminPath.recruitCriteria, label: '평가 기준' }]} />
+{dirty && <SaveBar><Button busy={saving} onClick={save}>평가 기준 저장하기</Button></SaveBar>}   // 긴 편집 화면: 수정한 내용이 있을 때만 화면 아래에 붙는 줄
 <EmptyState title="검색 결과가 없습니다" description="…" action={…} />
 formatDateTimeLong(iso)  // '2026.10.23(금) 14:00'  · formatDate · formatPeriod · relativeTime · formatWhen(표 안의 올린 때 '오늘 08:20')
 maskStudentId('2026000042')  // '2026****42'

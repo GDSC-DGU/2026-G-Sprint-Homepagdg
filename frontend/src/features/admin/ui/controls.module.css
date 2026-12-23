@@ -156,6 +156,10 @@
   font: 500 15px/24px var(--font-kr);
   color: var(--ink-900);
 }
+/* 브라우저가 그리는 달력 아이콘 때문에 2px 커지지 않게 */
+.input[type='date'] {
+  height: var(--input-h, 44px);
+}
 .input::placeholder {
   color: var(--ink-500);
 }
@@ -178,6 +182,21 @@ textarea.input {
   display: block;
   min-height: 120px;
   resize: vertical;
+}
+.withUnit {
+  position: relative;
+  display: block;
+}
+.withUnit > .input {
+  padding-right: 34px;
+}
+.unit {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  line-height: var(--input-h, 44px);
+  color: var(--ink-700);
+  pointer-events: none;
 }
 select.input {
   appearance: none;
@@ -238,6 +257,16 @@ select.input {
 /* 칸과 칩은 이름표에서 8 떨어진다 (줄글 라디오는 줄 높이 44 안에 여백이 있다) */
 .fieldset:has(.cards, .chips) legend {
   margin-bottom: 8px;
+}
+/* 한 줄에 하나씩 고르는 체크박스 */
+.checkList {
+  display: grid;
+  justify-items: start;
+}
+.checkList .check {
+  min-height: 40px;
+  padding: 6px 0;
+  word-break: keep-all;
 }
 /* 나란한 칸: 이름은 왼쪽, 고른 표시는 오른쪽. 고르면 주황 선과 옅은 주황 면 */
 .cards {
@@ -318,6 +347,14 @@ select.input {
   background: var(--orange-soft);
   box-shadow: inset 0 0 0 1px var(--orange-text);
   color: var(--orange-text);
+}
+.fieldset:disabled .chip,
+.fieldset:disabled .chip:has(input:checked) {
+  border-color: var(--line);
+  background: var(--field);
+  box-shadow: none;
+  color: var(--ink-700);
+  cursor: not-allowed;
 }
 .card:has(input:focus-visible),
 .chip:has(input:focus-visible) {

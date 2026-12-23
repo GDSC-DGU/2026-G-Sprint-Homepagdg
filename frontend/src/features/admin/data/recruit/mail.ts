@@ -12,10 +12,10 @@ export const MAIL_TEMPLATE_KEYS: readonly MailTemplateKey[] = ['DOC_PASS', 'DOC_
 export const TEMPLATE_LABEL: Record<MailTemplateKey, string> = { DOC_PASS: '서류 합격', DOC_FAIL: '서류 불합격', FINAL_PASS: '최종 합격', FINAL_FAIL: '최종 불합격' }
 /** 누가 받는지 (목록 설명) */
 export const TEMPLATE_AUDIENCE: Record<MailTemplateKey, string> = {
-  DOC_PASS: '서류 전형 합격자 · 면접 일정 안내',
-  DOC_FAIL: '서류 전형 불합격자',
-  FINAL_PASS: '면접 합격 · 회원 등록을 마친 사람',
-  FINAL_FAIL: '면접 불합격자',
+  DOC_PASS: '서류에 합격한 지원자',
+  DOC_FAIL: '서류에 합격하지 못한 지원자',
+  FINAL_PASS: '면접에 합격하고 회원 등록을 마친 지원자',
+  FINAL_FAIL: '면접에 합격하지 못한 지원자',
 }
 
 /** API-RCT-022 응답 한 개 */

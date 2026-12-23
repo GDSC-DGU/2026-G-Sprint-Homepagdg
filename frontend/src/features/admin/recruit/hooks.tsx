@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { ApplicationSort, Stage, StageResult } from '../data/recruit/applications'
 import { adminPath } from '../screens'
@@ -7,10 +7,6 @@ import type { BadgeTone } from '../ui'
 /**
  * 모집 관리 화면이 같이 쓰는 작은 훅 · 함수: 처리 중 표시 · 팝업 상태 · 목록 상태(주소) · 표기.
  * (부품은 badges.tsx: 이 파일은 부품을 내보내지 않는다 — 개발 중 빠른 새로 고침이 되게)
- */
-
-/**
- * 모집 관리 화면이 같이 쓰는 작은 것: 처리 중 표시 · 팝업 상태 · 목록 상태(주소) · 상태 배지.
  */
 
 /**
@@ -110,19 +106,6 @@ export const STAGE_RESULT_TONE: Record<StageResult, BadgeTone> = { PENDING: 'pen
 export const kstShort = (iso: string) => {
   const t = new Date(Date.parse(iso) + 9 * 3_600_000)
   return `${String(t.getUTCMonth() + 1).padStart(2, '0')}.${String(t.getUTCDate()).padStart(2, '0')} ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`
-}
-
-/**
- * 작성 중인 내용이 있으면 탭 닫기 · 새로고침 전에 브라우저가 한 번 묻는다.
- * 사이드바로 옮기는 것은 막지 않는다 (useBlocker 를 쓰면 공개 페이지 공통 파일이 커진다, docs/ADMIN.md '번들').
- */
-export function useLeaveGuard(dirty: boolean) {
-  useEffect(() => {
-    if (!dirty) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
 }
 
 /** 화면 읽기에만 들리는 알림 한 줄 (순서 바꾸기 · 상태 변화). 같은 문장을 다시 말할 수 있게 번호를 붙여 새로 그린다 */

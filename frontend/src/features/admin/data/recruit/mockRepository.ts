@@ -67,7 +67,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         const at = { by: requireActor(ctx), at: isoNow(ctx) }
         const clean = cleanInput(input)
         invalid(validateRecruitmentInput(clean))
-        if (rounds().some((r) => r.recruitment.cohort === clean.cohort)) throw new AdminRepoError('CONFLICT', `${clean.cohort}기 모집 회차가 이미 있습니다.`)
+        if (rounds().some((r) => r.recruitment.cohort === clean.cohort)) throw new AdminRepoError('CONFLICT', `이미 ${clean.cohort}기 회차가 있습니다.`, { fields: { cohort: `이미 ${clean.cohort}기 회차가 있습니다.` } })
         const record: RoundRecord = {
           recruitment: { ...clean, rid: ridOf(clean.cohort), status: 'DRAFT', closedManually: false, created: at, updated: null },
           formVersions: [],
@@ -89,11 +89,11 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         // 기간을 하나만 바꿀 때도 시작 < 마감
         const start = fields.applyStartAt ?? current.applyStartAt
         const end = fields.applyEndAt ?? current.applyEndAt
-        if (Date.parse(end) <= Date.parse(start)) invalid({ applyEndAt: '마감은 시작보다 뒤여야 합니다.' })
+        if (Date.parse(end) <= Date.parse(start)) invalid({ applyEndAt: '시작 시각보다 늦은 날짜를 선택해 주세요.' })
         let next = { ...current, ...fields }
         if (fields.cohort !== undefined && fields.cohort !== current.cohort) {
-          if (applicationsOf(current.rid) > 0) throw new AdminRepoError('CONFLICT', '지원서가 있는 회차는 기수를 바꿀 수 없습니다.')
-          if (rounds().some((r) => r.recruitment.cohort === fields.cohort)) throw new AdminRepoError('CONFLICT', `${fields.cohort}기 모집 회차가 이미 있습니다.`)
+          if (applicationsOf(current.rid) > 0) throw new AdminRepoError('CONFLICT', '접수된 지원서가 있어 기수를 바꿀 수 없습니다.')
+          if (rounds().some((r) => r.recruitment.cohort === fields.cohort)) throw new AdminRepoError('CONFLICT', `이미 ${fields.cohort}기 회차가 있습니다.`, { fields: { cohort: `이미 ${fields.cohort}기 회차가 있습니다.` } })
           next = { ...next, rid: ridOf(fields.cohort) }
         }
         if (status && status !== current.status) {
@@ -125,7 +125,7 @@ export function createMockRecruitRepository(ctx: MockContext): RecruitRepository
         const at = { by: requireActor(ctx), at: isoNow(ctx) }
         const round = findRound(rid)
         const target = round.formVersions.find((v) => v.version === version)
-        if (!target) throw new AdminRepoError('NOT_FOUND', '해당 버전의 지원폼이 없습니다. 먼저 저장해 주세요.')
+        if (!target) throw new AdminRepoError('NOT_FOUND', '게시할 질문을 찾을 수 없습니다. 먼저 저장해 주세요.')
         invalid(validateQuestions(target.questions, { publish: true }))
         const block = publishBlock(round.criteria, target.questions)
         if (block) throw new AdminRepoError('CONFLICT', block)

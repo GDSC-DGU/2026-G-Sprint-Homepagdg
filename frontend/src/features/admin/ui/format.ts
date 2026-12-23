@@ -53,6 +53,13 @@ export function formatDateTimeLong(input: string | number | Date): string {
   return `${y}.${m}.${d}(${wd}) ${hh}:${mm}`
 }
 
+/** 시각까지 적는 기간: '2027.2.20(토) 00:00~3.5(금) 23:59' (모집 기간) */
+export function formatTimeSpan(start: string, end: string): string {
+  const a = kstParts(start)
+  const b = kstParts(end)
+  return `${formatDateTimeLong(start)}~${a.y === b.y ? `${b.m}.${b.d}(${b.wd}) ${b.hh}:${b.mm}` : formatDateTimeLong(end)}`
+}
+
 /** 요일까지 적는 기간: '2027.1.30(토)~1.31(일)' · 하루면 '2027.1.22(금)' (대시보드 일정) */
 export function formatDaySpan(start: string, end: string | null | undefined): string {
   if (!end || end === start) return formatDay(start)
