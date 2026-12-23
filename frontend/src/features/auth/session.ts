@@ -73,11 +73,3 @@ export function loginPath(next = '/', extra: Record<string, string> = {}): strin
   const qs = q.toString()
   return qs ? `/login?${qs}` : '/login'
 }
-
-/**
- * 앱 안 브라우저(카카오톡 · 인스타그램 · 네이버 앱 등)인지. 이런 곳에서는 Google 이 로그인을 막는다
- * (Google 정책: 내장 WebView 로그인 차단). 그럴 때 로그인 화면은 외부 브라우저 안내(P-COM-011)를 보여 준다.
- */
-export function isInAppBrowser(ua: string): boolean {
-  return /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|DaumApps|everytimeApp|; wv\)/i.test(ua)
-}

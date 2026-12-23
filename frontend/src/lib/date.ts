@@ -33,6 +33,9 @@ export function ddayLabel(target: string, today: string): string {
 /** '10.27' */
 export const monthDay = (ymd: string) => `${ymd.slice(5, 7)}.${ymd.slice(8, 10)}`
 
+/** '2027.3.5'. 새 디자인의 짧은 날짜 */
+export const dotDate = (ymd: string) => `${+ymd.slice(0, 4)}.${+ymd.slice(5, 7)}.${+ymd.slice(8, 10)}`
+
 /** '화' */
 export const weekday = (ymd: string) => WEEKDAYS[new Date(dayValue(ymd)).getUTCDay()]
 

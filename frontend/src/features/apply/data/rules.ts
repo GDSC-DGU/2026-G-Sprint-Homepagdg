@@ -1,4 +1,5 @@
-import type { Answer, Applicant, ApplicationForm, ApplicationRequest, ApplyDraft, ApplyState, Consents, FormQuestion, QuestionType } from './types'
+import { dotDate, koreanDate, koreanDay, weekday } from '@/lib/date'
+import type { Answer, Applicant, ApplicationForm, ApplicationRequest, ApplyDraft, ApplyStep, Consents, CurrentRecruitment, FormQuestion, QuestionType } from './types'
 
 /**
  * 지원서 규칙 (DOM 없음, apply.test.ts 에 테스트). 화면과 예시 저장소가 같이 쓴다.
@@ -18,11 +19,16 @@ export const maxLengthOf = (q: Pick<FormQuestion, 'type' | 'maxLength'>) => q.ma
 
 export const isStudentId = (s: string) => /^\d{10}$/.test(s.trim())
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
-/** http · https 만 */
+/** 주소 앞에 https:// 가 없으면 붙인다 ('github.com/이름' 으로 적어도 되게). 비었으면 그대로 */
+export const fullUrl = (s: string) => {
+  const v = s.trim()
+  return v && !/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? `https://${v}` : v
+}
+/** http · https 이고 점이 든 주소만 */
 export const isHttpUrl = (s: string) => {
   try {
     const u = new URL(s.trim())
-    return u.protocol === 'http:' || u.protocol === 'https:'
+    return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.includes('.') && !/\s/.test(s.trim())
   } catch {
     return false
   }
@@ -45,30 +51,44 @@ export const APPLICANT_FIELDS: readonly { key: keyof Applicant; label: string; r
   { key: 'phone', label: '연락처', required: false },
 ]
 
+const EMPTY_TEXT: Record<keyof Applicant, string> = {
+  name: '이름을 입력해 주세요.',
+  studentId: '학번 숫자 10자리를 입력해 주세요.',
+  major: '학과(전공)를 입력해 주세요.',
+  email: '이메일 주소를 입력해 주세요.',
+  phone: '연락처를 입력해 주세요.',
+}
+
 export function applicantError(key: keyof Applicant, raw: string): string | null {
   const v = raw.trim()
   const field = APPLICANT_FIELDS.find((f) => f.key === key)
-  if (!v) return field?.required ? '답을 적어 주세요.' : null
-  if (key === 'studentId' && !isStudentId(v)) return '학번 10자리를 숫자로 적어 주세요.'
-  if (key === 'email' && !isEmail(v)) return '이메일 주소 모양을 확인해 주세요. (예: name@example.com)'
-  if (key === 'phone' && !isPhone(v)) return '연락처를 숫자로 적어 주세요. (예: 010-1234-5678)'
-  if ((key === 'name' || key === 'major') && v.length > 100) return '100자 이내로 적어 주세요.'
+  if (!v) return field?.required ? EMPTY_TEXT[key] : null
+  if (key === 'studentId' && !isStudentId(v)) return `학번 숫자 10자리를 모두 입력해 주세요. 지금은 ${v.length}자리입니다.`
+  if (key === 'email' && !isEmail(v)) return '이메일 형식을 확인해 주세요. 예: name@example.com'
+  if (key === 'phone' && !isPhone(v)) return '연락처를 끝까지 입력해 주세요. 예: 010-1234-5678'
+  if ((key === 'name' || key === 'major') && v.length > 100) return '100자 이내로 입력해 주세요.'
   return null
+}
+
+/** 최대 글자 수를 얼마나 넘었는지 (넘지 않으면 0) */
+export const overBy = (q: Pick<FormQuestion, 'type' | 'maxLength'>, raw: string | string[] | undefined): number => {
+  const max = maxLengthOf(q)
+  return max && typeof raw === 'string' ? Math.max(0, raw.trim().length - max) : 0
 }
 
 /** 문항 하나의 답 검사. 맞으면 null */
 export function answerError(q: FormQuestion, raw: string | string[] | undefined): string | null {
   if (q.type === 'MULTI_CHOICE') {
     const picked = Array.isArray(raw) ? raw : []
-    if (picked.length === 0) return q.required ? '하나 이상 골라 주세요.' : null
-    return picked.every((p) => q.options?.includes(p)) ? null : '선택지 중에서 골라 주세요.'
+    if (picked.length === 0) return q.required ? '하나 이상 선택해 주세요.' : null
+    return picked.every((p) => q.options?.includes(p)) ? null : '보기 중에서 선택해 주세요.'
   }
   const v = (typeof raw === 'string' ? raw : '').trim()
-  if (!v) return q.required ? (q.type === 'SINGLE_CHOICE' ? '하나를 골라 주세요.' : '답을 적어 주세요.') : null
-  if (q.type === 'SINGLE_CHOICE') return q.options?.includes(v) ? null : '선택지 중에서 골라 주세요.'
-  if (q.type === 'URL' && !isHttpUrl(v)) return 'http:// 또는 https:// 로 시작하는 주소를 적어 주세요.'
-  const max = maxLengthOf(q)
-  if (max && v.length > max) return `${max.toLocaleString()}자 이내로 적어 주세요. (지금 ${v.length.toLocaleString()}자)`
+  if (!v) return q.required ? (q.type === 'SINGLE_CHOICE' ? '하나를 선택해 주세요.' : '답변을 입력해 주세요.') : null
+  if (q.type === 'SINGLE_CHOICE') return q.options?.includes(v) ? null : '보기 중에서 선택해 주세요.'
+  if (q.type === 'URL' && !isHttpUrl(fullUrl(v))) return '주소를 확인해 주세요. 예: github.com/이름'
+  const over = overBy(q, v)
+  if (over) return `${maxLengthOf(q)!.toLocaleString()}자 이내로 작성해 주세요. ${over.toLocaleString()}자를 줄여야 합니다.`
   return null
 }
 
@@ -82,12 +102,12 @@ export function validateDraft(form: Pick<ApplicationForm, 'questions'>, tracks: 
     const err = applicantError(f.key, draft.applicant[f.key])
     if (err) out[`applicant.${f.key}`] = err
   }
-  if (!tracks.includes(draft.track)) out.track = '지원 파트를 골라 주세요.'
+  if (!tracks.includes(draft.track)) out.track = '지원할 파트를 선택해 주세요.'
   for (const q of visibleQuestions(form, draft.track)) {
     const err = answerError(q, draft.answers[q.questionId])
     if (err) out[qKey(q.questionId)] = err
   }
-  if (!consents.privacy || !consents.ai) out.consents = '두 가지 동의에 모두 체크해야 제출할 수 있습니다.'
+  if (!consents.privacy || !consents.ai) out.consents = '두 항목에 모두 동의해야 제출할 수 있습니다.'
   return out
 }
 
@@ -100,7 +120,8 @@ export function toRequest(form: ApplicationForm, draft: ApplyDraft, consents: Co
       const values = Array.isArray(raw) ? raw.filter((v) => q.options?.includes(v)) : []
       if (values.length) answers.push({ questionId: q.questionId, values })
     } else {
-      const value = typeof raw === 'string' ? raw.trim() : ''
+      const text = typeof raw === 'string' ? raw.trim() : ''
+      const value = q.type === 'URL' ? fullUrl(text) : text
       if (value) answers.push({ questionId: q.questionId, value })
     }
   }
@@ -114,16 +135,22 @@ export function toRequest(form: ApplicationForm, draft: ApplyDraft, consents: Co
   }
 }
 
-/** 몇 개 답했는지 (필수 기준: 기본 정보 + 파트 + 보이는 필수 문항) */
-export function progress(form: Pick<ApplicationForm, 'questions'>, tracks: readonly string[], draft: ApplyDraft): { done: number; total: number } {
+/* ── 단계 ─────────────────────────────── */
+
+/** 단계마다 확인할 칸: 1 기본 정보와 파트, 2 질문, 3 동의 */
+export const stepOfError = (key: string): ApplyStep => (key === 'consents' ? 3 : key.startsWith('q:') ? 2 : 1)
+
+/** 그 단계에서 고칠 칸 이름 (화면 순서) */
+export const stepProblems = (errors: ApplyErrors, step: ApplyStep): string[] => Object.keys(errors).filter((k) => errors[k] && stepOfError(k) === step)
+
+/** 이 단계의 필수 항목을 몇 개 채웠는지. 확인 단계는 세지 않는다 */
+export function stepProgress(form: Pick<ApplicationForm, 'questions'>, tracks: readonly string[], draft: ApplyDraft, step: 1 | 2): { done: number; total: number } {
+  if (step === 2) {
+    const qs = visibleQuestions(form, draft.track).filter((q) => q.required)
+    return { done: qs.filter((q) => !answerError(q, draft.answers[q.questionId])).length, total: qs.length }
+  }
   const req = APPLICANT_FIELDS.filter((f) => f.required)
-  const qs = visibleQuestions(form, draft.track).filter((q) => q.required)
-  const filled = (v: string | string[] | undefined) => (Array.isArray(v) ? v.length > 0 : !!v?.trim())
-  const done =
-    req.filter((f) => draft.applicant[f.key].trim() && !applicantError(f.key, draft.applicant[f.key])).length +
-    (tracks.includes(draft.track) ? 1 : 0) +
-    qs.filter((q) => filled(draft.answers[q.questionId]) && !answerError(q, draft.answers[q.questionId])).length
-  return { done, total: req.length + 1 + qs.length }
+  return { done: req.filter((f) => !applicantError(f.key, draft.applicant[f.key])).length + (tracks.includes(draft.track) ? 1 : 0), total: req.length + 1 }
 }
 
 /* ── 지원 파트 ─────────────────────────── */
@@ -135,38 +162,52 @@ export const trackLabel = (code: string) => TRACK_LABEL[code.toUpperCase()] ?? c
 /** 지원 안내의 파트 id(?part=) → 파트 코드 */
 const PART_TO_TRACK: Record<string, string> = { frontend: 'FE', backend: 'BE', ai: 'AI', design: 'DESIGN', mobile: 'MOBILE' }
 
+/** 파트 코드 → 지원 안내의 파트 id ('FE' → 'frontend'). 모르는 코드는 undefined */
+export const trackPart = (code: string): string | undefined => Object.keys(PART_TO_TRACK).find((k) => PART_TO_TRACK[k] === code.toUpperCase())
+
 /** ?part=frontend 를 열린 파트 코드로 (대소문자 무시, 없으면 '') */
 export function presetTrack(tracks: readonly string[], part: string | null): string {
   const code = part ? PART_TO_TRACK[part.toLowerCase()] : undefined
   return tracks.find((t) => t.toUpperCase() === code) ?? ''
 }
 
-/* ── 지원 상태 ─────────────────────────── */
+/* ── 시각 (모두 한국 시간) ─────────────── */
 
-export function closedTitle(state: ApplyState | null, cohort: number, startAt?: string): string {
-  if (state === 'BEFORE_START' && startAt) return `${cohort}기 지원은 ${kstDate(startAt).slice(5)}에 열립니다`
-  if (state === 'ENDED' || state === 'CLOSED_MANUALLY') return `${cohort}기 지원이 마감됐습니다`
-  return '지금은 지원 기간이 아닙니다'
+/** ISO 시각 → { ymd: '2027-03-05', time: '23:59' }. 읽지 못하면 null */
+export function kstMoment(iso: string | null | undefined): { ymd: string; time: string } | null {
+  const t = iso ? Date.parse(iso) : NaN
+  if (Number.isNaN(t)) return null
+  const s = new Date(t + 9 * 3_600_000).toISOString()
+  return { ymd: s.slice(0, 10), time: s.slice(11, 16) }
 }
 
-/** ISO 시각 → 'YYYY.MM.DD' (KST) */
-export function kstDate(iso: string): string {
-  const p = kstParts(iso)
-  return p ? `${p.year}.${p.month}.${p.day}` : iso
-}
-
-/** ISO 시각 → 'YYYY.MM.DD(요일) HH:mm' (KST) */
+/** '2027.2.24(수) 14:08' */
 export function kstDateTime(iso: string): string {
-  const p = kstParts(iso)
-  return p ? `${p.year}.${p.month}.${p.day}(${p.weekday}) ${p.hour}:${p.minute}` : iso
+  const m = kstMoment(iso)
+  return m ? `${dotDate(m.ymd)}(${weekday(m.ymd)}) ${m.time}` : iso
 }
 
-function kstParts(iso: string) {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return null
-  const parts = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d)
-  const get = (t: string) => parts.find((x) => x.type === t)?.value ?? ''
-  return { year: get('year'), month: get('month'), day: get('day'), weekday: get('weekday'), hour: get('hour'), minute: get('minute') }
+/** 마감 '3월 5일(금) 23:59'. 모르면 '' */
+export function endText(iso: string | null | undefined): string {
+  const m = kstMoment(iso)
+  return m ? `${koreanDay(m.ymd)} ${m.time}` : ''
+}
+
+/** 저장한 때: 오늘이면 '14:08', 다른 날이면 '2월 23일 21:40' */
+export function savedAtText(savedAt: string, now: string): string {
+  const [a, b] = [kstMoment(savedAt), kstMoment(now)]
+  if (!a) return ''
+  return a.ymd === b?.ymd ? a.time : `${koreanDate(a.ymd)} ${a.time}`
+}
+
+/* ── 지원서를 쓸 수 없는 이유 ───────────── */
+
+export type ClosedReason = 'none' | 'soon' | 'ended' | 'preparing' | 'late'
+
+/** 지원서를 쓸 수 없는 이유 (모집 전 · 시작 전 · 마감). 폼을 준비하는 중과 작성하는 사이 마감은 화면이 정한다 */
+export function closedReason(current: Pick<CurrentRecruitment, 'applyState' | 'applyStartAt'> | null): ClosedReason {
+  if (current?.applyState === 'BEFORE_START' && kstMoment(current.applyStartAt)) return 'soon'
+  return current?.applyState === 'ENDED' || current?.applyState === 'CLOSED_MANUALLY' ? 'ended' : 'none'
 }
 
 /* ── 임시 보관 ─────────────────────────── */
@@ -176,7 +217,7 @@ export const emptyDraft = (): ApplyDraft => ({ applicant: { ...EMPTY_APPLICANT }
 
 /**
  * 쓰던 지원서 임시 보관 (이 브라우저에만, 모집 회차(rid)별 칸). 동의 · 제출 결과는 남기지 않는다.
- * 학번 · 이메일도 함께 남으므로 제출하면 지운다. 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 조용히 넘어간다.
+ * 학번 · 이메일도 함께 남으므로 제출하면 지운다. 어느 단계였는지도 남겨, 다시 들어오면 그 단계부터 연다.
  */
 export const draftKey = (rid: string) => `gdgoc-apply-draft-${rid}`
 
@@ -201,6 +242,8 @@ export function loadDraft(rid: string, storage: Pick<Storage, 'getItem'> | undef
         else if (Array.isArray(x) && x.every((y) => typeof y === 'string')) out.answers[k] = x as string[]
       }
     }
+    if (o.step === 1 || o.step === 2 || o.step === 3) out.step = o.step
+    if (typeof o.savedAt === 'string') out.savedAt = o.savedAt
     return out
   } catch {
     return out
@@ -209,12 +252,15 @@ export function loadDraft(rid: string, storage: Pick<Storage, 'getItem'> | undef
 
 export const isEmptyDraft = (d: ApplyDraft) => !Object.values(d.applicant).some((v) => v.trim()) && !d.track && !Object.values(d.answers).some((v) => (Array.isArray(v) ? v.length : v.trim()))
 
-export function saveDraft(rid: string, draft: ApplyDraft, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()) {
+/** 저장했으면 true. 저장소가 막혀 있거나 가득 찼으면 false (화면이 '저장하지 못했습니다'로 알린다) */
+export function saveDraft(rid: string, draft: ApplyDraft, storage: Pick<Storage, 'setItem' | 'removeItem'> | undefined = safeStorage()): boolean {
   try {
-    if (isEmptyDraft(draft)) storage?.removeItem(draftKey(rid))
-    else storage?.setItem(draftKey(rid), JSON.stringify(draft))
+    if (!storage) return false
+    if (isEmptyDraft(draft)) storage.removeItem(draftKey(rid))
+    else storage.setItem(draftKey(rid), JSON.stringify(draft))
+    return true
   } catch {
-    /* 저장소가 막혀 있으면 임시 보관 없이 쓴다 */
+    return false
   }
 }
 

@@ -2,7 +2,7 @@ import { RECRUIT_END, RECRUIT_FAQ, RECRUIT_HERO, type HeroState } from '@/conten
 import type { RecruitStatus } from '@/content/recruitingStatus'
 import type { Faq } from '@/domain/types'
 import { fill } from '@/features/home/homeData'
-import { koreanDate, koreanDay } from '@/lib/date'
+import { dotDate, koreanDate, koreanDay } from '@/lib/date'
 
 /**
  * 모집 상태를 지원하기 화면의 말로 바꾼다 (recruits.test.ts 에 테스트). 상태는 content/recruitingStatus.ts 가 정하고, 문장은 content/recruits.ts 에 있다.
@@ -27,13 +27,10 @@ export function heroState(st: Pick<RecruitStatus, 'state' | 'daysLeft' | 'checki
 /** '3월 5일(금) 23:59'. 시각을 모르면 날짜만 */
 export const endText = (st: Pick<RecruitStatus, 'deadline' | 'deadlineTime'>): string => (st.deadline ? `${koreanDay(st.deadline)}${st.deadlineTime ? ` ${st.deadlineTime}` : ''}` : '')
 
-/** '2027.2.20'. 다른 화면과 같은 짧은 날짜 */
-const dot = (ymd: string) => `${+ymd.slice(0, 4)}.${+ymd.slice(5, 7)}.${+ymd.slice(8, 10)}`
-
 /** '2027.2.20~3.5' (같은 해면 뒤에서 해를 뺀다) */
 export function dotSpan(start: string, end?: string): string {
-  if (!end || end === start) return dot(start)
-  return `${dot(start)}~${start.slice(0, 4) === end.slice(0, 4) ? dot(end).slice(5) : dot(end)}`
+  if (!end || end === start) return dotDate(start)
+  return `${dotDate(start)}~${start.slice(0, 4) === end.slice(0, 4) ? dotDate(end).slice(5) : dotDate(end)}`
 }
 
 /** 문장 속 기간 '2027년 2월 20일부터 3월 5일 23:59' */

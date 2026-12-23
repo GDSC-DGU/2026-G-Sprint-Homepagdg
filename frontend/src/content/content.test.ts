@@ -5,6 +5,7 @@ import { PAGE_PLANS } from '@/config/pages'
 import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
 import { ABOUT_END, ABOUT_GENERATIONS, ABOUT_NOW, ABOUT_RECORD, ABOUT_TOP } from './about'
+import { APPLY_BUTTONS, APPLY_CLOSED, APPLY_CONSENT, APPLY_DIALOG, APPLY_DONE, APPLY_ERRORS, APPLY_IN_APP, APPLY_STATE, APPLY_STEP1, APPLY_STEP2, APPLY_STEP3, APPLY_TOP } from './apply'
 import { ARCHIVE_SEMINARS, ARCHIVE_SPRINT, ARCHIVE_TOP, PROJECT_PAGE } from './archive'
 import { RECRUIT_ACTIONS, RECRUIT_ACTIVITIES, RECRUIT_END, RECRUIT_FAQ, RECRUIT_GUIDE, RECRUIT_HERO, RECRUIT_PARTS, RECRUIT_PROCESS, RECRUIT_VALUES, RECRUIT_VOICES } from './recruits'
 import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, RECRUIT_STRIP, type Activity } from './home'
@@ -68,6 +69,7 @@ const SHOWN: Shown[] = [
   ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END, RECRUIT_STRIP }, 'content/home.ts'),
   ...shownStrings({ ABOUT_TOP, ABOUT_NOW, ABOUT_RECORD, ABOUT_GENERATIONS, ABOUT_END }, 'content/about.ts'),
   ...shownStrings({ RECRUIT_HERO, RECRUIT_ACTIONS, RECRUIT_GUIDE, RECRUIT_VALUES, RECRUIT_PARTS, RECRUIT_ACTIVITIES, RECRUIT_VOICES, RECRUIT_PROCESS, RECRUIT_FAQ, RECRUIT_END }, 'content/recruits.ts'),
+  ...shownStrings({ APPLY_TOP, APPLY_IN_APP, APPLY_STEP1, APPLY_STEP2, APPLY_STEP3, APPLY_BUTTONS, APPLY_CONSENT, APPLY_DIALOG, APPLY_DONE, APPLY_CLOSED, APPLY_STATE, APPLY_ERRORS }, 'content/apply.ts'),
   ...shownStrings({ ARCHIVE_TOP, ARCHIVE_SEMINARS, ARCHIVE_SPRINT, PROJECT_PAGE }, 'content/archive.ts'),
 ]
 
@@ -378,7 +380,7 @@ describe('화면 문구 (콘텐츠 JSON · config · mock)', () => {
   })
 
   it('날짜는 2026.08.18 · 2026.09.08~09.10 처럼 점으로 쓴다 (2026-08-18 · 09-08~09-10 금지)', () => {
-    expect(offenders(/\d{4}-\d{2}|\b\d{2}-\d{2}\b/)).toEqual([])
+    expect(offenders(/\d{4}-\d{2}(?!\d)|\b\d{2}-\d{2}\b/)).toEqual([])
   })
 
   it('가운뎃점으로 이은 정보 줄이 없다 (hallmark 63: 두 개부터 금지, 하나는 이름표 · 출처 줄만)', () => {

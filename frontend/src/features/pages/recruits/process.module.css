@@ -1,6 +1,3 @@
-.line {
-  display: block;
-}
 /* ── 지난 모집 일정 ── */
 .rows {
   max-width: var(--w-list);
@@ -39,9 +36,6 @@
   margin-top: 52px;
 }
 .steps {
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
   flex: 0 1 600px;
   min-width: 0;
 }
@@ -50,57 +44,6 @@
   width: clamp(280px, 26.4vw, 380px);
   height: auto;
   border-radius: 24px;
-}
-.step {
-  position: relative;
-  display: flex;
-  gap: 24px;
-}
-.step:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  top: 42px;
-  bottom: -30px;
-  left: 17px;
-  width: 2px;
-  background: var(--input-line);
-}
-.no {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: inset 0 0 0 2px var(--input-line);
-  font: 700 16px/1 var(--font-num);
-  color: var(--ink-700);
-}
-.step > div {
-  min-width: 0;
-  padding-top: 2px;
-}
-.step h3 {
-  margin: 0;
-  font: 700 23px/32px var(--font-kr);
-  letter-spacing: -0.015em;
-}
-.step p {
-  margin-top: 2px;
-  font: 500 17px/27px var(--font-kr);
-  color: var(--ink-700);
-}
-.step .stepWhen {
-  font-weight: 700;
-}
-.step[aria-current] .no {
-  background: var(--orange-strong);
-  box-shadow: none;
-  color: var(--white);
-}
-.step[aria-current] .stepWhen {
-  color: var(--orange-text);
 }
 
 @media (max-width: 900px) {
@@ -137,16 +80,5 @@
   }
   .steps {
     flex-basis: 100%;
-    gap: 28px;
-  }
-  .step {
-    gap: 16px;
-  }
-  .step:not(:last-child)::before {
-    bottom: -22px;
-  }
-  .step h3 {
-    font-size: 20px;
-    line-height: 29px;
   }
 }
