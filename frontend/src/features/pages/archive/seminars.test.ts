@@ -94,7 +94,7 @@ describe('아카이브 세미나', () => {
     expect(seminarDayLabel('2026-01-16', 3, EVENTS, PHOTOS)).toBe('Camping Seminar 5회')
     expect(seminarDayLabel('2026-05-22', 3, EVENTS, PHOTOS)).toBe('Open Seminar')
     // 1기는 일정 기록이 없고 사진만 있다
-    expect(seminarDayLabel('2024-05-16', 1, EVENTS, PHOTOS)).toBe('2차 오픈세미나')
+    expect(seminarDayLabel('2024-05-16', 1, EVENTS, PHOTOS)).toBe('2차 오픈 세미나')
     expect(seminarDayLabel('2024-01-19', 1, EVENTS, PHOTOS)).toBeNull()
     // 다른 기수의 같은 날 일정은 쓰지 않는다
     expect(seminarDayLabel('2026-05-22', 2, EVENTS)).toBeNull()

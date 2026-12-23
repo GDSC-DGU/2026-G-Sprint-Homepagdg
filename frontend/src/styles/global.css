@@ -211,6 +211,60 @@ img {
 }
 
 /*
+ * ── 구역 (2026-12-23 새 디자인) ──
+ * .band: 구역 하나. 위아래 104 (폰 76). .band.soft 는 옅은 회색 면. 흰 면과 번갈아 쓴다.
+ * .band-head: 구역 머리. 제목(.band-title 46)과 한 줄(.band-sub). 넓은 화면은 가운데, 폰은 왼쪽.
+ * .band-more: 구역 끝 버튼 자리. 넓은 화면은 가운데, 폰은 한 줄 가득.
+ * 본문 폭은 안쪽 .container 가 정한다 (1280).
+ */
+.band {
+  padding-block: 104px;
+}
+.band.soft {
+  background: var(--field);
+}
+.band-head {
+  text-align: center;
+}
+.band-title {
+  font: var(--h-46);
+  letter-spacing: var(--ls-46);
+}
+.band-title > span {
+  display: block;
+}
+.band-sub {
+  margin-top: 16px;
+  font: 500 20px/32px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+}
+.band-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 56px;
+}
+@media (max-width: 767px) {
+  .band {
+    padding-block: 76px;
+  }
+  .band-head {
+    text-align: left;
+  }
+  .band-sub {
+    margin-top: 12px;
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .band-more {
+    margin-top: 36px;
+  }
+  .band-more > * {
+    flex: 1;
+  }
+}
+
+/*
  * ── 버튼 (2026-12-23 새 디자인) ──
  * 주 버튼(.btn-primary): 주황 바탕 · 흰 글씨 19px 굵게. 한 화면에 하나.
  * 두 번째 버튼(.btn-secondary): 옅은 주황 바탕 · 짙은 주황 글씨.

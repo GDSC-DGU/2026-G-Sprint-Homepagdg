@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysUntil, ddayLabel, kstToday, monthGrid, shiftMonth, shortDate, weekday } from './date'
+import { daysUntil, ddayLabel, kstToday, monthGrid, shiftMonth, shortDate, weekday, koreanDay, koreanSpan } from './date'
 
 describe('date', () => {
   it('한국 시간으로 오늘 날짜를 만든다 (UTC 15시는 한국 다음 날 0시)', () => {
@@ -31,5 +31,14 @@ describe('date', () => {
   it('달을 넘긴다', () => {
     expect(shiftMonth(2026, 12, 1)).toEqual({ year: 2027, month: 1 })
     expect(shiftMonth(2027, 1, -1)).toEqual({ year: 2026, month: 12 })
+  })
+})
+
+describe('우리말 날짜', () => {
+  it("'12월 29일(화)', 여러 날이면 같은 달은 한 번만", () => {
+    expect(koreanDay('2026-12-29')).toBe('12월\u00a029일(화)')
+    expect(koreanSpan('2026-12-29')).toBe('12월\u00a029일(화)')
+    expect(koreanSpan('2027-01-30', '2027-01-31')).toBe('1월\u00a030일(토)~31일(일)')
+    expect(koreanSpan('2027-01-31', '2027-02-01')).toBe('1월\u00a031일(일)~2월\u00a01일(월)')
   })
 })

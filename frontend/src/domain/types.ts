@@ -68,6 +68,8 @@ export interface ScheduleEvent {
   series?: string
   /** 장소 (예: 신공학관 4142) */
   venue?: string
+  /** 어떤 자리인지 한두 문장 (홈 '다가오는 일정') */
+  note?: string
   /** 원래 게시된 제목 (gdg.community.dev 등) */
   originalTitle?: string
   /** 자세히 보기 주소 */
@@ -80,6 +82,8 @@ export interface ScheduleEvent {
 export interface Project {
   id: string
   name: string
+  /** 카드에 쓰는 아주 짧은 한 문장. 없으면 summary 를 쓴다 */
+  tagline?: string
   /** 한 줄 설명 (README 기준, 없으면 비움) */
   summary?: string
   /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … */

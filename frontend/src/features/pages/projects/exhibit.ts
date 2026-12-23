@@ -23,7 +23,7 @@ export const projectCover = (p: Pick<Project, 'cover'>, showUncleared = SHOW_UNC
   isShownImage(p.cover, showUncleared) ? p.cover : undefined
 
 /**
- * 로고: 표지가 로고면 그것, 아니면 images 의 첫 로고. 홈 로고 흐름 · 모집 파트 아이콘 줄이 쓴다.
+ * 로고: 표지가 로고면 그것, 아니면 images 의 첫 로고. 모집 파트 아이콘 줄이 쓴다.
  * 표지를 팀 소개 이미지로 바꾼 작품도 원래 로고는 images 에 남겨 두므로 그 줄에서 빠지지 않는다.
  */
 export const projectLogo = (p: Pick<Project, 'cover' | 'images'>, showUncleared = SHOW_UNCLEARED_IMAGES): ProjectImage | undefined =>

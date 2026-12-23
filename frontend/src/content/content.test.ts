@@ -4,7 +4,8 @@ import { KIND_LABEL } from '@/config/kinds'
 import { PAGE_PLANS } from '@/config/pages'
 import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
-import { HOME_ABOUT, HOME_ACTIVITIES, HOME_JOIN, HOME_PROJECTS, HOME_SLIDES } from './home'
+import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, type Activity } from './home'
+import { photoById } from './photos'
 import { CHAPTER, CONTENT_ISSUES, CONTENT_UPDATED_AT, EVENTS, FAQS, GENERATIONS, isPublicProject, PROJECTS, projectsBasis, PUBLIC_PROJECTS, RECRUITING } from '.'
 import chapterJson from './chapter.json'
 import eventsJson from './events.json'
@@ -22,8 +23,8 @@ const EVENT_PAGE = 'https://gdg.community.dev/events/details/'
 const NOT_SHOWN = new Set(['id', 'date', 'endDate', 'start', 'end', 'updatedAt', 'asOf', 'demoDay', 'url', 'repo', 'channel', 'chapterPage', 'github', 'email', 'emailSource', 'nameEn', 'originalTitle', 'stack', 'kind', 'place', 'status', 'keywords', 'wireframe',
   // 프로젝트의 GitHub 숫자 · 그림 경로 (언어 이름은 기술 이름처럼 그대로 보여 준다)
   'firstCommit', 'lastCommit', 'statsAsOf', 'languages', 'src',
-  // 홈 문구(content/home.ts)의 사진 id · 이동 주소 · 카드 면
-  'photo', 'to', 'tone', 'icon'])
+  // 홈 문구(content/home.ts)의 사진 id · 자르는 자리 · 이동 주소
+  'photo', 'pos', 'to', 'ids'])
 
 /** public/project-images 에 실제로 있는 그림 파일 ('/public/project-images/x.webp') */
 const PUBLIC_IMAGES = new Set(Object.keys(import.meta.glob('/public/project-images/*')))
@@ -61,7 +62,7 @@ const SHOWN: Shown[] = [
   ...shownStrings(PAGE_PLANS, 'config/pages.ts'),
   ...shownStrings(KIND_LABEL, 'config/kinds.ts'),
   ...shownStrings({ SCHEDULE, PREVIEWS, ARCHIVE }, 'data/mock/fixtures.ts'),
-  ...shownStrings({ HOME_SLIDES, HOME_ACTIVITIES, HOME_PROJECTS, HOME_ABOUT, HOME_JOIN }, 'content/home.ts'),
+  ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END }, 'content/home.ts'),
 ]
 
 /** 영어 · 숫자 · 닫는 괄호 뒤에 띄어 쓴 조사 ('G-Sprint 는', 'TTS 로', 'AI 가') */
@@ -83,6 +84,30 @@ describe('콘텐츠 JSON 전체', () => {
 
   it('갱신 날짜가 YYYY-MM-DD 이다', () => {
     expect(isValidYmd(CONTENT_UPDATED_AT)).toBe(true)
+  })
+})
+
+describe('홈 문구 (content/home.ts)', () => {
+  const items: readonly Activity[] = HOME_ACTIVITIES.items
+  const byId = new Map(PROJECTS.map((p) => [p.id, p]))
+
+  it('사진은 모두 공개 동의가 있는 사진이고, 한 장을 두 곳에 쓰지 않는다', () => {
+    const ids = [...HOME_PHOTOS.map((c) => c.photo), ...items.flatMap((a) => (a.stage.kind === 'photo' ? [a.stage.photo] : []))]
+    expect(ids.filter((id) => !photoById(id))).toEqual([])
+    expect(unique(ids)).toEqual([])
+  })
+
+  it('프로젝트는 모두 표지가 있는 완성 작품이고, 카드에 쓸 짧은 문장이 있다', () => {
+    const covers = items.flatMap((a) => (a.stage.kind === 'covers' ? a.stage.projects.flat() : []))
+    for (const id of [...HOME_PROJECTS.ids, ...covers]) {
+      expect(byId.get(id)?.status, id).toBe('done')
+      expect(byId.get(id)?.cover, id).toBeTruthy()
+    }
+    for (const id of HOME_PROJECTS.ids) expect(byId.get(id)?.tagline, id).toMatch(/니다\.$/)
+  })
+
+  it('활동은 모두 사이트 안 주소로 간다', () => {
+    for (const a of items) expect(a.to, a.id).toMatch(/^\/[a-z]/)
   })
 })
 

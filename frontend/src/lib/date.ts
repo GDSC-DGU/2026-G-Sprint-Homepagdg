@@ -36,6 +36,16 @@ export const monthDay = (ymd: string) => `${ymd.slice(5, 7)}.${ymd.slice(8, 10)}
 /** '화' */
 export const weekday = (ymd: string) => WEEKDAYS[new Date(dayValue(ymd)).getUTCDay()]
 
+/** '12월 29일(화)'. 달과 날 사이는 줄이 바뀌지 않는다 */
+export const koreanDay = (ymd: string) => `${+ymd.slice(5, 7)}월\u00a0${+ymd.slice(8, 10)}일(${weekday(ymd)})`
+
+/** 하루면 '12월 29일(화)', 여러 날이면 '1월 30일(토)~31일(일)' (달이 바뀌면 뒤에도 달을 쓴다) */
+export function koreanSpan(start: string, end?: string): string {
+  if (!end || end === start) return koreanDay(start)
+  const tail = start.slice(0, 7) === end.slice(0, 7) ? `${+end.slice(8, 10)}일(${weekday(end)})` : koreanDay(end)
+  return `${koreanDay(start)}~${tail}`
+}
+
 /** 올해가 아니면 연도를 붙인다: '10.27' / '2027.01.30' */
 export function shortDate(ymd: string, today: string): string {
   return ymd.slice(0, 4) === today.slice(0, 4) ? monthDay(ymd) : `${ymd.slice(0, 4)}.${monthDay(ymd)}`

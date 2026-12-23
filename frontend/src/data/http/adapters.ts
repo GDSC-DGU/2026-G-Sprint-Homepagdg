@@ -57,7 +57,7 @@ export function toScheduleEvent(raw: unknown): ScheduleEvent | null {
   const extra: Partial<ScheduleEvent> = {}
   const generation = Number(raw.generation)
   if (Number.isInteger(generation) && generation > 0) extra.generation = generation
-  for (const key of ['series', 'venue', 'originalTitle', 'url', 'source'] as const) {
+  for (const key of ['series', 'venue', 'note', 'originalTitle', 'url', 'source'] as const) {
     const v = text(raw[key])
     if (v) extra[key] = v
   }
@@ -76,7 +76,7 @@ export function toProject(raw: unknown): Project | null {
   const p: Project = { id: text(raw.id) ?? name, name, program, year, status }
   if (Number.isInteger(generation) && generation > 0) p.generation = generation
   if (stack?.length) p.stack = stack
-  for (const key of ['summary', 'repo', 'url', 'source'] as const) {
+  for (const key of ['tagline', 'summary', 'repo', 'url', 'source'] as const) {
     const v = text(raw[key])
     if (v) p[key] = v
   }

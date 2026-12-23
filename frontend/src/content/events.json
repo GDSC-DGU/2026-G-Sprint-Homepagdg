@@ -56,7 +56,7 @@
     { "id": "4th-rest-final", "date": "2026-12-08", "title": "기말고사 휴회", "kind": "rest", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-mt", "date": "2026-12-15", "title": "MT", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
     { "id": "4th-dhdr-2", "date": "2026-12-22", "title": "동홍동락 2차", "venue": "동국대 신공학관", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" },
-    { "id": "4th-demo-day", "date": "2027-01-22", "title": "G-Sprint 데모데이 (홈커밍)", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 Organizer 공지 (2026.12.22)" },
-    { "id": "4th-dongjithon", "date": "2027-01-30", "endDate": "2027-01-31", "title": "동지톤", "venue": "동국대", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" }
+    { "id": "4th-demo-day", "date": "2027-01-22", "title": "G-Sprint 데모데이 (홈커밍)", "note": "선배들이 팀별 서비스를 보고 평가합니다.", "kind": "sprint", "place": "projects", "generation": 4, "source": "4기 Organizer 공지 (2026.12.22)" },
+    { "id": "4th-dongjithon", "date": "2027-01-30", "endDate": "2027-01-31", "title": "동지톤", "note": "홍익대 챕터와 이틀 동안 여는 해커톤입니다. 동국대에서 진행합니다.", "venue": "동국대", "kind": "event", "place": "community", "generation": 4, "source": "4기 운영 계획" }
   ]
 }
