@@ -36,7 +36,7 @@ export function useAuth(): AuthValue {
 
 /**
  * 작성 중(active)인 동안 로그인 1시간이 끝나도 로그인 화면으로 옮기지 않는다 (F-AUTH-001 규칙 6 · F-BRD-003 규칙 7).
- * 대신 '새 탭에서 다시 로그인하면 이어서 저장할 수 있어요.' 안내를 띄운다. 새 탭에서 로그인하면 이 탭도 같이 로그인된다.
+ * 대신 '다시 로그인해 주세요' 팝업을 띄운다. 새 탭에서 로그인하면 이 탭도 같이 로그인된다.
  */
 export function useHoldOnExpiry(active: boolean) {
   const { holdOnExpiry } = useAuth()

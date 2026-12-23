@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from 'react'
+import { LOGIN_GOOGLE } from '@/content/login'
+import { ErrorText } from '@/features/form/fields'
+import { GOOGLE_CLIENT_ID, loadGoogleIdentity, waitForButtonFrame } from './googleIdentity'
+import s from './login.module.css'
+
+/** Google 이 그려 주는 버튼의 가장 큰 폭 (이보다 크게 달라고 하면 무시한다) */
+const MAX_WIDTH = 400
+
+/** Vercel PR 미리보기 주소. Google 클라이언트의 승인된 원본에 없어 로그인 버튼이 나오지 않는다 */
+const isPreviewHost = () => window.location.hostname.endsWith('.vercel.app')
+
+/**
+ * Google 이 그려 주는 로그인 버튼 (직접 그린 버튼으로 바꿀 수 없다: ID 토큰은 이 버튼으로만 받는다).
+ * 클라이언트 ID 가 없거나, 스크립트를 못 받거나, 버튼이 끝내 안 나오면 이유를 한 줄로 알린다.
+ */
+export function GoogleSignIn({ onCredential, busy }: { onCredential: (credential: string) => void; busy: boolean }) {
+  const slot = useRef<HTMLDivElement>(null)
+  const callback = useRef(onCredential)
+  useEffect(() => {
+    callback.current = onCredential
+  }, [onCredential])
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+
+  useEffect(() => {
+    if (!GOOGLE_CLIENT_ID) return
+    let alive = true
+    loadGoogleIdentity()
+      .then((id) => {
+        const el = slot.current
+        if (!alive || !el) return
+        id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => callback.current(r.credential), ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin', itp_support: true })
+        el.replaceChildren()
+        // 소수점을 버린다: 자리보다 조금이라도 넓으면 오른쪽 테두리가 잘린다
+        const width = Math.floor(Math.min(MAX_WIDTH, el.parentElement?.getBoundingClientRect().width || MAX_WIDTH))
+        id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'center', width, locale: 'ko' })
+        // 진짜 버튼(iframe)이 나오면 보이고, 끝내 안 나오면 안내로 바꾼다 (임시 버튼은 CSP 때문에 크게 그려져서 숨김)
+        return waitForButtonFrame(el).then((shown) => {
+          if (alive) setState(shown ? 'ready' : 'failed')
+        })
+      })
+      .catch(() => {
+        if (alive) setState('failed')
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  if (!GOOGLE_CLIENT_ID)
+    return (
+      <div className={s.problem} role="alert">
+        <ErrorText>{LOGIN_GOOGLE.noClient}</ErrorText>
+        {import.meta.env.DEV && <p>개발: .env.local 에 VITE_GOOGLE_CLIENT_ID 를 적어 주세요.</p>}
+      </div>
+    )
+  return (
+    <div className={s.google}>
+      {/* 나오기 전(투명한 동안)에는 누르거나 Tab 으로 닿지 않게 inert */}
+      <div ref={slot} className={s.googleSlot} data-state={state} inert={state !== 'ready'} aria-busy={busy || undefined} />
+      {(busy || state === 'loading') && <p role="status">{busy ? LOGIN_GOOGLE.busy : LOGIN_GOOGLE.loading}</p>}
+      {state === 'failed' && (
+        <div className={s.problem} role="alert">
+          <ErrorText>{isPreviewHost() ? LOGIN_GOOGLE.preview : LOGIN_GOOGLE.failed}</ErrorText>
+          {import.meta.env.DEV && <p>개발: Google 클라이언트의 승인된 JavaScript 원본에 http://localhost 와 http://localhost:5173 이 둘 다 있어야 합니다.</p>}
+        </div>
+      )}
+    </div>
+  )
+}

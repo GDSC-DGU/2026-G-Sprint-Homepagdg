@@ -1,225 +1,177 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { DEV_SWITCH } from '@/config/site'
+import { CHAPTER } from '@/content'
+import { LOGIN, LOGIN_EXAMPLE, LOGIN_GOOGLE, LOGIN_IN_APP, LOGIN_STATES } from '@/content/login'
+import { TEMPORARY_ERROR } from '@/content/session'
+import { ErrorText } from '@/features/form/fields'
+import { DevSwitch } from '@/features/pages/recruits/DevSwitch'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { isInAppBrowser } from '@/lib/inApp'
 import { AuthError } from './authApi'
 import { useAuth } from './authContext'
-import { GOOGLE_CLIENT_ID, loadGoogleIdentity, waitForButtonFrame } from './googleIdentity'
-import { safeNextPath, SESSION_EXPIRED, TEMPORARY_ERROR } from './session'
-import s from './auth.module.css'
+import { GoogleSignIn } from './GoogleSignIn'
+import { InAppGuide } from './InAppGuide'
+import { loginView, LOGIN_VIEWS, readLoginView, safeNextPath } from './session'
+import s from './login.module.css'
+
+const MAIL = CHAPTER.email
+
+/** 실패한 이유를 한 줄로. 제목이 바뀌는 두 경우(연결 안 됨 · 비활성화)는 여기서 다루지 않는다 */
+function problemOf(e: unknown): string {
+  if (!(e instanceof AuthError)) return TEMPORARY_ERROR
+  if (e.code === 'INVALID_GOOGLE_TOKEN') return LOGIN_GOOGLE.rejected
+  return e.message
+}
 
 /**
- * 로그인 (P-COM-010, F-AUTH-001). 회원 · 운영진 모두 여기서 Google 로 로그인한다 (관리자 아이디 · 비밀번호 로그인은 없앰).
+ * 로그인 (P-COM-010, F-AUTH-001, 2026-12-23 새 디자인). 회원 · 운영진 모두 여기서 Google 로 로그인한다. 한 단(440), 모두 가운데.
+ * 상황에 따라 제목과 안내가 바뀐다 (session.ts loginView): 로그인 · 1시간이 지남 · 연결되지 않은 계정 · 비활성화된 계정 · 새 탭에서 로그인 마침 · 앱 안 브라우저.
  * - ?next=/teams/write : 로그인 뒤 보던 페이지로 돌아간다 (사이트 안 주소만)
  * - ?reason=expired : 1시간이 끝나 들어왔다는 안내
- * - ?done=tab : 작성 중이던 탭이 연 새 탭. 로그인하면 '이 탭을 닫고 돌아가세요' (원래 탭도 같이 로그인된다)
- * - 앱 안 브라우저(카카오톡 등)면 Google 버튼 대신 외부 브라우저 안내 (P-COM-011)
+ * - ?done=tab : 작성 중이던 탭이 연 새 탭. 로그인하면 '이 탭을 닫고 돌아가 주세요' (원래 탭도 같이 로그인된다)
  * - 로그인 방식이 example(VITE_AUTH, 없으면 VITE_DATA_SOURCE 를 따름)이면 Google 대신 예시 계정 버튼
- * - 아래 안내에 개인정보 처리방침 링크 (F-COM-005 규칙 3: Google 로그인으로 받는 정보)
+ * - 개발 화면(DEV_SWITCH)에서는 왼쪽 아래 '개발' 상자로 상황을 바꿔 본다 (?preview=)
  */
 export function LoginPage() {
-  usePageTitle('로그인')
+  usePageTitle(LOGIN.title[0])
   const auth = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const next = safeNextPath(params.get('next'))
-  const expired = params.get('reason') === 'expired'
   const fromTab = params.get('done') === 'tab'
-  const inApp = useMemo(() => typeof navigator !== 'undefined' && isInAppBrowser(navigator.userAgent), [])
-  const [error, setError] = useState<string | null>(null)
+  const inApp = useMemo(() => isInAppBrowser(navigator.userAgent), [])
+  const [failed, setFailed] = useState<unknown>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const preview = readLoginView(params.get('preview'), DEV_SWITCH)
 
   // 이미 로그인한 상태로 오면 보던 페이지로
   useEffect(() => {
-    if (auth.status === 'member' && !fromTab) navigate(next, { replace: true })
-  }, [auth.status, fromTab, navigate, next])
+    if (auth.status === 'member' && !fromTab && !preview) navigate(next, { replace: true })
+  }, [auth.status, fromTab, preview, navigate, next])
+
+  const code = failed instanceof AuthError ? failed.code : null
+  const view = preview ?? loginView({ code, done: fromTab && auth.status === 'member', inApp, expired: params.get('reason') === 'expired' && !fromTab })
+  const problem = failed !== null && view !== 'notLinked' && view !== 'inactive' ? problemOf(failed) : null
+
+  // 로그인하려다 상황이 바뀌면(연결 안 됨 · 비활성화 · 마침) 바뀐 제목부터 읽게 초점을 옮긴다
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const shown = useRef(view)
+  useEffect(() => {
+    if (shown.current === view) return
+    shown.current = view
+    titleRef.current?.focus({ preventScroll: true })
+  }, [view])
 
   const run = async (key: string, login: () => Promise<unknown>) => {
     setBusy(key)
-    setError(null)
+    setFailed(null)
     try {
       await login()
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : TEMPORARY_ERROR)
+      setFailed(e)
     } finally {
       setBusy(null)
     }
   }
 
-  let body
-  if (fromTab && auth.status === 'member') {
-    body = (
-      <p className={s.done} role="status">
-        로그인했습니다. 이 탭을 닫고 작성하던 화면으로 돌아가면 이어서 저장할 수 있습니다.
-      </p>
-    )
-  } else if (inApp) {
-    body = <InAppGuide />
-  } else if (auth.mode === 'google') {
-    body = <GoogleSignIn busy={busy === 'google'} onCredential={(credential) => void run('google', () => auth.loginWithGoogle(credential))} />
-  } else {
-    body = (
-      <section className={s.examples} aria-labelledby="example-login">
-        <h2 id="example-login" className={s.subTitle}>
-          예시 계정으로 로그인
-        </h2>
-        <p className={s.small}>예시 화면입니다. Google 로그인 대신 예시 계정으로 들어갑니다. 서버로 보내는 값은 없습니다.</p>
-        <div className={s.exampleList}>
-          {auth.examples.map((m) => (
-            <button key={m.userId} type="button" className={s.exampleBtn} disabled={busy !== null} aria-busy={busy === m.userId || undefined} onClick={() => void run(m.userId, () => auth.loginAsExample(m.userId))}>
-              {m.button}
-              <span className={s.exampleNote}>{m.note}</span>
-            </button>
+  const { title, lead } = view === 'signin' ? LOGIN : view === 'inApp' ? LOGIN_IN_APP : LOGIN_STATES[view]
+  return (
+    <div className="container">
+      <div className={s.page}>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {title.map((line) => (
+            <span key={line}>{line} </span>
           ))}
-        </div>
-      </section>
-    )
-  }
+        </h1>
+        <p className={s.lead}>
+          {lead.map((line) => (
+            <span key={line}>{line} </span>
+          ))}
+        </p>
 
-  return (
-    <div className={`container ${s.page}`}>
-      <div className={s.card}>
-        <p className={s.eyebrow}>회원 · 운영진</p>
-        <h1 className={s.title}>로그인</h1>
-        <p className={s.lead}>GDGoC DGU에 등록된 회원과 운영진은 Google 계정으로 로그인합니다.</p>
+        {view === 'inApp' && <InAppGuide />}
 
-        {expired && !fromTab && (
-          <p className={s.callout} role="note">
-            {SESSION_EXPIRED}
-          </p>
+        {(view === 'signin' || view === 'expired' || view === 'notLinked') && (
+          <>
+            {problem && (
+              <div className={s.problem} role="alert">
+                <ErrorText>{problem}</ErrorText>
+              </div>
+            )}
+            {auth.mode === 'google' ? (
+              <GoogleSignIn busy={busy === 'google'} onCredential={(credential) => void run('google', () => auth.loginWithGoogle(credential))} />
+            ) : (
+              <div className={s.actions}>
+                {auth.examples.map((m) => (
+                  <button key={m.userId} type="button" className={s.account} aria-disabled={busy !== null || undefined} aria-busy={busy === m.userId || undefined} onClick={() => busy === null && void run(m.userId, () => auth.loginAsExample(m.userId))}>
+                    <b>{m.button}</b>
+                    <span>{m.note}</span>
+                  </button>
+                ))}
+                <p className={s.note}>{LOGIN_EXAMPLE.note}</p>
+              </div>
+            )}
+          </>
         )}
-        {error && (
-          <p className={s.alert} role="alert">
-            {error}
-          </p>
+
+        {view === 'notLinked' && <Ask text={LOGIN_STATES.notLinked.ask} />}
+        {view === 'inactive' && (
+          <>
+            <div className={s.actions}>
+              <a className="btn-primary" href={`mailto:${MAIL}`}>
+                {LOGIN_STATES.inactive.mail}
+              </a>
+              <button type="button" className="btn-plain" onClick={() => setFailed(null)}>
+                {LOGIN_STATES.inactive.other}
+              </button>
+            </div>
+            <Ask text={LOGIN_STATES.inactive.ask} />
+          </>
         )}
 
-        {body}
-
-        <ul className={s.notes}>
-          <li>처음이라면 메일로 받은 초대 링크로 Google 계정을 먼저 연결해 주세요.</li>
-          <li>로그인은 1시간 동안 유지됩니다. 1시간이 지나면 다시 로그인해야 합니다.</li>
-          <li>
-            로그인하면 Google 계정 고유 식별자와 로그인 이메일을{' '}
-            <Link className="link-text" to="/privacy">
-              개인정보 처리방침
-            </Link>
-            에 따라 처리합니다.
-          </li>
-        </ul>
-        <Link className="link" to="/">
-          홈으로 돌아가기
-        </Link>
+        {(view === 'signin' || view === 'expired') && (
+          <>
+            <p className={s.note}>
+              {LOGIN.keep}
+              <span>
+                {LOGIN.privacy.before}{' '}
+                <Link className="link-text" to="/privacy">
+                  {LOGIN.privacy.link}
+                </Link>
+                {LOGIN.privacy.after}
+              </span>
+            </p>
+            <Aside {...LOGIN.first} />
+            <Aside {...LOGIN.apply} to="/recruits" />
+          </>
+        )}
       </div>
+      {DEV_SWITCH && <DevSwitch value={preview ?? ''} options={[{ value: '', label: '실제 상태' }, ...LOGIN_VIEWS.map((v) => ({ value: v.id, label: v.label }))]} />}
     </div>
   )
 }
 
-/** Vercel PR 미리보기 주소. Google 클라이언트의 승인된 원본에 없어 로그인 버튼이 나오지 않는다 */
-const isPreviewHost = () => typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')
+/** 문의할 곳: 주소를 글자로 보여 준다 (메일 앱이 없는 기기에서도 복사할 수 있게) */
+function Ask({ text }: { text: string }) {
+  return (
+    <p className={s.ask}>
+      {text}
+      <a href={`mailto:${MAIL}`}>{MAIL}</a>
+    </p>
+  )
+}
 
-/** Google 이 그려 주는 로그인 버튼. 클라이언트 ID 가 없거나, 스크립트를 못 받거나, 버튼이 끝내 안 나오면 안내 한 줄 */
-function GoogleSignIn({ onCredential, busy }: { onCredential: (credential: string) => void; busy: boolean }) {
-  const slot = useRef<HTMLDivElement>(null)
-  const callback = useRef(onCredential)
-  useEffect(() => {
-    callback.current = onCredential
-  }, [onCredential])
-  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
-
-  useEffect(() => {
-    if (!GOOGLE_CLIENT_ID) return
-    let alive = true
-    loadGoogleIdentity()
-      .then((id) => {
-        const el = slot.current
-        if (!alive || !el) return
-        id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: (r) => callback.current(r.credential), ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin', itp_support: true })
-        el.replaceChildren()
-        id.renderButton(el, { type: 'standard', theme: 'outline', size: 'large', text: 'signin_with', shape: 'pill', logo_alignment: 'left', width: 320, locale: 'ko' })
-        // 진짜 버튼(iframe)이 나오면 보이고, 끝내 안 나오면 안내로 바꾼다 (임시 버튼은 CSP 때문에 크게 그려져서 숨김)
-        return waitForButtonFrame(el).then((shown) => {
-          if (alive) setState(shown ? 'ready' : 'failed')
-        })
-      })
-      .catch(() => {
-        if (alive) setState('failed')
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  if (!GOOGLE_CLIENT_ID) {
-    return (
-      <p className={s.alert} role="alert">
-        Google 로그인 설정이 아직 없습니다. 운영진에게 알려 주세요.
-        {import.meta.env.DEV && <span className={s.small}> (개발: .env.local 에 VITE_GOOGLE_CLIENT_ID)</span>}
+function Aside({ title, body, link, to }: { title: string; body: readonly string[]; link?: string; to?: string }) {
+  return (
+    <section className={s.aside}>
+      <h2>{title}</h2>
+      <p>
+        {body.map((line) => (
+          <span key={line}>{line} </span>
+        ))}
       </p>
-    )
-  }
-  return (
-    <div className={s.google}>
-      {/* 나오기 전(투명한 동안)에는 누르거나 Tab 으로 닿지 않게 inert */}
-      <div ref={slot} className={s.googleSlot} data-state={state} inert={state !== 'ready'} aria-busy={busy || undefined} />
-      {state === 'loading' && (
-        <p className={s.small} role="status">
-          Google 로그인 버튼을 불러오는 중입니다
-        </p>
-      )}
-      {state === 'failed' && (
-        <p className={s.alert} role="alert">
-          {isPreviewHost() ? 'PR 미리보기 주소에서는 Google 로그인을 쓸 수 없습니다. dev.gdgoc-dgu.com 에서 확인해 주세요.' : 'Google 로그인 버튼을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'}
-          {import.meta.env.DEV && <span className={s.small}> (개발: Google 클라이언트의 승인된 JavaScript 원본에 http://localhost 와 http://localhost:5173 이 둘 다 있어야 합니다)</span>}
-        </p>
-      )}
-      {busy && (
-        <p className={s.small} role="status">
-          로그인하는 중입니다
-        </p>
-      )}
-    </div>
-  )
-}
-
-/**
- * 외부 브라우저 안내 (P-COM-011). 앱 안 브라우저에서는 Google 이 로그인을 막는다.
- * 카카오톡은 외부 브라우저로 여는 주소(kakaotalk://web/openExternal)를 지원해서 버튼을 하나 더 준다.
- */
-function InAppGuide() {
-  const [copied, setCopied] = useState(false)
-  const url = typeof window !== 'undefined' ? window.location.href : ''
-  const kakao = typeof navigator !== 'undefined' && /KAKAOTALK/i.test(navigator.userAgent)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-    } catch {
-      setCopied(false)
-    }
-  }
-  return (
-    <section className={s.inApp} aria-labelledby="in-app-title">
-      <h2 id="in-app-title" className={s.subTitle}>
-        다른 브라우저에서 열어 주세요
-      </h2>
-      <p>카카오톡 · 인스타그램 같은 앱 안에서 연 화면에서는 Google이 로그인을 막습니다. 메뉴의 &lsquo;다른 브라우저로 열기&rsquo;를 누르거나, 아래 주소를 복사해 Chrome · Safari에 붙여 넣어 주세요.</p>
-      <p className={s.url}>{url}</p>
-      <div className="btn-row">
-        {kakao && (
-          <a className="btn-primary btn-sm" href={`kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`}>
-            외부 브라우저로 열기
-          </a>
-        )}
-        <button type="button" className="btn-secondary btn-sm" onClick={() => void copy()}>
-          주소 복사
-        </button>
-      </div>
-      {copied && (
-        <p className={s.small} role="status">
-          주소를 복사했습니다.
-        </p>
-      )}
+      {link && to && <Link to={to}>{link}</Link>}
     </section>
   )
 }

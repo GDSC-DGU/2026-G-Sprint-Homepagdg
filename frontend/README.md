@@ -38,13 +38,13 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/teams/<id>` | 모집 글: 모집 조건, 본문, 첨부, 할 일 하나(남의 글은 연락하기, 내 글은 모집 마감하기 · 다시 모집하기), 댓글, 이전 · 다음 글, 모집 중인 다른 글. 수정 · 삭제 · 마감은 로그인한 작성자에게만 보인다 (F-AUTH-002) |
 | `/teams/write` · `/teams/<id>/edit` | 모집 글 쓰기 · 수정. 로그인한 회원만(로그인 전에 오면 로그인했다가 돌아옴, F-BRD-003). 길이는 제목 100자 · 내용 1,000자 · 댓글 160자로, API 명세의 바이트 제한(300 · 3000 · 500)을 늘 지키는 값이다. 첨부 2개. 쓰다가 나가면 한 번 묻는다. 문구는 `content/teams.ts` |
 | `/search?q=…` | 검색: 추천 검색어와 바로 가기, 종류별 결과(페이지, 프로젝트, 세미나, 행사, 자주 묻는 질문). 머리말 돋보기나 `⌘K` / `Ctrl+K` 로 온다. 문구와 추천 검색어는 `content/search.ts`, 같은 뜻 낱말은 `services/search/synonyms.ts` |
-| `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아감. 앱 안 브라우저면 외부 브라우저 안내. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼 |
+| `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아간다. 상황에 따라 제목과 안내가 바뀐다(`auth/session.ts` 의 `loginView`): 1시간이 지남, 연결 안 된 계정, 비활성화된 계정, 새 탭에서 로그인함, 앱 안 브라우저. 문구는 `content/login.ts`. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼. 개발 화면에서는 왼쪽 아래 '개발' 상자로 상황을 바꿔 본다 |
 | `/privacy` | 개인정보 처리방침 (P-COM-008): 시행일 · 목차 · 조항. 꼬리말 · 로그인 화면 · 지원서 동의란에서 링크하고, Google 로그인 동의 화면에 이 주소를 등록함. 내용은 `src/content/privacy.ts` |
 | `/admin` | 관리자 화면 (예시 데이터). 운영진(ADMIN)만, 머리말의 '관리자 페이지' 버튼으로 (docs/ADMIN.md) |
 
 모든 페이지는 옅은 회색 '5기에서 만나요'(JoinStrip) → 먹색 꼬리말(둘러보기 · 현재 위치 작은 지도 · 연락)로 끝납니다. /recruits 는 페이지 자체가 같은 내용이라 JoinStrip 없이 꼬리말로 바로 갑니다.
 
-- 로그인: 머리말 오른쪽 [로그인]. 로그인은 1시간 유지(연장 없음), 55분에 '5분 뒤 로그아웃돼요.' 예고, access token 은 메모리에만 두고 새로고침하면 refresh token 쿠키로 되찾습니다 (`src/features/auth`, F-AUTH-001).
+- 로그인: 머리말 오른쪽 [로그인]. 로그인은 1시간 유지(연장 없음), 55분에 화면 아래에서 예고, 글을 쓰는 중에 끝나면 '다시 로그인해 주세요' 팝업(쓰던 내용은 그대로, 새 탭에서 로그인하면 이어서 저장. 문구는 `content/session.ts`), access token 은 메모리에만 두고 새로고침하면 refresh token 쿠키로 되찾습니다 (`src/features/auth`, F-AUTH-001).
 - 팀 기획 메모(들어갈 기능, 정할 것, 와이어프레임 번호)는 `npm run dev` 에서만 보입니다. 배포본에서 보려면 `VITE_SHOW_PLAN=true`.
 
 ## 폴더 구조
