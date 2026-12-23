@@ -94,6 +94,7 @@ graph TD
 | `createdAt` · `updatedAt` | timestamp | 회원 등록 및 마지막 변경 시각 |
 
 - AUTH-001은 현재 `googleSub`를 조회하고 `isActive`, `name`, `role`, `authVersion`을 읽습니다. 새 필드나 중복 방지 키를 도입할 때도 기존 회원 문서로 로그인할 수 있어야 합니다.
+- AUTH-010 신규 회원 초기값: `isActive: true`, `authVersion: 0`, `privacyState: PRESENT`. Google 연결 정보, 초대 키 · 예약 정보, 비활성화 및 개인정보 삭제 관련 시각은 `null`, `createdAt`과 `updatedAt`은 등록 시각입니다. 초대 링크는 회원 등록이 완료된 후 생성합니다.
 - AUTH-004 초대 확인과 AUTH-008 회원 목록은 학번을 가린 `maskedStudentId`를 반환합니다. AUTH-009 관리자 회원 상세는 원본 `studentId`를 반환합니다.
 - AUTH-008 · 009의 `googleConnected`는 `googleSub`로 판단합니다. 미연결 회원은 `googleConnected: false`, `googleEmail: null`을 반환합니다.
 - 비활성화 중에도 학번 · 이메일 · Google 계정의 식별 키는 유지합니다. 비활성화 시각부터 1년이 지나면 개인정보를 정리하고 상태 확인에 필요한 최소 필드만 남깁니다. 개인정보 정리 후 식별자 재등록 기준과 이에 따른 중복 방지 키의 삭제 정책은 구현 전에 정합니다.
@@ -165,7 +166,7 @@ graph TD
 | `activeCount` | number | 활성 상태의 `ADMIN` 회원 수(정수) |
 | `updatedAt` | timestamp | 마지막 변경 시각 |
 
-- 기존 활성 운영진 수로 초기화합니다. 운영진 등록 · 역할 변경 · 활성 상태 변경은 회원과 이 문서를 같은 트랜잭션에서 반영해 동시에 요청해도 최소 1명이 남도록 합니다.
+- 기존 활성 운영진 수로 초기화합니다. 운영진 등록 시 집계 문서가 아직 없으면 등록 트랜잭션 내부에서 기존 활성 운영진 수를 조회해 새 운영진 1명을 더하고, 이미 존재하면 `activeCount`를 1 증가시킵니다. 운영진 등록 · 역할 변경 · 활성 상태 변경은 회원과 이 문서를 같은 트랜잭션에서 반영해 동시에 요청해도 최소 1명이 남도록 합니다.
 
 #### 3-7. `siteContent/home` — 활동 사진 순서 · 마지막 변경
 
