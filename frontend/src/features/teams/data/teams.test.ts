@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { TeamsError } from './repository'
-import { TITLE_MAX_BYTES, byteCounter, closingSoon, contactAction, contactLabel, deadlineLabel, fileError, listSearch, pageWindow, parseListParams, periodLabel, sizeLabel, statusOf, timeAgo, validatePost, contactUrlError } from './rules'
+import { utf8Bytes } from '@/lib/text'
+import { COMMENT_MAX, CONTENT_MAX, TITLE_MAX, authorLabel, bodyBlocks, closingSoon, contactAction, contactLabel, contactUrlError, deadlineLabel, dueBadge, fileError, isExampleLink, lineOf, listSearch, pageWindow, parseListParams, partsLabel, periodLabel, sizeLabel, statusOf, timeAgo, toContactUrl, validatePost } from './rules'
 import { createSampleTeamsRepository } from './sampleRepository'
-import { SAMPLE_ACCOUNTS } from './sampleSeed'
+import { SAMPLE_ACCOUNTS, createSampleSeed } from './sampleSeed'
 import type { PostInput, Viewer } from './types'
 
 const NOW = Date.parse('2026-11-03T03:00:00Z') // 한국 12:00
@@ -49,18 +50,26 @@ describe('팀원 찾기 규칙', () => {
   it('필수 칸 · 기간 순서 · 링크 모양을 확인한다', () => {
     expect(validatePost(input())).toEqual({})
     const e = validatePost(input({ title: ' ', content: '', endDate: '2026-11-01', contactUrl: 'javascript:alert(1)' }))
-    expect(Object.keys(e).sort()).toEqual(['contactUrl', 'content', 'startDate', 'title'])
-    expect(contactUrlError('https://open.kakao.com/o/abc')).toBeNull()
-    expect(contactUrlError('discord.gg/abc')).not.toBeNull()
+    expect(Object.keys(e).sort()).toEqual(['contactUrl', 'content', 'endDate', 'title'])
+    expect(validatePost(input({ startDate: '', endDate: '' }))).toEqual({ startDate: '시작일을 선택해 주세요.', endDate: '마감일을 선택해 주세요.' })
   })
 
-  it('길이는 API 명세처럼 UTF-8 바이트로: 제목 300 · 내용 3000 (한글 1자 3byte)', () => {
-    expect(validatePost(input({ title: '가'.repeat(100), content: 'a'.repeat(3000) }))).toEqual({})
-    expect(validatePost(input({ title: '가'.repeat(101), content: '나'.repeat(1001) }))).toEqual({
-      title: '제목은 300byte(한글 약 100자)까지 쓸 수 있습니다.',
-      content: '내용은 3,000byte(한글 약 1,000자)까지 쓸 수 있습니다.',
-    })
-    expect(byteCounter('팀원 2명', TITLE_MAX_BYTES)).toBe('11 / 300byte')
+  it('연락 링크: https:// 를 안 적어도 붙여 주고, 주소가 아니면 알린다', () => {
+    expect(toContactUrl('  ')).toBeNull()
+    expect(toContactUrl('discord.gg/abc')).toBe('https://discord.gg/abc')
+    expect(toContactUrl('https://open.kakao.com/o/abc')).toBe('https://open.kakao.com/o/abc')
+    const bad = (typed: string) => contactUrlError(toContactUrl(typed)!) !== null
+    expect(['discord.gg/abc', 'open.kakao.com/o/abc', 'http://a.kr/x'].filter(bad)).toEqual([])
+    expect(['카카오톡', 'javascript:alert(1)', 'mailto:a@b.kr', 'ftp://a.kr'].filter(bad)).toHaveLength(4)
+  })
+
+  it('길이: 제목 100자 · 내용 1,000자. 지키면 API 의 바이트 제한(300 · 3000 · 댓글 500)도 늘 지킨다', () => {
+    expect(validatePost(input({ title: '가'.repeat(100), content: '나'.repeat(1000) }))).toEqual({})
+    expect(validatePost(input({ title: '가'.repeat(101), content: '나'.repeat(1001) }))).toEqual({ title: '제목을 100자 이내로 입력해 주세요.', content: '내용을 1,000자 이내로 입력해 주세요.' })
+    for (const ch of ['가', 'a', '😀', '漢', '…']) {
+      const most = (max: number) => utf8Bytes(ch.repeat(Math.floor(max / ch.length)))
+      expect([most(TITLE_MAX) <= 300, most(CONTENT_MAX) <= 3000, most(COMMENT_MAX) <= 500], ch).toEqual([true, true, true])
+    }
     expect(validatePost(input({ attachmentIds: ['a', 'b', 'c'] }))).toHaveProperty('attachmentIds')
   })
 
@@ -86,9 +95,16 @@ describe('팀원 찾기 규칙', () => {
     expect(closingSoon('2026-11-10', '모집중', '2026-11-03')).toBe(false)
     expect(timeAgo('2026-11-03T02:30:00Z', NOW)).toBe('30분 전')
     expect(timeAgo('2026-10-30T02:30:00Z', NOW)).toBe('10.30')
-    expect(contactLabel('https://open.kakao.com/o/abc')).toBe('카카오톡 오픈채팅')
+    expect([dueBadge('2026-11-03', '모집중', '2026-11-03'), dueBadge('2026-11-06', '모집중', '2026-11-03'), dueBadge('2026-11-07', '모집중', '2026-11-03'), dueBadge('2026-11-07', '마감', '2026-11-03')]).toEqual([
+      { label: '오늘 마감', tone: 'today' },
+      { label: '3일 남음', tone: 'soon' },
+      { label: '4일 남음', tone: 'open' },
+      { label: '마감', tone: 'closed' },
+    ])
+    expect(timeAgo('2025-12-05T02:30:00Z', NOW)).toBe('2025.12.5')
+    expect(contactLabel('https://open.kakao.com/o/abc')).toBe('오픈채팅')
     expect(contactLabel('https://discord.gg/abc')).toBe('디스코드')
-    expect(contactAction('https://open.kakao.com/o/abc')).toBe('카카오톡 오픈채팅으로 연락하기')
+    expect(contactAction('https://open.kakao.com/o/abc')).toBe('오픈채팅으로 연락하기')
     expect(contactAction('https://discord.gg/abc')).toBe('디스코드로 연락하기')
     expect(contactAction('https://forms.gle/abc')).toBe('구글 폼으로 연락하기')
     expect(contactAction('https://example.com/x')).toBe('연락 링크 열기')
@@ -100,9 +116,38 @@ describe('팀원 찾기 규칙', () => {
     expect(pageWindow(9, 9)).toEqual([5, 6, 7, 8, 9])
   })
 
-  it('모집 기간 표시: 같은 해면 뒤 날짜에서 해를 뺀다', () => {
-    expect(periodLabel('2026-10-14', '2026-10-31')).toBe('2026.10.14~10.31')
-    expect(periodLabel('2026-12-20', '2027-01-10')).toBe('2026.12.20~2027.01.10')
+  it('모집 기간 표시: 올해면 해를 빼고, 해가 다르면 둘 다 적는다', () => {
+    expect(periodLabel('2026-10-14', '2026-10-31', '2026-11-03')).toBe('10.14~10.31')
+    expect(periodLabel('2026-12-05', '2027-01-10', '2026-11-03')).toBe('2026.12.5~2027.1.10')
+    expect(periodLabel('2025-03-02', '2025-03-09', '2026-11-03')).toBe('2025.3.2~3.9')
+    expect(periodLabel('2026-11-03', '2026-11-03', '2026-11-03')).toBe('11.3 하루')
+  })
+
+  it('작성자 · 파트 표시', () => {
+    expect(authorLabel({ name: '김민준', generation: 4 })).toBe('김민준 4기')
+    expect(authorLabel({ name: '김민준', generation: null })).toBe('김민준')
+    expect(partsLabel(['backend', 'frontend'])).toBe('Frontend, Backend')
+    expect(partsLabel([])).toBe('파트 무관')
+  })
+
+  it('본문을 문단과 목록으로 나누고, 검색 중이면 찾은 말이 든 줄을 고른다', () => {
+    const text = '첫 줄\n둘째 줄\n\n- 하나\n- 둘\n이어서\n\n\n끝'
+    expect(bodyBlocks(text)).toEqual([
+      { kind: 'p', lines: ['첫 줄', '둘째 줄'], gap: false },
+      { kind: 'ul', lines: ['하나', '둘'], gap: true },
+      { kind: 'p', lines: ['이어서'], gap: false },
+      { kind: 'p', lines: ['끝'], gap: true },
+    ])
+    expect(lineOf(text, [])).toBe('첫 줄')
+    expect(lineOf(text, ['둘'])).toBe('둘째 줄')
+    expect(lineOf(text, ['없는말'])).toBe('첫 줄')
+  })
+
+  it('예시 글의 연락 링크는 모두 실제 채팅방이 아닌 예시 주소다', () => {
+    const urls = createSampleSeed('2026-11-03', NOW).posts.flatMap((p) => (p.contactUrl ? [p.contactUrl] : []))
+    expect(urls.length).toBeGreaterThan(0)
+    expect(urls.filter((u) => !isExampleLink(u))).toEqual([])
+    expect(isExampleLink('https://open.kakao.com/o/gabc')).toBe(false)
   })
 })
 
@@ -128,15 +173,11 @@ describe('예시 저장소', () => {
     expect(v.items.map((p) => p.views)).toEqual([...v.items.map((p) => p.views)].sort((a, b) => b - a))
   })
 
-  it('옆 칸: 마감 임박은 3일 안 모집 중 글, 많이 본 글 5개는 이번 주 조회순', async () => {
+  it('목록 위 숫자는 전체 글과 모집 중인 글, 마감 임박(3일 안) 글이 있다', async () => {
     const r = repo()
-    const sum = await r.summary()
-    expect(sum.closingSoon.length).toBeGreaterThan(0)
-    expect(sum.closingSoon.length).toBeLessThanOrEqual(3)
-    expect(sum.closingSoon.every((p) => p.status === '모집중' && closingSoon(p.endDate, p.status, '2026-11-03'))).toBe(true)
-    const all = (await r.list({ page: 1 })).items
-    expect(sum.newToday).toBe(all.filter((p) => Date.parse(p.createdAt) > NOW - 24 * 3_600_000).length)
-    expect(sum.popular.map((p) => p.views)).toEqual([...sum.popular.map((p) => p.views)].sort((a, b) => b - a))
+    expect(await r.summary()).toEqual({ total: (await r.list({ page: 1 })).total, open: (await r.list({ page: 1, status: '모집중' })).total })
+    const first = (await r.list({ page: 1, status: '모집중', sort: 'deadline' })).items[0]
+    expect(closingSoon(first.endDate, first.status, '2026-11-03')).toBe(true)
   })
 
   it('이전 · 다음 글', async () => {
@@ -191,12 +232,13 @@ describe('예시 저장소', () => {
     const r = repo()
     const p = await r.create(input(), NEWBIE)
     const other = await rejects(r.update(p.id, { ...input(), status: '모집중' }, OTHER))
-    expect([other.code, other.message]).toEqual(['NOT_AUTHOR', '작성자만 수정 · 삭제할 수 있어요.'])
+    expect([other.code, other.message]).toEqual(['NOT_AUTHOR', '작성자만 글을 수정하거나 삭제할 수 있습니다.'])
     expect(await codeOf(r.remove(p.id, OTHER))).toBe('NOT_AUTHOR')
     expect(await codeOf(r.remove(p.id, null))).toBe('UNAUTHORIZED')
     const closed = await r.update(p.id, { ...input(), status: '마감' }, NEWBIE)
     expect(closed.status).toBe('마감')
-    expect(closed.editedAt).not.toBeNull()
+    expect(closed.editedAt).toBeNull()
+    expect((await r.update(p.id, { ...input({ title: '고친 제목' }), status: '모집중' }, NEWBIE)).editedAt).not.toBeNull()
     expect(await codeOf(r.update(p.id, { ...input({ startDate: '2026-10-01', endDate: '2026-10-10' }), status: '모집중' }, NEWBIE))).toBe('INVALID')
     await r.remove(p.id, NEWBIE)
     expect(await codeOf(r.get(p.id, NEWBIE))).toBe('DELETED')
@@ -210,11 +252,11 @@ describe('예시 저장소', () => {
     expect(await codeOf(r.remove(seedPost.id, OTHER))).toBe('NOT_AUTHOR')
   })
 
-  it('댓글은 500byte (한글 약 166자)까지', async () => {
+  it('댓글은 160자까지', async () => {
     const r = repo()
-    expect(await codeOf(r.addComment('post-01', '가'.repeat(166), MEMBER))).toBe('OK')
-    const long = await rejects(r.addComment('post-01', '가'.repeat(167), MEMBER))
-    expect([long.code, long.message]).toEqual(['INVALID', '댓글은 500byte(한글 약 166자)까지 쓸 수 있습니다.'])
+    expect(await codeOf(r.addComment('post-01', '가'.repeat(160), MEMBER))).toBe('OK')
+    const long = await rejects(r.addComment('post-01', '가'.repeat(161), MEMBER))
+    expect([long.code, long.message]).toEqual(['INVALID', '댓글을 160자 이내로 입력해 주세요.'])
   })
 
   it('댓글은 작성 순서, 조회수는 들어올 때마다 +1', async () => {

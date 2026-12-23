@@ -7,19 +7,19 @@
 export const TEAMS_CATEGORIES = ['프로젝트', '스터디', '소모임', '공모전', '기타'] as const
 export type TeamsCategory = (typeof TEAMS_CATEGORIES)[number]
 
-/** 모집 상태: 종료일 다음 날 0시(KST)에 자동으로 마감, 작성자가 수정에서 바로 마감할 수도 있다 */
+/** 모집 상태: 마감일 다음 날 0시(KST)에 자동으로 마감, 작성자가 바로 마감할 수도 있다 */
 export const RECRUIT_STATUSES = ['모집중', '마감'] as const
 export type RecruitStatus = (typeof RECRUIT_STATUSES)[number]
 
 /**
- * 구하는 파트 (4기 네 파트). 화면에 쓰는 이름(short)도 사이트 다른 곳과 같은 전체 이름
+ * 모집 파트 (4기 네 파트). 순서는 지원하기 · 지원서와 같다. 화면에 쓰는 이름(short)도 사이트 다른 곳과 같은 전체 이름
  * ('PD · FE · BE' 줄임말은 프로듀서 등으로 읽혀서 뺐다: 4기 Organizer 2026-11-05)
  */
 export const TEAM_PARTS = [
-  { id: 'design', short: 'Product Design', name: 'Product Design' },
-  { id: 'ai', short: 'AI/ML', name: 'AI/ML' },
   { id: 'frontend', short: 'Frontend', name: 'Frontend' },
   { id: 'backend', short: 'Backend', name: 'Backend' },
+  { id: 'ai', short: 'AI/ML', name: 'AI/ML' },
+  { id: 'design', short: 'Product Design', name: 'Product Design' },
 ] as const
 export type TeamPartId = (typeof TEAM_PARTS)[number]['id']
 
@@ -77,7 +77,7 @@ export interface TeamComment {
   createdAt: string
 }
 
-/** 정렬: 최신순 (기본, 명세) · 마감 임박순 (모집 중인 글을 종료일 가까운 순으로 먼저) · 조회순 */
+/** 정렬: 최신순 (기본, 명세) · 마감 임박순 (모집 중인 글을 마감일이 가까운 순으로 먼저) · 조회순 */
 export const SORTS = [
   { id: 'latest', label: '최신순' },
   { id: 'deadline', label: '마감 임박순' },
@@ -102,7 +102,7 @@ export interface ListPage {
   pageCount: number
 }
 
-/** 옆 칸 · 이전/다음 글에 쓰는 짧은 글 정보 */
+/** 이전 · 다음 글에 쓰는 짧은 글 정보 */
 export interface PostBrief {
   id: string
   category: TeamsCategory
@@ -116,13 +116,7 @@ export interface PostBrief {
 export interface BoardSummary {
   /** 지금 모집 중인 글 */
   open: number
-  /** 24시간 안 새 글 (목록의 N 표시와 같은 기준) */
-  newToday: number
   total: number
-  /** 모집 중이고 종료일이 3일 안인 글 (가까운 순, 최대 3개) */
-  closingSoon: PostBrief[]
-  /** 최근 7일 많이 본 글 5개 */
-  popular: PostBrief[]
 }
 
 /** 글 보기 아래 이전 글(더 오래된) · 다음 글(더 새로운) */

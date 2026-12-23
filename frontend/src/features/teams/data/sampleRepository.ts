@@ -1,7 +1,7 @@
 import { kstToday } from '@/lib/date'
-import { utf8Bytes } from '@/lib/text'
-import { LOGIN_REQUIRED_MESSAGE, NOT_AUTHOR_MESSAGE, TeamsError, type TeamsRepository } from './repository'
-import { COMMENT_MAX_BYTES, closingSoon, commentTooLong, FILE_MAX, PAGE_SIZE, fileError, guessType, isNew, reopenError, statusOf, validatePost } from './rules'
+import { TEAMS_ERRORS } from '@/content/teams'
+import { TeamsError, type TeamsRepository } from './repository'
+import { commentError, FILE_MAX, PAGE_SIZE, fileError, guessType, reopenError, statusOf, validatePost } from './rules'
 import { SAMPLE_ACCOUNTS, createSampleSeed, type SeedComment, type SeedPost } from './sampleSeed'
 import type { Attachment, Author, PostBrief, PostInput, TeamComment, TeamPost, Viewer } from './types'
 
@@ -79,14 +79,14 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
 
   const find = (id: string): SeedPost => {
     const p = posts.find((x) => x.id === id)
-    if (!p) throw new TeamsError('NOT_FOUND', '없는 게시글입니다.')
-    if (p.deleted) throw new TeamsError('DELETED', '삭제된 게시글입니다.')
+    if (!p) throw new TeamsError('NOT_FOUND', '없는 글입니다.')
+    if (p.deleted) throw new TeamsError('DELETED', '삭제된 글입니다.')
     return p
   }
 
   /** 로그인 확인 (서버의 401). 처음 쓰는 사람은 이름을 기억해 둔다 */
   const signedIn = (me: Viewer | null): string => {
-    if (!me) throw new TeamsError('UNAUTHORIZED', LOGIN_REQUIRED_MESSAGE)
+    if (!me) throw new TeamsError('UNAUTHORIZED', TEAMS_ERRORS.signedOut)
     if (!people.has(me.userId)) people.set(me.userId, { name: me.name, generation: null })
     return me.userId
   }
@@ -94,7 +94,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   const ownPost = (id: string, me: Viewer | null): SeedPost => {
     const userId = signedIn(me)
     const p = find(id)
-    if (p.authorId !== userId) throw new TeamsError('NOT_AUTHOR', NOT_AUTHOR_MESSAGE)
+    if (p.authorId !== userId) throw new TeamsError('NOT_AUTHOR', TEAMS_ERRORS.notAuthor)
     return p
   }
 
@@ -106,7 +106,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   const takeFiles = (ids: string[], keep: Attachment[] = []): Attachment[] =>
     ids.map((id) => {
       const f = uploads.get(id) ?? keep.find((a) => a.id === id)
-      if (!f) throw new TeamsError('INVALID', '첨부파일을 다시 올려 주세요.', { fields: { attachmentIds: '첨부파일을 다시 올려 주세요.' } })
+      if (!f) throw new TeamsError('INVALID', '파일을 다시 첨부해 주세요.', { fields: { attachmentIds: '파일을 다시 첨부해 주세요.' } })
       uploads.delete(id)
       return f
     })
@@ -140,7 +140,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
           .sort((a, b) => {
             if (q.sort === 'views') return b.views - a.views || b.createdAt.localeCompare(a.createdAt)
             if (q.sort === 'deadline') {
-              // 모집 중인 글을 종료일 가까운 순으로 먼저, 마감된 글은 뒤에 최신순
+              // 모집 중인 글을 마감일이 가까운 순으로 먼저, 마감된 글은 뒤에 최신순
               const sa = statusOf(a.endDate, a.closedByAuthor, t) === '모집중'
               const sb = statusOf(b.endDate, b.closedByAuthor, t) === '모집중'
               if (sa !== sb) return sa ? -1 : 1
@@ -156,23 +156,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
     summary: () =>
       respond(() => {
         const t = today()
-        const weekAgo = now() - 7 * 86_400_000
-        const open = live().filter((p) => statusOf(p.endDate, p.closedByAuthor, t) === '모집중')
-        return {
-          open: open.length,
-          newToday: live().filter((p) => isNew(p.createdAt, now())).length,
-          total: live().length,
-          closingSoon: open
-            .filter((p) => closingSoon(p.endDate, '모집중', t))
-            .sort((a, b) => a.endDate.localeCompare(b.endDate))
-            .slice(0, 3)
-            .map(brief),
-          popular: live()
-            .filter((p) => Date.parse(p.createdAt) >= weekAgo)
-            .sort((a, b) => b.views - a.views)
-            .slice(0, 5)
-            .map(brief),
-        }
+        return { open: live().filter((p) => statusOf(p.endDate, p.closedByAuthor, t) === '모집중').length, total: live().length }
       }),
 
     adjacent: (id) =>
@@ -227,13 +211,13 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         checkInput(input)
         if (input.status === '모집중') {
           const err = reopenError(input.endDate, today())
-          if (err) throw new TeamsError('INVALID', err, { fields: { status: err } })
+          if (err) throw new TeamsError('INVALID', err, { fields: { endDate: err } })
         }
-        Object.assign(p, clean(input), {
-          attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX), p.attachments),
-          closedByAuthor: input.status === '마감',
-          editedAt: new Date(now()).toISOString(),
-        })
+        const before = JSON.stringify([p.category, p.title, p.content, p.startDate, p.endDate, p.parts, p.headcount, p.contactUrl, p.attachments])
+        Object.assign(p, clean(input), { attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX), p.attachments), closedByAuthor: input.status === '마감' })
+        const after = JSON.stringify([p.category, p.title, p.content, p.startDate, p.endDate, p.parts, p.headcount, p.contactUrl, p.attachments])
+        // 모집만 마감하거나 다시 연 것은 글을 고친 것이 아니다 ('수정됨'을 붙이지 않는다)
+        if (before !== after) p.editedAt = new Date(now()).toISOString()
         return view(p, me)
       }),
 
@@ -247,8 +231,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         const userId = signedIn(me)
         find(postId)
         const text = content.trim()
-        if (!text) throw new TeamsError('INVALID', '댓글 내용을 적어 주세요.')
-        if (utf8Bytes(text) > COMMENT_MAX_BYTES) throw new TeamsError('INVALID', commentTooLong)
+        const err = commentError(text)
+        if (err) throw new TeamsError('INVALID', err)
         const c: SeedComment = { id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: userId, content: text, createdAt: new Date(now()).toISOString() }
         comments.push(c)
         return { id: c.id, postId, author: authorOf(userId), content: text, createdAt: c.createdAt }

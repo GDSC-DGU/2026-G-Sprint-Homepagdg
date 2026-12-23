@@ -31,6 +31,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
+      "source": "/search",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/teams/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },

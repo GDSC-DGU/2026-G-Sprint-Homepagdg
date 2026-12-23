@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WORD_JOINER, keepHyphenated, utf8Bytes } from './text'
+import { WORD_JOINER, excerpt, keepHyphenated, splitHits, utf8Bytes } from './text'
 
 describe('keepHyphenated', () => {
   it('영문 하이픈 낱말의 하이픈 뒤에 낱말 이음표를 넣는다', () => {
@@ -24,5 +24,23 @@ describe('utf8Bytes', () => {
     expect(utf8Bytes('팀원')).toBe(6)
     expect(utf8Bytes('🙂')).toBe(4)
     expect(utf8Bytes('가'.repeat(100))).toBe(300)
+  })
+})
+
+describe('검색 결과 글', () => {
+  it('찾은 말이 앞쪽에 있으면 그대로, 뒤쪽에 있으면 그 앞 낱말부터 보여 준다', () => {
+    const long = '매주 수요일 저녁에 모여서 운영체제와 네트워크 질문을 하나씩 풀고 답변은 노션에 정리합니다.'
+    expect(excerpt(long, ['수요일'], 20)).toBe(long)
+    expect(excerpt(long, [], 20)).toBe(long)
+    const cut = excerpt(long, ['노션'], 20)
+    expect(cut.startsWith('… ')).toBe(true)
+    expect(cut.indexOf('노션')).toBeLessThan(12)
+    expect(long.endsWith(cut.slice(2))).toBe(true)
+  })
+
+  it('찾은 말만 홀수 번째로 나눈다 (대소문자 무시, 특수 문자도 그대로)', () => {
+    expect(splitHits('Flutter 앱과 flutter 웹', ['flutter'])).toEqual(['', 'Flutter', ' 앱과 ', 'flutter', ' 웹'])
+    expect(splitHits('C++ (입문)', ['c++', '('])).toEqual(['', 'C++', ' ', '(', '입문)'])
+    expect(splitHits('그대로', [])).toEqual(['그대로'])
   })
 })

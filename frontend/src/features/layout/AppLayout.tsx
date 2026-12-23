@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { Outlet, ScrollRestoration } from 'react-router-dom'
 import { preloadPages } from '@/app/pageModules'
-import { PlacePreviewProvider } from './PlacePreviewProvider'
 import { RecruitStrip } from './RecruitStrip'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
@@ -27,7 +26,7 @@ function usePreloadPages() {
 export function AppLayout() {
   usePreloadPages()
   return (
-    <PlacePreviewProvider>
+    <>
       {/* hash 주소(#/…)를 쓰는 미리보기에서도 동작하도록 링크 대신 버튼으로 초점을 옮긴다 */}
       <button type="button" className="skip-link" onClick={() => document.getElementById('main')?.focus()}>
         본문 바로가기
@@ -39,6 +38,6 @@ export function AppLayout() {
       </main>
       <SiteFooter />
       <ScrollRestoration />
-    </PlacePreviewProvider>
+    </>
   )
 }

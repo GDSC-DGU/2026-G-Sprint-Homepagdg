@@ -31,3 +31,22 @@ const encoder = new TextEncoder()
 export function utf8Bytes(text: string): number {
   return encoder.encode(text).length
 }
+
+/** 찾은 말이 보이게 앞을 자른다. 찾은 말이 room 글자 안에 있으면 그대로 두고, 뒤쪽에 있으면 그 앞 몇 글자부터 보여 준다 */
+export function excerpt(text: string, words: readonly string[], room: number): string {
+  const low = text.toLowerCase()
+  const hit = words
+    .map((w) => ({ at: low.indexOf(w), size: w.length }))
+    .filter((h) => h.at >= 0)
+    .sort((a, b) => a.at - b.at)[0]
+  if (!hit || hit.at + hit.size <= room) return text
+  const from = hit.at - Math.floor(room * 0.3)
+  const space = text.indexOf(' ', from)
+  return `… ${text.slice(space >= 0 && space < hit.at ? space + 1 : from)}`
+}
+
+/** 찾은 말을 기준으로 글을 나눈다. 홀수 번째가 찾은 말 */
+export function splitHits(text: string, words: readonly string[]): string[] {
+  const re = words.filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return re.length ? text.split(new RegExp(`(${re.join('|')})`, 'gi')) : [text]
+}

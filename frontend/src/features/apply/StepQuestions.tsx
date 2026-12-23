@@ -2,9 +2,9 @@ import { APPLY_STEP2 } from '@/content/apply'
 import { fill } from '@/features/home/homeData'
 import type { ApplyDraft, FormQuestion } from './data/types'
 import { fullUrl, isHttpUrl, maxLengthOf, overBy, qKey } from './data/rules'
-import { Choices, ErrorText, Optional } from './fields'
-import { fieldAria } from './fieldAria'
-import f from './fields.module.css'
+import { Choices, ErrorText, Optional } from '@/features/form/fields'
+import { fieldAria } from '@/features/form/fieldAria'
+import f from '@/features/form/fields.module.css'
 import s from './apply.module.css'
 
 function Question({ q, no, value, error, onChange, onLeave }: { q: FormQuestion; no: number; value: string | string[] | undefined; error: string | null; onChange: (value: string | string[]) => void; onLeave: () => void }) {

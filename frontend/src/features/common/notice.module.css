@@ -39,6 +39,10 @@
   color: var(--ink-700);
   text-align: center;
 }
+.failed[data-lined] {
+  padding-block: 72px;
+  border-block: 1px solid var(--line);
+}
 .failedTitle {
   font: 700 24px/34px var(--font-kr);
   letter-spacing: -0.018em;
@@ -46,6 +50,11 @@
 }
 .failed > div {
   margin-top: 12px;
+}
+@media (min-width: 768px) {
+  .notice[data-short] span {
+    display: inline;
+  }
 }
 @media (max-width: 767px) {
   .notice {
@@ -65,5 +74,8 @@
   }
   .failed {
     padding-block: 64px;
+  }
+  .failed[data-lined] {
+    padding-block: 52px;
   }
 }

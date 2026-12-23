@@ -12,15 +12,13 @@ import s from './sitemap.module.css'
 interface Props {
   open: boolean
   onClose: () => void
-  /** 메뉴를 닫고 검색 창을 연다 */
-  onSearch: () => void
 }
 
 /**
  * 폰 메뉴 (767 이하, 2026-12-23 새 디자인): 흰 화면 가득 큰 글씨 목록. 위 줄은 머리말과 같은 자리(로고 · 검색 · 닫기).
  * <dialog> showModal 이라 초점이 안에만 돌고 Esc 로 닫힌다.
  */
-export function SitemapMenu({ open, onClose, onSearch }: Props) {
+export function SitemapMenu({ open, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null)
   const { ref, restoreFocus } = useModalDialog(open, closeRef)
   const close = () => ref.current?.close()
@@ -37,12 +35,12 @@ export function SitemapMenu({ open, onClose, onSearch }: Props) {
     >
       <div className={`container ${layout.bar}`}>
         <BrandLink onClick={close} />
-        <button type="button" className={layout.iconBtn} onClick={onSearch}>
+        <Link to="/search" className={layout.iconBtn} onClick={close}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16.2 16.2L21 21" />
           </svg>
-          <span className="visually-hidden">검색 열기</span>
-        </button>
+          <span className="visually-hidden">검색</span>
+        </Link>
         <button ref={closeRef} type="button" className={layout.iconBtn} onClick={close}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6L6 18" />

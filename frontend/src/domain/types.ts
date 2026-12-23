@@ -245,6 +245,12 @@ export interface ArchiveDoc {
   title: string
   meta: string
   keywords: string
+  /** 제목 아래 한두 줄 (프로젝트 설명 · 질문의 답) */
+  summary?: string
+  /** 앞에 작게 보일 그림 (프로젝트 표지). public/ 기준 경로 */
+  image?: string
+  /** 쓴 기술. 검색어에 맞는 것만 결과에 보인다 */
+  tags?: string[]
   sample?: boolean
 }
 

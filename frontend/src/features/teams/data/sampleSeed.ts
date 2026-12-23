@@ -93,6 +93,7 @@ interface Row {
   /** 관심도 (조회수는 이 값과 글이 올라온 뒤 지난 시간으로 정한다) */
   views: number
   body: string
+  /** 연락 링크. 실제 채팅방으로 이어지지 않게 모두 …/example 로 적는다 (누르면 예시라고 알린다: rules.ts isExampleLink) */
   contact?: string
   closed?: boolean
   file?: SeedFile
@@ -109,9 +110,9 @@ const ROWS: Row[] = [
     parts: ['frontend', 'backend'],
     headcount: 2,
     views: 41,
-    contact: 'https://open.kakao.com/o/gK7xQm2a',
+    contact: 'https://open.kakao.com/o/example',
     file: FILES.lostfound,
-    body: '학교 분실물 게시판이 흩어져 있어서 한 곳에서 찾고 올릴 수 있는 앱을 만들어 보려고 합니다.\n\n지금 기획, 화면 초안까지 나와 있고, 같이 구현할 FE 1명, BE 1명을 찾습니다.\n\n- 스택: React Native, Spring Boot (바꿀 수 있어요)\n- 진행: 주 1회 오프라인 회의 (수요일 저녁, 신공학관), 나머지는 디스코드\n- 기간: 12월 말 데모데이까지 MVP 목표\n\n기획서 첨부했어요. 오픈채팅이나 댓글로 편하게 물어봐 주세요!',
+    body: '학교 분실물 게시판이 흩어져 있어서 한 곳에서 찾고 올릴 수 있는 앱을 만들어 보려고 합니다.\n\n지금 기획, 화면 초안까지 나와 있고, 같이 구현할 FE 1명, BE 1명을 찾습니다.\n\n- 스택: React Native, Spring Boot (바꿀 수 있어요)\n- 진행: 주 1회 오프라인 회의 (수요일 저녁, 신공학관), 나머지는 디스코드\n- 기간: 1월 데모데이까지 MVP 목표\n\n기획서 첨부했어요. 오픈채팅이나 댓글로 편하게 물어봐 주세요!',
   },
   {
     category: '스터디',
@@ -133,7 +134,7 @@ const ROWS: Row[] = [
     parts: ['design', 'ai'],
     headcount: 2,
     views: 88,
-    contact: 'https://open.kakao.com/o/gR2bWf9s',
+    contact: 'https://open.kakao.com/o/example',
     file: FILES.contest,
     body: '공공데이터 활용 아이디어 공모전에 나가려고 합니다. 지금 BE 1명, FE 1명이고, 아래 두 분을 찾아요.\n\n- PD: 서비스 화면, 발표 자료 디자인\n- AI/ML: 교통 데이터로 혼잡도 예측 모델\n\n아이디어는 "통학 시간대별 붐비는 정도 알려 주기" 쪽으로 잡아 두었고, 같이 다듬으면 좋겠습니다. 준비 메모 첨부합니다.',
   },
@@ -157,7 +158,7 @@ const ROWS: Row[] = [
     parts: ['backend'],
     headcount: 3,
     views: 63,
-    contact: 'https://discord.gg/q8VnT3hC',
+    contact: 'https://discord.gg/example',
     body: 'BE 파트 세션 복습 겸 Spring Boot 입문서를 같이 끝까지 보는 스터디입니다.\n\n- 일요일 21:00 온라인 (디스코드 화면 공유)\n- 한 주에 두 장씩, 돌아가며 발표\n- 마지막 2주는 간단한 게시판 API 만들어 보기\n\n자바 문법만 알면 충분해요.',
   },
   {
@@ -169,7 +170,7 @@ const ROWS: Row[] = [
     parts: ['frontend', 'design'],
     headcount: 2,
     views: 29,
-    contact: 'https://open.kakao.com/o/gT5nLp4d',
+    contact: 'https://open.kakao.com/o/example',
     body: '행사 때마다 사진이 단톡, 드라이브에 흩어져서, 행사별로 모아 보고 내려받는 작은 웹을 만들려고 합니다.\n\nFE 한 분, 화면 잡아 주실 PD 한 분 찾아요. 2주 정도면 끝날 작은 규모예요.',
   },
   {
@@ -192,7 +193,7 @@ const ROWS: Row[] = [
     parts: ['frontend'],
     headcount: 4,
     views: 72,
-    contact: 'https://open.kakao.com/o/gH3cVz8k',
+    contact: 'https://open.kakao.com/o/example',
     closed: true,
     edited: true,
     body: 'react.dev 문서를 처음부터 같이 읽는 스터디예요. 한 주에 한 장씩 읽고 예제 하나씩 직접 만들어 봅니다.\n\n(추가) 인원이 다 차서 마감했습니다. 관심 가져 주셔서 감사해요!',
@@ -206,7 +207,7 @@ const ROWS: Row[] = [
     parts: ['design'],
     headcount: 1,
     views: 95,
-    contact: 'https://open.kakao.com/o/gM9eYr1u',
+    contact: 'https://open.kakao.com/o/example',
     body: '겨울 연합 해커톤에 나갈 팀입니다. 개발 3명은 있고, 아이디어 정리, 발표를 맡아 주실 분을 찾아요.\n\n해커톤 처음이어도 괜찮습니다. 같이 준비하면서 맞춰 가요.',
   },
   {
@@ -229,7 +230,7 @@ const ROWS: Row[] = [
     parts: ['backend', 'ai'],
     headcount: 2,
     views: 38,
-    contact: 'https://discord.gg/Zk4pR7mW',
+    contact: 'https://discord.gg/example',
     body: '매일 아침 학식 메뉴를 디스코드에 올려 주는 봇을 만들고, 메뉴 사진으로 칼로리 대충 알려 주는 기능까지 붙여 보려 합니다.\n\nBE 한 분, 이미지 모델 써 보고 싶은 AI 한 분 환영해요.',
   },
   {
@@ -263,7 +264,7 @@ const ROWS: Row[] = [
     parts: ['ai'],
     headcount: 2,
     views: 47,
-    contact: 'https://forms.gle/2sJqXnV8bTzKe5Gf9',
+    contact: 'https://forms.gle/example',
     body: '판다스로 데이터 정리, 시각화 해 보신 분이면 충분합니다. 분석 주제는 같이 정해요.',
   },
   {
@@ -286,7 +287,7 @@ const ROWS: Row[] = [
     parts: [],
     headcount: 3,
     views: 58,
-    contact: 'https://discord.gg/b6YhN2tQ',
+    contact: 'https://discord.gg/example',
     body: 'good first issue 붙은 이슈 골라서 PR 하나씩 올려 보는 게 목표예요. 저장소 고르기부터 같이 합니다.',
   },
   {
