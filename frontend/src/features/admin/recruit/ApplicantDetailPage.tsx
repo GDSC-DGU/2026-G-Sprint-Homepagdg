@@ -236,8 +236,8 @@ function DeleteDialog({ a, to, onClose }: { a: ApplicationDetail; to: string; on
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={run.pending}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={run.pending}>
+            닫기
           </Button>
           <Button type="submit" variant="danger" busy={run.pending}>
             삭제

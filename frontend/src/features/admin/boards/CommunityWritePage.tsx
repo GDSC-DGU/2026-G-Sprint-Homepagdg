@@ -23,7 +23,7 @@ import s from './boards.module.css'
  * - 세션 · 행사는 기간 필수 (홈 캘린더 · 대시보드 행사 일정), 공지는 목록 위 고정
  * - 첨부: PDF · JPG · PNG, 파일당 10MB, 최대 2개(API-BRD-015), 이미지도 파일 이름으로만 (업로드는 흉내: 이 브라우저 안에서만)
  * - [취소] · 사이드바 이동 · 뒤로 가기는 쓴 내용이 있으면 '작성 중인 내용이 사라집니다.' 확인 후 (useLeaveGuard)
- * - 게시하면 Community 게시판 관리로 돌아가 새 글을 강조한다
+ * - 게시하면 소식 목록으로 가기 돌아가 새 글을 강조한다
  * - 수정 (F-BRD-010 2 · 3, API-BRD-016 · 017): 게시판 관리의 [수정](?id=)으로 열면 저장된 값을 채운다. 분류 · 제목 · 기간 · 내용 · 첨부를 고치고,
  *   저장하면 바로 반영되며 '수정됨'. 수정한 계정 · 시각은 내부 기록으로 남는다. 운영진 글만 (회원 글은 지우기만)
  */
@@ -37,7 +37,7 @@ function EditPost({ id }: { id: string }) {
   const repos = useAdminRepos()
   // 저장된 값으로 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
   const post = useQuery({ queryKey: adminKeys.section('boards', 'detail', id), queryFn: () => repos.boards.getPost(id), staleTime: Infinity, retry: false })
-  const head = <PageHeader back={{ to: adminPath.community, label: 'Community 게시판 관리' }} title="Community 게시글 수정" />
+  const head = <PageHeader back={{ to: adminPath.community, label: '소식' }} title="소식 수정" />
   if (post.isPending)
     return (
       <>
@@ -56,7 +56,7 @@ function EditPost({ id }: { id: string }) {
           description="이미 삭제되었거나 운영진이 쓴 글이 아닐 수 있습니다. 목록에서 다시 골라 주세요."
           action={
             <ButtonLink variant="secondary" to={adminPath.community}>
-              Community 게시판 관리로
+              소식 목록으로 가기
             </ButtonLink>
           }
         />
@@ -162,8 +162,8 @@ function PostForm({ post }: { post?: AdminPostDetail }) {
   return (
     <>
       <PageHeader
-        back={{ to: adminPath.community, label: 'Community 게시판 관리' }}
-        title={post ? 'Community 게시글 수정' : screen.title}
+        back={{ to: adminPath.community, label: '소식' }}
+        title={post ? '소식 수정' : screen.title}
         description={
           post
             ? "저장하면 홈페이지에 바로 반영되고 '수정됨'이 표시됩니다. 작성자는 계속 '운영진'으로 보입니다."
@@ -172,7 +172,7 @@ function PostForm({ post }: { post?: AdminPostDetail }) {
               : "공지 · 세션 · 행사 글을 회원 인증 없이 '운영진' 이름으로 게시합니다."
         }
       />
-      <form ref={formRef} className={s.form} noValidate onSubmit={submit} aria-label={post ? 'Community 게시글 수정' : 'Community 게시글 작성'}>
+      <form ref={formRef} className={s.form} noValidate onSubmit={submit} aria-label={post ? '소식 수정' : '소식 쓰기'}>
         {formError && (
           <p className={s.formError} role="alert">
             <IconErrorMark />
@@ -227,7 +227,8 @@ function PostForm({ post }: { post?: AdminPostDetail }) {
                   첨부파일 {draft.attachments.length}개
                 </p>
                 <FileDrop
-                  label={`첨부파일 (${draft.attachments.length}/${ATTACHMENT_MAX})`}
+                  label={`첨부파일 ${draft.attachments.length}/${ATTACHMENT_MAX}`}
+                  optional
                   rule={FILE_RULES.postAttachment}
                   value={null}
                   preview="file"

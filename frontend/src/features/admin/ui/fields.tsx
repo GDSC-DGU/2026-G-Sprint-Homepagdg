@@ -1,13 +1,11 @@
 import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { utf8Bytes } from '@/lib/text'
-import { IconErrorMark } from './icons'
 import s from './controls.module.css'
 
 /**
  * 폼 부품. label 은 늘 진짜 <label for>, 도움말 · 오류 · 글자 수는 aria-describedby 로 입력 칸에 이어진다.
- * 오류가 있으면 aria-invalid + 칸 아래 문장 (색 + 느낌표 모양 + 글자). 제출 때는 ui/forms.ts 의 focusFirstInvalid 로 첫 오류 칸에 초점.
- * 필수 칸은 label 옆에 '필수' 글자 (별표만 쓰지 않는다). 이 글자는 눈에만 보이고(aria-hidden), 화면 읽기는 required 속성으로 '필수'를 읽는다
- * (이름이 '제목 필수'처럼 겹쳐 읽히지 않게).
+ * 오류가 있으면 aria-invalid + 칸 아래 문장. 제출 때는 ui/forms.ts 의 focusFirstInvalid 로 첫 오류 칸에 초점.
+ * 폼에서는 비워도 되는 칸에만 optional 을 준다: 이름표 옆에 '(선택)'이 붙는다. 표시가 없으면 꼭 채우는 칸이다 (공개 지원서와 같은 규칙).
  */
 interface FieldBase {
   label: ReactNode
@@ -15,6 +13,8 @@ interface FieldBase {
   /** 오류 문장. 있으면 aria-invalid */
   error?: string | null
   required?: boolean
+  /** 비워도 되는 칸: 이름표 옆에 '(선택)' */
+  optional?: boolean
   /** label 을 눈에서만 숨김 (표 안 검색 칸처럼 옆에 뜻이 보일 때) */
   hideLabel?: boolean
   className?: string
@@ -24,42 +24,36 @@ function ids(base: string) {
   return { input: base, help: `${base}-help`, error: `${base}-error`, count: `${base}-count` }
 }
 
+/** 오류가 있으면 도움말 자리에 오류를 보인다 (둘이 같은 말을 할 때가 많다) */
 function describedBy(i: ReturnType<typeof ids>, help: unknown, error: unknown, count: boolean, extra?: string) {
-  return [extra, help ? i.help : null, error ? i.error : null, count ? i.count : null].filter(Boolean).join(' ') || undefined
+  return [extra, error ? i.error : help ? i.help : null, count ? i.count : null].filter(Boolean).join(' ') || undefined
 }
 
 function FieldText({ i, help, error, count }: { i: ReturnType<typeof ids>; help?: ReactNode; error?: string | null; count?: ReactNode }) {
+  if (!help && !error && !count) return null
   return (
-    <>
-      {(help || count) && (
-        <div className={s.metaRow}>
-          {help && (
-            <p id={i.help} className={s.help}>
-              {help}
-            </p>
-          )}
-          {count}
-        </div>
-      )}
-      {error && (
+    <div className={s.metaRow}>
+      {error ? (
         <p id={i.error} className={s.error}>
-          <IconErrorMark />
           {error}
         </p>
+      ) : (
+        help && (
+          <p id={i.help} className={s.help}>
+            {help}
+          </p>
+        )
       )}
-    </>
+      {count}
+    </div>
   )
 }
 
-function Label({ htmlFor, label, required, hide }: { htmlFor: string; label: ReactNode; required?: boolean; hide?: boolean }) {
+function Label({ htmlFor, label, optional, hide }: { htmlFor: string; label: ReactNode; optional?: boolean; hide?: boolean }) {
   return (
     <label htmlFor={htmlFor} className={hide ? 'visually-hidden' : s.label}>
       {label}
-      {required && (
-        <span className={s.req} aria-hidden="true">
-          필수
-        </span>
-      )}
+      {optional && <span className={s.opt}>(선택)</span>}
     </label>
   )
 }
@@ -81,13 +75,13 @@ function Count({ id, length, limit, unit }: { id: string; length: number; limit:
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 길이 한도 (넘으면 숫자가 빨갛게. 입력을 막지는 않는다) */ limit?: number; /** 기본 글자 수. 'byte' 면 UTF-8 바이트로 센다 */ limitUnit?: LimitUnit }
 
 /** 한 줄 입력. type 은 text · email · url · search · password · number … */
-export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error, required, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error, required, optional, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
   const length = measure(input.value, limitUnit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
-      <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
+      <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
       <input
         {...input}
         ref={ref}
@@ -105,13 +99,13 @@ export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextF
 type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & FieldBase & { limit?: number; limitUnit?: LimitUnit }
 
 /** 여러 줄 입력 (후기 200자, 게시글 내용 …) */
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error, required, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error, required, optional, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
   const length = measure(input.value, limitUnit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
-      <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
+      <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
       <textarea
         {...input}
         ref={ref}
@@ -140,12 +134,12 @@ type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> &
   }
 
 /** 고르기 (기수 · 관리 유형 · 정렬 …) */
-export const SelectField = forwardRef<HTMLSelectElement, SelectProps>(function SelectField({ label, help, error, required, hideLabel, className, options, placeholder, id, 'aria-describedby': extraDesc, ...select }, ref) {
+export const SelectField = forwardRef<HTMLSelectElement, SelectProps>(function SelectField({ label, help, error, required, optional, hideLabel, className, options, placeholder, id, 'aria-describedby': extraDesc, ...select }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
-      <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
+      <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
       <select {...select} ref={ref} id={i.input} className={s.input} required={required} aria-invalid={error ? true : undefined} aria-describedby={describedBy(i, help, error, false, extraDesc)}>
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {options.map((o) => (
@@ -168,12 +162,12 @@ type DateTimeProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | '
   }
 
 /** 날짜 · 시각 (브라우저 기본 고르기 창). 값은 한국 시간 기준 문자열 */
-export const DateTimeField = forwardRef<HTMLInputElement, DateTimeProps>(function DateTimeField({ label, help, error, required, hideLabel, className, kind = 'date', stepMinutes, id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const DateTimeField = forwardRef<HTMLInputElement, DateTimeProps>(function DateTimeField({ label, help, error, required, optional, hideLabel, className, kind = 'date', stepMinutes, id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
-      <Label htmlFor={i.input} label={label} required={required} hide={hideLabel} />
+      <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
       <input
         {...input}
         ref={ref}
@@ -260,11 +254,6 @@ export function RadioGroup<V extends string>({
     >
       <legend id={`${i.input}-legend`} className={s.label}>
         {legend}
-        {required && (
-          <span className={s.req} aria-hidden="true">
-            필수
-          </span>
-        )}
       </legend>
       <div className={`${s.options} ${direction === 'column' ? s.vertical : ''}`}>
         {options.map((o) => (

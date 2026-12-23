@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { ConfirmDialog } from './Dialog'
 import type { ConfirmText } from './confirmText'
 import { ConfirmContext, ToastContext, type ConfirmFn, type ToastApi } from './feedback'
-import { IconCheckCircle, IconClose, IconErrorMark, IconInfo } from './icons'
 import s from './overlay.module.css'
 
 type Tone = 'success' | 'info' | 'error'
@@ -21,14 +20,14 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: number) => 
     const timer = window.setTimeout(() => onClose(toast.id), AUTO_HIDE_MS)
     return () => window.clearTimeout(timer)
   }, [toast.id, toast.tone, paused, onClose])
-  const Icon = toast.tone === 'error' ? IconErrorMark : toast.tone === 'success' ? IconCheckCircle : IconInfo
   return (
     <div className={s.toast} data-tone={toast.tone} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
-      <Icon />
-      <p className={s.toastText}>{toast.message}</p>
-      <button type="button" className={s.toastClose} aria-label="알림 닫기" onClick={() => onClose(toast.id)}>
-        <IconClose />
-      </button>
+      <p>{toast.message}</p>
+      {toast.tone === 'error' && (
+        <button type="button" aria-label="알림 닫기" onClick={() => onClose(toast.id)}>
+          닫기
+        </button>
+      )}
     </div>
   )
 }

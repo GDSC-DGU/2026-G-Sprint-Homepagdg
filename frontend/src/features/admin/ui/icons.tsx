@@ -1,36 +1,17 @@
 /**
  * 관리자 화면 작은 아이콘 (16px, currentColor). 모두 꾸밈이라 aria-hidden: 뜻은 옆 글자가 말한다.
- * 상태 배지는 색만으로 구분하지 않도록 아이콘 모양이 서로 다르다 (체크 · 엑스 · 세모 · 점선 원 · 자물쇠 · 빼기).
  */
 import type { ReactNode } from 'react'
 
 type P = { className?: string }
-/** 채운 아이콘 안의 표시(체크 · 엑스 · 느낌표) 색: 기본 흰색, 어두운 판(토스트) 위에서는 --icon-on 으로 바꾼다 */
-const ON = { stroke: 'var(--icon-on, #fff)' }
-const ON_FILL = { fill: 'var(--icon-on, #fff)' }
+/** 채운 아이콘 안의 느낌표 색 */
+const ON = { stroke: 'var(--white)' }
+const ON_FILL = { fill: 'var(--white)' }
 const svg = (className: string | undefined, children: ReactNode) => (
   <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     {children}
   </svg>
 )
-
-export const IconCheckCircle = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <circle cx="8" cy="8" r="7" fill="currentColor" />
-      <path d="M4.8 8.2l2.1 2.1 4.3-4.6" style={ON} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </>,
-  )
-
-export const IconXCircle = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <circle cx="8" cy="8" r="7" fill="currentColor" />
-      <path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" style={ON} strokeWidth="1.6" strokeLinecap="round" />
-    </>,
-  )
 
 export const IconAlert = ({ className }: P) =>
   svg(
@@ -52,23 +33,12 @@ export const IconErrorMark = ({ className }: P) =>
     </>,
   )
 
-export const IconPending = ({ className }: P) => svg(className, <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2.6 2.2" />)
-
 export const IconLock = ({ className }: P) =>
   svg(
     className,
     <>
       <rect x="2.8" y="7" width="10.4" height="7.4" rx="1.6" fill="currentColor" />
       <path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" stroke="currentColor" strokeWidth="1.6" />
-    </>,
-  )
-
-export const IconMinusCircle = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M5.2 8h5.6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </>,
   )
 

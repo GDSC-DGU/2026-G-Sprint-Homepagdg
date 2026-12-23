@@ -3,8 +3,8 @@
  *
  * 1. 제목 = 묻는 문장 하나, '~할까요?' 로 끝난다. 명세서에 문구가 있으면 그대로 ('선택한 N개의 게시글을 삭제할까요?').
  * 2. 본문 = 누르면 생기는 일 · 되돌릴 수 있는지, ~습니다체 한두 문장. '정말' · '확실' 같은 겁주는 말은 쓰지 않는다.
- * 3. 확인 버튼 = 하는 일 동사 ('삭제' · '비활성화' · '발송' · '초기화'). '확인' · '예' 는 쓰지 않는다.
- *    취소 버튼은 늘 '취소'. 되돌리기 어려운 일(삭제 · 발송 · 잠금 해제)은 tone 'danger'.
+ * 3. 확인 버튼 = 누르면 일어날 일 ('게시글 삭제하기' · '비활성화하기'). '확인' · '예' 는 쓰지 않는다.
+ *    그만두는 버튼은 늘 '닫기'. 되돌리기 어려운 일(삭제 · 발송 · 잠금 해제)은 tone 'danger'.
  * 4. 수를 세면 단위를 붙인다: 게시글 · 댓글 · 프로젝트 '개', 사람 '명', 메일 · 이력 '건'.
  * 5. 끝나면 토스트 한 줄로 결과를 말한다 ('게시글 3개를 삭제했습니다.'). 실패는 이유와 다음 행동.
  */
@@ -22,7 +22,7 @@ const unitOf = (noun: string) => UNIT[noun] ?? '개'
 /** '선택한 3개의 게시글을 삭제할까요?' (한 개면 '이 게시글을 삭제할까요?') */
 export function deleteConfirm(noun: string, count: number, body?: string): ConfirmText {
   const title = count === 1 ? `이 ${noun}${objectParticle(noun)} 삭제할까요?` : `선택한 ${count}${unitOf(noun)}의 ${noun}${objectParticle(noun)} 삭제할까요?`
-  return { title, body, confirmLabel: '삭제', tone: 'danger' }
+  return { title, body, confirmLabel: `${noun} 삭제하기`, tone: 'danger' }
 }
 
 /** 결과 토스트: '게시글 3개를 삭제했습니다.' */

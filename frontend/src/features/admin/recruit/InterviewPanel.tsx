@@ -108,18 +108,15 @@ export function InterviewPanel({ a }: { a: ApplicationDetail }) {
               onChange={(e) => setDuration(e.target.value)}
             />
           </div>
-          <TextField label="장소" value={location} placeholder="예: 신공학관 회의실" autoComplete="off" onChange={(e) => setLocation(e.target.value)} />
+          <TextField label="장소" optional value={location} placeholder="예: 신공학관 회의실" autoComplete="off" onChange={(e) => setLocation(e.target.value)} />
           <fieldset className={s.questionPick} aria-invalid={errors.interviewers ? true : undefined} aria-describedby={errors.interviewers ? `iv-${a.aid}-error` : undefined}>
             <legend className={s.optionsLegend}>
               면접관
-              <span className={s.req} aria-hidden="true">
-                필수
-              </span>
             </legend>
             {admins.isPending ? (
               <p className={s.muted}>운영진 목록을 불러오는 중입니다…</p>
             ) : active.length === 0 ? (
-              <p className={s.muted}>활성 운영진이 없습니다. 사용자 관리에서 확인해 주세요.</p>
+              <p className={s.muted}>활성 운영진이 없습니다. 사용자 메뉴에서 확인해 주세요.</p>
             ) : (
               <div className={s.questionChecks}>
                 {active.map((u) => (

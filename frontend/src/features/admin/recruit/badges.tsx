@@ -50,7 +50,7 @@ export function FormTabs({ rid }: { rid?: string | null }) {
   const q = rid ? `?rid=${encodeURIComponent(rid)}` : ''
   return (
     <NavTabs
-      label="지원폼 작성"
+      label="지원서 질문과 평가 기준"
       items={[
         { to: `${adminPath.recruitForm}${q}`, label: '지원폼 질문' },
         { to: `${adminPath.recruitCriteria}${q}`, label: '평가 기준' },

@@ -2,7 +2,7 @@ import { ADMIN_SAMPLE } from '../sample'
 import { useId, useRef, useState, type CSSProperties, type DragEvent, type ReactNode } from 'react'
 import { acceptAttr, checkFile, fileSizeLabel, type FileRule } from '../data/common/fileRules'
 import { Button } from './Button'
-import { IconErrorMark, IconFile, IconUpload } from './icons'
+import { IconFile, IconUpload } from './icons'
 import s from './controls.module.css'
 
 /**
@@ -33,7 +33,7 @@ export interface FileDropValue {
  * - 고른 파일은 onSelect(file) 로 넘긴다 → 화면이 repos.uploads.upload(file, 'postAttachment') 로 올리고 value 를 바꾼다
  * - 다시 고르면 교체 (F-PRJ-003). 키보드: [파일 선택] 버튼 → 시스템 파일 창
  *
- *   <FileDrop label="썸네일" required rule={FILE_RULES.projectImage} value={thumb} busy={uploading}
+ *   <FileDrop label="썸네일" rule={FILE_RULES.projectImage} value={thumb} busy={uploading}
  *     onSelect={upload} onClear={() => setThumb(null)} help="16:9 권장, 다른 비율은 가운데를 기준으로 잘라 보입니다." />
  */
 export function FileDrop({
@@ -44,7 +44,7 @@ export function FileDrop({
   onClear,
   help,
   error,
-  required,
+  optional,
   busy,
   shape = 'rect',
   ratio = '16 / 9',
@@ -58,7 +58,8 @@ export function FileDrop({
   help?: ReactNode
   /** 바깥(업로드 실패 등)에서 온 오류 */
   error?: string | null
-  required?: boolean
+  /** 비워도 되면 이름표 옆에 '(선택)' */
+  optional?: boolean
   busy?: boolean
   /** 리뷰 사진은 원형 (F-OPS-001) */
   shape?: 'rect' | 'circle'
@@ -89,7 +90,7 @@ export function FileDrop({
     <div className={s.field}>
       <span id={`${id}-label`} className={s.label}>
         {label}
-        {required && <span className={s.req}>필수</span>}
+        {optional && <span className={s.opt}>(선택)</span>}
       </span>
       <input
         ref={inputRef}
@@ -143,7 +144,7 @@ export function FileDrop({
           onDrop={onDrop}
         >
           <IconUpload className={s.dropIcon} />
-          <span className={s.dropTitle}>여기에 끌어 놓거나</span>
+          <span className={s.dropTitle}>여기에 끌어다 놓거나</span>
           <Button variant="secondary" size="md" busy={busy} aria-labelledby={`${id}-label ${id}-pick`} id={`${id}-pick`} aria-describedby={describedBy} onClick={() => inputRef.current?.click()}>
             파일 선택
           </Button>
@@ -156,7 +157,6 @@ export function FileDrop({
       )}
       {shown && (
         <p id={`${id}-error`} className={s.error}>
-          <IconErrorMark />
           {shown}
         </p>
       )}

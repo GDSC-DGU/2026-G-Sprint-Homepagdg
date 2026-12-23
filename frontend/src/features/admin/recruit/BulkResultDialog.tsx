@@ -46,8 +46,8 @@ export function BulkResultDialog({ open, rid, stage, rows, onClose, onDone }: { 
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={apply.pending}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={apply.pending}>
+            닫기
           </Button>
           <Button type="submit" busy={apply.pending} disabledReason={!result ? '바꿀 결과를 골라 주세요.' : target === 0 ? '바꿀 수 있는 지원자가 없습니다.' : undefined}>
             {`${target}명 변경`}

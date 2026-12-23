@@ -123,8 +123,8 @@ function Preview({ rid, stage, targets, onCancel, onStarted }: Omit<MailFlowProp
           보낼 사람 <strong className="num">{formatNumber(total)}</strong>명
         </p>
         <div className={s.composeActions}>
-          <Button variant="secondary" onClick={onCancel} disabled={send.pending}>
-            취소
+          <Button variant="ghost" onClick={onCancel} disabled={send.pending}>
+            닫기
           </Button>
           <Button busy={send.pending} disabledReason={send.pending ? undefined : total === 0 ? '보낼 대상이 없습니다.' : undefined} onClick={() => void start()}>
             {formatNumber(total)}명에게 보내기

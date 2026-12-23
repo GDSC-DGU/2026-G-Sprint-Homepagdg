@@ -25,7 +25,7 @@
   | `users` | `UsersPage` /admin/users · `UserHistoryPage` /admin/users/history |
   | `recruit` | `RecruitFormPage` /admin/recruit/form · `RecruitCriteriaPage` …/form/criteria · `ApplicantsPage` …/applicants · `ApplicantDetailPage` …/applicants/:applicantId · `MailTemplatesPage` /admin/recruit/templates |
 
-- 지금은 `<ScreenPlaceholder screenId="P-…" />`('이 화면은 만드는 중')입니다. 채우면 지우고 `PageHeader` 로 시작합니다.
+- 화면은 `PageHeader` 로 시작합니다. 제목과 한 줄 설명은 `screenById('P-…')` 의 `title` · `summary` (메뉴 이름과 같은 말).
 - 팝업(P-AMB-02 등)은 주소가 없으니 그 페이지 안의 부품으로 자기 폴더에 둡니다.
 - 링크는 `adminPath` 로: `adminPath.applicant(id)` · `adminPath.projectWrite(id)` (`screens.ts`).
 - 대시보드는 게시판 관리로 `?post=<id>` · `?comment=<id>` 를 붙여 보냅니다. 받아서 그 행을 강조하면 좋습니다 (선택).
@@ -82,16 +82,17 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
 
 **페이지 머리 · 판**
 ```tsx
-<PageHeader title="사용자 관리" description="…" actions={<Button onClick={openAdd}>사용자 추가</Button>} />   // h1 + 탭 제목
-<PageHeader back={{ to: adminPath.users, label: '사용자 관리' }} title="사용자 변경 이력" />
+<PageHeader title={screen.title} description={screen.summary} actions={<Button onClick={openAdd}>사용자 추가하기</Button>} />   // h1 + 탭 제목
+<PageHeader back={{ to: adminPath.projects, label: '프로젝트' }} title="프로젝트 수정" />
 <Panel title="홈 활동 사진" description="마지막 변경 운영진A · 10.31 14:00" actions={…}>…</Panel>   // 영역 묶음 (h2)
 ```
 
-**버튼** — 주 버튼(primary)은 한 화면에 하나. `size`: `lg` 52 · `md` 40(기본) · `xs` 32(표 안, 사이 8px)
+**버튼** — 주 버튼(primary)은 한 화면에 하나. `size`: `lg` 48 · `md` 40(기본) · `xs` 32(표 안, 사이 8px)
 ```tsx
 <Button busy={saving} type="submit">저장</Button>
 <Button variant="secondary" size="xs">수정</Button>
-<Button variant="danger">삭제</Button>          // 확인 팝업의 되돌리기 어려운 행동에만
+<Button variant="danger">글 삭제하기</Button>    // 확인 팝업의 되돌리기 어려운 행동에만
+<Button variant="ghost">닫기</Button>             // 글자만: 팝업의 닫기, 선택 해제
 <ButtonLink to={adminPath.communityWrite}>글쓰기</ButtonLink>
 ```
 
@@ -123,7 +124,7 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
 **팝업 · 확인 · 토스트**
 ```tsx
 <Dialog open={open} onClose={close} title="리뷰 추가" size="md" onSubmit={save}
-  footer={<><Button variant="secondary" onClick={close}>취소</Button><Button type="submit" busy={saving}>저장</Button></>}>
+  footer={<><Button variant="ghost" onClick={close}>닫기</Button><Button type="submit" busy={saving}>저장하기</Button></>}>
   …폼…
 </Dialog>
 const confirm = useConfirm()
@@ -133,26 +134,26 @@ toast.error(errorMessage(e))
 ```
 - `<dialog>` + showModal: 초점 가두기 · Esc · 닫으면 연 버튼으로 초점. 배경 클릭으로 닫지 않습니다. 닫을 수 없는 팝업은 `dismissible={false}`.
 - **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다).
-- 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 동사('삭제'), 취소는 '취소'. 단위: 개 · 명 · 건 · 장.
+- 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('게시글 삭제하기'), 그만두는 버튼은 '닫기'. 단위: 개 · 명 · 건 · 장.
 
-**폼** — label · 도움말 · 오류가 입력 칸에 이어집니다. 제출 때 `focusFirstInvalid(formEl)`.
+**폼** — label · 도움말 · 오류가 입력 칸에 이어집니다. 비워도 되는 칸에는 `optional`('(선택)'이 붙음). 오류가 있으면 도움말 자리에 오류가 나옵니다. 제출 때 `focusFirstInvalid(formEl)`.
 ```tsx
 <TextField label="제목" required value={title} onChange={…} error={errors.title} limit={60} help="60자 이내" />
-<TextArea label="후기" required limit={200} … />
+<TextArea label="상세 설명" optional limit={200} … />
 <SelectField label="기수" placeholder="기수 선택" options={[{ value: '4', label: '4기' }]} … />
 <Checkbox label="공개" description="끄면 홈에서 바로 숨깁니다." checked={isPublic} onChange={…} />
 <RadioGroup legend="관리 유형" name="role" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />
 <DateTimeField kind="datetime-local" stepMinutes={10} label="면접 일시" help="10분 단위 · 한국 시간" … />
-<FileDrop label="썸네일" required rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
+<FileDrop label="썸네일" rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
 ```
 
 **그 밖**
 ```tsx
-<StatusBadge tone="danger">발송 실패</StatusBadge>       // success · danger · warning · pending · locked · muted · neutral (글자 + 모양)
+<StatusBadge tone="danger">발송 실패</StatusBadge>       // success · danger · warning · pending · locked · muted · neutral (뜻은 글자, 색은 거들기)
 <Tabs label="지원서" items={[…]} value={tab} onChange={setTab} />                 // 화면 안 영역
 <NavTabs label="지원폼" items={[{ to: adminPath.recruitForm, label: '지원폼 질문' }, { to: adminPath.recruitCriteria, label: '평가 기준' }]} />
 <EmptyState title="검색 결과가 없습니다." />
-formatDateTimeLong(iso)  // '2026.10.23 (금) 14:00'  · formatDate · formatPeriod · relativeTime
+formatDateTimeLong(iso)  // '2026.10.23(금) 14:00'  · formatDate · formatPeriod · relativeTime
 maskStudentId('2026000042')  // '2026****42'
 ```
 

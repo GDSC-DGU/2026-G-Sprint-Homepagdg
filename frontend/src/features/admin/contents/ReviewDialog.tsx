@@ -94,8 +94,8 @@ export function ReviewDialog({ review, onClose, onSaved }: { review: Review | nu
       onSubmit={() => void submit()}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={save.pending}>
-            취소
+          <Button variant="ghost" onClick={onClose} disabled={save.pending}>
+            닫기
           </Button>
           <Button type="submit" busy={save.pending}>
             저장

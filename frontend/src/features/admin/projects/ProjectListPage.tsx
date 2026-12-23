@@ -186,10 +186,10 @@ export function ProjectListPage() {
     <>
       <PageHeader
         title={screen.title}
-        description="Projects 페이지에 소개할 프로젝트를 등록하고 고칩니다. 비공개 프로젝트도 여기에는 모두 보입니다."
+        description={screen.summary}
         actions={
           <ButtonLink to={adminPath.projectWrite()} state={back}>
-            프로젝트 등록
+            프로젝트 등록하기
           </ButtonLink>
         }
       />

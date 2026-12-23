@@ -17,10 +17,13 @@ import {
   type MailTemplateKey,
   type ResultMailTemplate,
 } from '../data/recruit/mail'
+import { screenById } from '../screens'
 import { Dialog, EmptyState, PageHeader, Panel, StatusBadge, TextArea, TextField, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
 import { useAction, useLeaveGuard } from './hooks'
 import { Button } from './badges'
 import s from './recruit.module.css'
+
+const screen = screenById('P-ARC-06')
 
 type Draft = { subject: string; bodyMarkdown: string }
 type Field = keyof Draft
@@ -113,7 +116,7 @@ export function MailTemplatesPage() {
 
   return (
     <>
-      <PageHeader title="이메일 템플릿" description="전형 결과 메일 4종의 제목과 본문을 고칩니다. 저장하면 버전이 오르고, 이미 보낸 메일은 바뀌지 않습니다." />
+      <PageHeader title={screen.title} description={screen.summary} />
 
       {list.isError && !templates ? (
         <EmptyState title="템플릿을 불러오지 못했습니다." description={errorMessage(list.error)} action={<Button onClick={() => void list.refetch()}>다시 불러오기</Button>} />

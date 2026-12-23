@@ -2,7 +2,7 @@ import type { AdminArea } from './data/permissions'
 
 /**
  * 관리자 화면 목록 (명세서 '01) 화면 명세서'의 P-ACM · ABD · APJ · ACT · AMB · ARC, v1.2).
- * 라우트(routes.tsx) · 사이드바(shell/menu.ts) · '만드는 중' 자리(ui/ScreenPlaceholder) · 테스트가 이 목록 하나를 본다.
+ * 라우트(routes.tsx) · 왼쪽 메뉴(shell/menu.ts) · 테스트가 이 목록 하나를 본다. title 은 메뉴 이름과 같고, summary 는 제목 아래 한 줄이다.
  * 주소가 있는 '페이지'만 여기 있고, 팝업은 그 팝업을 부르는 페이지의 popups 에 적는다 (팝업은 구역 폴더 안 부품).
  * 주인: 기초(1단계). 2단계는 고치지 않는다 (주소 · 내보낼 이름의 약속).
  */
@@ -14,7 +14,7 @@ export interface AdminScreen {
   /** 주소. ':applicantId' 처럼 경로 변수는 react-router 표기 */
   path: string
   title: string
-  /** 명세 비고를 줄인 한 줄 (페이지 머리 설명 기본값) */
+  /** 제목 아래 한 줄 (~습니다체) */
   summary: string
   /** 팀 와이어프레임 번호 */
   figma: string
@@ -36,8 +36,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ABD-01',
     path: '/admin/boards/teams',
-    title: 'Teams 게시판 관리',
-    summary: 'Teams 게시글과 댓글을 찾아보고 삭제합니다.',
+    title: '팀원 찾기',
+    summary: '부적절한 글과 댓글을 삭제할 수 있습니다.',
     figma: '07-1',
     functions: 'F-BRD-009',
     area: 'boards',
@@ -47,8 +47,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ABD-02',
     path: '/admin/boards/community',
-    title: 'Community 게시판 관리',
-    summary: 'Community 게시글과 댓글을 분류별로 찾아보고 삭제합니다. 관리자 게시글은 음영으로 구분하고 [수정]으로 고칩니다.',
+    title: '소식',
+    summary: '공지와 세션, 행사 소식을 관리합니다. 공지는 목록 맨 위에 고정됩니다.',
     figma: '07-2',
     functions: 'F-BRD-009 · 010',
     area: 'boards',
@@ -58,7 +58,7 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ABD-03',
     path: '/admin/boards/community/write',
-    title: 'Community 게시글 작성',
+    title: '소식 쓰기',
     summary: '공지 · 세션 · 행사를 포함한 모든 분류로 운영진 이름의 글을 게시하고, 운영진 글을 수정합니다 (?id=).',
     figma: '07-2-1',
     functions: 'F-BRD-010',
@@ -69,8 +69,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-APJ-01',
     path: '/admin/projects',
-    title: '프로젝트 관리',
-    summary: '공개 · 비공개 프로젝트를 모두 보고 공개 여부를 바로 바꾸거나 등록 · 수정 · 삭제합니다.',
+    title: '프로젝트',
+    summary: '아카이브에 표시되는 프로젝트를 관리합니다.',
     figma: '07-7',
     functions: 'F-PRJ-003',
     area: 'projects',
@@ -91,7 +91,7 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ACT-01',
     path: '/admin/contents',
-    title: '홈페이지 콘텐츠 관리',
+    title: '사진과 후기',
     summary: '홈 활동 사진 · 지난 기수 리뷰 · 모집 포스터를 관리합니다.',
     figma: '07-8',
     functions: 'F-OPS-001',
@@ -103,8 +103,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-AMB-01',
     path: '/admin/users',
-    title: '사용자 관리',
-    summary: '운영진 · 일반 회원을 추가 · 수정하고, 활성 상태와 Google 계정 연결(초대 링크)을 관리합니다.',
+    title: '사용자',
+    summary: '회원과 운영진 계정을 관리합니다.',
     figma: '07-3',
     functions: 'F-AUTH-003 · 007 · 008',
     area: 'users',
@@ -115,8 +115,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-AMB-03',
     path: '/admin/users/history',
-    title: '사용자 변경 이력',
-    summary: '누가 언제 어떤 사용자에게 무엇을 했는지 최근 30일부터 최신순으로 봅니다.',
+    title: '변경 이력',
+    summary: '사용자 계정의 변경 기록입니다. 수정하거나 삭제할 수 없습니다.',
     figma: '07-3-5',
     functions: 'F-AUTH-009',
     area: 'users',
@@ -128,7 +128,7 @@ export const ADMIN_SCREENS = [
     id: 'P-ARC-11',
     path: '/admin/recruit/rounds',
     title: '모집 회차',
-    summary: '기수마다 모집 회차를 만들고 지원 기간 · 지원 파트를 정합니다. 지원폼을 게시한 뒤 게시 예약하면 기간에 맞춰 모집이 열립니다.',
+    summary: '기수마다 회차를 만들고 지원 기간과 파트를 정합니다. 질문을 게시한 뒤 예약하면 기간에 맞춰 모집이 시작됩니다.',
     figma: '-',
     functions: 'F-RCT-001',
     area: 'recruit',
@@ -139,8 +139,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ARC-01',
     path: '/admin/recruit/form',
-    title: '지원폼 작성',
-    summary: '회차마다 지원서 질문을 정해 저장하고 게시합니다. 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보입니다.',
+    title: '지원서 질문',
+    summary: '질문을 저장한 뒤 게시해야 지원자에게 표시됩니다.',
     figma: '07-4',
     functions: 'F-RCT-002',
     area: 'recruit',
@@ -151,8 +151,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ARC-07',
     path: '/admin/recruit/form/criteria',
-    title: '평가 기준 설정',
-    summary: '자동 점수(AI 채점)에 쓰는 평가 항목과 가중치(합계 100)를 회차마다 정합니다.',
+    title: '평가 기준',
+    summary: 'AI가 지원서를 채점할 때 사용하는 기준입니다. 가중치 합계가 100이어야 저장할 수 있습니다.',
     figma: '07-4-1',
     functions: 'F-RCT-004',
     area: 'recruit',
@@ -162,8 +162,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ARC-02',
     path: '/admin/recruit/applicants',
-    title: '지원자 관리',
-    summary: '모집 회차마다 접수된 지원서를 전형 · 결과별로 보고, 결과를 한꺼번에 바꾸고, 전형을 확정합니다.',
+    title: '지원자',
+    summary: '접수된 지원서를 보고 결과를 정합니다. AI 점수는 참고용이며 합격 여부는 운영진이 결정합니다.',
     figma: '07-5',
     functions: 'F-RCT-005 · 006 · 008 · 010',
     area: 'recruit',
@@ -186,8 +186,8 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ARC-06',
     path: '/admin/recruit/templates',
-    title: '이메일 템플릿',
-    summary: '전형 결과 메일 4종(서류 합격 · 서류 불합격 · 최종 합격 · 최종 불합격)의 제목과 본문을 고칩니다.',
+    title: '메일 문구',
+    summary: '전형 결과 메일의 제목과 본문을 관리합니다. 모든 회차에 같은 문구를 사용합니다.',
     figma: '07-6',
     functions: 'F-RCT-009',
     area: 'recruit',

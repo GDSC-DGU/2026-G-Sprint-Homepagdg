@@ -53,8 +53,8 @@ export function RegisterDialog({ rid, cohort, onClose }: { rid: string; cohort: 
           <Button onClick={onClose}>닫기</Button>
         ) : (
           <>
-            <Button variant="secondary" onClick={onClose} disabled={run.pending}>
-              취소
+            <Button variant="ghost" onClick={onClose} disabled={run.pending}>
+              닫기
             </Button>
             <Button busy={run.pending} disabledReason={run.pending ? undefined : !rows.data ? '최종 합격자를 불러오는 중입니다.' : people.length === 0 ? '최종 합격자가 없습니다.' : undefined} onClick={() => void submit()}>
               {formatNumber(people.length)}명 등록
@@ -151,7 +151,7 @@ function Result({ result, people }: { result: RegisterResponse; people: Applicat
         <p className={s.muted}>
           초대 메일이 실패한 회원은{' '}
           <Link className="link-go" to={adminPath.users}>
-            사용자 관리
+            사용자 보기
           </Link>
           에서 초대 메일을 다시 보내 주세요.
         </p>

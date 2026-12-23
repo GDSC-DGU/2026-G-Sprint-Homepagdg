@@ -6,7 +6,7 @@ import { APPLICANT_FIELDS, trackLabel } from '@/features/apply/data/rules'
 import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
 import { kstDateTime } from '../data/recruit/rules'
 import { APPLY_STATE_LABEL, isChoice, normalizeQuestions, publishBlock, QUESTIONS_MAX, validateQuestions, type Recruitment, type RoundCriteria, type RoundForm, type RoundQuestion } from '../data/recruit/rounds'
-import { adminPath } from '../screens'
+import { adminPath, screenById } from '../screens'
 import { EmptyState, PageHeader, Panel, StatusBadge, deleteConfirm, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
 import { IconLock } from '../ui/icons'
 import { FormPreviewDialog } from './FormPreviewDialog'
@@ -16,6 +16,8 @@ import { useAction, useAnnouncer, useLeaveGuard } from './hooks'
 import { RoundPicker } from './RoundPicker'
 import { useRound, withRid } from './useRound'
 import s from './recruit.module.css'
+
+const screen = screenById('P-ARC-01')
 
 const snapshot = (qs: readonly RoundQuestion[]) => JSON.stringify(normalizeQuestions(qs))
 
@@ -34,7 +36,7 @@ export function RecruitFormPage() {
   const rid = round.rid
   const form = useQuery({ queryKey: adminKeys.section('recruit', 'round-form', rid), queryFn: () => repos.recruit.getRoundForm(rid!), enabled: !!rid })
   const criteria = useQuery({ queryKey: adminKeys.section('recruit', 'round-criteria', rid), queryFn: () => repos.recruit.getRoundCriteria(rid!), enabled: !!rid })
-  const header = <PageHeader title="지원폼 작성" description="회차마다 지원서 질문을 정합니다. 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보입니다." />
+  const header = <PageHeader title={screen.title} description={screen.summary} />
 
   if (round.list.isError) {
     return (
@@ -215,8 +217,8 @@ function FormEditor({ round, rounds, onSelect, form, criteria }: { round: Recrui
   return (
     <div ref={rootRef}>
       <PageHeader
-        title="지원폼 작성"
-        description="회차마다 지원서 질문을 정합니다. 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보입니다."
+        title={screen.title}
+        description={screen.summary}
         meta={
           <>
             {form.updatedAt ? `v${form.version} 저장 ${formatDateTimeLong(form.updatedAt)} · ${form.updatedBy}` : '아직 저장한 버전이 없습니다'}

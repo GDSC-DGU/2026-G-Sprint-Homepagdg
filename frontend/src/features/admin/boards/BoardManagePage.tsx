@@ -459,14 +459,8 @@ export function BoardManagePage({ board }: { board: BoardId }) {
     <>
       <PageHeader
         title={screen.title}
-        description={
-          board === 'teams'
-            ? '홈페이지 팀원 찾기 게시글과 댓글을 찾아보고, 부적절한 글은 삭제합니다. 삭제한 글은 홈페이지 목록에서 사라집니다.'
-            : ADMIN_SAMPLE
-              ? 'Community 게시글과 댓글을 분류별로 찾아보고 삭제합니다. 공지 · 세션 · 행사는 [글쓰기]에서 운영진 이름으로 올립니다.'
-              : '운영진이 올린 공지 · 세션 · 행사 글을 분류별로 찾아보고 삭제합니다. 새 글은 [글쓰기]에서 운영진 이름으로 올립니다.'
-        }
-        actions={board === 'community' ? <ButtonLink to={adminPath.communityWrite()}>글쓰기</ButtonLink> : undefined}
+        description={screen.summary}
+        actions={board === 'community' ? <ButtonLink to={adminPath.communityWrite()}>소식 쓰기</ButtonLink> : undefined}
       />
       <PostsSection board={board} />
       {/* 공개 사이트의 Community 에는 댓글이 없다: 댓글 관리는 Teams 와 예시 화면에서만 */}

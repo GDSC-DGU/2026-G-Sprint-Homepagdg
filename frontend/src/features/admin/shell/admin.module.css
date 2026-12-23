@@ -1,59 +1,85 @@
 /*
- * 관리자 화면 맨 바깥 (AdminRoot). 공개 사이트 토큰(tokens.css) 위에 관리자 전용 값만 더한다.
+ * 관리자 화면 맨 바깥 (AdminRoot). 공개 사이트 토큰(tokens.css) 위에 관리자 전용 값만 더한다 (2026-12-23 새 디자인).
+ * 도구라서 공개 화면보다 한 단계 작다: 본문 15 · 버튼 40 · 입력칸 44 · 모서리 10, 판과 표는 16.
  * 이 파일은 관리자 코드와 함께 늦게 받는다 (공개 페이지 첫 CSS 를 늘리지 않음).
  */
 .root {
   /* 틀 */
-  --adm-side-w: 248px;
+  --adm-side-w: 232px;
   --adm-gutter: 40px;
+  --r-card: 16px;
 
-  /* 위험 · 실패 (장소색 빨강과 다른 어두운 빨강, 흰 바탕 위 5.6:1). 되돌리기 어려운 확인 버튼 · 오류 글자 · 실패 배지에만 */
-  --adm-danger: #c5221f;
-  --adm-danger-hover: #a50e0e;
-  --adm-danger-ink: #a50e0e;
-  --adm-danger-soft: #fce8e6;
-  /* 주의 (링크 만료 · 일정 미정): 아이콘만 주황 갈색, 글자는 어두운 갈색 */
-  --adm-warn: #b06000;
-  --adm-warn-ink: #6e3d00;
-  --adm-warn-soft: #fef3e0;
-  /* 표에서 고른 행 */
-  --adm-select: #eceff3;
+  /* 위험 · 실패: 되돌릴 수 없는 일의 확인 버튼 · 오류 글자 · 실패 배지에만 */
+  --adm-danger: var(--tone-red-strong);
+  --adm-danger-hover: var(--tone-red-ink);
+  --adm-danger-ink: var(--tone-red-strong);
+  --adm-danger-soft: var(--tone-red-bg);
+  /* 주의: 링크 만료 · 일정 미정 */
+  --adm-warn: var(--tone-yellow-ink);
+  --adm-warn-ink: var(--tone-yellow-ink);
+  --adm-warn-soft: var(--tone-yellow-bg);
+  /* 표에서 고른 행 · 막힌 버튼 */
+  --adm-select: #fff7f1;
+  --adm-off: #eeeeee;
+  --adm-off-ink: #858585;
 
-  /*
-   * 면 나누기 (리뷰 2026-11-03: 사이드바 · 바탕 · 카드가 다 흰색 계열이라 구분이 안 됨)
-   * 먹색 사이드바 | 옅은 회색 바탕 | 흰 카드. 지금 메뉴는 구글 파랑(밝은 쪽, 먹색 위 9:1).
-   */
-  --adm-canvas: #eef0f3;
-  --adm-side: #191b1f;
-  --adm-side-line: rgba(255, 255, 255, 0.1);
-  --adm-side-ink: #e8eaed;
-  --adm-side-muted: #9aa0a6;
-  --adm-side-hover: rgba(255, 255, 255, 0.07);
-  --adm-side-active: rgba(138, 180, 248, 0.16);
-  --adm-side-accent: #8ab4f8;
-  /* 버튼: 관리자는 아직 예전 모양 (검정 · 알약). 관리자 화면을 새 디자인으로 옮길 때 바꾼다 */
-  --btn-h: 52px;
-  --btn-px: 24px;
-  --btn-r: var(--r-pill);
+  /* 버튼: 주 버튼은 한 화면에 하나, 흰 글씨가 작아서 한 단계 짙은 주황. 둘째 버튼은 흰 바탕에 1px 선 */
+  --btn-h: 48px;
+  --btn-px: 20px;
+  --btn-r: 10px;
   --btn-fs: 16px;
-  --btn-fw: 600;
-  --btn-bg: var(--ink-900);
-  --btn-bg-hover: var(--black);
+  --btn-bg: var(--orange-strong);
+  --btn-bg-hover: var(--orange-strong-hover);
   --btn-sm-h: 40px;
   --btn-sm-px: 16px;
-  --btn-sm-r: var(--r-pill);
+  --btn-sm-r: 10px;
   --btn-sm-fs: 15px;
   --btn2-ink: var(--ink-900);
-  /* 회색 바탕 위 두 번째 버튼은 흰 바탕 + 1px 선 */
-  --btn2-bg: #ffffff;
-  --btn2-bg-hover: #ffffff;
+  --btn2-bg: var(--paper);
+  --btn2-bg-hover: var(--subtle);
   --btn2-line: var(--line-strong);
-  --btn2-line-hover: var(--ink-500);
+  --btn2-line-hover: var(--line-strong);
 
   min-height: 100vh;
-  background: var(--adm-canvas);
+  background: var(--paper);
   color: var(--ink-900);
-  font: 400 15px/24px var(--font-kr);
+  font: 500 15px/24px var(--font-kr);
+}
+
+/*
+ * 체크박스와 하나 고르기: 진짜 input 에 새 모양을 입힌다. 고른 것은 주황, 여러 개는 네모 · 하나는 동그라미.
+ * :where 로 낮춰 두어, 공개 지원서 부품을 그대로 쓰는 미리보기(FormPreviewDialog)는 건드리지 않는다.
+ */
+.root :where(input[type='checkbox'], input[type='radio']) {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--input-line);
+  border-radius: 6px;
+  background: var(--paper) center / 14px no-repeat;
+  cursor: pointer;
+}
+.root :where(input[type='radio']) {
+  border-radius: 50%;
+}
+.root :where(input[type='checkbox']:checked, input[type='checkbox']:indeterminate) {
+  border-color: var(--orange-strong);
+  background-color: var(--orange-strong);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.root :where(input[type='checkbox']:indeterminate) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+}
+.root :where(input[type='radio']:checked) {
+  border: 6px solid var(--orange-strong);
+}
+.root :where(input:disabled) {
+  cursor: not-allowed;
+}
+.root :where(input[type='checkbox']:disabled, input[type='radio']:disabled) {
+  opacity: 0.45;
 }
 
 /* 불러오는 중 (로그인 확인 · 구역 파일 받기) */
@@ -61,32 +87,36 @@
   display: grid;
   place-items: center;
   min-height: 60vh;
-  font: 500 15px/24px var(--font-kr);
   color: var(--ink-500);
 }
 .loading.full {
   min-height: 100vh;
 }
 
-/* 오류 */
-.error {
+/* 없는 주소 · 그리다 난 오류: 판 하나에 가운데 안내 */
+.box {
   display: grid;
-  gap: 12px;
-  max-width: 560px;
-  margin: 48px auto;
-  padding: 28px;
+  justify-items: center;
+  gap: 8px;
+  padding: 72px 20px 80px;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
-}
-.errorTitle {
-  font: 700 22px/32px var(--font-kr);
-}
-.errorText {
   color: var(--ink-700);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
-.errorActions {
+.boxTitle {
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.015em;
+  color: var(--ink-900);
+}
+.boxActions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
+}
+.full .box {
+  max-width: 560px;
 }

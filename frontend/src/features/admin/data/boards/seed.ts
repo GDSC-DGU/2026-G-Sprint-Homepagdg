@@ -92,7 +92,7 @@ const currentGeneration = (events: readonly ScheduleEvent[]) => Math.max(0, ...e
 
 /** 일정 → 글 내용 (일정에 적힌 사실만: 날짜 · 장소 · 행사 페이지) */
 function eventContent(e: ScheduleEvent): string {
-  const day = formatDay(e.date) + (e.endDate ? ` – ${formatDay(e.endDate)}` : '')
+  const day = formatDay(e.date) + (e.endDate ? `~${formatDay(e.endDate)}` : '')
   if (e.kind === 'rest') return `${day} 정기 모임은 ${e.title}로 쉽니다.\n다음 모임은 홈페이지 커뮤니티의 '다가오는 일정'에서 확인해 주세요.`
   const lines = [e.title, '', `일시: ${day}`, `장소: ${e.venue ?? '정해지면 다시 알립니다'}`]
   if (e.url) lines.push('', `행사 페이지: ${e.url}`)
@@ -115,7 +115,7 @@ function communitySeed(ctx: SeedContext, sample: boolean): BoardsState {
         board: 'community',
         no: 0,
         category,
-        title: notice ? `${formatDay(e.date).slice(5).replace(/[()]/g, '')} ${e.title} 안내` : e.title,
+        title: notice ? `${formatDay(e.date).slice(5)} ${e.title} 안내` : e.title,
         content: eventContent(e),
         authorName: '운영진',
         byAdmin: true,
