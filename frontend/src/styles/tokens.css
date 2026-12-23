@@ -79,7 +79,7 @@
 
   /*
    * 글자 크기/줄 높이 (DESIGN 3장 표). 폭에 따라 아래 미디어 쿼리에서 바뀐다.
-   * 80(--t-hero) → 64(display) → 48(section) → 28(h2) 로 단계를 둔다. 40(--t-h1)은 예전 화면용으로만 남긴다.
+   * 예전 화면용 크기. 40(--t-h1)은 예전 화면용으로만 남긴다.
    */
   --t-display: 600 48px/62px var(--font-kr); /* 먹색 띠 주장. dcamp 처럼 크기 · 굵기를 낮췄다 (2026-11-06) */
   --t-section: 600 36px/48px var(--font-kr); /* 이야기 섹션 주장 제목 (dcamp 섹션 제목 32 · 500 에 맞춰 낮춤) */
@@ -165,16 +165,7 @@
   --dur-short-exit: 150ms;
   --dur-long-exit: 280ms;
   --stagger: 40ms; /* 순차 등장 간격 (다 합쳐 500ms 이하) */
-  /*
-   * 홈 움직임 (4기 Organizer 2026-11-16: 슈어소프트테크 홈 움직임을 그대로). 값은 그 사이트의 CSS · 스크립트 값.
-   * 섹션 떠오르기 · 슬라이드 넘김은 AOS · Swiper 가 맡는다 (값은 각 부품의 data-aos-* · Swiper 설정).
-   * 첫 화면 글자: 40px 아래에서 0.6초 (visualTitleFadeUp).
-   */
-  --ease-reveal: ease;
-  --dur-hero-in: 600ms;
-  --hero-in-shift: 40px;
-  --dur-carousel: 500ms; /* 3D 원통 한 칸 돌기 */
-  --dur-bar: 400ms; /* 진행 막대 */
+  --ease-reveal: ease; /* 사진이 겹쳐 바뀔 때 · 머리말이 숨을 때 */
   --dur-header: 400ms; /* 머리말 숨김 · 흰 바탕 */
   /* 줄 · 띠 전체가 링크일 때 오른쪽 끝 칸의 꺾쇠 (mask 로 그려 글자색을 따른다. 글자 화살표 대신, hallmark 30a · 63) */
   --icon-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M6 3l5 5-5 5' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -253,17 +244,8 @@
   }
 }
 
-/*
- * ── 홈 첫 화면 · 먹색 면 ──
- * --t-hero 는 홈 첫 화면 h1(이름 워드마크 'GDGoC DGU') 하나에만 쓴다. 영문 워드마크라 Google Sans Flex.
- * 넓은 화면은 오른쪽 글자 판(12칸 중 5칸) 폭에 맞춘다: 워드마크 폭은 글자 크기의 약 5.8배  → 1200 칸(글자 판 약 486px)에서 80px 가 여유 있는 끝.
- * --band-* 는 먹색 면(홈 띠 · /projects G-Sprint 띠 · /community 이번 주 · 꼬리말)이 쓴다. 한 페이지에 먹색 면은 하나(꼬리말 제외).
- */
+/* ── 먹색 면 ── --band-* 는 .on-dark 와 검정 띠가 쓴다 */
 :root {
-  /* 첫 화면 h1: 이름 워드마크. 자간은 -0.035em 까지만 (DESIGN 2장 -0.04em 하한 안) */
-  --t-hero: 700 80px/1 var(--font-num);
-  --ls-hero: -0.035em;
-
   /* 먹색 면 (먹색 바탕 위 흰색 · 회색 단계). band-ink-3 도 바탕과 6.6:1 */
   --band-bg: #0f0d0c; /* 지원하기 첫 화면 */
   --band-ink: #ffffff;
@@ -271,30 +253,6 @@
   --band-ink-3: #a8a3a1; /* 8.4:1, 먹색 위 가장 옅은 글자 */
   --band-line: #333131;
   --band-raise: #262525; /* 먹색 위 두 번째 버튼 면 (dcamp gray5) */
-}
-
-@media (max-width: 1279px) {
-  :root {
-    --t-hero: 700 64px/1 var(--font-num);
-  }
-}
-
-@media (max-width: 1023px) {
-  :root {
-    --t-hero: 700 64px/1 var(--font-num);
-  }
-}
-
-@media (max-width: 767px) {
-  :root {
-    --t-hero: 700 48px/1 var(--font-num);
-  }
-}
-
-@media (max-width: 359px) {
-  :root {
-    --t-hero: 700 42px/1 var(--font-num);
-  }
 }
 
 /*

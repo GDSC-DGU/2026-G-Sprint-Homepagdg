@@ -96,7 +96,7 @@ export function checkEvents(list: unknown): ContentIssue[] {
     if (!PLACES.includes(raw.place as PlaceId)) problems.push(`place 는 ${PLACES.join(' | ')} 중 하나여야 합니다`)
     optional(raw, 'generation', isPositiveInt, '1 이상의 정수', problems)
     optional(raw, 'url', isHttpsUrl, 'https 주소', problems)
-    for (const key of ['series', 'venue', 'originalTitle']) optional(raw, key, isText, '글자', problems)
+    for (const key of ['series', 'venue', 'note', 'originalTitle']) optional(raw, key, isText, '글자', problems)
     requireSource(raw, problems)
     return null
   }).issues
@@ -136,6 +136,7 @@ export function checkProjects(list: unknown): Checked<Project> {
     if (!(typeof raw.year === 'number' && Number.isInteger(raw.year) && raw.year >= 2000 && raw.year <= 2100)) problems.push('year 는 네 자리 연도여야 합니다')
     if (raw.status !== 'done' && raw.status !== 'in-progress') problems.push("status 는 'done' | 'in-progress' 중 하나여야 합니다")
     optional(raw, 'generation', isPositiveInt, '1 이상의 정수', problems)
+    optional(raw, 'tagline', isText, '글자', problems)
     optional(raw, 'summary', isText, '글자', problems)
     optional(raw, 'stack', (v) => isStringList(v) && v.length <= 4, '글자 목록(4개까지)', problems)
     optional(raw, 'repo', isHttpsUrl, 'https 주소', problems)
@@ -160,6 +161,7 @@ export function checkProjects(list: unknown): Checked<Project> {
     }
     if (problems.length) return null as never
     const p: Project = { id: raw.id as string, name: raw.name as string, program: raw.program as string, year: raw.year as number, status: raw.status as Project['status'] }
+    if (raw.tagline !== undefined) p.tagline = raw.tagline as string
     if (raw.summary !== undefined) p.summary = raw.summary as string
     if (raw.generation !== undefined) p.generation = raw.generation as number
     if (raw.stack !== undefined) p.stack = [...(raw.stack as string[])]

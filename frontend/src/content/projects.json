@@ -72,6 +72,7 @@
     {
       "id": "yakjosim",
       "name": "약조심",
+      "tagline": "약, 음식, 영양제를 같이 먹어도 되는지 알려 줍니다.",
       "summary": "약, 음식, 영양제를 같이 먹어도 되는지 '금기'와 '주의'로 알려 주는 웹 서비스입니다.",
       "program": "Solution Challenge 2026",
       "year": 2026,
@@ -198,6 +199,7 @@
     {
       "id": "todai",
       "name": "토닥이 (Todak)",
+      "tagline": "홀로 사는 어르신과 대화하며 외로움과 건강 위험을 살핍니다.",
       "summary": "홀로 사는 어르신과 나눈 대화에서 외로움과 건강 위험을 짚어, 사회복지사가 먼저 챙길 사람을 알려 주는 AI 말벗입니다.",
       "program": "Solution Challenge 2026",
       "year": 2026,
@@ -256,6 +258,7 @@
     {
       "id": "clarity",
       "name": "Clarity",
+      "tagline": "정리할 만한 사진을 골라 줍니다.",
       "summary": "정리할 사진 후보를 골라 주는 도구입니다. 기기 안에서 돌리기 좋게 만들었고, 사진을 자동으로 지우지는 않습니다.",
       "program": "Solution Challenge 2026",
       "year": 2026,
@@ -338,6 +341,7 @@
     {
       "id": "artrun",
       "name": "ArtRun",
+      "tagline": "원하는 모양을 말하면 그 모양대로 러닝 코스를 그려 줍니다.",
       "summary": "'별 모양으로 3km 뛰고 싶어'처럼 말하면 AI가 도형을 그리고 실제 도로에 맞춰 GPS 아트 러닝 코스를 만들어 주는 서비스입니다.",
       "program": "Solution Challenge 2026",
       "year": 2026,
