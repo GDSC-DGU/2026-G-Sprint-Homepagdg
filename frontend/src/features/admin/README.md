@@ -21,7 +21,7 @@
   |---|---|
   | `boards` | `TeamsBoardPage` /admin/boards/teams · `CommunityBoardPage` /admin/boards/community · `CommunityWritePage` /admin/boards/community/write |
   | `projects` | `ProjectListPage` /admin/projects · `ProjectWritePage` /admin/projects/write (수정은 `?id=`) |
-  | `contents` | `ContentsPage` /admin/contents |
+  | `contents` | `PhotosPage` /admin/contents · `ReviewsPage` /admin/contents/reviews |
   | `users` | `UsersPage` /admin/users · `UserHistoryPage` /admin/users/history |
   | `recruit` | `RecruitFormPage` /admin/recruit/form · `RecruitCriteriaPage` …/form/criteria · `ApplicantsPage` …/applicants · `ApplicantDetailPage` …/applicants/:applicantId · `MailTemplatesPage` /admin/recruit/templates |
 
@@ -52,11 +52,11 @@ const remove = useMutation({ mutationFn: (ids: string[]) => repos.boards.deleteP
 - seed 모양(필드)을 바꾸면 그 seed.ts 의 `*_SEED_VERSION` 을 1 올립니다 (탭에 남은 옛 데이터가 그 구역만 새 seed 로 바뀜).
 - 처음 데이터는 **공개 사이트와 같은 자료**에서 만듭니다 (지어내지 않기):
   - Teams 글 · 댓글 · 작성자 = 공개 팀원 찾기의 프로토타입 데이터(`features/teams/data/sampleSeed.ts`), 일반 회원 = 그 `SAMPLE_ACCOUNTS`
-  - Community 공지 · 세션 · 행사 = 지금 기수의 공개 일정(`content/events.json`), 리뷰 = 홈 Interview(`content/story.ts` voices), 프로젝트 = `content/projects.json`
+  - Community 공지 · 세션 · 행사 = 지금 기수의 공개 일정(`content/events.json`), 활동 후기 = `content/story.ts` voices, 홈 사진 = 공개 홈 첫 화면(`content/home.ts` HOME_PHOTOS), 프로젝트 = `content/projects.json`
   - 모집 = `content/recruiting.json` 기준 (5기 모집 전: 지원폼 임시 저장본 · 지원자 0명). 관리자 계정은 `운영진A` 같은 역할 이름, 이메일은 `@example.com`
 - '예시' 표시는 `sample.ts` 의 `ADMIN_SAMPLE`(= `!PROTOTYPE`)일 때만: 탭 제목 '(예시)' · 사이드바 '예시 화면' · 문구 끝의 '예시 화면이라 …'(`sampleOnly('…')`).
   프로토타입 보기(개발 · 테스트 · `VITE_PROTOTYPE=true`)에서는 운영 중인 화면처럼 보입니다. 로그인은 공개 로그인(`/login`)의 [예시 운영진으로 로그인]입니다.
-  공개 사이트에 없는 자리(Community 회원 글 · 댓글, 홈 활동 사진 · 모집 포스터)도 예시 화면에서만 보입니다. `screens.test.ts` 가 두 경우를 확인합니다.
+  공개 사이트에 없는 자리(소식의 회원 글 · 댓글)도 예시 화면에서만 보입니다. 홈 사진과 포스터는 예시 화면에서만 예시 그림입니다. `screens.test.ts` 가 두 경우를 확인합니다.
 - `data/users/seed.ts` 맨 앞의 예시 관리자 계정(`ADMIN_ACCOUNT_SEED`)은 지우지 마세요 (운영진A 로 들어가는 길이 깨집니다).
 - 서버 일(메일 발송 · 업로드 · AI 채점)은 흉내만: 진행 표시 → 결과. 실제 네트워크 요청 금지. 업로드는 `repos.uploads.upload(file, 'postAttachment')` (object URL). 프로젝트 이미지는 `repos.projects.uploadImage(file)` (API-PRJ-005), 홈페이지 콘텐츠는 파일을 저장 요청에 바로 넣는다 (`repos.contents.addImage(file)` 등, API-OPS-003 · 006~008).
 
@@ -84,14 +84,17 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
 ```tsx
 <PageHeader title={screen.title} description={screen.summary} actions={<Button onClick={openAdd}>사용자 추가하기</Button>} />   // h1 + 탭 제목
 <PageHeader back={{ to: adminPath.projects, label: '프로젝트' }} title="프로젝트 수정" />
-<Panel title="홈 활동 사진" description="마지막 변경 운영진A · 10.31 14:00" actions={…}>…</Panel>   // 영역 묶음 (h2)
+<Panel title="홈 사진" actions={…}>…</Panel>   // 영역 묶음 (h2)
+<Facts items={[['작성자', '김민준 4기'], p.edited && ['마지막 수정', …]]} />   // 이름과 값. 빈 값의 줄은 그리지 않음
 ```
 
-**버튼** — 주 버튼(primary)은 한 화면에 하나. `size`: `lg` 48 · `md` 40(기본) · `xs` 32(표 안, 사이 8px)
+**버튼** — 주 버튼(primary)은 한 화면에 하나. `size`: `lg` 48 · `md` 40(기본) · `sm` 36(선택 줄) · `xs` 32(표 안)
 ```tsx
 <Button busy={saving} type="submit">저장</Button>
 <Button variant="secondary" size="xs">수정</Button>
-<Button variant="danger">글 삭제하기</Button>    // 확인 팝업의 되돌리기 어려운 행동에만
+<Button variant="dangerLine">글 삭제하기</Button>   // 확인 팝업을 여는 버튼 (흰 바탕 빨간 글자)
+<Button variant="danger">글 1개 삭제하기</Button>   // 그 확인 팝업 안에서만
+<IconButton label="1번째 사진 뒤로"><IconChevron dir="right" /></IconButton>   // 그림만 있는 버튼
 <Button variant="ghost">닫기</Button>             // 글자만: 팝업의 닫기, 선택 해제
 <ButtonLink to={adminPath.communityWrite}>글쓰기</ButtonLink>
 ```
@@ -99,52 +102,57 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
 **툴바 · 표 · 페이지**
 ```tsx
 <Toolbar
-  start={<><FilterTabs label="분류" options={[{ value: 'all', label: '전체', count: 24 }, …]} value={cat} onChange={setCat} />
-          <SearchBox label="게시글 검색" placeholder="제목 · 내용 · 작성자" value={q} onSearch={setQ} /></>}
-  end={<SelectField hideLabel label="정렬" options={…} value={sort} onChange={…} />}
+  start={<FilterTabs label="분류" options={[{ value: 'all', label: '전체', count: 24 }, …]} value={cat} onChange={setCat} />}
+  end={<SearchBox label="글 검색" placeholder="제목, 내용, 작성자 검색" value={q} onSearch={setQ} />}   // 입력을 멈추면 바로 찾는다
 />
-<TotalCount total={data?.total ?? 0} searching={!!q} />
-<BulkBar count={selected.size} onClear={() => setSelected(new Set())}>
-  <Button variant="secondary" size="xs" onClick={removeSelected}>선택 삭제</Button>
+// 줄을 고르면 Toolbar 자리에 대신
+<BulkBar count={n} onClear={clear} all={{ total, onSelect: pickAll }}>
+  <Button variant="dangerLine" size="sm" onClick={removeSelected}>글 {n}개 삭제하기</Button>
 </BulkBar>
-<DataTable caption="Teams 게시글" rows={data?.items} rowKey={(r) => r.id} loading={isFetching} error={isError && errorMessage(error)}
-  empty={q ? '검색 결과가 없습니다.' : '게시글이 없습니다.'}
-  rowTone={(r) => (r.byAdmin ? 'shaded' : undefined)}                       // 음영 + 행 안에 '운영진' 글자도
+<DataTable caption="글 목록" fixed rows={data?.items} rowKey={(r) => r.id} loading={isFetching} error={isError && errorMessage(error)}
+  empty={<EmptyState title="검색 결과가 없습니다" description="…" action={…} />}   // 비면 표 대신 이것만
+  onRowOpen={setOpen} openKey={open?.id}                                    // 줄을 누르면 오른쪽 판 (Dialog size="side")
+  phone={(r) => <PhoneRow title={r.title} sub="…" onOpen={() => setOpen(r)} />}   // 폰에서는 표 대신 한 줄씩
+  footer={data && <TablePager data={data} label="글 목록 쪽" onPage={setPage} onPageSize={setSize} />}
   selection={{ selected, onChange: setSelected, label: (r) => `${r.title} 선택` }}
   sort={sort} onSortChange={setSort}
   columns={[{ key: 'no', header: '번호', cell: (r) => r.no, width: '72px', align: 'end' },
-            { key: 'title', header: '제목', cell: (r) => r.title, rowHeader: true },
+            { key: 'title', header: '제목', cell: (r) => <RowTitle onOpen={() => setOpen(r)}>{r.title}</RowTitle>, rowHeader: true },
             { key: 'actions', header: '관리', hideHeader: true, cell: (r) => <Button variant="secondary" size="xs" aria-label={`${r.title} 삭제`}>삭제</Button> }]} />
-<Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} label="게시글 목록 페이지" />
 ```
+- `fixed` 면 칸 너비가 고정되고(걸러도 흔들리지 않음) 너비를 비운 칸이 나머지를 가집니다. 긴 글자는 말줄임.
+- 표 밖의 `<Pagination>` · `<TotalCount>` 는 아직 옮기지 않은 화면(사용자 · 변경 이력 · 지원자)만 씁니다. 새 화면은 `TablePager`.
 - 표는 넓으면 자기 상자 안에서만 가로로 넘어갑니다 (`minWidth`, 기본 720). 페이지 전체 가로 넘침은 0 이어야 합니다.
 - 행을 눌러 이동(P-ARC-02)은 이름 칸에 진짜 `<Link>` 를 둡니다 (행 전체 onClick 만으로는 키보드가 못 갑니다).
 - 같은 행의 버튼은 `aria-label` 에 무엇의 버튼인지 ('예시 멤버 01 수정').
 
 **팝업 · 확인 · 토스트**
 ```tsx
-<Dialog open={open} onClose={close} title="리뷰 추가" size="md" onSubmit={save}
+<Dialog open={open} onClose={close} guarded={dirty} title="후기 추가" size="side" onSubmit={save}
   footer={<><Button variant="ghost" onClick={close}>닫기</Button><Button type="submit" busy={saving}>저장하기</Button></>}>
   …폼…
 </Dialog>
 const confirm = useConfirm()
-if (!(await confirm(deleteConfirm('게시글', ids.length, '삭제한 게시글은 홈페이지 목록에서 사라집니다.')))) return
-toast.success(doneMessage('게시글', ids.length, '삭제'))   // '게시글 3개를 삭제했습니다.'
+if (!(await confirm(deleteConfirm('글', rows.length, '홈페이지에서 바로 사라집니다. 삭제하면 되돌릴 수 없습니다.', rows.map((r) => r.title))))) return
+toast.success(doneMessage('글', rows.length, '삭제'))   // '글 3개를 삭제했습니다.'
+toast.info('대표 이미지를 추가해야 공개할 수 있습니다.', { label: '이미지 추가하기', onClick: goEdit })   // 이어서 할 일 하나
 toast.error(errorMessage(e))
 ```
 - `<dialog>` + showModal: 초점 가두기 · Esc · 닫으면 연 버튼으로 초점. 배경 클릭으로 닫지 않습니다. 닫을 수 없는 팝업은 `dismissible={false}`.
+- `size="side"`: 화면 오른쪽 판 (한 줄 자세히 · 추가와 수정). 쓰던 내용이 있으면 `guarded` 를 주고 `onClose` 에서 `leaveConfirm(editing, '닫기')` 로 묻습니다.
 - **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다).
-- 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('게시글 삭제하기'), 그만두는 버튼은 '닫기'. 단위: 개 · 명 · 건 · 장.
+- 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('글 3개 삭제하기'), 그만두는 버튼은 '닫기'(쓰던 글을 두고 나갈 때만 '계속 작성하기'). 단위: 개 · 명 · 건 · 장.
 
 **폼** — label · 도움말 · 오류가 입력 칸에 이어집니다. 비워도 되는 칸에는 `optional`('(선택)'이 붙음). 오류가 있으면 도움말 자리에 오류가 나옵니다. 제출 때 `focusFirstInvalid(formEl)`.
 ```tsx
-<TextField label="제목" required value={title} onChange={…} error={errors.title} limit={60} help="60자 이내" />
+<TextField label="제목" required value={title} onChange={…} error={errors.title} limit={60} help="…" />   // 글자 수와 '3자를 줄여 주세요.' 가 저절로
 <TextArea label="상세 설명" optional limit={200} … />
 <SelectField label="기수" placeholder="기수 선택" options={[{ value: '4', label: '4기' }]} … />
 <Checkbox label="공개" description="끄면 홈에서 바로 숨깁니다." checked={isPublic} onChange={…} />
-<RadioGroup legend="관리 유형" name="role" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />
+<RadioGroup legend="관리 유형" name="role" look="cards" options={[{ value: 'GENERAL', label: '일반 회원' }, …]} value={role} onChange={setRole} />   // cards 나란한 칸 · chips 짧은 칩(기수)
+<SwitchRow label="홈페이지에 공개" description="저장하면 바로 공개됩니다." checked={isPublic} onChange={…} />
 <DateTimeField kind="datetime-local" stepMinutes={10} label="면접 일시" help="10분 단위 · 한국 시간" … />
-<FileDrop label="썸네일" rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
+<FileDrop label="대표 이미지" pickLabel="이미지 선택하기" replaceLabel="이미지 바꾸기" rule={FILE_RULES.projectImage} value={thumb} busy={uploading} onSelect={upload} onClear={() => setThumb(null)} />
 ```
 
 **그 밖**
@@ -152,8 +160,8 @@ toast.error(errorMessage(e))
 <StatusBadge tone="danger">발송 실패</StatusBadge>       // success · danger · warning · pending · locked · muted · neutral (뜻은 글자, 색은 거들기)
 <Tabs label="지원서" items={[…]} value={tab} onChange={setTab} />                 // 화면 안 영역
 <NavTabs label="지원폼" items={[{ to: adminPath.recruitForm, label: '지원폼 질문' }, { to: adminPath.recruitCriteria, label: '평가 기준' }]} />
-<EmptyState title="검색 결과가 없습니다." />
-formatDateTimeLong(iso)  // '2026.10.23(금) 14:00'  · formatDate · formatPeriod · relativeTime
+<EmptyState title="검색 결과가 없습니다" description="…" action={…} />
+formatDateTimeLong(iso)  // '2026.10.23(금) 14:00'  · formatDate · formatPeriod · relativeTime · formatWhen(표 안의 올린 때 '오늘 08:20')
 maskStudentId('2026000042')  // '2026****42'
 ```
 

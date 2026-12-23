@@ -1,12 +1,12 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Button } from './Button'
 import { formatNumber } from './format'
 import { IconSearch } from './icons'
 import s from './layout.module.css'
 
 /**
- * 목록 위 툴바: 왼쪽(거르기 · 검색 · 전체 개수) | 오른쪽(정렬 · 선택한 것에 할 일).
- *   <Toolbar start={<><FilterTabs …/><SearchBox …/></>} end={<SelectField hideLabel label="정렬" …/>} />
+ * 목록 위 한 줄: 왼쪽 거르기 | 오른쪽 검색 · 정렬. 줄을 고르면 이 자리에 BulkBar 가 대신 나온다.
+ *   <Toolbar start={<FilterTabs …/>} end={<SearchBox …/>} />
  */
 export function Toolbar({ start, end, label }: { start?: ReactNode; end?: ReactNode; label?: string }) {
   return (
@@ -28,23 +28,49 @@ export function TotalCount({ total, unit = '개', searching }: { total: number; 
   )
 }
 
+/** 입력을 멈춘 뒤 찾기까지 (글자마다 요청하지 않게) */
+const SEARCH_DELAY_MS = 300
+
 /**
- * 검색 칸 (명세: 검색어를 입력하고 '검색'하면). 입력하는 동안에는 거르지 않고, Enter · [검색]에서 onSearch.
- * 비우고 검색하면 전체. role="search" 랜드마크.
- *   <SearchBox label="게시글 검색" placeholder="제목 · 내용 · 작성자" value={q} onSearch={setQ} />
+ * 검색 칸. 입력을 멈추면 바로 거르고(300ms), Enter 를 누르면 기다리지 않는다. 비우면 전체. role="search" 랜드마크.
+ *   <SearchBox label="글 검색" placeholder="제목, 내용, 작성자 검색" value={q} onSearch={setQ} />
  */
 export function SearchBox({ label, placeholder, value, onSearch, width }: { label: string; placeholder?: string; value: string; onSearch: (q: string) => void; width?: number }) {
   const id = useId()
   const [draft, setDraft] = useState(value)
+  /** 이 칸이 마지막으로 찾은 말. 바깥 값이 이것과 같으면 쓰던 글자(뒤의 빈칸 등)를 건드리지 않는다 */
+  const [sent, setSent] = useState(value)
   // 바깥에서 검색어가 바뀌면(탭 이동 · 초기화) 칸도 맞춘다 (렌더 중에 맞추기: effect 로 한 번 더 그리지 않게)
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
     setSeen(value)
-    setDraft(value)
+    if (value !== sent) {
+      setSent(value)
+      setDraft(value)
+    }
+  }
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+  const search = (text: string) => {
+    window.clearTimeout(timer.current)
+    const q = text.trim()
+    if (q === sent) return
+    setSent(q)
+    onSearch(q)
+  }
+  // 기다리는 동안 부모가 다시 그려도 늘 지금의 search 를 부르게
+  const latest = useRef(search)
+  useEffect(() => {
+    latest.current = search
+  })
+  const type = (text: string) => {
+    setDraft(text)
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => latest.current(text), SEARCH_DELAY_MS)
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    onSearch(draft.trim())
+    search(draft)
   }
   return (
     <form role="search" aria-label={label} className={s.search} onSubmit={submit}>
@@ -53,11 +79,8 @@ export function SearchBox({ label, placeholder, value, onSearch, width }: { labe
           {label}
         </label>
         <IconSearch className={s.searchIcon} />
-        <input id={id} type="search" className={s.searchInput} style={width ? { width } : undefined} placeholder={placeholder} value={draft} onChange={(e) => setDraft(e.target.value)} />
+        <input id={id} type="search" className={s.searchInput} style={width ? { width } : undefined} placeholder={placeholder} value={draft} onChange={(e) => type(e.target.value)} />
       </div>
-      <Button type="submit" variant="secondary">
-        검색
-      </Button>
     </form>
   )
 }
@@ -88,10 +111,10 @@ export function FilterTabs<V extends string>({ label, options, value, onChange }
 }
 
 /**
- * 선택 줄: 표에서 체크하면 나타나 'N개 선택됨' + 할 일(선택 삭제 · 결과 일괄 변경 …) + 선택 해제.
- * 바뀌면 화면 읽기가 개수를 읽는다.
+ * 선택 줄: 표에서 체크하면 거르기 줄 자리에 나타나 'N개 선택됨' + 할 일(글 N개 삭제하기 …) + 선택 해제.
+ * 바뀌면 화면 읽기가 개수를 읽는다. all: 이 쪽을 다 골랐을 때 '조건에 맞는 N개 모두 선택하기'.
  */
-export function BulkBar({ count, unit = '개', onClear, children }: { count: number; unit?: string; onClear: () => void; children: ReactNode }) {
+export function BulkBar({ count, unit = '개', onClear, all, children }: { count: number; unit?: string; onClear: () => void; all?: { total: number; busy?: boolean; onSelect: () => void }; children: ReactNode }) {
   if (count === 0) return null
   return (
     <div className={s.bulk} role="group" aria-label="선택한 항목에 할 일">
@@ -100,7 +123,13 @@ export function BulkBar({ count, unit = '개', onClear, children }: { count: num
         {unit} 선택됨
       </span>
       {children}
-      <Button variant="ghost" size="xs" onClick={onClear}>
+      {all && (
+        <Button variant="ghost" size="sm" className={s.bulkAll} busy={all.busy} onClick={all.onSelect}>
+          조건에 맞는 {formatNumber(all.total)}
+          {unit} 모두 선택하기
+        </Button>
+      )}
+      <Button variant="ghost" size="sm" className={s.bulkClear} onClick={onClear}>
         선택 해제
       </Button>
     </div>

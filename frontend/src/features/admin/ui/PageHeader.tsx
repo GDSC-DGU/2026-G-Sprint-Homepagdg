@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { IconArrowLeft } from './icons'
+import { IconChevron } from './icons'
 import { useAdminTitle } from './useAdminTitle'
 import s from './layout.module.css'
 
@@ -35,7 +35,7 @@ export function PageHeader({
       <div className={s.headerText}>
         {back && (
           <Link to={back.to} className={s.back}>
-            <IconArrowLeft />
+            <IconChevron dir="left" />
             {back.label}
           </Link>
         )}
@@ -102,5 +102,28 @@ export function EmptyState({ title, description, action }: { title: ReactNode; d
       {description && <p className={s.emptyDesc}>{description}</p>}
       {action && <div className={s.emptyAction}>{action}</div>}
     </div>
+  )
+}
+
+/** 이름과 값 한 줄. 값이 비면(null · false) 그 줄은 그리지 않는다 */
+export type Fact = readonly [label: string, value: ReactNode] | null | false | undefined
+
+/** 이름과 값 목록: <Facts items={[['작성자', '김민준 4기'], p.edited && ['마지막 수정', …]]} /> */
+export function Facts({ items }: { items: readonly Fact[] }) {
+  return (
+    <dl className={s.facts}>
+      {items.map(
+        (f) =>
+          f &&
+          f[1] !== null &&
+          f[1] !== undefined &&
+          f[1] !== false && (
+            <div key={f[0]} className={s.fact}>
+              <dt>{f[0]}</dt>
+              <dd>{f[1]}</dd>
+            </div>
+          ),
+      )}
+    </dl>
   )
 }

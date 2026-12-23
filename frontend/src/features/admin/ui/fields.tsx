@@ -1,5 +1,4 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { utf8Bytes } from '@/lib/text'
+import { forwardRef, useId, type CSSProperties, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import s from './controls.module.css'
 
 /**
@@ -58,27 +57,28 @@ function Label({ htmlFor, label, optional, hide }: { htmlFor: string; label: Rea
   )
 }
 
-/** 길이를 세는 단위: 글자 수(char) · UTF-8 바이트(byte, 게시판 API 의 제목 · 내용 제한) */
-type LimitUnit = 'char' | 'byte'
+/** 글자 수. 앞뒤 빈칸은 저장할 때 빠지므로 세지 않는다 (공개 글쓰기와 같다) */
+const measure = (value: unknown) => (typeof value === 'string' ? value.trim().length : 0)
 
-const measure = (value: unknown, unit: LimitUnit) => (typeof value === 'string' ? (unit === 'byte' ? utf8Bytes(value) : value.length) : 0)
+/** 한도를 넘겼으면 쓰는 중에도 '12자를 줄여 주세요.' */
+const overText = (length: number, limit: number | undefined) => (limit && length > limit ? `${(length - limit).toLocaleString()}자를 줄여 주세요.` : null)
 
-function Count({ id, length, limit, unit }: { id: string; length: number; limit: number; unit: LimitUnit }) {
+function Count({ id, length, limit }: { id: string; length: number; limit: number }) {
   return (
     <span id={id} className={`${s.count} ${length > limit ? s.countOver : ''}`}>
-      {length.toLocaleString()}/{limit.toLocaleString()}
-      {unit === 'byte' ? 'byte' : <span className="visually-hidden">자</span>}
+      {length.toLocaleString()} / {limit.toLocaleString()}자
     </span>
   )
 }
 
-type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 길이 한도 (넘으면 숫자가 빨갛게. 입력을 막지는 않는다) */ limit?: number; /** 기본 글자 수. 'byte' 면 UTF-8 바이트로 센다 */ limitUnit?: LimitUnit }
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className'> & FieldBase & { /** 글자 수 한도 (넘으면 숫자가 빨갛게, 몇 자를 줄일지 알린다. 입력을 막지는 않는다) */ limit?: number }
 
 /** 한 줄 입력. type 은 text · email · url · search · password · number … */
-export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error, required, optional, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextField({ label, help, error: given, required, optional, hideLabel, className, limit, id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
-  const length = measure(input.value, limitUnit)
+  const length = measure(input.value)
+  const error = given || overText(length, limit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
       <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
@@ -91,18 +91,19 @@ export const TextField = forwardRef<HTMLInputElement, InputProps>(function TextF
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
       />
-      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} unit={limitUnit} /> : undefined} />
+      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} /> : undefined} />
     </div>
   )
 })
 
-type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & FieldBase & { limit?: number; limitUnit?: LimitUnit }
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className'> & FieldBase & { limit?: number }
 
 /** 여러 줄 입력 (후기 200자, 게시글 내용 …) */
-export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error, required, optional, hideLabel, className, limit, limitUnit = 'char', id, 'aria-describedby': extraDesc, ...input }, ref) {
+export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextArea({ label, help, error: given, required, optional, hideLabel, className, limit, id, 'aria-describedby': extraDesc, ...input }, ref) {
   const auto = useId()
   const i = ids(id ?? auto)
-  const length = measure(input.value, limitUnit)
+  const length = measure(input.value)
+  const error = given || overText(length, limit)
   return (
     <div className={`${s.field} ${className ?? ''}`}>
       <Label htmlFor={i.input} label={label} optional={optional} hide={hideLabel} />
@@ -115,7 +116,7 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function 
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(i, help, error, !!limit, extraDesc)}
       />
-      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} unit={limitUnit} /> : undefined} />
+      <FieldText i={i} help={help} error={error} count={limit ? <Count id={i.count} length={length} limit={limit} /> : undefined} />
     </div>
   )
 })
@@ -218,7 +219,10 @@ export interface RadioOption<V extends string> {
   disabled?: boolean
 }
 
-/** 하나 고르기 (fieldset + legend). 관리 유형 · 공개 여부 · 질문 유형 */
+/**
+ * 하나 고르기 (fieldset + legend). look 으로 모양만 바꾼다 (모두 진짜 라디오):
+ * plain 줄글처럼 · cards 나란한 칸 (분류 · 관리 유형, columns 칸씩) · chips 짧은 칩 (기수)
+ */
 export function RadioGroup<V extends string>({
   legend,
   name,
@@ -229,6 +233,8 @@ export function RadioGroup<V extends string>({
   error,
   required,
   direction = 'row',
+  look = 'plain',
+  columns = 2,
   className,
 }: {
   legend: ReactNode
@@ -240,6 +246,9 @@ export function RadioGroup<V extends string>({
   error?: string | null
   required?: boolean
   direction?: 'row' | 'column'
+  look?: 'plain' | 'cards' | 'chips'
+  /** cards: 한 줄에 몇 칸 */
+  columns?: number
   className?: string
 }) {
   const i = ids(useId())
@@ -255,9 +264,9 @@ export function RadioGroup<V extends string>({
       <legend id={`${i.input}-legend`} className={s.label}>
         {legend}
       </legend>
-      <div className={`${s.options} ${direction === 'column' ? s.vertical : ''}`}>
+      <div className={look === 'cards' ? s.cards : look === 'chips' ? s.chips : `${s.options} ${direction === 'column' ? s.vertical : ''}`} style={look === 'cards' ? ({ '--cols': columns } as CSSProperties) : undefined}>
         {options.map((o) => (
-          <label key={o.value} className={s.check}>
+          <label key={o.value} className={look === 'cards' ? s.card : look === 'chips' ? s.chip : s.check}>
             <input type="radio" name={name} value={o.value} checked={value === o.value} disabled={o.disabled} onChange={() => onChange(o.value)} />
             <span>
               {o.label}

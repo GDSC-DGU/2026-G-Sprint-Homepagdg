@@ -6,22 +6,22 @@ import type { AuditStamp } from '../common/types'
 import type { ContentsRepository } from './repository'
 import type { HomeImage, Review, ReviewCreate } from './types'
 
-/** 홈 활동 사진 최대 장 수 (API-OPS-003 409 IMAGE_LIMIT_EXCEEDED) */
+/** 홈 사진 최대 장 수 (API-OPS-003 409 IMAGE_LIMIT_EXCEEDED) */
 export const HOME_IMAGE_MAX = 8
-/** 홈 활동 사진 최소 장 수 (API-OPS-004 409 LAST_IMAGE_REQUIRED) */
+/** 홈 사진 최소 장 수 (API-OPS-004 409 LAST_IMAGE_REQUIRED) */
 export const HOME_IMAGE_MIN = 1
 /** 후기 최대 글자 수 (API-OPS-006 · 007) */
 export const REVIEW_CONTENT_MAX = 200
 
-/** 리뷰 칸 확인 (API-OPS-006 · 007): 기수 · 이름 · 파트 · 후기 필수, 후기 200자 이하. 보낸 칸만 본다 (PATCH) */
+/** 후기 칸 확인 (API-OPS-006 · 007): 기수 · 이름 · 파트 · 후기 필수, 후기 200자 이하. 보낸 칸만 본다 (PATCH) */
 export function validateReviewFields(input: Partial<Pick<ReviewCreate, 'cohort' | 'name' | 'part' | 'content'>>): Record<string, string> {
   const e: Record<string, string> = {}
-  if ('cohort' in input && !(Number.isInteger(input.cohort) && input.cohort! >= 1)) e.cohort = '기수를 골라 주세요.'
+  if ('cohort' in input && !(Number.isInteger(input.cohort) && input.cohort! >= 1)) e.cohort = '기수를 선택해 주세요.'
   if ('name' in input && !input.name?.trim()) e.name = '이름을 입력해 주세요.'
-  if ('part' in input && !input.part?.trim()) e.part = '트랙 / 파트를 입력해 주세요.'
+  if ('part' in input && !input.part?.trim()) e.part = '파트를 입력해 주세요.'
   if ('content' in input) {
     if (!input.content?.trim()) e.content = '후기를 입력해 주세요.'
-    else if (input.content.trim().length > REVIEW_CONTENT_MAX) e.content = `후기는 ${REVIEW_CONTENT_MAX}자 이하로 입력해 주세요.`
+    else if (input.content.trim().length > REVIEW_CONTENT_MAX) e.content = `후기를 ${REVIEW_CONTENT_MAX}자 이내로 입력해 주세요.`
   }
   return e
 }
@@ -74,13 +74,13 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
     currentRecruitment: () =>
       respond(() => {
         const newest = [...ctx.store.get('recruit').rounds].sort((a, b) => b.recruitment.cohort - a.recruitment.cohort)[0]?.recruitment
-        return newest ? { rid: newest.rid, cohort: newest.cohort, title: newest.title } : null
+        return newest ? { rid: newest.rid, cohort: newest.cohort, title: newest.title, applyStartAt: newest.applyStartAt, applyEndAt: newest.applyEndAt } : null
       }),
 
     addImage: (file) =>
       respond(() => {
         const s = stamp()
-        if (state().images.length >= HOME_IMAGE_MAX) throw new AdminRepoError('CONFLICT', `사진은 최대 ${HOME_IMAGE_MAX}장까지 올릴 수 있습니다.`)
+        if (state().images.length >= HOME_IMAGE_MAX) throw new AdminRepoError('CONFLICT', `사진은 ${HOME_IMAGE_MAX}장까지 추가할 수 있습니다.`)
         const imageUrl = keep(file, FILE_RULES.homeImage)
         const images = ordered([...state().images, { imageId: newId('img'), imageUrl }])
         ctx.store.set('contents', (c) => ({ ...c, images, lastModified: { ...c.lastModified, images: s } }))
@@ -93,7 +93,7 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
         const current = state().images
         // 지금 있는 사진을 빠짐없이 한 번씩 (다른 사람이 그사이 바꿨으면 다시 불러오게)
         const same = imageIds.length === current.length && new Set(imageIds).size === imageIds.length && current.every((i) => imageIds.includes(i.imageId))
-        if (!same) throw new AdminRepoError('CONFLICT', '그사이 사진 목록이 바뀌었습니다. 새로 불러온 뒤 다시 바꿔 주세요.')
+        if (!same) throw new AdminRepoError('CONFLICT', '그사이 사진 목록이 바뀌었습니다. 새로 고침한 뒤 다시 바꿔 주세요.')
         ctx.store.set('contents', (c) => {
           const byId = new Map(c.images.map((i) => [i.imageId, i]))
           return { ...c, images: ordered(imageIds.map((id) => byId.get(id)!)), lastModified: { ...c.lastModified, images: s } }
@@ -105,7 +105,7 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
         const s = stamp()
         const target = state().images.find((i) => i.imageId === imageId)
         if (!target) throw new AdminRepoError('NOT_FOUND', '사진을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.')
-        if (state().images.length <= HOME_IMAGE_MIN) throw new AdminRepoError('CONFLICT', '사진은 최소 1장은 남겨야 합니다.')
+        if (state().images.length <= HOME_IMAGE_MIN) throw new AdminRepoError('CONFLICT', '사진은 한 장 이상 있어야 합니다. 다른 사진을 추가한 뒤 삭제해 주세요.')
         ctx.store.set('contents', (c) => ({ ...c, images: ordered(c.images.filter((i) => i.imageId !== imageId)), lastModified: { ...c.lastModified, images: s } }))
         discard(target.imageUrl)
       }),
@@ -128,7 +128,7 @@ export function createMockContentsRepository(ctx: MockContext): ContentsReposito
         if (!Object.keys(fields).length && !photo && !removePhoto) throw new AdminRepoError('VALIDATION', '바꾼 내용이 없습니다.')
         invalid(validateReviewFields(fields))
         const prev = state().reviews.find((r) => r.reviewId === reviewId)
-        if (!prev) throw new AdminRepoError('NOT_FOUND', '리뷰를 찾을 수 없습니다.')
+        if (!prev) throw new AdminRepoError('NOT_FOUND', '후기를 찾을 수 없습니다.')
         const photoUrl = photo ? keep(photo, FILE_RULES.reviewPhoto) : removePhoto ? null : prev.photoUrl
         const next: Review = {
           ...prev,

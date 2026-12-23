@@ -6,17 +6,23 @@
 .wrap {
   min-width: 0;
 }
-.scroll {
-  /* position: 안의 화면 읽기 전용 글자(absolute)도 이 상자에서 잘리게 (아니면 페이지가 가로로 넘친다) */
-  position: relative;
+.frame {
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--paper);
+  overflow: hidden;
+}
+.scroll {
+  /* position: 안의 화면 읽기 전용 글자(absolute)도 이 상자에서 잘리게 (아니면 페이지가 가로로 넘친다) */
+  position: relative;
   overflow-x: auto;
 }
-.scroll.bare {
-  border: 0;
-  border-radius: 0;
+.scroll:focus-visible {
+  outline-offset: -2px;
+}
+/* 비었을 때: 표 대신 윗선 하나와 안내 */
+.nothing {
+  border-top: 1px solid var(--line);
 }
 .table {
   width: 100%;
@@ -25,6 +31,13 @@
   font: 500 15px/22px var(--font-kr);
   color: var(--ink-900);
   font-variant-numeric: tabular-nums;
+}
+.table.fixed {
+  table-layout: fixed;
+}
+.table.fixed :is(th, td):not(.selectCell) {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .caption {
   padding: 14px 20px;
@@ -91,6 +104,12 @@
 .row[data-selected='true'] > * {
   background: var(--adm-select);
 }
+.row[data-open='true'] > * {
+  background: var(--subtle);
+}
+.row[data-click] {
+  cursor: pointer;
+}
 .sortButton {
   display: inline-flex;
   align-items: center;
@@ -143,6 +162,141 @@
   }
 }
 
+/* ── 이름 칸: 글자처럼 보이는 버튼 ── */
+.rowTitle {
+  display: grid;
+  min-width: 0;
+}
+.rowTitleButton {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 15px/36px var(--font-kr);
+  color: var(--ink-900);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rowTitleButton[data-light] {
+  font-weight: 500;
+}
+.rowTitleButton:focus-visible {
+  outline-offset: -2px;
+}
+.rowSub {
+  overflow: hidden;
+  margin-top: -6px;
+  padding-bottom: 4px;
+  font: 500 14px/20px var(--font-kr);
+  color: var(--ink-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 폰: 표 대신 한 줄씩 ── */
+.phoneList {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.phoneBusy {
+  opacity: 0.55;
+}
+.phoneRow {
+  border-bottom: 1px solid var(--line);
+}
+.phoneMain {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+button.phoneMain {
+  cursor: pointer;
+}
+.phoneMain > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-500);
+}
+.phoneText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.phoneTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font: 700 16px/24px var(--font-kr);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.phoneSub {
+  overflow: hidden;
+  font: 500 15px/22px var(--font-kr);
+  color: var(--ink-500);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.phoneActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+
+/* ── 표 맨 아래 줄 ── */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 52px;
+  padding: 7px 12px 8px 20px;
+  border-top: 1px solid var(--line);
+}
+.phoneList + .pager {
+  padding-inline: 0;
+  border-top: 0;
+}
+.range {
+  margin-right: auto;
+  font: 500 14px/22px var(--font-kr);
+  color: var(--ink-700);
+  font-variant-numeric: tabular-nums;
+}
+.pageSize {
+  appearance: none;
+  width: 140px;
+  height: 36px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 10px center / 18px no-repeat;
+  font: 500 15px/1.2 var(--font-kr);
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
 /* ── 페이지 나누기 ── */
 .pagination {
   display: flex;
@@ -186,5 +340,12 @@
 @media (hover: hover) {
   .page:hover:not(:disabled, [aria-current='page']) {
     background: var(--subtle);
+  }
+}
+
+/* 폰에서는 한 쪽에 볼 개수를 고르지 않는다 (쪽 번호와 한 줄에) */
+@media (max-width: 767px) {
+  .pageSize {
+    display: none;
   }
 }

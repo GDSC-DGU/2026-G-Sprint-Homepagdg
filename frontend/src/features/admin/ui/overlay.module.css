@@ -34,6 +34,28 @@
 .xl {
   --dialog-w: 960px;
 }
+/* 옆 판: 오른쪽 끝에 붙어 화면 높이를 다 쓴다 */
+.side {
+  --dialog-w: 560px;
+  width: min(var(--dialog-w), 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-radius: 0;
+}
+.side[open] {
+  animation-name: side-in;
+}
+@keyframes side-in {
+  from {
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+/* 옆 판 위에 묻는 팝업이 겹치면 어두운 막은 한 겹만 */
+:global(body):has(.sm[open]) .side::backdrop {
+  background: transparent;
+}
 @keyframes dialog-in {
   from {
     opacity: 0;
@@ -103,6 +125,32 @@
 .sm .body {
   padding-bottom: 0;
 }
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.items li {
+  overflow: hidden;
+  padding: 6px 0;
+  font: 500 15px/22px var(--font-kr);
+  color: var(--ink-700);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.side .head {
+  padding: 20px 20px 12px 28px;
+}
+.side .title {
+  padding: 6px 0;
+  word-break: keep-all;
+}
+.side .close {
+  margin: 0;
+}
+.side .body {
+  padding: 8px 28px 28px;
+}
 @media (hover: hover) {
   .close:hover {
     background: var(--subtle);
@@ -138,7 +186,7 @@
   pointer-events: auto;
   animation: toast-in var(--dur-open) var(--ease-out);
 }
-.toast[data-tone='error'] {
+.toast[data-button] {
   padding-right: 12px;
 }
 .toast button {
@@ -169,11 +217,23 @@
     margin: auto 0 0;
     border-radius: 24px 24px 0 0;
   }
+  .side {
+    height: auto;
+  }
+  .side[open] {
+    animation-name: dialog-in;
+  }
   .head,
   .body {
     padding-inline: 20px;
   }
   .foot {
+    padding-inline: 20px;
+  }
+  .side .head {
+    padding: 16px 12px 8px 20px;
+  }
+  .side .body {
     padding-inline: 20px;
   }
   .sm .foot {

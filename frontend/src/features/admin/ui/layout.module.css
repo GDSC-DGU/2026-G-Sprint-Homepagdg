@@ -26,6 +26,10 @@
   color: var(--ink-700);
   text-decoration: none;
 }
+.back svg {
+  width: 18px;
+  height: 18px;
+}
 .title {
   font: 700 28px/38px var(--font-kr);
   letter-spacing: -0.02em;
@@ -93,6 +97,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
+  min-height: 48px;
   margin-bottom: 12px;
 }
 .toolbarStart,
@@ -195,13 +200,23 @@
   align-items: center;
   gap: 8px;
   min-height: 48px;
+  margin-bottom: 12px;
   padding: 6px 6px 6px 18px;
   border-radius: 12px;
   background: var(--orange-soft);
 }
+.toolbar .bulk {
+  margin-bottom: 0;
+}
 .bulkCount {
   margin-right: 8px;
   font-weight: 700;
+}
+.bulk .bulkAll {
+  color: var(--orange-text);
+}
+.bulk .bulkClear {
+  margin-left: auto;
 }
 
 /* ── 탭 (화면 안 영역 바꾸기 · 주소가 다른 탭) ── */
@@ -232,6 +247,12 @@
 .tab[aria-current='page'] {
   border-bottom-color: var(--ink-900);
   color: var(--ink-900);
+}
+.tabCount {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
 }
 .tab:focus-visible {
   outline-offset: -2px;
@@ -270,6 +291,26 @@
 .badge[data-tone='locked'] {
   background: var(--ink-900);
   color: var(--white);
+}
+
+/* ── 이름과 값 (글 · 소식 자세히, 포스터) ── */
+.facts {
+  margin: 0;
+}
+.fact {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+}
+.fact dt {
+  flex: 0 0 104px;
+  color: var(--ink-500);
+}
+.fact dd {
+  min-width: 0;
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* ── 빈 상태 ── */

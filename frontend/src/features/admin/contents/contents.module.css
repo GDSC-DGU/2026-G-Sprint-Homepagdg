@@ -1,37 +1,18 @@
 /*
- * 홈페이지 콘텐츠 관리 (P-ACT-01 · 02): 세 영역(소개 이미지 · 리뷰 · 모집 포스터)을 판(Panel)으로 나눈다.
+ * 사진과 포스터 (P-ACT-01) · 활동 후기 (P-ACT-03, 추가와 수정 P-ACT-02).
  */
-.stack {
+.panels {
   display: grid;
   gap: 24px;
 }
 .note {
-  font: 400 14px/20px var(--font-kr);
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
-}
-.panelNote {
-  margin-bottom: 16px;
-}
-/* 표를 꽉 채운 판(flush) 안의 안내 줄 */
-.flushNote {
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.metaNum {
-  font-family: var(--font-num);
+  word-break: keep-all;
 }
 .alert {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 16px;
-  font: 500 14px/20px var(--font-kr);
+  font: 700 14px/21px var(--font-kr);
   color: var(--adm-danger-ink);
-}
-.alert svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--adm-danger);
 }
 .skeleton {
   display: grid;
@@ -44,47 +25,33 @@
   border-radius: 6px;
   background: var(--field);
 }
-.loadError {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  font: 500 15px/22px var(--font-kr);
-  color: var(--adm-danger-ink);
-}
 
-/* ── 홈 소개 이미지: 순서대로 카드 (왼쪽 위부터 = 슬라이드 순서) ── */
+/* ── 홈 사진: 왼쪽 위부터 넘어가는 순서 ── */
 .images {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 16px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
 }
 .images:focus {
   outline: none;
 }
-.images:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-  border-radius: 12px;
+.note + .alert {
+  margin-top: 12px;
 }
 .imageCard {
   display: grid;
   align-content: start;
-  gap: 10px;
+  gap: 4px;
   min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
 }
 .media {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--field);
 }
 .media img {
@@ -97,27 +64,20 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  display: inline-grid;
+  display: grid;
   place-items: center;
-  min-width: 28px;
-  height: 28px;
-  padding: 0 8px;
+  min-width: 26px;
+  height: 26px;
   border-radius: 8px;
   background: var(--ink-900);
-  font: 600 14px/1 var(--font-num);
-  color: #fff;
-}
-.imageName {
-  overflow: hidden;
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-700);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: 700 14px/1 var(--font-kr);
+  color: var(--white);
 }
 .imageActions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
+  margin-inline: -8px;
 }
 .imageActions > :last-child {
   margin-left: auto;
@@ -125,38 +85,79 @@
 .uploadingCard {
   display: grid;
   place-items: center;
-  gap: 8px;
-  min-height: 160px;
-  border: 1px dashed var(--line-strong);
+  align-self: start;
+  aspect-ratio: 16 / 9;
+  border: 1px dashed var(--input-line);
   border-radius: 12px;
-  font: 500 14px/20px var(--font-kr);
   color: var(--ink-700);
 }
+.count {
+  margin-top: 20px;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
+}
 
-/* ── 리뷰 ── */
-/* 삭제 뒤 초점이 가는 자리 (지운 행의 버튼이 사라지므로) */
-.focusBox {
-  /* 판(flush) 아래 둥근 모서리 안으로 표의 흰 바탕을 잘라 넣는다 (모서리 선이 가려지지 않게) */
+/* ── 모집 포스터 ── */
+.poster {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+.posterMedia {
   overflow: hidden;
-  border-radius: 0 0 calc(var(--r-card) - 1px) calc(var(--r-card) - 1px);
-}
-.focusBox:focus {
-  outline: none;
-}
-.focusBox:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-.avatar {
-  display: block;
-  width: 40px;
-  height: 40px;
-  overflow: hidden;
-  border-radius: 50%;
+  border-radius: 12px;
   background: var(--field);
 }
-.avatar img,
-.avatar svg {
+.posterMedia img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.posterMedia[data-empty] {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  border: 1px dashed var(--input-line);
+  background: none;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
+}
+.posterText {
+  display: grid;
+  gap: 16px;
+}
+
+/* ── 활동 후기 목록 ── */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.personText {
+  display: grid;
+  min-width: 0;
+}
+.name,
+.sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sub {
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
+}
+.avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--adm-off);
+}
+.avatar img {
   display: block;
   width: 100%;
   height: 100%;
@@ -168,161 +169,87 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  max-width: 40em;
-  font: 400 14px/21px var(--font-kr);
   color: var(--ink-700);
+  word-break: keep-all;
 }
-.stack {
-  display: grid;
-  gap: 2px;
-}
-.sub {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.nowrap {
-  white-space: nowrap;
+.phoneText {
+  flex: 1 0 100%;
+  color: var(--ink-700);
+  word-break: keep-all;
 }
 
-/* ── 모집 포스터 ── */
-.poster {
+/* ── 후기 추가 · 수정 (오른쪽 판) ── */
+.form {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
+  gap: 28px;
 }
-.posterMedia {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--field);
+.label {
+  font: 700 15px/22px var(--font-kr);
 }
-.posterMedia img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.posterEmpty {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 4 / 5;
-  padding: 16px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
-  font: 500 14px/20px var(--font-kr);
+.optional {
+  margin-left: 2px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink-500);
-  text-align: center;
 }
-.facts {
-  display: grid;
-  gap: 8px;
-  font: 400 15px/24px var(--font-kr);
-  color: var(--ink-700);
-}
-.facts li {
-  position: relative;
-  padding-left: 14px;
-}
-.facts li::before {
-  content: '';
-  position: absolute;
-  top: 11px;
-  left: 0;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--ink-500);
-}
-
-/* ── 리뷰 팝업: 원형 사진 고르기 (F-OPS-001) ── */
 .photoField {
   display: grid;
   gap: 8px;
 }
-.photoLabel {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.optional {
-  font: 500 13px/20px var(--font-kr);
-  color: var(--ink-500);
-}
 .photoRow {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 4px;
 }
 .photoBig {
+  display: grid;
   flex: none;
-  width: 88px;
-  height: 88px;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-right: 12px;
   overflow: hidden;
-  border: 1px solid var(--line);
   border-radius: 50%;
-  background: var(--field);
+  background: var(--adm-off);
+  color: var(--ink-500);
 }
-.photoBig img,
-.photoBig svg {
+.photoBig img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.photoSide {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.photoButtons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.fieldHelp {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.fieldError {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font: 500 14px/20px var(--font-kr);
-  color: var(--adm-danger-ink);
-}
-.fieldError svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--adm-danger);
-}
-.dialogForm {
-  display: grid;
-  gap: 20px;
+.photoBig svg {
+  width: 28px;
+  height: 28px;
 }
 .row2 {
   display: grid;
-  grid-template-columns: 160px minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
-.consent {
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--field);
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
 
+@media (max-width: 1023px) {
+  .images {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 767px) {
+  .images {
+    gap: 16px 12px;
+  }
+  .imageActions {
+    margin-inline: -6px;
+  }
   .poster {
     grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
   }
-  .posterMedia,
-  .posterEmpty {
-    max-width: 240px;
+  .posterMedia {
+    max-width: 208px;
   }
   .row2 {
     grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
 }

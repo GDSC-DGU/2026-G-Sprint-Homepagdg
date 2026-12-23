@@ -42,7 +42,7 @@ describe('메뉴 · 주소 권한 (F-ACM-003)', () => {
     expect(ADMIN_MENU.map((m) => m.label)).toEqual(['대시보드', '게시판', '홈페이지', '모집', '계정'])
     expect(ADMIN_MENU.filter(isGroup).map((g) => g.children.map((c) => c.label))).toEqual([
       ['팀원 찾기', '소식'],
-      ['프로젝트', '사진과 후기'],
+      ['프로젝트', '사진과 포스터', '활동 후기'],
       ['모집 회차', '지원서 질문', '평가 기준', '지원자', '메일 문구'],
       ['사용자', '변경 이력'],
     ])

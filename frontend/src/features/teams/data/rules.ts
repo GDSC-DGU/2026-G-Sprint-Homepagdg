@@ -169,14 +169,6 @@ export function pageWindow(page: number, pageCount: number, size = 5): number[] 
   return Array.from({ length: n }, (_, i) => start + i)
 }
 
-/** 마감까지 남은 날: '오늘 마감' · 'D-3'. 마감된 글은 null (관리자 목록. 공개 화면은 dueBadge) */
-export function deadlineLabel(endDate: Ymd, status: RecruitStatus, today: Ymd): string | null {
-  if (status === '마감') return null
-  const n = daysUntil(endDate, today)
-  if (n < 0) return null
-  return n === 0 ? '오늘 마감' : `D-${n}`
-}
-
 /** 마감 임박 (3일 안) */
 export const closingSoon = (endDate: Ymd, status: RecruitStatus, today: Ymd) => status === '모집중' && daysUntil(endDate, today) >= 0 && daysUntil(endDate, today) <= 3
 

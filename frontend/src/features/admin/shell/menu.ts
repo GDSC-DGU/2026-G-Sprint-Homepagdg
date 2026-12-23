@@ -11,7 +11,7 @@ export interface MenuLink {
   label: string
   to: string
   area: AdminArea
-  /** 이 주소에서만 강조 (다른 메뉴 주소의 앞부분인 것: 대시보드 · 지원서 질문 · 사용자) */
+  /** 이 주소에서만 강조 (다른 메뉴 주소의 앞부분인 것: 대시보드 · 사진과 포스터 · 지원서 질문 · 사용자) */
   end?: boolean
 }
 
@@ -37,7 +37,8 @@ export const ADMIN_MENU: readonly MenuItem[] = [
     label: '홈페이지',
     children: [
       { label: '프로젝트', to: adminPath.projects, area: 'projects' },
-      { label: '사진과 후기', to: adminPath.contents, area: 'contents' },
+      { label: '사진과 포스터', to: adminPath.photos, area: 'contents', end: true },
+      { label: '활동 후기', to: adminPath.reviews, area: 'contents' },
     ],
   },
   {
