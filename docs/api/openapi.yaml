@@ -441,6 +441,11 @@ paths:
         초대 링크 검증 · 연결 대상 이름, 학번 조회
 
         **API ID**: `API-AUTH-004` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
+
+        **백엔드 개발 기준(프론트엔드 합의 대기)**
+
+        - 초대 메일의 링크는 `{frontendBaseUrl}/invite#invitationToken=<초대 토큰>` 형식으로 생성합니다. `frontendBaseUrl`은 개발 · 운영 환경의 프론트엔드 주소입니다.
+        - 프론트엔드는 URL fragment에서 `invitationToken`을 읽어 메모리에 보관하고 주소창에서 토큰을 제거합니다. 이 API의 JSON 본문으로 `invitationToken`을 보내 연결 대상을 조회합니다. 토큰은 브라우저 영구 저장소나 로그에 남기지 않습니다.
       security: []
       responses:
         '200':
@@ -538,6 +543,8 @@ paths:
         Google 계정 연결 후 로그인
 
         **API ID**: `API-AUTH-005` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
+
+        - AUTH-004에서 검증한 초대 토큰과 Google 로그인에서 발급받은 `idToken`을 함께 JSON 본문으로 전달합니다.
       security: []
       responses:
         '200':
@@ -1098,6 +1105,7 @@ paths:
               properties:
                 name:
                   type: string
+                  minLength: 1
                 studentId:
                   type: string
                   pattern: '^[0-9]{10}$'
@@ -1108,6 +1116,7 @@ paths:
                   enum: [ADMIN, GENERAL]
                 cohort:
                   type: integer
+                  minimum: 1
             example:
               name: 홍길동
               studentId: '2022111944'
@@ -1121,11 +1130,11 @@ paths:
 
         **상세 규칙**
 
-        - 모든 항목 필수
-        - 학번은 숫자 10자리, 관리 유형은 `ADMIN` / `GENERAL`
-        - 등록 이메일은 앞뒤 공백을 제거하고 소문자로 정규화합니다. 기존 회원(비활성 회원 포함)과 학번 또는 등록 이메일이 같으면 `409`를 반환합니다. Google 계정 이메일(`googleEmail`)은 별도 필드입니다.
+        - 모든 항목 필수. 이름은 공백만 입력할 수 없으며 앞뒤 공백을 제거합니다.
+        - 학번은 공백 없는 숫자 10자리 문자열, 관리 유형은 `ADMIN` / `GENERAL`, 기수는 1 이상의 정수입니다. 잘못된 JSON 타입은 자동 변환하지 않고 `400`을 반환합니다.
+        - 등록 이메일은 앞뒤 공백을 제거하고 소문자로 정규화한 뒤 이메일 형식과 254자 이하인지 검사합니다. 기존 회원(비활성 회원 포함)과 학번 또는 등록 이메일이 같으면 `409`를 반환합니다. Google 계정 이메일(`googleEmail`)은 별도 필드입니다.
         - 회원과 학번 · 이메일 중복 방지 키를 같은 Firestore 트랜잭션에서 생성합니다. RCT-027도 이 회원 생성 · 초대 로직을 재사용합니다.
-        - 초대 메일은 회원 등록이 커밋된 뒤 공통 메일 발송 기능으로 발송하고, 발송 상태(`PENDING`, `SENT`, `FAILED`, `UNKNOWN`)를 DB에 기록합니다.
+        - 초대 메일은 회원 등록이 커밋된 뒤 공통 메일 발송 기능으로 발송하고, 발송 상태(`PENDING`, `SENT`, `FAILED`, `UNKNOWN`)를 DB에 기록합니다. 초대 링크 형식은 AUTH-004의 백엔드 개발 기준을 따릅니다(프론트엔드 합의 대기).
       security:
         - accessToken: []
       responses:

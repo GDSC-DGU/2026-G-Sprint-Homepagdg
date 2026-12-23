@@ -2,6 +2,7 @@ package com.gdgocdgu.homepage.recruit;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
+import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
 import com.gdgocdgu.homepage.recruit.SubmitApplicationRequest.AnswerRequest;
 import com.gdgocdgu.homepage.recruit.SubmitApplicationRequest.ApplicantRequest;
 import java.net.URI;
@@ -42,8 +43,8 @@ final class ApplicationValidator {
         String name = requiredText(applicant.name(), NAME_MAX_LENGTH);
         String major = requiredText(applicant.major(), MAJOR_MAX_LENGTH);
         String phone = requiredText(applicant.phone(), PHONE_MAX_LENGTH);
-        String studentId = ApplicantNormalizer.studentId(applicant.studentId());
-        String email = ApplicantNormalizer.email(applicant.email());
+        String studentId = IdentityNormalizer.studentId(applicant.studentId());
+        String email = IdentityNormalizer.email(applicant.email());
         if (studentId == null || email == null) {
             throw invalid();
         }

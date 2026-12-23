@@ -1,5 +1,6 @@
 package com.gdgocdgu.homepage.recruit.criteria;
 
+import com.gdgocdgu.homepage.common.validation.StrictIntegerDeserializer;
 import java.util.List;
 import tools.jackson.databind.annotation.JsonDeserialize;
 

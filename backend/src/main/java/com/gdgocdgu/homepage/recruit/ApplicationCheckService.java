@@ -2,6 +2,7 @@ package com.gdgocdgu.homepage.recruit;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
+import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -33,7 +34,7 @@ public class ApplicationCheckService {
     }
 
     private static String normalizeStudentId(String studentId) {
-        String normalized = ApplicantNormalizer.studentId(studentId);
+        String normalized = IdentityNormalizer.studentId(studentId);
         if (normalized == null) {
             throw new ApiException(CommonErrorCode.VALIDATION_FAILED, "학번 형식이 올바르지 않습니다.");
         }
