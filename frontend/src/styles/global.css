@@ -211,6 +211,43 @@ img {
 }
 
 /*
+ * ── 화면 첫머리 (2026-12-23 새 디자인) ──
+ * .page-top 안에 .page-title(64)과 .page-lead(21). 모두 가운데. 안의 span 하나가 한 줄 (폰의 .page-title 은 폭에 맞춰 더 나뉜다)
+ */
+.page-top {
+  padding-top: 72px;
+  text-align: center;
+}
+.page-title {
+  font: var(--h-64);
+  letter-spacing: var(--ls-64);
+}
+.page-lead {
+  margin-top: 22px;
+  font: 500 21px/33px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+}
+.page-title > span,
+.page-lead > span {
+  display: block;
+}
+@media (max-width: 767px) {
+  .page-top {
+    padding-top: 44px;
+  }
+  .page-title {
+    font-size: 36px;
+    line-height: 1.3;
+  }
+  .page-lead {
+    margin-top: 16px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+
+/*
  * ── 구역 (2026-12-23 새 디자인) ──
  * .band: 구역 하나. 위아래 104 (폰 76). .band.soft 는 옅은 회색 면. 흰 면과 번갈아 쓴다.
  * .band-head: 구역 머리. 제목(.band-title 46)과 한 줄(.band-sub). 넓은 화면은 가운데, 폰은 왼쪽.

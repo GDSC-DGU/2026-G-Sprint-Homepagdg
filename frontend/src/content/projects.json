@@ -306,6 +306,7 @@
     {
       "id": "ecofont",
       "name": "Eco-Font",
+      "tagline": "폰트를 올리면 잉크를 덜 쓰는 폰트로 바꿔 줍니다.",
       "summary": "올린 폰트를 잉크를 덜 쓰는 에코폰트로 바꿔 주는 웹 플랫폼입니다. 소수민족 언어까지 모든 언어의 글자를 다루는 것을 목표로 합니다.",
       "program": "Solution Challenge 2026",
       "year": 2026,
@@ -440,6 +441,7 @@
     {
       "id": "greenap",
       "name": "Greenap",
+      "tagline": "친환경 챌린지에 참여하며 디지털 탄소 발자국을 줄입니다.",
       "summary": "친환경 챌린지에 참여하며 디지털 탄소 발자국을 줄이는 앱입니다.",
       "program": "Solution Challenge 2025",
       "year": 2025,
@@ -675,6 +677,7 @@
     {
       "id": "tigo",
       "name": "Tigo",
+      "tagline": "여정을 챗봇과 애니메이션이 있는 이야기로 바꿔 줍니다.",
       "summary": "Gemini 라이브 챗봇과 Rive 애니메이션으로 여정을 이야기로 바꿔 주는 서비스입니다.",
       "program": "Solution Challenge 2025",
       "year": 2025,
@@ -768,6 +771,7 @@
     {
       "id": "circulo",
       "name": "Circulo",
+      "tagline": "포장 용기를 재사용하면 포인트로 보상합니다.",
       "summary": "가게와 개인을 이어 포장 용기를 다시 쓰게 하고 포인트로 보상하는 플랫폼입니다.",
       "program": "Solution Challenge 2025",
       "year": 2025,
@@ -871,6 +875,7 @@
     {
       "id": "earlips",
       "name": "Earlips",
+      "tagline": "청각장애인의 발음 연습을 돕습니다.",
       "summary": "청각장애인을 위한 발음 연습 앱입니다. 발음을 글자와 진동으로 보여 주고, AI가 고칠 부분을 짚어 줍니다.",
       "program": "Solution Challenge 2024",
       "year": 2024,
@@ -1002,6 +1007,7 @@
     {
       "id": "wave",
       "name": "Wave",
+      "tagline": "분쟁 지역 소식을 지도와 뉴스로 전하고 기부를 연결합니다.",
       "summary": "분쟁 지역 소식을 실시간 지도와 뉴스로 보여 주고 기부로 이어 주는 앱입니다.",
       "program": "Solution Challenge 2024",
       "year": 2024,
@@ -1155,6 +1161,7 @@
     {
       "id": "ifu",
       "name": "IFU",
+      "tagline": "경계선 지능인이 결정을 내릴 때 쉬운 말로 도와줍니다.",
       "summary": "경계선 지능인이 결정을 내리거나 할 일을 정할 때 AI 챗봇이 쉬운 말로 도와주고, 경계선 지능을 알기 쉽게 소개하는 앱입니다.",
       "program": "Solution Challenge 2024",
       "year": 2024,

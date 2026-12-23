@@ -26,7 +26,7 @@ export const PLACES: readonly Place[] = [
     sub: '동아리 소개',
     path: '/about',
     color: '#4285f4',
-    description: '매주 화요일 18:00에 모입니다. 다가오는 일정과 2기부터 연 행사 기록을 볼 수 있습니다.',
+    description: '매주 화요일 18:00에 모입니다. 다가오는 일정과 기수별 활동을 볼 수 있습니다.',
     footprint: { x: 0.9, y: 0.9, w: 3.4, d: 3.0, h: 1.5, door: 'R', roof: 'screen', pinGap: 0.75 },
   },
   {

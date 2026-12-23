@@ -2,15 +2,16 @@ import { PLACE_BY_ID } from '@/config/places'
 import { EVENTS } from '@/content'
 import type { ScheduleEvent, SearchHit } from '@/domain/types'
 import { seminarHref } from '@/features/pages/archive/seminars'
+import { DAYS_PARAM } from '@/features/pages/community/about'
 
 /**
  * 검색 결과 id → 그 항목이 바로 보이는 주소 (QA 2026-11-05: 장소 페이지 맨 위로만 가던 것을 고침).
  * - 'project-<id>' → 아카이브 자세히 보기 창
  * - 'seminar-<id>' → 아카이브 세미나의 그 기수 탭에서 그 제목으로 찾은 화면 (기수는 meta '2025.04.03 · 2기 · 발표자' 에서)
  * - 'faq-<id>' → 지원 안내의 그 질문 (답이 펼쳐진다)
- * - 'event-<id>' → 소개: 다가오는 일정이면 #upcoming, 지난 행사면 그 기수의 기수별 기록
+ * - 'event-<id>' → 다가오는 일정이면 소개의 일정, 지난 일정은 공개 행사 페이지(사이트 밖, 새 창). 행사 페이지가 없으면 소개의 지난 일정
  */
-export function targetOf(doc: Pick<SearchHit['doc'], 'id' | 'title' | 'meta'>, today: string, events: readonly Pick<ScheduleEvent, 'id' | 'date' | 'endDate' | 'generation'>[] = EVENTS): string | undefined {
+export function targetOf(doc: Pick<SearchHit['doc'], 'id' | 'title' | 'meta'>, today: string, events: readonly Pick<ScheduleEvent, 'id' | 'date' | 'endDate' | 'url'>[] = EVENTS): string | undefined {
   const archive = PLACE_BY_ID.projects.path
   if (doc.id.startsWith('project-')) return `${archive}?p=${encodeURIComponent(doc.id.slice('project-'.length))}`
   if (doc.id.startsWith('seminar-')) {
@@ -23,7 +24,10 @@ export function targetOf(doc: Pick<SearchHit['doc'], 'id' | 'title' | 'meta'>, t
     const e = events.find((x) => `event-${x.id}` === doc.id)
     if (!e) return about
     if ((e.endDate ?? e.date) >= today) return `${about}#upcoming`
-    return e.generation ? `${about}?gen=${e.generation}#records` : `${about}#records`
+    return e.url ?? `${about}?${DAYS_PARAM}=past#upcoming`
   }
   return undefined
 }
+
+/** 사이트 밖 주소인지 (새 창으로 연다) */
+export const isOutside = (to: string): boolean => /^https?:\/\//.test(to)
