@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/features/auth/authContext'
-import { ADMIN_ONLY, loginPath } from '@/features/auth/session'
+import { SESSION_NOTICE } from '@/content/session'
+import { loginPath } from '@/features/auth/session'
 import { useAdminAuth } from '../auth/authContext'
 import { canAccessPath } from '../data/permissions'
 import { useResetExampleData } from '../data/useAdminData'
@@ -25,7 +26,7 @@ export function AdminLoading({ full, label = '불러오는 중입니다' }: { fu
 /**
  * 운영진만 (F-AUTH-007 · F-COM-003 규칙 2).
  * - 로그인하지 않았으면 공개 로그인 화면(/login)으로. 로그인하면 원래 가려던 관리자 주소로 돌아온다
- * - 일반 회원이면 '운영진만 쓸 수 있는 페이지예요.' 안내 후 홈으로
+ * - 일반 회원이면 '운영진만 볼 수 있는 페이지입니다.' 안내 후 홈으로
  * - 권한 없는 주소에 직접 들어오면 대시보드로
  */
 export function RequireAdmin() {
@@ -44,7 +45,7 @@ export function RequireAdmin() {
 function DeniedToHome() {
   const { notify } = useAuth()
   useEffect(() => {
-    notify(ADMIN_ONLY)
+    notify(SESSION_NOTICE.adminOnly.text)
   }, [notify])
   return <Redirect to="/" />
 }

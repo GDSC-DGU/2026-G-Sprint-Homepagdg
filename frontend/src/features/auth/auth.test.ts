@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from '@/features/admin/data/common/accounts'
 import { AuthError, authModeFrom, createExampleAuthApi, createHttpAuthApi, EXAMPLE_MEMBERS, isSignedOutError } from './authApi'
 import { isInAppBrowser, openOutsideHref } from '@/lib/inApp'
-import { loginPath, newerSession, parseSession, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
+import { loginPath, loginView, newerSession, parseSession, readLoginView, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
 
 const T0 = Date.parse('2026-11-18T06:00:00Z')
 const MIN = 60_000
@@ -76,6 +76,26 @@ describe('로그인 뒤 돌아갈 주소', () => {
     expect(loginPath('/')).toBe('/login')
     expect(loginPath('/teams/write')).toBe('/login?next=%2Fteams%2Fwrite')
     expect(loginPath('/admin', { reason: 'expired' })).toBe('/login?next=%2Fadmin&reason=expired')
+  })
+})
+
+describe('로그인 화면의 상황', () => {
+  const base = { code: null, done: false, inApp: false, expired: false }
+  it('연결 안 된 계정 · 비활성화된 계정은 제목부터 바뀌고, 다른 오류는 로그인 화면 그대로', () => {
+    expect(loginView(base)).toBe('signin')
+    expect(loginView({ ...base, expired: true })).toBe('expired')
+    expect(loginView({ ...base, expired: true, code: 'GOOGLE_ACCOUNT_NOT_LINKED' })).toBe('notLinked')
+    expect(loginView({ ...base, code: 'USER_INACTIVE' })).toBe('inactive')
+    expect(loginView({ ...base, code: 'NETWORK' })).toBe('signin')
+  })
+  it('새 탭에서 로그인을 마쳤으면 그것부터, 앱 안 브라우저면 로그인 버튼 대신 안내', () => {
+    expect(loginView({ ...base, done: true, inApp: true })).toBe('done')
+    expect(loginView({ ...base, inApp: true, expired: true })).toBe('inApp')
+  })
+  it('?preview= 는 개발 화면에서만', () => {
+    expect(readLoginView('inactive', true)).toBe('inactive')
+    expect(readLoginView('inactive', false)).toBeNull()
+    expect(readLoginView('nope', true)).toBeNull()
   })
 })
 

@@ -1,9 +1,10 @@
-import { parseSession, TEMPORARY_ERROR } from './session'
+import { TEMPORARY_ERROR } from '@/content/session'
+import { parseSession } from './session'
 import type { AuthSession, ExampleMember } from './types'
 
 /**
  * 로그인 API 실패. code 는 서버 오류 코드 (INVALID_GOOGLE_TOKEN · GOOGLE_ACCOUNT_NOT_LINKED · USER_INACTIVE ·
- * SESSION_EXPIRED · SESSION_REVOKED …), 서버에 닿지 못하면 NETWORK. message 는 그대로 화면에 보여 준다.
+ * SESSION_EXPIRED · SESSION_REVOKED …), 서버에 닿지 못하면 NETWORK. 화면은 아는 code 면 제 문구를, 모르는 code 면 서버의 message 를 보여 준다.
  */
 export class AuthError extends Error {
   readonly code: string
@@ -99,8 +100,8 @@ export function createHttpAuthApi(base = '/api', fetcher: Fetcher = (...args) =>
 
 /** 예시 계정. 운영진A 는 관리자 화면 예시 데이터(features/admin/data/common/accounts.ts)의 운영진A 와 같은 사람이다 */
 export const EXAMPLE_MEMBERS: readonly ExampleMember[] = [
-  { userId: 'user-admin-a', name: '운영진A', role: 'ADMIN', button: '예시 운영진으로 로그인', note: '운영진A · 관리자 페이지까지' },
-  { userId: 'example-member-01', name: '예시 멤버 01', role: 'GENERAL', button: '예시 회원으로 로그인', note: '예시 멤버 01 · 일반 회원' },
+  { userId: 'user-admin-a', name: '운영진A', role: 'ADMIN', button: '예시 운영진으로 로그인', note: '운영진A, 관리자 페이지도 볼 수 있음' },
+  { userId: 'example-member-01', name: '예시 멤버 01', role: 'GENERAL', button: '예시 회원으로 로그인', note: '예시 멤버 01, 일반 회원' },
 ]
 
 export const EXAMPLE_LOGIN_KEY = 'gdgoc-example-login'

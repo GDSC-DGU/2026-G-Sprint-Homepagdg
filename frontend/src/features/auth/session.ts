@@ -1,15 +1,9 @@
 import type { AuthSession, AuthUser, MemberRole } from './types'
 
-/** 로그인 끝나기 이만큼 전에 '5분 뒤 로그아웃돼요.'를 띄운다 (F-AUTH-001 규칙 5: 55분) */
+/** 로그인 끝나기 이만큼 전에 '5분 뒤 자동으로 로그아웃됩니다.'를 띄운다 (F-AUTH-001 규칙 5: 55분) */
 export const WARN_BEFORE_MS = 5 * 60_000
 /** access token 이 끝나기 이만큼 전에 새로 받는다 (요청 도중에 끝나지 않게) */
 export const REFRESH_EARLY_MS = 60_000
-
-export const SESSION_WARNING = '5분 뒤 로그아웃돼요.'
-export const SESSION_EXPIRED = '로그인 시간(1시간)이 끝나 로그아웃했어요. 다시 로그인해 주세요.'
-export const ADMIN_ONLY = '운영진만 쓸 수 있는 페이지예요.'
-/** 서버 오류 · 연결 실패 (F-COM-003 일시적 오류 문구) */
-export const TEMPORARY_ERROR = '일시적인 오류가 발생했어요. 잠시 후 다시 시도해 주세요.'
 
 const ROLES: readonly MemberRole[] = ['ADMIN', 'GENERAL']
 
@@ -40,7 +34,7 @@ export function parseSession(body: unknown, now: number): AuthSession | null {
 /**
  * 지금부터 몇 밀리초 뒤에 무엇을 할지.
  * - refreshIn: access token 을 새로 받을 때 (로그인 끝까지 지금 token 으로 버티면 null)
- * - warnIn: '5분 뒤 로그아웃돼요.' (이미 지났으면 0)
+ * - warnIn: 5분 뒤 로그아웃된다는 예고 (이미 지났으면 0)
  * - endIn: 로그아웃 (이미 지났으면 0)
  */
 export function sessionTimers(s: Pick<AuthSession, 'accessExpiresAt' | 'sessionExpiresAt'>, now: number) {
@@ -72,4 +66,26 @@ export function loginPath(next = '/', extra: Record<string, string> = {}): strin
   for (const [k, v] of Object.entries(extra)) q.set(k, v)
   const qs = q.toString()
   return qs ? `/login?${qs}` : '/login'
+}
+
+/** 로그인 화면의 상황 (제목과 안내가 바뀐다: content/login.ts) */
+export type LoginView = 'signin' | 'expired' | 'notLinked' | 'inactive' | 'done' | 'inApp'
+
+/** 개발 화면의 '개발' 상자에서 바꿔 볼 수 있는 상황 */
+export const LOGIN_VIEWS: readonly { id: Exclude<LoginView, 'signin'>; label: string }[] = [
+  { id: 'expired', label: '1시간이 지남' },
+  { id: 'notLinked', label: '연결 안 된 계정' },
+  { id: 'inactive', label: '비활성화된 계정' },
+  { id: 'done', label: '새 탭에서 로그인함' },
+  { id: 'inApp', label: '앱 안 브라우저' },
+]
+export const readLoginView = (v: string | null, allowed: boolean): LoginView | null => (allowed ? (LOGIN_VIEWS.find((x) => x.id === v)?.id ?? null) : null)
+
+/** 지금 상황 하나. code 는 방금 실패한 로그인의 서버 오류 코드 */
+export function loginView({ code, done, inApp, expired }: { code: string | null; done: boolean; inApp: boolean; expired: boolean }): LoginView {
+  if (done) return 'done'
+  if (inApp) return 'inApp'
+  if (code === 'GOOGLE_ACCOUNT_NOT_LINKED') return 'notLinked'
+  if (code === 'USER_INACTIVE') return 'inactive'
+  return expired ? 'expired' : 'signin'
 }
