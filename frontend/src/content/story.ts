@@ -81,17 +81,7 @@ export const FEATURED_PROJECTS = {
   source: [SOURCES.github, 'src/content/projects.json summary · cover · images'],
 } as const
 
-/* ── 3. 어떻게 하나요: 먹색 띠 (주장 → 세 칸 → 다음 모임 표) ── */
-
-export const BAND = {
-  /** 이름표 (장소 이름표 자리. 주장 제목이 아니다) */
-  title: '어떻게 하나요',
-  /** 띠의 주장 제목 (홈에서 이 말은 여기 한 번). 넓은 화면에서는 묶음마다 한 줄 */
-  lines: ['같은 문제를 각자 풀고,', '서로의 풀이를 봅니다.'],
-  /** 띠 맨 아래 다음 모임 표 (common/Ticket). 일정은 /about 과 같은 것 (homeNextEvent), D-day 는 날짜로 계산 */
-  next: { kicker: '다음 모임', to: '/about#upcoming' },
-  source: [SOURCES.partSessions, SOURCES.applicationForm],
-} as const
+/* ── 3. 어떻게 하나요: 세 칸 ── */
 
 export type WayId = 'sessions' | 'sprint' | 'joint'
 
@@ -284,12 +274,6 @@ export const voices: readonly Voice[] = [
     consent: RETRO_CONSENT,
   },
 ]
-
-/** 지원하기 '멤버 회고' 섹션 머리 (AI 티 점검 2026-11-05: 영어 'Interview' → 실제로 옮긴 글의 이름). voices 가 비어 있으면 그리지 않는다 */
-export const VOICES = {
-  title: '멤버 회고',
-  sub: '지난 기수 멤버들이 활동을 마치고 쓴 회고입니다.',
-} as const
 
 /* ── 5. 페이지 끝: {gen}기에서 만나요 ── */
 

@@ -32,7 +32,7 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/archive` | 아카이브 (예전 `/projects`, 그 주소는 여기로 옮김): 숫자 제목 → 프로젝트(기수별 카드) · 세미나(`?view=seminars`, 기수와 검색) → 지금 기수의 G-Sprint 단계 |
 | `/archive/<id>` | 프로젝트 상세: 이름과 한 문장, 표지, 설명, 바깥 링크, 만든 사람과 기술, 같은 기수의 다른 프로젝트 |
 | `/about` | 소개 (예전 `/community`, 그 주소는 여기로 옮김): 한 문장과 큰 사진 → 지금 기수(팀 수와 사람 수)와 일정(다가오는 것, 지난 것) → 숫자 셋과 지난 기수 → 마지막 권유 |
-| `/recruits` | 지원하기: 첫 화면(화면 꽉 채움, 검정 + 주황 빛(마우스를 천천히 따라옴), 큰 한 문장 · 짧은 소개 · 모집 상태 · '지원하기') → 지원 안내(대상 · 방법) → 인재상(자유 · 열정 · 끈기, 검정 면 · 주황 선 아이콘) → 파트 → 주요 활동 → 모집 과정(마우스를 올린 단계까지 선이 차오름) → 자주 묻는 질문. 모집 중이면 '지원하기'가 지원서 페이지로, 아니면 꺼지고 '5기 소식 받기'. 개발 화면(`npm run dev`)에서는 왼쪽 아래 '개발' 버튼으로 두 상태를 오간다 |
+| `/recruits` | 지원하기: 첫 화면(검정 + 주황 빛, 제목, 모집 상태 한 줄, 버튼 하나, 활동 사진) → 지원 안내 → 인재상(자유, 열정, 끈기) → 파트와 지난 프로젝트 → 활동 여섯 가지 → 멤버 후기 → 모집 과정(모집 전에는 지난 모집 일정) → 자주 묻는 질문 → 마지막 권유. 문구와 버튼은 모집 상태(일정 미정, 시작 전, 모집 중, 마감하는 날, 마감한 뒤)에 따라 바뀐다(`pages/recruits/status.ts`). 모집 중에는 폰 아래 고정 줄과 다른 화면 맨 위 한 줄 안내(`layout/RecruitStrip`)가 나온다. 개발 화면(`npm run dev`, PR 미리보기)에서는 왼쪽 아래 '개발' 상자로 상태를 바꿔 본다 |
 | `/recruits/apply` | 지원서: API 명세(`docs/api/openapi.yaml`) RCT-001 · 002 · 003 · 005 그대로. 기본 정보(이름 · 학번 · 학과 · 이메일 · 연락처) → 지원 파트(tracks) → 문항(SHORT_TEXT · LONG_TEXT · SINGLE_CHOICE · MULTI_CHOICE · URL, trackOnly) → 동의 → 제출 확인 → 접수 완료(aid · submittedAt). 학번을 다 적으면 중복 지원 미리 확인. 쓰던 답은 브라우저에 임시 보관, `?part=frontend` 면 파트를 미리 고름. 지원할 수 없으면(canApply false) 안내. 환경변수 `VITE_APPLY_FORM=live` 면 `/api/v1/recruitments/...` 호출, 비우면 예시 지원서(`config/site.ts` 의 `APPLY_FORM_LIVE`) |
 | `/teams` · `/teams/write` · `/teams/:postId` | 팀원 찾기 게시판 (게시판 API 전이라 예시 데이터, 탭 메모리). 글쓰기 · 댓글 · 첨부는 로그인한 회원만(로그인 전에는 글쓰기 버튼을 숨기고, 작성 주소로 오면 로그인했다가 돌아옴), [수정] · [삭제]는 로그인한 작성자에게만 보임 (F-BRD-003 · F-AUTH-002). 학번 · PIN 입력은 없음. 길이는 API 명세처럼 UTF-8 바이트로 셈 (제목 300 · 내용 3000 · 댓글 500byte, 첨부 2개) |
 | `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아감. 앱 안 브라우저면 외부 브라우저 안내. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼 |
@@ -74,7 +74,7 @@ src/
       archive/   프로젝트 목록 · 세미나 목록 · 지금 기수의 G-Sprint 단계
       projects/  프로젝트 카드 · 상세 화면 · 기수 묶음
       community/ 소개의 구역(지금 기수와 일정 · 지난 기수) · 정기 세션 채우기 · 안내판 조각(호실 · 출처 한 줄)
-      recruits/  지원 자격 · 들어오면 이런 한 해 · 네 파트 · 자주 묻는 질문 · 공유
+      recruits/  지원하기 구역들 · 모집 상태별 문구(status.ts) · 예시 상태(view.ts) · 질문 묶음(faqGroups.ts)
 public/project-images/   프로젝트 표지 · 화면 (팀 저장소 그림을 줄인 것)
 scripts/sync-events.mjs   행사 목록 갱신
 scripts/route-html.mjs    빌드 뒤 주소별 HTML (제목 · 설명 · 공유 카드, src/content/seo.json)

@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { applyFormLiveFrom } from '@/config/site'
 import { applyTarget, APPLY_PATH, recruitStatus, type RecruitingCurrent } from '@/content/recruitingStatus'
 import { joinPrimary } from '@/features/common/joinData'
-import { statusView } from '@/features/pages/recruits/status'
-import { applyView, readPreview } from '@/features/pages/recruits/view'
+import { formPlace, readPreview } from '@/features/pages/recruits/view'
 import { createHttpApplyRepository } from './data/httpRepository'
 import { ApplyError } from './data/repository'
 import {
@@ -214,31 +213,27 @@ describe("'지원서 쓰기'가 갈 곳 (applyTarget)", () => {
   it('모집 중이 아니면 null', () => {
     expect(applyTarget(closed, true)).toBeNull()
   })
-  it('페이지 끝 띠 · 지원 안내 머리도 같은 규칙을 따른다', () => {
+  it('페이지 끝 띠도 같은 규칙을 따른다', () => {
     expect(joinPrimary(open, true)).toMatchObject({ kind: 'apply', href: APPLY_PATH, external: false })
     expect(joinPrimary(open, false)).toMatchObject({ kind: 'notify' })
-    expect(statusView(open, '2027-03-05', '@gdg', true).primary).toBe('apply')
-    expect(statusView(open, '2027-03-05', '@gdg', false).primary).toBe('channel')
   })
 })
 
-describe('지원하기: 모집 중(지원하기 → 지원서 페이지) 또는 모집 기간 아님(지원하기 꺼짐)', () => {
+describe('지원하기 화면이 지원서를 어디로 보내는지', () => {
   const src = (cur: Partial<RecruitingCurrent>) => ({ current: { generation: 5, channel: 'https://www.instagram.com/gdg.donggukuniv/', ...cur }, history: [] })
   const open = recruitStatus('2027-03-05', src({ opensAt: '2027-03-01', deadline: '2027-03-10' }))
   const openUrl = recruitStatus('2027-03-05', src({ opensAt: '2027-03-01', deadline: '2027-03-10', applyUrl: 'https://forms.gle/x' }))
-  const closed = recruitStatus('2027-03-05', src({}))
-  it('모집 중이고 사이트 지원서가 열려 있을 때만 지원서', () => {
-    expect(applyView(open, null, true)).toBe('form')
-    expect(applyView(open, null, false)).toBe('closed')
-    expect(applyView(openUrl, null, true)).toBe('closed')
-    expect(applyView(closed, null, true)).toBe('closed')
+  it('바깥 주소 → 사이트 안 지원서 → 없음 순서로 고른다 (applyTarget 과 같다)', () => {
+    expect(formPlace(open, false, true)).toBe('form')
+    expect(formPlace(open, false, false)).toBe('none')
+    expect(formPlace(openUrl, false, true)).toBe('outside')
+    expect(applyTarget(openUrl, true)?.external).toBe(true)
+    expect(formPlace(open, true, false)).toBe('form')
   })
-  it('개발 화면에서만 ?preview= 로 두 화면을 바꿔 본다', () => {
+  it('개발 화면에서만 ?preview= 를 읽는다', () => {
     expect(readPreview('open', true)).toBe('open')
     expect(readPreview('open', false)).toBeNull()
     expect(readPreview('zz', true)).toBeNull()
-    expect(applyView(closed, 'open', false)).toBe('form')
-    expect(applyView(open, 'closed', true)).toBe('closed')
   })
 })
 

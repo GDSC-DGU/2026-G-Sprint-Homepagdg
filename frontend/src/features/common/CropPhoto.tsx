@@ -16,7 +16,7 @@ export function CropPhoto({ crop, eager = false, decorative = false }: { crop: P
       height={p.height}
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
-      style={{ '--pos': crop.pos, '--zoom': crop.zoom ?? 1, '--zoom-phone': crop.zoomPhone ?? crop.zoom ?? 1 } as CSSProperties}
+      style={{ '--pos': crop.pos, '--pos-phone': crop.posPhone ?? crop.pos, '--zoom': crop.zoom ?? 1, '--zoom-phone': crop.zoomPhone ?? crop.zoom ?? 1 } as CSSProperties}
     />
   )
 }

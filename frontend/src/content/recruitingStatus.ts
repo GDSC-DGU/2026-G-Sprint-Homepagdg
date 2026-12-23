@@ -26,10 +26,14 @@ export interface RecruitStatus {
   /** 'YYYY-MM-DD' (맞는 모양일 때만) */
   opensAt?: string
   deadline?: string
+  /** 마감 시각 '23:59'. 서버가 알려 줄 때만 (recruiting.json 은 날짜만 적는다) */
+  deadlineTime?: string
   /** 지원서 주소 (https). 모집 중일 때 주 버튼 */
   applyUrl?: string
   /** 소식 채널 (인스타그램) */
   channelUrl: string
+  /** 관리자가 올린 모집 포스터 (https). 서버 모집에만 있다 */
+  posterUrl?: string
   /** 남은 날: soon 이면 열리는 날까지, open 이면 마감일까지 (마감일 당일 0) */
   daysLeft?: number
   /** 지난 모집 시기 '2026.08~09' (가장 최근 기수 기록, OT 제외) */
@@ -139,6 +143,8 @@ export interface ServerRecruitment {
   /** ISO 8601 (KST +09:00) */
   applyStartAt?: string | null
   applyEndAt?: string | null
+  /** 관리자가 올린 모집 포스터 */
+  posterUrl?: string | null
 }
 
 /** '2027-03-02T00:00:00+09:00' → 한국 날짜 '2027-03-02'. 읽지 못하면 undefined */
@@ -146,6 +152,12 @@ function kstDayOf(iso: string | null | undefined): string | undefined {
   if (!iso) return undefined
   const t = Date.parse(iso)
   return Number.isNaN(t) ? undefined : kstToday(new Date(t))
+}
+
+/** '2027-03-05T23:59:59+09:00' → 한국 시각 '23:59' */
+function kstTimeOf(iso: string | null | undefined): string | undefined {
+  const t = iso ? Date.parse(iso) : NaN
+  return Number.isNaN(t) ? undefined : new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t))
 }
 
 /**
@@ -165,6 +177,7 @@ export function serverRecruitStatus(cur: ServerRecruitment | null, today: Date |
     channelUrl: data.current.channel,
     lastWindow: last.label,
     lastGeneration: last.generation,
+    ...(isHttps(cur?.posterUrl) ? { posterUrl: cur.posterUrl } : {}),
   }
   const opensAt = kstDayOf(cur?.applyStartAt)
   const deadline = kstDayOf(cur?.applyEndAt)
@@ -174,7 +187,7 @@ export function serverRecruitStatus(cur: ServerRecruitment | null, today: Date |
       // 열리는 날을 모르면 '언제 열린다'고 말할 수 없다: 일정 미정으로
       return opensAt ? { ...base, state: 'soon', opensAt, deadline, daysLeft: left(opensAt) } : { ...base, state: 'unscheduled' }
     case 'OPEN':
-      return { ...base, state: 'open', opensAt, deadline, daysLeft: left(deadline) }
+      return { ...base, state: 'open', opensAt, deadline, deadlineTime: kstTimeOf(cur?.applyEndAt), daysLeft: left(deadline) }
     case 'ENDED':
       return { ...base, state: 'ended', opensAt, deadline }
     case 'CLOSED_MANUALLY':

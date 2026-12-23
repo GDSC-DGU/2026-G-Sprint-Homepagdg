@@ -6,7 +6,8 @@ import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
 import { ABOUT_END, ABOUT_GENERATIONS, ABOUT_NOW, ABOUT_RECORD, ABOUT_TOP } from './about'
 import { ARCHIVE_SEMINARS, ARCHIVE_SPRINT, ARCHIVE_TOP, PROJECT_PAGE } from './archive'
-import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, type Activity } from './home'
+import { RECRUIT_ACTIONS, RECRUIT_ACTIVITIES, RECRUIT_END, RECRUIT_FAQ, RECRUIT_GUIDE, RECRUIT_HERO, RECRUIT_PARTS, RECRUIT_PROCESS, RECRUIT_VALUES, RECRUIT_VOICES } from './recruits'
+import { HOME_ACTIVITIES, HOME_END, HOME_HERO, HOME_PHOTOS, HOME_PROJECTS, HOME_SCHEDULE, RECRUIT_STRIP, type Activity } from './home'
 import { photoById } from './photos'
 import { CHAPTER, CONTENT_ISSUES, CONTENT_UPDATED_AT, EVENTS, FAQS, GENERATIONS, isPublicProject, PROJECTS, projectsBasis, PUBLIC_PROJECTS, RECRUITING } from '.'
 import chapterJson from './chapter.json'
@@ -64,8 +65,9 @@ const SHOWN: Shown[] = [
   ...shownStrings(PAGE_PLANS, 'config/pages.ts'),
   ...shownStrings(KIND_LABEL, 'config/kinds.ts'),
   ...shownStrings({ SCHEDULE, PREVIEWS, ARCHIVE }, 'data/mock/fixtures.ts'),
-  ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END }, 'content/home.ts'),
+  ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END, RECRUIT_STRIP }, 'content/home.ts'),
   ...shownStrings({ ABOUT_TOP, ABOUT_NOW, ABOUT_RECORD, ABOUT_GENERATIONS, ABOUT_END }, 'content/about.ts'),
+  ...shownStrings({ RECRUIT_HERO, RECRUIT_ACTIONS, RECRUIT_GUIDE, RECRUIT_VALUES, RECRUIT_PARTS, RECRUIT_ACTIVITIES, RECRUIT_VOICES, RECRUIT_PROCESS, RECRUIT_FAQ, RECRUIT_END }, 'content/recruits.ts'),
   ...shownStrings({ ARCHIVE_TOP, ARCHIVE_SEMINARS, ARCHIVE_SPRINT, PROJECT_PAGE }, 'content/archive.ts'),
 ]
 
@@ -346,10 +348,10 @@ describe('faq.json', () => {
     for (const f of FAQS) expect(f.source, f.id).toBeTruthy()
   })
 
-  it('질문은 물음표로, 답은 ~습니다체로 끝난다', () => {
+  it('질문은 물음표로, 답은 ~습니다체(부탁은 ~해 주세요)로 끝난다', () => {
     for (const f of FAQS) {
       expect(f.q.endsWith('?'), f.id).toBe(true)
-      expect(/니다\.$/.test(f.a), f.id).toBe(true)
+      expect(/(니다|주세요)\.$/.test(f.a), f.id).toBe(true)
     }
   })
 })

@@ -5,7 +5,7 @@ import { useSchedule } from '@/data/queries'
 import { useToday } from '@/hooks/useToday'
 import { koreanSpan } from '@/lib/date'
 import { keepHyphenated } from '@/lib/text'
-import { homeSchedule, scheduleNote } from './homeSchedule'
+import { homeSchedule, scheduleNote } from './scheduleRows'
 import s from './home.module.css'
 
 /** 4 다가오는 일정 세 개. 하나도 없으면 구역을 그리지 않는다 */

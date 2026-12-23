@@ -467,29 +467,6 @@ img {
   }
 }
 
-/*
- * 순차 등장 (hooks/useStaggerReveal, 페이지마다 한 곳): 화면 아래에 있던 목록이 들어오면 칸이 40ms 간격으로 8px 떠오른다.
- * 늦춤은 7칸까지(280ms) + 등장 220ms = 0.5초 안 (hallmark craft 5).
- * 기본은 보이는 상태. 스크립트가 'wait' 를 붙였을 때만 숨긴다. 인쇄할 때는 늘 보인다.
- */
-/* 칸(li) 자신의 transition 보다 앞서도록 ul · ol 까지 적는다 (끝나면 data-reveal 을 떼어 본래대로) */
-:is(ul, ol)[data-reveal] > li {
-  transition:
-    opacity var(--dur-short) var(--ease-out),
-    transform var(--dur-short) var(--ease-out);
-  transition-delay: calc(var(--i, 0) * var(--stagger));
-}
-:is(ul, ol)[data-reveal='wait'] > li {
-  opacity: 0;
-  transform: translateY(8px);
-}
-@media print {
-  :is(ul, ol)[data-reveal] > li {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
 /* 페이드 (움직임 9가지): 탭 패널 · 복사 알림 · 검색 결과가 바뀔 때 220ms 감속으로 나타난다. 나타날 때만 (사라짐은 바로) */
 .fade-in {
   animation: fade-in var(--dur-short) var(--ease-out);

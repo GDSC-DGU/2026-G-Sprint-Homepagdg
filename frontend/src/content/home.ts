@@ -10,6 +10,8 @@ export interface PhotoCrop {
   photo: string
   /** object-position. 얼굴이 잘리지 않는 자리 */
   pos: string
+  /** 폰에서만 다른 자리에 맞출 때 */
+  posPhone?: string
   /** 조금 당겨 보기 (1 = 그대로). zoomPhone 은 폰에서만 */
   zoom?: number
   zoomPhone?: number
@@ -146,3 +148,10 @@ export const HOME_END: {
     ended: '다음 모집 소식은 인스타그램에 공지합니다.',
   },
 }
+
+/** 모집 중에 다른 화면 맨 위에 나오는 한 줄 (layout/RecruitStrip). 모든 화면이 함께 받는 파일이라 recruits.ts 가 아니라 여기에 둔다 */
+export const RECRUIT_STRIP = {
+  open: '{gen}기 멤버를 {date}까지 모집합니다',
+  openNoDeadline: '{gen}기 멤버를 모집합니다',
+  lastDay: '{gen}기 모집을 오늘 마감합니다',
+} as const
