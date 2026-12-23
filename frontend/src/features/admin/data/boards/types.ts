@@ -91,9 +91,11 @@ export const PERIOD_CATEGORIES: readonly CommunityCategory[] = ['세션', '행�
 export const PINNED_CATEGORY: CommunityCategory = '공지'
 /** 게시글당 첨부파일 수 (API-BRD-015 · 017 attachmentIds maxItems 2) */
 export const ATTACHMENT_MAX = 2
-/** 제목 · 내용 길이: UTF-8 바이트 (API-BRD-015 · 017, 공개 게시판 teams/data/rules.ts 와 같다. 한글 1자는 보통 3byte) */
-export const TITLE_MAX_BYTES = 300
-export const CONTENT_MAX_BYTES = 3000
+/**
+ * 제목 · 내용 길이 (글자 수, 공개 글쓰기 teams/data/rules.ts 와 같다).
+ * API-BRD-015 · 017 은 UTF-8 바이트로 센다(제목 300 · 내용 3000). 한 글자는 길어야 3byte 라 이 글자 수를 지키면 바이트 제한도 늘 지킨다.
+ */
+export { CONTENT_MAX, TITLE_MAX } from '@/features/teams/data/rules'
 
 /** 댓글 목록 한 줄 (API-BRD-012 응답 commentId · postId · postTitle · authorName · createdAt + 내용) */
 export interface CommentRow extends AdminComment {

@@ -6,6 +6,9 @@ import s from './overlay.module.css'
 
 const FOCUSABLE = 'input:not([type="hidden"]):not([disabled]):not([tabindex="-1"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
 
+/** 확인 팝업에 이름을 보여 줄 개수 */
+const ITEMS_SHOWN = 5
+
 /** 초점을 돌려줄 수 있는 곳인지 (문서에 있고, 닫힌 팝업 안이 아니고, 보임) */
 function canTakeFocus(el: HTMLElement | null): el is HTMLElement {
   if (!el?.isConnected) return false
@@ -24,12 +27,18 @@ export interface DialogProps {
   footer?: ReactNode
   /** 버튼 줄 왼쪽 (삭제 · 보조 안내) */
   footerStart?: ReactNode
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  /** side: 화면 오른쪽에 붙는 판 (목록 한 줄의 자세한 내용 · 추가와 수정 폼) */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | 'side'
   /**
    * false 면 닫을 수 없는 팝업 (끝까지 진행하거나 정해진 버튼으로만 나가야 하는 팝업).
    * Esc 를 막고, 브라우저가 억지로 닫으면 다시 연다. [닫기] 버튼도 없다.
    */
   dismissible?: boolean
+  /**
+   * 쓰던 내용이 있어 닫기 전에 물어야 하면 true. Esc 로 먼저 닫히지 않고 onClose 만 부른다
+   * (부르는 쪽이 물어보고 open 을 false 로 바꾼다).
+   */
+  guarded?: boolean
   /** 열릴 때 초점을 줄 곳. 없으면 본문의 첫 입력 칸 · 버튼 */
   initialFocus?: RefObject<HTMLElement | null>
   /** <form> 으로 감싸서 Enter 로 제출 (footer 의 type="submit" 버튼) */
@@ -41,12 +50,12 @@ export interface DialogProps {
  * 제목(h2)이 팝업 이름(aria-labelledby), 설명이 aria-describedby.
  * 팝업 안 오류는 토스트가 아니라 팝업 안 글로 보여 준다 (팝업이 열린 동안 바깥 알림은 화면 읽기가 못 읽는다).
  *
- *   <Dialog open={open} onClose={() => setOpen(false)} title="리뷰 추가" size="md" onSubmit={save}
+ *   <Dialog open={open} onClose={() => setOpen(false)} title="후기 추가" size="side" onSubmit={save}
  *     footer={<><Button variant="ghost" onClick={() => setOpen(false)}>닫기</Button><Button type="submit" busy={saving}>저장하기</Button></>}>
  *     <TextField label="이름" required … />
  *   </Dialog>
  */
-export function Dialog({ open, onClose, title, description, children, footer, footerStart, size = 'md', dismissible = true, initialFocus, onSubmit }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, footer, footerStart, size = 'md', dismissible = true, guarded = false, initialFocus, onSubmit }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const footRef = useRef<HTMLDivElement>(null)
@@ -85,9 +94,10 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
 
   // 닫힘 이벤트 (Esc · d.close()). 핸들러는 렌더마다 새로 붙어 지금 props 를 본다
   const onDialogClose = () => {
-    if (open && !dismissible) {
-      // 닫을 수 없는 팝업을 브라우저가 닫았으면(Esc 두 번 등) 다시 연다
+    if (open && (!dismissible || guarded)) {
+      // 닫을 수 없거나 먼저 물어야 하는 팝업을 브라우저가 닫았으면(Esc 두 번 등) 다시 연다
       ref.current?.showModal()
+      if (guarded) onClose()
       return
     }
     restore()
@@ -135,7 +145,11 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
       onCancel={(e) => {
-        if (!dismissible) e.preventDefault()
+        // 안에 겹쳐 연 팝업 · 파일 창의 cancel 이 올라온 것은 이 팝업의 일이 아니다
+        if (e.target !== e.currentTarget) return
+        if (!dismissible || guarded) e.preventDefault()
+        // 브라우저가 막지 못하게 한 cancel(Esc 를 잇달아 누름)은 곧 닫힌다 → onDialogClose 가 다시 열고 묻는다
+        if (guarded && e.cancelable) onClose()
       }}
       onClose={onDialogClose}
     >
@@ -161,7 +175,7 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
  * 확인 팝업 (삭제 · 비활성화 · 발송 …). 문구는 ui/confirmText.ts 규칙을 따른다.
  * 열리면 [닫기]에 초점 (되돌리기 어려운 일을 Enter 한 번으로 하지 않게).
  *
- *   <ConfirmDialog open={!!target} {...deleteConfirm('게시글', ids.length, '삭제한 게시글은 홈페이지 목록에서 사라집니다.')}
+ *   <ConfirmDialog open={!!target} {...deleteConfirm('글', ids.length, '홈페이지에서 바로 사라집니다. 삭제하면 되돌릴 수 없습니다.')}
  *     busy={removing} onConfirm={remove} onCancel={() => setTarget(null)} />
  * 간단히는 useConfirm() (ConfirmProvider 가 하나를 띄운다).
  */
@@ -169,7 +183,9 @@ export function ConfirmDialog({
   open,
   title,
   body,
+  items,
   confirmLabel,
+  cancelLabel = '닫기',
   tone = 'default',
   busy,
   onConfirm,
@@ -188,7 +204,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button ref={cancelRef} variant="ghost" onClick={onCancel} disabled={busy}>
-            닫기
+            {cancelLabel}
           </Button>
           <Button variant={tone === 'danger' ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>
             {confirmLabel}
@@ -196,7 +212,16 @@ export function ConfirmDialog({
         </>
       }
     >
-      {children}
+      {items && items.length > 0 ? (
+        <ul className={s.items}>
+          {items.slice(0, ITEMS_SHOWN).map((t, i) => (
+            <li key={i}>{t}</li>
+          ))}
+          {items.length > ITEMS_SHOWN && <li>외 {items.length - ITEMS_SHOWN}개</li>}
+        </ul>
+      ) : (
+        children
+      )}
     </Dialog>
   )
 }

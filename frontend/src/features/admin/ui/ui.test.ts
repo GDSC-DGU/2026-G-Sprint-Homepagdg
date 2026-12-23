@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { deleteConfirm, doneMessage, objectParticle } from './confirmText'
-import { formatDate, formatDateTime, formatDateTimeLong, formatDay, formatDaySpan, formatPeriod, relativeTime } from './format'
+import { formatDate, formatDateTime, formatDateTimeLong, formatDay, formatDaySpan, formatPeriod, formatWhen, relativeTime } from './format'
 import { pageList } from './pagination'
 
 describe('날짜 · 시각 표기 (한국 시간)', () => {
@@ -19,6 +19,12 @@ describe('날짜 · 시각 표기 (한국 시간)', () => {
     expect(formatDaySpan('2026-12-31', '2027-01-01')).toBe('2026.12.31(목)~2027.1.1(금)')
     expect(formatDaySpan('2027-01-22', '2027-01-22')).toBe('2027.1.22(금)')
   })
+  it('표 안의 올린 때: 오늘 · 올해 · 지난 해', () => {
+    const now = Date.parse('2026-12-23T03:00:00Z')
+    expect(formatWhen('2026-12-22T23:20:00Z', now)).toBe('오늘 08:20')
+    expect(formatWhen('2026-12-22T06:20:00Z', now)).toBe('12.22 15:20')
+    expect(formatWhen('2025-12-23T03:00:00Z', now)).toBe('2025.12.23')
+  })
   it('경과 시간 (대시보드)', () => {
     const now = Date.parse('2026-11-01T03:00:00Z')
     expect(relativeTime('2026-11-01T02:59:40Z', now)).toBe('방금 전')
@@ -30,13 +36,13 @@ describe('날짜 · 시각 표기 (한국 시간)', () => {
 })
 
 describe('확인 문구 규칙', () => {
-  it('명세 문구: 선택한 N개의 게시글을 삭제할까요?', () => {
-    expect(deleteConfirm('게시글', 3)).toEqual({ title: '선택한 3개의 게시글을 삭제할까요?', body: undefined, confirmLabel: '게시글 삭제하기', tone: 'danger' })
-    expect(deleteConfirm('댓글', 1).title).toBe('이 댓글을 삭제할까요?')
-    expect(deleteConfirm('사용자', 2).title).toBe('선택한 2명의 사용자를 삭제할까요?')
+  it('무엇을 몇 개 지우는지 적는다', () => {
+    expect(deleteConfirm('글', 3, undefined, ['가'])).toEqual({ title: '글 3개를 삭제할까요?', body: undefined, items: ['가'], confirmLabel: '글 3개 삭제하기', tone: 'danger' })
+    expect(deleteConfirm('댓글', 1).title).toBe('댓글 1개를 삭제할까요?')
+    expect(deleteConfirm('사용자', 2).title).toBe('사용자 2명을 삭제할까요?')
   })
   it('결과 토스트: 단위 + 을/를', () => {
-    expect(doneMessage('게시글', 3, '삭제')).toBe('게시글 3개를 삭제했습니다.')
+    expect(doneMessage('글', 3, '삭제')).toBe('글 3개를 삭제했습니다.')
     expect(doneMessage('사용자', 2, '비활성화')).toBe('사용자 2명을 비활성화했습니다.')
   })
   it('을/를 고르기', () => {

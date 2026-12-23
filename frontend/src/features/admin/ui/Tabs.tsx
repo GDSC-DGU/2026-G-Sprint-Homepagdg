@@ -1,10 +1,13 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { formatNumber } from './format'
 import s from './layout.module.css'
 
 export interface TabItem<V extends string> {
   value: V
   label: ReactNode
+  /** 이름 옆의 개수 */
+  count?: number
   /** 탭 안 내용 */
   panel: ReactNode
 }
@@ -50,6 +53,7 @@ export function Tabs<V extends string>({ label, items, value, onChange }: { labe
               onClick={() => onChange(t.value)}
             >
               {t.label}
+              {t.count !== undefined && <span className={s.tabCount}>{formatNumber(t.count)}</span>}
             </button>
           )
         })}

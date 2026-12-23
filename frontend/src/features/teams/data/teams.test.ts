@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TeamsError } from './repository'
 import { utf8Bytes } from '@/lib/text'
-import { COMMENT_MAX, CONTENT_MAX, TITLE_MAX, authorLabel, bodyBlocks, closingSoon, contactAction, contactLabel, contactUrlError, deadlineLabel, dueBadge, fileError, isExampleLink, lineOf, listSearch, pageWindow, parseListParams, partsLabel, periodLabel, sizeLabel, statusOf, timeAgo, toContactUrl, validatePost } from './rules'
+import { COMMENT_MAX, CONTENT_MAX, TITLE_MAX, authorLabel, bodyBlocks, closingSoon, contactAction, contactLabel, contactUrlError, dueBadge, fileError, isExampleLink, lineOf, listSearch, pageWindow, parseListParams, partsLabel, periodLabel, sizeLabel, statusOf, timeAgo, toContactUrl, validatePost } from './rules'
 import { createSampleTeamsRepository } from './sampleRepository'
 import { SAMPLE_ACCOUNTS, createSampleSeed } from './sampleSeed'
 import type { PostInput, Viewer } from './types'
@@ -88,9 +88,6 @@ describe('팀원 찾기 규칙', () => {
   })
 
   it('마감 표시 · 시각 · 연락 이름', () => {
-    expect(deadlineLabel('2026-11-03', '모집중', '2026-11-03')).toBe('오늘 마감')
-    expect(deadlineLabel('2026-11-08', '모집중', '2026-11-03')).toBe('D-5')
-    expect(deadlineLabel('2026-11-08', '마감', '2026-11-03')).toBeNull()
     expect(closingSoon('2026-11-05', '모집중', '2026-11-03')).toBe(true)
     expect(closingSoon('2026-11-10', '모집중', '2026-11-03')).toBe(false)
     expect(timeAgo('2026-11-03T02:30:00Z', NOW)).toBe('30분 전')

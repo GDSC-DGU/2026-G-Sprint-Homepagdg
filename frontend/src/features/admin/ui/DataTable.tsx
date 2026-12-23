@@ -1,7 +1,9 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { formatNumber } from './format'
 import { EmptyState } from './PageHeader'
-import { IconSort } from './icons'
-import { pageList } from './pagination'
+import { IconChevron, IconSort } from './icons'
+import { pageList, pageSizes } from './pagination'
 import { useOverflowX } from './useOverflowX'
 import s from './table.module.css'
 
@@ -59,34 +61,70 @@ export interface DataTableProps<T> {
   minWidth?: number
   /** 테두리 없이 (Panel 안에 꽉 채울 때) */
   bare?: boolean
+  /** 칸 너비를 width 로 고정하고 남는 폭은 width 없는 칸이 가진다 (걸러도 칸이 흔들리지 않고, 긴 글자는 말줄임) */
+  fixed?: boolean
+  /** 줄 어디를 눌러도 열기 (마우스). 키보드로는 이름 칸의 버튼(RowTitle)으로 연다 */
+  onRowOpen?: (row: T) => void
+  /** 열려 있는 줄 (옆 판) */
+  openKey?: string | null
+  /** 폰(767px 이하)에서 표 대신 보일 한 줄 (<PhoneRow>). 없으면 표를 가로로 넘긴다 */
+  phone?: (row: T) => ReactNode
+  /** 표 아래 줄 (<TablePager>) */
+  footer?: ReactNode
 }
 
 /**
  * 관리자 표. 진짜 <table>: caption, th scope, 정렬은 머리 버튼 + aria-sort, 선택은 진짜 체크박스.
- * 페이지 나누기는 표 아래 <Pagination> 을 따로 둔다 (서버가 페이지를 나눠 주므로).
+ * 페이지 나누기는 표 안 맨 아래(footer)의 <TablePager> (서버가 페이지를 나눠 준다).
+ * 폰에서는 phone 이 있으면 표 대신 한 줄씩 보인다 (고르기는 넓은 화면에서만).
  *
- *   <DataTable caption="Teams 게시글" rows={data?.items} rowKey={(r) => r.id} loading={isFetching}
- *     columns={[{ key: 'no', header: '번호', cell: (r) => r.no, width: '72px' },
- *               { key: 'title', header: '제목', cell: (r) => r.title, rowHeader: true }, …]}
+ *   <DataTable caption="글 목록" fixed rows={data?.items} rowKey={(r) => r.id} loading={isFetching} onRowOpen={open}
+ *     columns={[{ key: 'title', header: '제목', cell: (r) => <RowTitle onOpen={() => open(r)}>{r.title}</RowTitle>, rowHeader: true }, …]}
  *     selection={{ selected, onChange: setSelected, label: (r) => `${r.title} 선택` }}
- *     empty={q ? '검색 결과가 없습니다.' : '게시글이 없습니다.'} />
+ *     footer={data && <TablePager data={data} label="글 목록 쪽" onPage={setPage} />}
+ *     empty={<EmptyState title="검색 결과가 없습니다" … />} />
  */
-export function DataTable<T>({ caption, showCaption, columns, rows, rowKey, loading, error, empty, selection, sort, onSortChange, rowTone, minWidth = 720, bare }: DataTableProps<T>) {
+export function DataTable<T>(props: DataTableProps<T>) {
+  const { caption, showCaption, columns, rows, rowKey, loading, error, empty, selection, sort, onSortChange, rowTone, minWidth = 720, bare, fixed, onRowOpen, openKey, phone, footer } = props
+  const small = useMediaQuery('(max-width: 767px)')
   const scrollRef = useRef<HTMLDivElement>(null)
   const overflow = useOverflowX(scrollRef)
   const colCount = columns.length + (selection ? 1 : 0)
   const pending = rows === undefined && !error
+  const nothing = !error && rows?.length === 0
+
+  // 비었으면 표 대신 안내만 (판 안에서는 판의 여백을 따른다)
+  if (nothing) return <div className={bare ? undefined : s.nothing}>{typeof empty === 'string' || empty === undefined ? <EmptyState title={empty ?? '표시할 항목이 없습니다.'} /> : empty}</div>
+
+  if (small && phone && rows && !error)
+    return (
+      <div className={s.wrap}>
+        <ul className={`${s.phoneList} ${loading ? s.phoneBusy : ''}`} aria-label={caption} aria-busy={loading || undefined}>
+          {rows.map((row) => (
+            <li key={rowKey(row)}>{phone(row)}</li>
+          ))}
+        </ul>
+        {footer}
+      </div>
+    )
+
+  /** 줄 안의 버튼 · 링크 · 체크 칸을 누른 것과 글자를 끌어 고른 것은 뺀다 */
+  const rowClick = onRowOpen && ((row: T) => (e: MouseEvent<HTMLTableRowElement>) => {
+    if ((e.target as Element).closest('button, a, input, label, select')) return
+    if (window.getSelection()?.toString()) return
+    onRowOpen(row)
+  })
 
   return (
-    <div className={s.wrap}>
+    <div className={`${s.wrap} ${bare ? '' : s.frame}`}>
       <div
         ref={scrollRef}
-        className={`${s.scroll} ${bare ? s.bare : ''}`}
+        className={s.scroll}
         role={overflow ? 'region' : undefined}
         aria-label={overflow ? `${caption} (가로로 넘겨 보기)` : undefined}
         tabIndex={overflow ? 0 : undefined}
       >
-        <table className={`${s.table} ${loading && rows ? s.busy : ''}`} style={{ '--table-min': `${minWidth}px` } as CSSProperties} aria-busy={loading || pending || undefined}>
+        <table className={`${s.table} ${fixed ? s.fixed : ''} ${loading && rows ? s.busy : ''}`} style={{ '--table-min': `${minWidth}px` } as CSSProperties} aria-busy={loading || pending || undefined}>
           <caption className={showCaption ? s.caption : 'visually-hidden'}>{caption}</caption>
           <thead>
             <tr>
@@ -137,18 +175,12 @@ export function DataTable<T>({ caption, showCaption, columns, rows, rowKey, load
                   ))}
                 </tr>
               ))
-            ) : rows!.length === 0 ? (
-              <tr>
-                <td colSpan={colCount} className={s.message}>
-                  {typeof empty === 'string' || empty === undefined ? <EmptyState title={empty ?? '표시할 항목이 없습니다.'} /> : empty}
-                </td>
-              </tr>
             ) : (
               rows!.map((row) => {
                 const key = rowKey(row)
                 const checked = selection?.selected.has(key) ?? false
                 return (
-                  <tr key={key} className={s.row} data-tone={rowTone?.(row)} data-selected={checked || undefined}>
+                  <tr key={key} className={s.row} data-tone={rowTone?.(row)} data-selected={checked || undefined} data-open={openKey === key || undefined} data-click={rowClick ? true : undefined} onClick={rowClick?.(row)}>
                     {selection && (
                       <td className={s.selectCell}>
                         <label className={s.selectLabel}>
@@ -186,10 +218,116 @@ export function DataTable<T>({ caption, showCaption, columns, rows, rowKey, load
           </tbody>
         </table>
       </div>
+      {rows && !error && footer}
       {pending && (
         <p className="visually-hidden" role="status">
           {caption} 불러오는 중입니다
         </p>
+      )}
+    </div>
+  )
+}
+
+/** 이름 칸: 누르면 그 줄을 연다. 글자처럼 보이는 버튼 한 줄, 넘치면 말줄임. sub 는 좁은 화면에서 접은 칸의 내용 */
+export function RowTitle({ children, sub, light, onOpen, buttonRef }: { children: ReactNode; sub?: ReactNode; light?: boolean; onOpen: () => void; buttonRef?: (el: HTMLButtonElement | null) => void }) {
+  return (
+    <span className={s.rowTitle}>
+      <button ref={buttonRef} type="button" className={s.rowTitleButton} data-light={light || undefined} aria-haspopup="dialog" onClick={onOpen}>
+        {children}
+      </button>
+      {sub && <span className={s.rowSub}>{sub}</span>}
+    </span>
+  )
+}
+
+/**
+ * 폰에서 표 한 줄 대신: 이름 · 설명 한 줄 | 상태. onOpen 이 있으면 줄 전체가 여는 버튼이고 꺾쇠가 붙는다.
+ * actions 는 그 아래 버튼 줄 ([수정] [삭제]).
+ */
+export function PhoneRow({ media, title, sub, end, actions, onOpen }: { media?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; actions?: ReactNode; onOpen?: () => void }) {
+  const text = (
+    <span className={s.phoneText}>
+      <span className={s.phoneTitle}>{title}</span>
+      {sub && <span className={s.phoneSub}>{sub}</span>}
+    </span>
+  )
+  return (
+    <div className={s.phoneRow}>
+      {onOpen ? (
+        <button type="button" className={s.phoneMain} aria-haspopup="dialog" onClick={onOpen}>
+          {media}
+          {text}
+          {end}
+          <IconChevron dir="right" />
+        </button>
+      ) : (
+        <div className={s.phoneMain}>
+          {media}
+          {text}
+          {end}
+        </div>
+      )}
+      {actions && <div className={s.phoneActions}>{actions}</div>}
+    </div>
+  )
+}
+
+/**
+ * 표 맨 아래 줄: '23개 중 1~10' | 1 2 3 | 10개씩 보기.
+ * onPageSize 를 주면 처음 개수(firstSize)보다 많을 때 한 쪽에 볼 개수를 고를 수 있다. 지금 쪽은 aria-current="page".
+ * 쪽을 바꾼 뒤 초점을 옮기는 것은 화면이 정한다 (보통 목록 제목).
+ */
+export function TablePager({
+  data,
+  unit = '개',
+  label,
+  onPage,
+  firstSize = 10,
+  onPageSize,
+}: {
+  data: { total: number; page: number; pageSize: number; totalPages: number }
+  unit?: string
+  label: string
+  onPage: (page: number) => void
+  firstSize?: number
+  onPageSize?: (size: number) => void
+}) {
+  const { total, page, pageSize, totalPages } = data
+  const from = (page - 1) * pageSize + 1
+  return (
+    <div className={s.pager}>
+      <p className={s.range} role="status">
+        {totalPages > 1 ? `${formatNumber(total)}${unit} 중 ${formatNumber(from)}~${formatNumber(Math.min(total, from + pageSize - 1))}` : `총 ${formatNumber(total)}${unit}`}
+      </p>
+      {totalPages > 1 && (
+        <nav aria-label={label}>
+          <ul className={s.pages}>
+            {pageList(page, totalPages).map((p, i) =>
+              p === null ? (
+                <li key={`gap-${i}`} className={s.gap} aria-hidden="true">
+                  …
+                </li>
+              ) : (
+                <li key={p}>
+                  <button type="button" className={s.page} aria-current={p === page ? 'page' : undefined} onClick={() => onPage(p)}>
+                    {p}
+                    <span className="visually-hidden">쪽</span>
+                  </button>
+                </li>
+              ),
+            )}
+          </ul>
+        </nav>
+      )}
+      {onPageSize && total > firstSize && (
+        <select className={s.pageSize} aria-label="한 쪽에 볼 개수" value={pageSize} onChange={(e) => onPageSize(Number(e.target.value))}>
+          {pageSizes(firstSize).map((n) => (
+            <option key={n} value={n}>
+              {n}
+              {unit}씩 보기
+            </option>
+          ))}
+        </select>
       )}
     </div>
   )
@@ -226,8 +364,7 @@ function SelectAll<T>({ rows, rowKey, selection }: { rows: readonly T[]; rowKey:
 }
 
 /**
- * 페이지 나누기: [이전] 1 2 3 … 9 [다음]. 지금 쪽은 aria-current="page".
- * 쪽을 바꾸면 표 맨 위로 초점을 옮기는 것은 화면이 정한다 (보통 목록 제목).
+ * (예전) 표 밖의 페이지 나누기: [이전] 1 2 3 … 9 [다음]. 아직 옮기지 않은 화면(사용자 · 변경 이력 · 지원자)만 쓴다. 새 화면은 TablePager.
  */
 export function Pagination({ page, totalPages, onChange, label }: { page: number; totalPages: number; onChange: (page: number) => void; label: string }) {
   if (totalPages <= 1) return null

@@ -1,6 +1,6 @@
 import { ADMIN_SAMPLE } from '../sample'
 import { GENERATIONS } from '@/content'
-import { PROJECT_IMAGE_MAX, PROJECT_SUMMARY_MAX, normalizeProjectInput, validateProjectInput } from '../data/projects/mockRepository'
+import { PROJECT_IMAGE_MAX, PROJECT_PAGE_SIZE, PROJECT_SUMMARY_MAX, normalizeProjectInput, validateProjectInput } from '../data/projects/mockRepository'
 import type { AdminProject, ProjectImage, ProjectInput, ProjectLink } from '../data/projects/types'
 
 /**
@@ -11,7 +11,7 @@ export interface ProjectDraft {
   thumbnail: ProjectImage | null
   title: string
   summary: string
-  /** 기수 select 값 ('' = 고르지 않음). 정수 기수만 */
+  /** 고른 기수 ('' = 고르지 않음). 정수 기수만 */
   cohort: string
   description: string
   /** 추가 이미지 (순서 = 표시 순서) */
@@ -100,7 +100,7 @@ export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
   return next
 }
 
-/** 기수 고르기 (기수 연혁 src/content/generations.json). 프로젝트 기수는 정수 기수만 (2026-12-14 결정). 리뷰 기수 칸도 같이 쓴다 */
-export const GENERATION_OPTIONS = GENERATIONS.map((g) => ({ value: String(g.n), label: `${g.n}기` }))
+/** 기수 고르기, 최신 기수부터 (기수 연혁 src/content/generations.json). 프로젝트 기수는 정수 기수만 (2026-12-14 결정). 후기 기수 칸도 같이 쓴다 */
+export const GENERATION_OPTIONS = [...GENERATIONS].sort((a, b) => b.n - a.n).map((g) => ({ value: String(g.n), label: `${g.n}기` }))
 
-export { PROJECT_IMAGE_MAX, PROJECT_SUMMARY_MAX }
+export { PROJECT_IMAGE_MAX, PROJECT_PAGE_SIZE, PROJECT_SUMMARY_MAX }

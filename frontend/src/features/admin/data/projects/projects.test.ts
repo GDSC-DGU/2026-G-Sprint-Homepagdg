@@ -106,7 +106,7 @@ describe('입력 확인 (F-PRJ-003, API-PRJ-006)', () => {
   it('필수: 썸네일 · 제목 · 간단한 설명(60자) · 기수', () => {
     expect(validateProjectInput(valid())).toEqual({})
     expect(validateProjectInput(valid({ summary: '가'.repeat(60) }))).toEqual({})
-    expect(validateProjectInput(valid({ summary: '가'.repeat(61) })).summary).toBe('간단한 설명은 60자 이하로 입력해 주세요.')
+    expect(validateProjectInput(valid({ summary: '가'.repeat(61) })).summary).toBe('한 줄 설명을 60자 이내로 입력해 주세요.')
     expect(Object.keys(validateProjectInput(valid({ thumbnailImageId: '', title: ' ', summary: '', cohort: '' }))).sort()).toEqual(['cohort', 'summary', 'thumbnail', 'title'])
   })
 
@@ -131,8 +131,8 @@ describe('이미지 올리기 (API-PRJ-005)', () => {
     const { repos } = await signedIn()
     const ok = await repos.projects.uploadImage(image())
     expect(ok.imageId).toMatch(/^img/)
-    expect((await rejects(repos.projects.uploadImage(image('a.gif', 'image/gif')))).message).toBe('JPG, PNG 이미지만 올릴 수 있어요.')
-    expect((await rejects(repos.projects.uploadImage(image('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('5MB 이하 이미지만 올릴 수 있어요.')
+    expect((await rejects(repos.projects.uploadImage(image('a.gif', 'image/gif')))).message).toBe('JPG나 PNG 파일을 선택해 주세요.')
+    expect((await rejects(repos.projects.uploadImage(image('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('5MB가 넘지 않는 파일을 선택해 주세요.')
   })
 })
 

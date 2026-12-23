@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { HOME_PHOTOS } from '@/content/home'
 import { voices } from '@/content/story'
 import { createSessionStore } from '../auth/session'
 import type { AdminRepoError } from '../common/errors'
@@ -31,23 +32,27 @@ const review = (extra: Partial<ReviewCreate> = {}): ReviewCreate => ({ cohort: 4
 
 describe('홈페이지 콘텐츠 seed', () => {
   const seed = createContentsSeed({ now: NOW })
-  it('리뷰 = content/story.ts 회고 (공개 동의 · 기수가 기록된 voices, 이름 · 파트 · 문장 · 기수 · 순서)', () => {
+  it('활동 후기 = content/story.ts 회고 (공개 동의 · 기수가 기록된 voices, 이름 · 파트 · 문장 · 기수 · 순서)', () => {
     const shown = voices.filter((v) => v.quote.trim() && v.name.trim() && v.consent?.date && v.consent.by)
     expect(shown.every((v) => v.generation)).toBe(true)
     expect(seed.reviews.map((r) => [r.name, r.part, r.content, r.cohort])).toEqual(shown.map((v) => [v.name, v.part, v.quote, v.generation]))
     expect(seed.reviews.every((r) => r.isPublic && r.photoUrl === null)).toBe(true)
   })
 
-  it('활동 사진(sortOrder 1부터) · 리뷰 · 지금 회차 포스터 · 영역별 마지막 변경', () => {
+  it('홈 사진 = 공개 홈 첫 화면의 사진 · 순서, 올린 포스터는 없음 (예시 화면에는 예시 그림)', () => {
+    expect(seed.images.map((i) => i.imageId)).toEqual(HOME_PHOTOS.map((p) => `img-${p.photo}`))
+    expect(seed.recruitmentPoster).toBeNull()
+    const sample = createContentsSeed({ now: NOW, sample: true })
+    expect(sample.recruitmentPoster?.recruitmentId).toBe('rct_4')
+    expect(sample.images.every((i) => i.imageUrl.startsWith('data:'))).toBe(true)
     expect(seed.images.map((i) => i.sortOrder)).toEqual(seed.images.map((_, n) => n + 1))
     expect(seed.images.length).toBeLessThanOrEqual(HOME_IMAGE_MAX)
     expect(seed.reviews.every((r) => r.content.length <= 200)).toBe(true)
-    expect(seed.recruitmentPoster?.recruitmentId).toBe('rct_4')
-    expect(seed.lastModified.images && seed.lastModified.reviews && seed.lastModified.recruitmentPoster).toBeTruthy()
+    expect(seed.lastModified.images && seed.lastModified.reviews).toBeTruthy()
   })
 })
 
-describe('활동 사진 (API-OPS-003~005)', () => {
+describe('홈 사진 (API-OPS-003~005)', () => {
   it('moveItem: 앞으로 · 뒤로, 범위 밖은 그대로', () => {
     expect(moveItem(['a', 'b', 'c'], 1, 0)).toEqual(['b', 'a', 'c'])
     expect(moveItem(['a', 'b', 'c'], 1, 2)).toEqual(['a', 'c', 'b'])
@@ -74,13 +79,13 @@ describe('활동 사진 (API-OPS-003~005)', () => {
     expect(added.sortOrder).toBe(start + 1)
     for (let i = start + 1; i < HOME_IMAGE_MAX; i++) await repos.contents.addImage(file())
     expect(store.get('contents').images).toHaveLength(HOME_IMAGE_MAX)
-    expect(await rejects(repos.contents.addImage(file()))).toMatchObject({ code: 'CONFLICT', message: '사진은 최대 8장까지 올릴 수 있습니다.' })
+    expect(await rejects(repos.contents.addImage(file()))).toMatchObject({ code: 'CONFLICT', message: '사진은 8장까지 추가할 수 있습니다.' })
   })
 
   it('JPG · PNG 5MB 이하만', async () => {
     const { repos } = await signedIn()
-    expect((await rejects(repos.contents.addImage(file('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('사진은 5MB 이하로 올려 주세요.')
-    expect((await rejects(repos.contents.addImage(file('a.webp', 'image/webp')))).message).toBe('JPG · PNG 파일만 올릴 수 있어요.')
+    expect((await rejects(repos.contents.addImage(file('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('5MB가 넘지 않는 사진을 선택해 주세요.')
+    expect((await rejects(repos.contents.addImage(file('a.webp', 'image/webp')))).message).toBe('JPG나 PNG 파일을 선택해 주세요.')
   })
 
   it('삭제하면 빠지고 순서를 다시 매긴다. 마지막 1장은 지울 수 없다 (409)', async () => {
@@ -89,16 +94,16 @@ describe('활동 사진 (API-OPS-003~005)', () => {
     await repos.contents.deleteImage(ids[0])
     expect(store.get('contents').images[0]).toMatchObject({ imageId: ids[1], sortOrder: 1 })
     for (const id of ids.slice(1, -1)) await repos.contents.deleteImage(id)
-    expect(await rejects(repos.contents.deleteImage(ids.at(-1)!))).toMatchObject({ code: 'CONFLICT', message: '사진은 최소 1장은 남겨야 합니다.' })
+    expect(await rejects(repos.contents.deleteImage(ids.at(-1)!))).toMatchObject({ code: 'CONFLICT', message: '사진은 한 장 이상 있어야 합니다. 다른 사진을 추가한 뒤 삭제해 주세요.' })
     expect((await rejects(repos.contents.deleteImage(ids[0]))).code).toBe('NOT_FOUND')
   })
 })
 
-describe('리뷰 (API-OPS-006 · 007)', () => {
+describe('활동 후기 (API-OPS-006 · 007)', () => {
   it('입력 확인: 기수 · 이름 · 파트 · 후기 필수, 후기 200자. 보낸 칸만 본다', () => {
     expect(validateReviewFields(review())).toEqual({})
     expect(validateReviewFields(review({ content: '가'.repeat(200) }))).toEqual({})
-    expect(validateReviewFields(review({ content: '가'.repeat(201) }))).toEqual({ content: '후기는 200자 이하로 입력해 주세요.' })
+    expect(validateReviewFields(review({ content: '가'.repeat(201) }))).toEqual({ content: '후기를 200자 이내로 입력해 주세요.' })
     expect(Object.keys(validateReviewFields(review({ cohort: 0, name: ' ', part: '', content: '' }))).sort()).toEqual(['cohort', 'content', 'name', 'part'])
     expect(validateReviewFields({ name: '예시' })).toEqual({})
   })
@@ -111,10 +116,10 @@ describe('리뷰 (API-OPS-006 · 007)', () => {
     expect(withPhoto.isPublic).toBe(false)
     expect(withPhoto.photoUrl).toMatch(/^blob:/)
     expect((await repos.contents.get()).lastModified.reviews?.by).toMatchObject({ name: '운영진B' })
-    expect((await rejects(repos.contents.addReview(review({ photo: file('big.jpg', 'image/jpeg', 2 * 1024 * 1024 + 1) })))).message).toBe('리뷰 사진은 2MB 이하로 올려 주세요.')
+    expect((await rejects(repos.contents.addReview(review({ photo: file('big.jpg', 'image/jpeg', 2 * 1024 * 1024 + 1) })))).message).toBe('2MB가 넘지 않는 사진을 선택해 주세요.')
   })
 
-  it('수정: 보낸 칸만 바뀌고, 사진은 교체 · 삭제 · 유지. 둘을 함께 보내거나 빈 요청이면 400, 없는 리뷰는 404', async () => {
+  it('수정: 보낸 칸만 바뀌고, 사진은 교체 · 삭제 · 유지. 둘을 함께 보내거나 빈 요청이면 400, 없는 후기는 404', async () => {
     const { repos } = await signedIn()
     const added = await repos.contents.addReview(review({ photo: file('a.png') }))
     const hidden = await repos.contents.updateReview(added.reviewId, { isPublic: false })
@@ -141,7 +146,7 @@ describe('모집 포스터 (API-OPS-008)', () => {
     expect(after.recruitmentPoster).toEqual(poster)
     expect(poster.recruitmentId).toBe(current!.rid)
     expect(after.lastModified.recruitmentPoster).toMatchObject({ by: { name: '운영진B' }, at: new Date(NOW).toISOString() })
-    expect((await rejects(repos.contents.setPoster(current!.rid, file('big.png', 'image/png', 10 * 1024 * 1024 + 1)))).message).toBe('포스터는 10MB 이하로 올려 주세요.')
+    expect((await rejects(repos.contents.setPoster(current!.rid, file('big.png', 'image/png', 10 * 1024 * 1024 + 1)))).message).toBe('10MB가 넘지 않는 파일을 선택해 주세요.')
     expect((await rejects(repos.contents.setPoster('rct-none', file()))).code).toBe('NOT_FOUND')
   })
 })

@@ -39,6 +39,14 @@ export function formatDateTime(input: string | number | Date): string {
   return `${y}.${m}.${d} ${hh}:${mm}`
 }
 
+/** 표 안의 올린 때: 오늘이면 '오늘 08:20', 올해면 '12.22 15:20', 지난 해면 '2025.12.22' */
+export function formatWhen(input: string | number | Date, now: number = Date.now()): string {
+  const { y, m, d, hh, mm } = kstParts(input)
+  const t = kstParts(now)
+  if (y !== t.y) return `${y}.${m}.${d}`
+  return `${m === t.m && d === t.d ? '오늘' : `${m}.${d}`} ${hh}:${mm}`
+}
+
 /** '2026.10.23(금) 14:00' */
 export function formatDateTimeLong(input: string | number | Date): string {
   const { y, m, d, hh, mm, wd } = kstParts(input)

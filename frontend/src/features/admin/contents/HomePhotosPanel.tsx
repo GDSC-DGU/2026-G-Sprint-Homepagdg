@@ -4,20 +4,20 @@ import type { HomeImage, SiteContent } from '../data/contents/types'
 import { errorMessage } from '../data/common/errors'
 import { FILE_RULES } from '../data/common/fileRules'
 import { useAdminRepos } from '../data/useAdminData'
-import { AdminImage, Button, Panel, deleteConfirm, useConfirm, useToast } from '../ui'
-import { IconErrorMark } from '../ui/icons'
-import { ChangeLine, IconArrow, IconPlus } from './shared'
+import { AdminImage, Button, IconButton, Panel, useConfirm, useToast } from '../ui'
+import { IconChevron } from '../ui/icons'
+import { changedText } from './changed'
 import { useFilePicker } from './useFilePicker'
 import s from './contents.module.css'
 
 /**
- * 홈 활동 사진 (F-OPS-001, API-OPS-003~005): 홈 상단 슬라이드에 보이는 순서대로 카드.
- * - [사진 추가]: JPG · PNG 5MB 이하, 최대 8장, 맨 뒤에 붙는다 (파일을 바로 보낸다, API-OPS-003)
- * - 순서: [앞으로] · [뒤로] 버튼, 누르는 즉시 전체 순서를 저장 (여러 번 눌러도 순서대로 저장되게 줄 세움)
- * - [삭제]: 확인 후 슬라이드에서 빠짐, 최소 1장은 남김 (마지막 1장은 버튼이 막히고 이유를 읽힌다)
- * API 에 사진 설명이 없어 'N번째 사진'으로 부른다 (2026-12-14 결정).
+ * 홈 사진 (F-OPS-001, API-OPS-003~005): 홈 첫 화면에서 넘어가는 순서대로.
+ * - [사진 추가하기]: JPG · PNG 5MB 이하, 최대 8장, 맨 뒤에 붙는다 (파일을 바로 보낸다, API-OPS-003)
+ * - 순서: 앞 · 뒤 화살표, 누르는 즉시 전체 순서를 저장 (여러 번 눌러도 순서대로 저장되게 줄 세움)
+ * - [삭제]: 확인 후 빠짐, 한 장은 남긴다
+ * API 에 사진 설명이 없어 'N번째 사진'으로 부른다 (2026-12-14 결정). 설명 칸은 API 가 생기면 더한다.
  */
-export function IntroImagesPanel({ data }: { data: SiteContent }) {
+export function HomePhotosPanel({ data }: { data: SiteContent }) {
   const repos = useAdminRepos()
   const toast = useToast()
   const confirm = useConfirm()
@@ -50,7 +50,7 @@ export function IntroImagesPanel({ data }: { data: SiteContent }) {
     const next = moveItem(shownIds, index, to)
     const id = shownIds[index]
     setOrder(next)
-    setAnnounce(`${index + 1}번째 사진을 ${to + 1}번째로 옮겼습니다. 홈 슬라이드 순서도 바뀝니다.`)
+    setAnnounce(`${index + 1}번째 사진을 ${to + 1}번째로 옮겼습니다.`)
     // 옮긴 카드의 같은 버튼으로 초점 (끝에 닿아 그 버튼이 막히면 반대쪽 버튼)
     const dir = to < index ? 'prev' : 'next'
     const edge = (dir === 'prev' && to === 0) || (dir === 'next' && to === next.length - 1)
@@ -71,8 +71,8 @@ export function IntroImagesPanel({ data }: { data: SiteContent }) {
     setUploadError(null)
     setUploading(file.name)
     try {
-      await repos.contents.addImage(file)
-      toast.success('사진을 추가했습니다. 홈 슬라이드 맨 뒤에 붙었습니다.')
+      const added = await repos.contents.addImage(file)
+      toast.success(`사진을 추가했습니다. 홈에서 ${added.sortOrder}번째로 표시됩니다.`)
     } catch (e) {
       setUploadError(errorMessage(e))
     } finally {
@@ -81,12 +81,20 @@ export function IntroImagesPanel({ data }: { data: SiteContent }) {
   }
   const picker = useFilePicker(FILE_RULES.homeImage, (f) => void add(f), setUploadError)
 
+  const count = data.images.length
+  const full = count >= HOME_IMAGE_MAX
+
   const remove = async (image: HomeImage, index: number) => {
-    if (!(await confirm(deleteConfirm('사진', 1, `${index + 1}번째 사진이 홈 슬라이드에서 빠지고, 사진 파일도 함께 삭제됩니다.`)))) return
+    if (count <= HOME_IMAGE_MIN) {
+      toast.info('사진은 한 장 이상 있어야 합니다. 다른 사진을 추가한 뒤 삭제해 주세요.')
+      return
+    }
+    const ok = await confirm({ title: `${index + 1}번째 사진을 삭제할까요?`, body: '홈에서 바로 사라집니다. 삭제하면 되돌릴 수 없습니다.', confirmLabel: '사진 삭제하기', tone: 'danger' })
+    if (!ok) return
     setDeleting(image.imageId)
     try {
       await repos.contents.deleteImage(image.imageId)
-      toast.success('사진 1장을 삭제했습니다.')
+      toast.success('사진을 삭제했습니다.')
       // 지운 카드의 버튼이 사라지므로 목록으로 초점
       listRef.current?.focus()
     } catch (e) {
@@ -96,62 +104,48 @@ export function IntroImagesPanel({ data }: { data: SiteContent }) {
     }
   }
 
-  const full = data.images.length >= HOME_IMAGE_MAX
-  const last = data.images.length <= HOME_IMAGE_MIN
-
   return (
     <Panel
-      title="홈 활동 사진"
-      description={<ChangeLine stamp={data.lastModified.images} prefix={<>{`${data.images.length}/${HOME_IMAGE_MAX}장 · `}</>} />}
+      title="홈 사진"
       actions={
         <>
-          <Button variant="secondary" busy={!!uploading} disabledReason={full ? `사진은 최대 ${HOME_IMAGE_MAX}장까지 올릴 수 있습니다. 하나를 삭제한 뒤 추가해 주세요.` : undefined} onClick={picker.open}>
-            <IconPlus />
-            사진 추가
+          <Button busy={!!uploading} disabledReason={full ? `사진은 ${HOME_IMAGE_MAX}장까지 추가할 수 있습니다. 한 장을 삭제한 뒤 추가해 주세요.` : undefined} onClick={picker.open}>
+            사진 추가하기
           </Button>
           {picker.input}
         </>
       }
     >
-      <p className={`${s.note} ${s.panelNote}`}>
-        홈 상단 슬라이드에 이 순서대로 보입니다. JPG · PNG, 5MB 이하, 최대 {HOME_IMAGE_MAX}장. 16:9 권장이며 다른 비율은 가운데를 기준으로 잘라 보입니다. 순서는 [앞으로] · [뒤로]를 누르는 즉시 저장됩니다.
+      <p className={s.note}>
+        홈 첫 화면에서 번호 순서대로 넘어갑니다. JPG, PNG 사진을 최대 {HOME_IMAGE_MAX}장, 장당 5MB까지 추가할 수 있습니다.
+        <br />
+        가로로 긴 사진을 권장합니다. 화살표로 순서를 바꾸면 바로 저장됩니다.
       </p>
       {uploadError && (
         <p className={s.alert} role="alert">
-          <IconErrorMark />
           {uploadError}
         </p>
       )}
       <p className="visually-hidden" role="status">
         {announce}
       </p>
-      <ol ref={listRef} tabIndex={-1} className={s.images} aria-label={`홈 활동 사진 ${images.length}장, 슬라이드 순서`}>
+      <ol ref={listRef} tabIndex={-1} className={s.images} aria-label={`홈 사진 ${images.length}장, 넘어가는 순서`}>
         {images.map((img, i) => (
           <li key={img.imageId} className={s.imageCard}>
             <span className={s.media}>
-              <AdminImage src={img.imageUrl} alt="" />
+              <AdminImage src={img.imageUrl} alt={`${i + 1}번째 사진`} />
               <span className={s.order} aria-hidden="true">
                 {i + 1}
               </span>
             </span>
-            <span className={s.imageName}>{i + 1}번째 사진</span>
             <span className={s.imageActions}>
-              <Button ref={refFor(`${img.imageId}:prev`)} variant="secondary" size="xs" disabled={i === 0} aria-label={`${i + 1}번째 사진을 앞으로`} onClick={() => move(i, i - 1)}>
-                <IconArrow dir="left" />
-                앞으로
-              </Button>
-              <Button ref={refFor(`${img.imageId}:next`)} variant="secondary" size="xs" disabled={i === images.length - 1} aria-label={`${i + 1}번째 사진을 뒤로`} onClick={() => move(i, i + 1)}>
-                뒤로
-                <IconArrow dir="right" />
-              </Button>
-              <Button
-                variant="secondary"
-                size="xs"
-                busy={deleting === img.imageId}
-                aria-label={`${i + 1}번째 사진 삭제`}
-                disabledReason={last ? '사진은 최소 1장은 남겨야 합니다.' : undefined}
-                onClick={() => void remove(img, i)}
-              >
+              <IconButton ref={refFor(`${img.imageId}:prev`)} label={`${i + 1}번째 사진 앞으로`} disabled={i === 0} onClick={() => move(i, i - 1)}>
+                <IconChevron dir="left" />
+              </IconButton>
+              <IconButton ref={refFor(`${img.imageId}:next`)} label={`${i + 1}번째 사진 뒤로`} disabled={i === images.length - 1} onClick={() => move(i, i + 1)}>
+                <IconChevron dir="right" />
+              </IconButton>
+              <Button variant="ghost" size="xs" busy={deleting === img.imageId} aria-label={`${i + 1}번째 사진 삭제`} onClick={() => void remove(img, i)}>
                 삭제
               </Button>
             </span>
@@ -159,11 +153,13 @@ export function IntroImagesPanel({ data }: { data: SiteContent }) {
         ))}
         {uploading && (
           <li className={s.uploadingCard} role="status">
-            <span className="num">{uploading}</span>
-            올리는 중…
+            올리는 중
           </li>
         )}
       </ol>
+      <p className={s.count}>
+        최대 {HOME_IMAGE_MAX}장 중 {count}장을 추가했습니다.{full && ' 다른 사진을 넣으려면 먼저 한 장을 삭제해 주세요.'} {changedText(data.lastModified.images)}
+      </p>
     </Panel>
   )
 }

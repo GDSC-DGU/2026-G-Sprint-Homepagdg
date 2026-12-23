@@ -19,6 +19,7 @@ const SPEC_URLS = [
   '/admin/projects',
   '/admin/projects/write',
   '/admin/contents',
+  '/admin/contents/reviews', // '홈페이지 콘텐츠 관리' 한 화면을 둘로 나눔 (2026-12-24)
   '/admin/users',
   '/admin/users/history',
   '/admin/recruit/rounds', // 새 명세 RCT-006~008 (2026-12-14), 화면 명세서에는 아직 없음

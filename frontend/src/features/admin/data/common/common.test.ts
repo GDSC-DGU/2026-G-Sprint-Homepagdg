@@ -36,15 +36,15 @@ describe('목록 계산 (예시 저장소가 서버 대신)', () => {
   })
 })
 
-describe('파일 규칙 (명세 숫자 · 문구)', () => {
+describe('파일 규칙 (명세 숫자)', () => {
   const MB = 1024 * 1024
-  it('형식 · 용량이 맞지 않으면 명세 안내 문구', () => {
+  it('형식 · 용량이 맞지 않으면 안내 문구', () => {
     expect(checkFile({ type: 'image/png', size: 4 * MB }, FILE_RULES.projectImage)).toBeNull()
-    expect(checkFile({ type: 'image/png', size: 6 * MB }, FILE_RULES.projectImage)).toBe('5MB 이하 이미지만 올릴 수 있어요.')
-    expect(checkFile({ type: 'image/gif', size: 1 }, FILE_RULES.projectImage)).toBe('JPG, PNG 이미지만 올릴 수 있어요.')
+    expect(checkFile({ type: 'image/png', size: 6 * MB }, FILE_RULES.projectImage)).toBe('5MB가 넘지 않는 파일을 선택해 주세요.')
+    expect(checkFile({ type: 'image/gif', size: 1 }, FILE_RULES.projectImage)).toBe('JPG나 PNG 파일을 선택해 주세요.')
     expect(checkFile({ type: 'application/pdf', size: 9 * MB }, FILE_RULES.postAttachment)).toBeNull()
-    expect(checkFile({ type: 'image/jpeg', size: 3 * MB }, FILE_RULES.reviewPhoto)).toBe('리뷰 사진은 2MB 이하로 올려 주세요.')
-    expect(checkFile({ type: 'image/gif', size: MB }, FILE_RULES.homeImage)).toBe('JPG · PNG 파일만 올릴 수 있어요.')
+    expect(checkFile({ type: 'image/jpeg', size: 3 * MB }, FILE_RULES.reviewPhoto)).toBe('2MB가 넘지 않는 사진을 선택해 주세요.')
+    expect(checkFile({ type: 'image/gif', size: MB }, FILE_RULES.homeImage)).toBe('JPG나 PNG 파일을 선택해 주세요.')
   })
   it('파일 크기 표시', () => {
     expect(fileSizeLabel(2.4 * MB)).toBe('2.4MB')

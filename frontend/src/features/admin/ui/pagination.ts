@@ -12,3 +12,6 @@ export function pageList(page: number, total: number): (number | null)[] {
   })
   return out
 }
+
+/** 한 쪽에 볼 개수 고르기: 처음 값, 50 (처음이 20 이상이면 100 까지) */
+export const pageSizes = (first: number): number[] => (first < 20 ? [first, 50] : [first, 50, 100])

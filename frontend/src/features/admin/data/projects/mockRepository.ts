@@ -6,14 +6,14 @@ import { isoNow, requireActor, respond, type MockContext } from '../common/mockC
 import type { ProjectsRepository } from './repository'
 import type { AdminProject, ProjectImage, ProjectInput } from './types'
 
-/** 간단한 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
+/** 한 줄 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
 export const PROJECT_SUMMARY_MAX = 60
 /** 추가 이미지 최대 장수 (API-PRJ-006 imageIds) */
 export const PROJECT_IMAGE_MAX = 5
 /** 관리자 목록 페이지당 개수 (API-PRJ-003 size 기본값) */
 export const PROJECT_PAGE_SIZE = 20
 
-const URL_ERROR = 'URL 형식이 올바르지 않습니다. https:// 로 시작하는 주소를 입력해 주세요.'
+const URL_ERROR = 'https://로 시작하는 전체 주소를 입력해 주세요.'
 
 /**
  * 등록 · 수정 입력 확인 (F-PRJ-003, API-PRJ-006 · 007). 칸별 오류 문구, 없으면 빈 객체.
@@ -21,12 +21,12 @@ const URL_ERROR = 'URL 형식이 올바르지 않습니다. https:// 로 시작�
  */
 export function validateProjectInput(input: ProjectInput): Record<string, string> {
   const e: Record<string, string> = {}
-  if (!input.thumbnailImageId) e.thumbnail = '썸네일 이미지를 올려 주세요.'
-  if (!input.title.trim()) e.title = '제목을 입력해 주세요.'
-  if (!input.summary.trim()) e.summary = '간단한 설명을 입력해 주세요.'
-  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `간단한 설명은 ${PROJECT_SUMMARY_MAX}자 이하로 입력해 주세요.`
-  if (!input.cohort.trim()) e.cohort = '기수를 골라 주세요.'
-  if (input.imageIds.length > PROJECT_IMAGE_MAX) e.images = `추가 이미지는 최대 ${PROJECT_IMAGE_MAX}장까지 올릴 수 있습니다.`
+  if (!input.thumbnailImageId) e.thumbnail = '대표 이미지를 선택해 주세요.'
+  if (!input.title.trim()) e.title = '프로젝트 이름을 입력해 주세요.'
+  if (!input.summary.trim()) e.summary = '한 줄 설명을 입력해 주세요.'
+  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `한 줄 설명을 ${PROJECT_SUMMARY_MAX}자 이내로 입력해 주세요.`
+  if (!input.cohort.trim()) e.cohort = '기수를 선택해 주세요.'
+  if (input.imageIds.length > PROJECT_IMAGE_MAX) e.images = `추가 이미지는 ${PROJECT_IMAGE_MAX}장까지 추가할 수 있습니다.`
   input.links.forEach((l, i) => {
     if (!l.label.trim()) e[`links.${i}.label`] = '링크 이름을 입력해 주세요.'
     if (!isHttpUrl(l.url.trim())) e[`links.${i}.url`] = URL_ERROR

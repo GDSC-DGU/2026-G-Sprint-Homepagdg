@@ -17,11 +17,40 @@
 .xs::before {
   content: none;
 }
+.sm {
+  min-height: 36px;
+  padding: 0 14px;
+}
 .danger {
   background: var(--adm-danger);
 }
 .danger:active {
   background: var(--adm-danger-hover);
+}
+.dangerLine {
+  color: var(--adm-danger);
+}
+/* 그림만 있는 작은 버튼 (순서 옮기기) */
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+.icon:disabled {
+  opacity: 0.3;
+  cursor: default;
 }
 .ghost {
   background: transparent;
@@ -61,6 +90,9 @@
   .danger:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--adm-danger-hover);
   }
+  .icon:hover:not(:disabled) {
+    background: var(--subtle);
+  }
   .ghost:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--subtle);
     box-shadow: none;
@@ -73,6 +105,9 @@
   align-content: start;
   gap: 6px;
   min-width: 0;
+}
+.uploadField {
+  gap: 8px;
 }
 .label {
   font: 700 15px/22px var(--font-kr);
@@ -200,22 +235,121 @@ select.input {
   flex-direction: column;
 }
 
-/* ── 파일 올리기 ── */
-.drop {
-  position: relative;
+/* 칸과 칩은 이름표에서 8 떨어진다 (줄글 라디오는 줄 높이 44 안에 여백이 있다) */
+.fieldset:has(.cards, .chips) legend {
+  margin-bottom: 8px;
+}
+/* 나란한 칸: 이름은 왼쪽, 고른 표시는 오른쪽. 고르면 주황 선과 옅은 주황 면 */
+.cards {
   display: grid;
-  justify-items: center;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
   gap: 8px;
-  padding: 20px 16px;
+}
+.card {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--input-line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-weight: 700;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+.card > span {
+  min-width: 0;
+}
+.card input:checked {
+  border-width: 2px;
+  background: var(--orange-strong) center / 13px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.card:has(input:checked) {
+  border-color: var(--orange-strong);
+  background: var(--adm-select);
+  box-shadow: inset 0 0 0 1px var(--orange-strong);
+}
+
+/* 짧은 칩 (기수): 고르면 옅은 주황 면에 체크 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 700;
+  color: var(--ink-900);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip input {
+  width: 0;
+  height: 16px;
+  margin: 0 -6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.chip input:focus-visible {
+  outline: none;
+}
+.chip input:checked {
+  width: 16px;
+  margin: 0;
+  border: 0;
+  background: center / 16px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b03a00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.chip:has(input:checked) {
+  border-color: var(--orange-text);
+  background: var(--orange-soft);
+  box-shadow: inset 0 0 0 1px var(--orange-text);
+  color: var(--orange-text);
+}
+.card:has(input:focus-visible),
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.card input:focus-visible {
+  outline: none;
+}
+.fieldset[aria-invalid='true'] :is(.card, .chip) {
+  border-color: var(--adm-danger);
+}
+@media (hover: hover) {
+  .card:not(:has(input:checked)):hover,
+  .chip:not(:has(input:checked)):hover {
+    border-color: var(--ink-900);
+  }
+}
+
+/* ── 파일 올리기: 끌어 놓는 칸 한 줄. 고른 뒤에는 그림과 이름 ── */
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 76px;
+  padding: 16px;
   border: 1px dashed var(--input-line);
   border-radius: 12px;
   background: var(--paper);
-  text-align: center;
   color: var(--ink-700);
-  font: 500 14px/21px var(--font-kr);
-  transition:
-    border-color var(--dur-hover) var(--ease),
-    background var(--dur-hover) var(--ease);
 }
 .drop[data-over='true'] {
   border-color: var(--ink-900);
@@ -225,47 +359,24 @@ select.input {
 .drop[data-invalid='true'] {
   border-color: var(--adm-danger);
 }
-.dropIcon {
-  width: 20px;
-  height: 20px;
-  color: var(--ink-700);
-}
-.dropTitle {
-  font: 500 15px/22px var(--font-kr);
-}
 .preview {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
 }
 .previewMedia {
-  position: relative;
+  flex: none;
   width: 160px;
-  aspect-ratio: var(--ratio, 16 / 9);
+  aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--field);
 }
-.previewMedia.circle {
-  width: 88px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
 .previewMedia img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.previewFile {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
 }
 .previewInfo {
   display: grid;
@@ -278,14 +389,39 @@ select.input {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.fileMeta {
-  font: 500 14px/21px var(--font-kr);
-  color: var(--ink-500);
-}
 .previewActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+}
+/* 올린 파일 한 줄 */
+.files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.files[data-plain] .file {
+  min-height: 36px;
+  border-bottom: 0;
+}
+.file svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-700);
+}
+.fileMeta {
+  flex: 1 0 auto;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
 }
 .imageMissing {
   display: grid;
@@ -298,9 +434,21 @@ select.input {
   text-align: center;
 }
 
+/* 폰과 손가락으로 쓰는 화면에는 끌어 놓을 것이 없다 */
+@media (hover: none), (max-width: 767px) {
+  .dropTitle {
+    display: none;
+  }
+}
 @media (max-width: 767px) {
-  .preview {
-    grid-template-columns: 1fr;
+  .previewMedia {
+    width: 120px;
+  }
+  .cards {
+    grid-template-columns: repeat(min(var(--cols, 2), 3), minmax(0, 1fr));
+  }
+  .card {
+    padding: 12px;
   }
 }
 
@@ -362,6 +510,12 @@ select.input {
 .switch:focus-visible .switchTrack {
   outline: 2px solid var(--ink-900);
   outline-offset: 2px;
+}
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .switchTrack,
