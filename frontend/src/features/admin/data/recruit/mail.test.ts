@@ -105,7 +105,7 @@ describe('메일 예시 저장소', () => {
     expect(after).toMatchObject({ attempt: 2, sent: 1, failed: 1 })
     const a = await recruit.getApplication(busy.aid)
     expect(a.stages.DOCUMENT).toMatchObject({ mailStatus: 'SENT', resultFixed: true })
-    expect(a.history[0]).toMatchObject({ action: '결과 메일', actorName: '시스템' })
+    expect(a.history[0]).toMatchObject({ action: '서류 결과 메일 발송 완료', actorName: '시스템' })
     expect((await recruit.resendMailJob(started.jobId, [busy.aid])).skipped).toEqual([{ aid: busy.aid, reason: 'ALREADY_SENT' }])
 
     // 주소를 고치면 새 주소로 (상세에서 한 명만 다시 보내기 = 새 발송 작업)
@@ -114,7 +114,7 @@ describe('메일 예시 저장소', () => {
     flush()
     expect(await recruit.getMailJob(one.jobId)).toMatchObject({ sent: 1, failed: 0 })
     expect((await recruit.getApplication(bounce.aid)).stages.DOCUMENT.resultFixed).toBe(true)
-    expect((await rejects(recruit.sendResultMails('rct_4', { stage: 'DOCUMENT', targets: 'ALL' }))).message).toMatch(/보낼 대상이 없/)
+    expect((await rejects(recruit.sendResultMails('rct_4', { stage: 'DOCUMENT', targets: 'ALL' }))).message).toMatch(/보낼 지원자가 없/)
   })
 
   it('최종 결과: 면접 전형을 확정해도 최종 합격자가 회원 등록 전이면 409', async () => {

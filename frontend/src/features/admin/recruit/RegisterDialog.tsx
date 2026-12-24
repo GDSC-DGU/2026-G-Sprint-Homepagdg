@@ -1,162 +1,94 @@
-import { sampleOnly } from '../sample'
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { adminKeys, errorMessage, useAdminRepos } from '../data'
+import { useRef, useState } from 'react'
+import { useAction } from '../boards/useAction'
+import { errorMessage } from '../data/common/errors'
 import { REGISTER_STATUS_LABEL, type ApplicationRow, type RegisterResponse, type RegisterStatus } from '../data/recruit/applications'
+import { useAdminRepos } from '../data/useAdminData'
+import { sampleOnly } from '../sample'
 import { adminPath } from '../screens'
-import { Dialog, StatusBadge, formatNumber, type BadgeTone } from '../ui'
-import { Button, DialogError, TableBox } from './badges'
-import { useAction } from './hooks'
-import s from './recruit.module.css'
+import { Button, ButtonLink, Callout, Dialog, StatusBadge, formatNumber, type BadgeTone } from '../ui'
+import s from './applicants.module.css'
 
-const STATUS_TONE: Record<RegisterStatus, BadgeTone> = { CREATED: 'success', ALREADY_MEMBER: 'muted', INVITATION_FAILED: 'warning', FAILED: 'danger' }
-/** 최종 합격자 한 번에 불러오는 수 (한 회차 규모보다 넉넉히) */
-const ALL = 500
+const TONE: Record<RegisterStatus, BadgeTone> = { CREATED: 'success', ALREADY_MEMBER: 'muted', INVITATION_FAILED: 'warning', FAILED: 'danger' }
 
 /**
- * 최종 합격자 사용자 등록 (P-ARC-09, F-RCT-010, API-RCT-027). 면접 전형을 확정한 뒤, 최종 합격자 전체를 한 번에 일반 회원으로 만든다.
- * 같은 학번 또는 이메일의 회원이 있으면 '이미 회원'으로 건너뛰고, 다시 눌러도 안전하다. 회원마다 Google 계정 연결 초대 메일이 간다.
- * 초대 메일이 실패한 사람은 사용자 관리에서 다시 보낸다 (API-AUTH-006). 운영진 지정도 사용자 관리에서 따로.
+ * 최종 합격자 회원 등록 (P-ARC-09, F-RCT-010, API-RCT-027): 최종 합격자 모두를 그 기수의 일반 회원으로 만들고 Google 계정 연결 초대 메일을 보낸다.
+ * 같은 학번이나 이메일의 회원이 있으면 건너뛰므로 다시 눌러도 안전하다. 초대 메일이 실패한 사람은 사용자 화면에서 다시 보낸다.
  */
-export function RegisterDialog({ rid, cohort, onClose }: { rid: string; cohort: number; onClose: () => void }) {
+export function RegisterDialog({ rid, cohort, people, onClose, onMail, onSaved }: { rid: string; cohort: number; people: readonly ApplicationRow[]; onClose: () => void; onMail: () => void; onSaved: () => Promise<unknown> }) {
   const repos = useAdminRepos()
-  const query = { stage: 'INTERVIEW' as const, result: 'PASS' as const, pageSize: ALL }
-  const rows = useQuery({ queryKey: adminKeys.section('recruit', 'applications', rid, query), queryFn: () => repos.recruit.listApplications(rid, query) })
-  const run = useAction(() => repos.recruit.registerMembers(rid, 'ALL_FINAL_PASS'))
+  const closeRef = useRef<HTMLButtonElement>(null)
   const [result, setResult] = useState<RegisterResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const people = rows.data?.items ?? []
+  const run = useAction(async () => {
+    const r = await repos.recruit.registerMembers(rid, 'ALL_FINAL_PASS')
+    await onSaved()
+    return r
+  })
 
   const submit = async () => {
     setError(null)
     try {
       setResult(await run.run())
+      requestAnimationFrame(() => closeRef.current?.focus())
     } catch (e) {
       setError(errorMessage(e))
     }
   }
 
+  const c = result?.counts
+  const added = c ? c.created + c.invitationFailed : 0
+  const statusOf = (aid: string) => result?.items.find((i) => i.aid === aid)
   return (
     <Dialog
       open
       onClose={onClose}
-      size="lg"
-      title={result ? '합격자 사용자 등록 결과' : '최종 합격자 사용자 등록'}
+      size="md"
+      title={!c ? '최종 합격자를 회원으로 등록할까요?' : added ? `${formatNumber(added)}명을 회원으로 등록했습니다` : c.failed ? '회원으로 등록하지 못했습니다' : '이미 모두 회원입니다'}
       description={
-        result
-          ? undefined
-          : `최종 합격자를 ${cohort}기 일반 회원으로 등록하고, Google 계정 연결 초대 메일을 보냅니다. 같은 학번 또는 이메일의 회원이 있으면 건너뜁니다.${sampleOnly(' 예시 화면이라 실제로 메일을 보내지 않습니다.')}`
+        !c
+          ? `${cohort}기 일반 회원으로 등록하고 Google 계정 연결 초대 메일을 보냅니다. 이미 등록된 회원은 제외됩니다.${sampleOnly(' 예시 화면이라 실제로 메일을 보내지는 않습니다.')}`
+          : [c.alreadyMember > 0 && added > 0 && `${c.alreadyMember}명은 이미 회원이라 제외했습니다.`, c.failed === 0 && '이제 최종 결과 메일을 보낼 수 있습니다.'].filter(Boolean).join(' ') || undefined
       }
+      initialFocus={closeRef}
       footer={
-        result ? (
-          <Button onClick={onClose}>닫기</Button>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={onClose} disabled={run.pending}>
-              닫기
+        <>
+          <Button ref={closeRef} variant="ghost" disabled={run.pending} onClick={onClose}>
+            닫기
+          </Button>
+          {c && c.failed === 0 ? (
+            <Button onClick={onMail}>최종 결과 메일 보내기</Button>
+          ) : (
+            <Button busy={run.pending} onClick={() => void submit()}>
+              {c ? '다시 등록하기' : `${formatNumber(people.length)}명 회원으로 등록하기`}
             </Button>
-            <Button busy={run.pending} disabledReason={run.pending ? undefined : !rows.data ? '최종 합격자를 불러오는 중입니다.' : people.length === 0 ? '최종 합격자가 없습니다.' : undefined} onClick={() => void submit()}>
-              {formatNumber(people.length)}명 등록
-            </Button>
-          </>
-        )
+          )}
+        </>
       }
     >
-      {result ? (
-        <Result result={result} people={people} />
-      ) : rows.isError ? (
-        <DialogError message={errorMessage(rows.error)} />
-      ) : !rows.data ? (
-        <p role="status">최종 합격자를 불러오는 중입니다…</p>
-      ) : (
-        <>
-          <TableBox label="최종 합격자">
-            <table className={s.simpleTable}>
-              <caption className={s.tableCaption}>최종 합격자 {formatNumber(people.length)}명</caption>
-              <thead>
-                <tr>
-                  <th scope="col">이름</th>
-                  <th scope="col">학번</th>
-                  <th scope="col">학과</th>
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((r) => (
-                  <tr key={r.aid}>
-                    <th scope="row">{r.name}</th>
-                    <td className="num">{r.maskedStudentId}</td>
-                    <td>{r.major}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableBox>
-          <p className={`${s.muted} ${s.sendNote}`}>등록한 회원은 일반 회원 · Google 연결 대기로 만들어집니다. 등록을 마치면 최종 결과 메일을 보낼 수 있습니다.</p>
-          <DialogError message={error} />
-        </>
-      )}
+      <div className={s.stack}>
+        {error && <Callout tone="danger">{error}</Callout>}
+        {!!c?.invitationFailed && (
+          <div className={s.callRow}>
+            <p>{c.invitationFailed}명에게 초대 메일을 보내지 못했습니다. 사용자 화면에서 다시 보내 주세요.</p>
+            <ButtonLink variant="secondary" size="xs" to={`${adminPath.users}?link=pending`}>
+              사용자 보기
+            </ButtonLink>
+          </div>
+        )}
+        <ul className={s.people} data-cols="">
+          {people.map((p) => {
+            const r = statusOf(p.aid)
+            return (
+              <li key={p.aid}>
+                <b>{p.name}</b>
+                <span>{p.maskedStudentId}</span>
+                <span>{r?.status === 'FAILED' && r.reason ? r.reason : p.major}</span>
+                {r && <StatusBadge tone={TONE[r.status]}>{REGISTER_STATUS_LABEL[r.status]}</StatusBadge>}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
     </Dialog>
-  )
-}
-
-function Result({ result, people }: { result: RegisterResponse; people: ApplicationRow[] }) {
-  const nameOf = (aid: string) => people.find((p) => p.aid === aid)?.name ?? aid
-  const c = result.counts
-  return (
-    <div className={s.resultBox}>
-      <p className="visually-hidden" role="status">
-        등록을 마쳤습니다. 등록 {c.created}명, 이미 회원 {c.alreadyMember}명, 초대 메일 실패 {c.invitationFailed}명, 실패 {c.failed}명.
-      </p>
-      <ul className={s.statTiles} aria-label="등록 결과">
-        <li>
-          <span className={s.statLabel}>등록 완료</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.created)}</span>
-        </li>
-        <li>
-          <span className={s.statLabel}>이미 회원</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.alreadyMember)}</span>
-        </li>
-        <li data-tone={c.invitationFailed + c.failed ? 'danger' : undefined}>
-          <span className={s.statLabel}>초대 실패 · 실패</span>
-          <span className={`num ${s.statValue}`}>{formatNumber(c.invitationFailed + c.failed)}</span>
-        </li>
-      </ul>
-      <TableBox label="등록 결과">
-        <table className={s.simpleTable}>
-          <caption className="visually-hidden">사람마다 등록 결과</caption>
-          <thead>
-            <tr>
-              <th scope="col">이름</th>
-              <th scope="col">결과</th>
-              <th scope="col">사유</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.items.map((i) => (
-              <tr key={i.aid}>
-                <th scope="row" className={s.nowrap}>
-                  {nameOf(i.aid)}
-                </th>
-                <td>
-                  <StatusBadge tone={STATUS_TONE[i.status]}>{REGISTER_STATUS_LABEL[i.status]}</StatusBadge>
-                </td>
-                <td className={s.reasonCell}>{i.reason ?? <span className={s.dash}>-</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableBox>
-      {c.invitationFailed > 0 && (
-        <p className={s.muted}>
-          초대 메일이 실패한 회원은{' '}
-          <Link className="link-go" to={adminPath.users}>
-            사용자 보기
-          </Link>
-          에서 초대 메일을 다시 보내 주세요.
-        </p>
-      )}
-      {c.created + c.alreadyMember + c.invitationFailed > 0 && <p className={s.muted}>이제 지원자 목록 면접 전형 탭에서 최종 결과 메일을 보낼 수 있습니다.</p>}
-    </div>
   )
 }

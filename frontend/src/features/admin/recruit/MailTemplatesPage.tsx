@@ -10,7 +10,8 @@ import { useAdminRepos } from '../data/useAdminData'
 import { sampleOnly } from '../sample'
 import { adminPath, screenById } from '../screens'
 import { Button, ButtonLink, EmptyState, PageHeader, SaveBar, StatusBadge, TextArea, TextField, focusFirstInvalid, formatWhen, hasErrors, useConfirm, useToast } from '../ui'
-import { mailErrors, missingInterview, previewLines, toStored, toView, toggleBold, type Line, type MailDraft, type Piece } from './mailText'
+import { MailBox } from './MailBox'
+import { mailErrors, missingInterview, toStored, toView, toggleBold, type MailDraft } from './mailText'
 import s from './setup.module.css'
 
 const screen = screenById('P-ARC-06')
@@ -264,56 +265,15 @@ export function MailTemplatesPage() {
   )
 }
 
-const Pieces = ({ pieces }: { pieces: readonly Piece[] }) =>
-  pieces.map((p, i) => {
-    const text = p.mark ? <mark data-mark={p.mark}>{p.text}</mark> : p.text
-    return p.bold ? <b key={i}>{text}</b> : <span key={i}>{text}</span>
-  })
-
-/** 받는 사람이 볼 메일: 예시 값을 넣고, 굵게와 목록을 바꿔 보여 준다 */
+/** 받는 사람이 볼 메일: 예시 값을 넣어 보여 준다 */
 function MailPreview({ templateKey, draft }: { templateKey: MailTemplateKey; draft: MailDraft }) {
   const values = Object.fromEntries(variablesFor(templateKey).map((v) => [v.label, EXAMPLE_VALUES[v.key]]))
-  const lines = previewLines(draft.body, values)
-  // 이어진 목록 줄은 한 묶음으로
-  const blocks: (Line | Line[])[] = []
-  for (const line of lines) {
-    const last = blocks.at(-1)
-    if (!line.item) blocks.push(line)
-    else if (Array.isArray(last)) last.push(line)
-    else blocks.push([line])
-  }
   return (
     <section className={s.mailPreview} aria-labelledby="mail-preview">
       <h2 id="mail-preview" className={s.label}>
         미리보기
       </h2>
-      <div className={s.mailBox}>
-        <div className={s.mailHead}>
-          <p>
-            <b>
-              <Pieces pieces={previewLines(draft.subject, values)[0].pieces} />
-            </b>
-          </p>
-          <p className={s.mailTo}>받는 사람 {EXAMPLE_VALUES.email}</p>
-        </div>
-        <div className={s.mailText}>
-          {blocks.map((b, i) =>
-            Array.isArray(b) ? (
-              <ul key={i}>
-                {b.map((line, j) => (
-                  <li key={j}>
-                    <Pieces pieces={line.pieces} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p key={i}>
-                <Pieces pieces={b.pieces} />
-              </p>
-            ),
-          )}
-        </div>
-      </div>
+      <MailBox subject={draft.subject} body={draft.body} to={EXAMPLE_VALUES.email} values={values} />
       <p className={s.note}>회색 부분은 예시이며, 발송할 때 지원자 정보로 바뀝니다.</p>
     </section>
   )

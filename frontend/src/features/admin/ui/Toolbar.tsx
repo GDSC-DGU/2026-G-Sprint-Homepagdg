@@ -17,17 +17,6 @@ export function Toolbar({ start, end, label }: { start?: ReactNode; end?: ReactN
   )
 }
 
-/** '전체 24개' (F-ABD-001 1: 전체 게시글 수 표시). 검색 중이면 '검색 결과 3개' */
-export function TotalCount({ total, unit = '개', searching }: { total: number; unit?: string; searching?: boolean }) {
-  return (
-    <p className={s.total} aria-live="polite">
-      {searching ? '검색 결과' : '전체'}{' '}
-      <strong className="num">{formatNumber(total)}</strong>
-      {unit}
-    </p>
-  )
-}
-
 /** 입력을 멈춘 뒤 찾기까지 (글자마다 요청하지 않게) */
 const SEARCH_DELAY_MS = 300
 

@@ -20,6 +20,8 @@ export interface ConfirmText {
   unit?: string
   /** 누르기 전에 확인할 값 (받는 주소 등) */
   facts?: readonly Fact[]
+  /** 누르면 달라지는 것이 여럿일 때 한 줄에 하나씩 */
+  points?: readonly string[]
   confirmLabel: string
   /** 그만두는 버튼 (기본 '닫기') */
   cancelLabel?: string
@@ -52,4 +54,12 @@ export function objectParticle(word: string): '을' | '를' {
   const code = last.charCodeAt(0)
   if (code >= 0xac00 && code <= 0xd7a3) return (code - 0xac00) % 28 === 0 ? '를' : '을'
   return /[013678lmnrLMNR]/.test(last) ? '을' : '를'
+}
+
+/** 으로/로: 받침이 없거나 ㄹ 이면 '로'. 숫자와 영문은 읽는 소리로 ('합격으로' · '14:00으로' · '76점으로' · 'v1로') */
+export function directionParticle(word: string): '으로' | '로' {
+  const last = word.trim().replace(/[)\]'"]+$/, '').slice(-1)
+  const code = last.charCodeAt(0)
+  if (code >= 0xac00 && code <= 0xd7a3) return [0, 8].includes((code - 0xac00) % 28) ? '로' : '으로'
+  return /[036mnMN]/.test(last) ? '으로' : '로'
 }

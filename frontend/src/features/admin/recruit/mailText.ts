@@ -60,8 +60,8 @@ export interface Line {
   pieces: Piece[]
 }
 
-/** 화면의 글 → 받는 사람이 볼 줄들 (굵게 · 목록 · 예시 값) */
-export function previewLines(text: string, values: Readonly<Record<string, string>>): Line[] {
+/** 화면의 글 → 받는 사람이 볼 줄들 (굵게 · 목록 · 예시 값). values 가 null 이면 중괄호를 글자 그대로 둔다 */
+export function previewLines(text: string, values: Readonly<Record<string, string>> | null): Line[] {
   return text.split('\n').map((raw) => {
     const item = /^- /.test(raw)
     const parts = (item ? raw.slice(2) : raw).split('**')
@@ -73,7 +73,7 @@ export function previewLines(text: string, values: Readonly<Record<string, strin
         .filter(Boolean)
         .map((t): Piece => {
           const bold = i % 2 === 1
-          if (!t.startsWith('{') || !t.endsWith('}')) return { text: t, bold }
+          if (!values || !t.startsWith('{') || !t.endsWith('}')) return { text: t, bold }
           const value = values[nameOf(t)]
           return value === undefined ? { text: t, bold, mark: 'bad' } : { text: value, bold, mark: 'sample' }
         }),

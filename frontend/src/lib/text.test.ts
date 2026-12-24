@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WORD_JOINER, excerpt, keepHyphenated, splitHits, utf8Bytes } from './text'
+import { WORD_JOINER, excerpt, keepHyphenated, keepParticle, splitHits, utf8Bytes } from './text'
 
 describe('keepHyphenated', () => {
   it('영문 하이픈 낱말의 하이픈 뒤에 낱말 이음표를 넣는다', () => {
@@ -14,6 +14,13 @@ describe('keepHyphenated', () => {
 
   it('한글 · 숫자 기간 · 띄어 쓴 하이픈은 건드리지 않는다', () => {
     for (const s of ['2026.08~09', '중간 - 기말', '3-4월', '휴회']) expect(keepHyphenated(s)).toBe(s)
+  })
+})
+
+describe('keepParticle', () => {
+  it('닫는 괄호 바로 뒤의 조사만 붙인다', () => {
+    expect(keepParticle('정기 세션(화요일 18:00)에 참석')).toBe(`정기 세션(화요일 18:00)${WORD_JOINER}에 참석`)
+    expect(keepParticle('학과(전공), (선택) 이유')).toBe('학과(전공), (선택) 이유')
   })
 })
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deleteConfirm, doneMessage, objectParticle } from './confirmText'
+import { deleteConfirm, directionParticle, doneMessage, objectParticle } from './confirmText'
 import { formatDate, formatDateTime, formatDateTimeLong, formatDay, formatDaySpan, formatPeriod, formatWhen, relativeTime } from './format'
 import { pageList } from './pagination'
 
@@ -50,6 +50,9 @@ describe('확인 문구 규칙', () => {
     expect(objectParticle('프로젝트')).toBe('를')
     expect(objectParticle('Teams')).toBe('를')
     expect(objectParticle('PIN')).toBe('을')
+  })
+  it('으로/로 고르기: 받침이 없거나 ㄹ이면 로', () => {
+    expect(['합격', '미정', '서류', '서울'].map(directionParticle)).toEqual(['으로', '으로', '로', '로'])
   })
 })
 

@@ -187,6 +187,7 @@ export function ConfirmDialog({
   items,
   unit = '개',
   facts,
+  points,
   confirmLabel,
   cancelLabel = '닫기',
   tone = 'default',
@@ -228,7 +229,15 @@ export function ConfirmDialog({
           )}
         </ul>
       ) : (
-        (facts && <Facts items={facts} />) ?? children
+        (facts && <Facts items={facts} />) ??
+        (points && (
+          <ul className={s.points}>
+            {points.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        )) ??
+        children
       )}
     </Dialog>
   )

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { Link, type LinkProps } from 'react-router-dom'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { formatNumber } from './format'
 import { EmptyState } from './PageHeader'
@@ -69,8 +70,26 @@ export interface DataTableProps<T> {
   openKey?: string | null
   /** 폰(767px 이하)에서 표 대신 보일 한 줄 (<PhoneRow>). 없으면 표를 가로로 넘긴다 */
   phone?: (row: T) => ReactNode
+  /** 이어진 줄을 묶어 묶음마다 제목 줄을 단다 (면접 날짜). 같은 key 가 이어져 있어야 한다 */
+  groupOf?: (row: T) => { key: string; label: ReactNode }
   /** 표 아래 줄 (<TablePager>) */
   footer?: ReactNode
+}
+
+/** 이름을 누르면 다른 화면으로 갈 때 (상세 화면) */
+export type RowLink = Pick<LinkProps, 'to' | 'state'>
+
+/** 이어진 줄을 같은 묶음끼리 */
+function chunk<T>(rows: readonly T[], groupOf: DataTableProps<T>['groupOf']): { key: string; label: ReactNode; rows: T[] }[] {
+  if (!groupOf) return [{ key: '', label: null, rows: [...rows] }]
+  const out: { key: string; label: ReactNode; rows: T[] }[] = []
+  for (const row of rows) {
+    const g = groupOf(row)
+    const last = out.at(-1)
+    if (last?.key === g.key) last.rows.push(row)
+    else out.push({ ...g, rows: [row] })
+  }
+  return out
 }
 
 /**
@@ -85,7 +104,7 @@ export interface DataTableProps<T> {
  *     empty={<EmptyState title="검색 결과가 없습니다" … />} />
  */
 export function DataTable<T>(props: DataTableProps<T>) {
-  const { caption, showCaption, columns, rows, rowKey, loading, error, empty, selection, sort, onSortChange, rowTone, minWidth = 720, bare, fixed, onRowOpen, openKey, phone, footer } = props
+  const { caption, showCaption, columns, rows, rowKey, loading, error, empty, selection, sort, onSortChange, rowTone, minWidth = 720, bare, fixed, onRowOpen, openKey, phone, groupOf, footer } = props
   const small = useMediaQuery('(max-width: 767px)')
   const scrollRef = useRef<HTMLDivElement>(null)
   const overflow = useOverflowX(scrollRef)
@@ -96,12 +115,29 @@ export function DataTable<T>(props: DataTableProps<T>) {
   // 비었으면 표 대신 안내만 (판 안에서는 판의 여백을 따른다)
   if (nothing) return <div className={bare ? undefined : s.nothing}>{typeof empty === 'string' || empty === undefined ? <EmptyState title={empty ?? '표시할 항목이 없습니다.'} /> : empty}</div>
 
+  if (small && phone && pending)
+    return (
+      <div className={s.phoneList} aria-hidden="true">
+        {[52, 40, 60, 46, 56].map((w) => (
+          <div key={w} className={`${s.phoneRow} ${s.phoneWait}`}>
+            <span className={s.skeleton} style={{ width: `${w}%` }} />
+            <span className={s.skeleton} style={{ width: `${w - 16}%` }} />
+          </div>
+        ))}
+      </div>
+    )
+
   if (small && phone && rows && !error)
     return (
       <div className={s.wrap}>
         <ul className={`${s.phoneList} ${loading ? s.phoneBusy : ''}`} aria-label={caption} aria-busy={loading || undefined}>
-          {rows.map((row) => (
-            <li key={rowKey(row)}>{phone(row)}</li>
+          {chunk(rows, groupOf).map((g) => (
+            <Fragment key={g.key}>
+              {g.label && <li className={s.phoneGroup}>{g.label}</li>}
+              {g.rows.map((row) => (
+                <li key={rowKey(row)}>{phone(row)}</li>
+              ))}
+            </Fragment>
           ))}
         </ul>
         {footer}
@@ -114,6 +150,45 @@ export function DataTable<T>(props: DataTableProps<T>) {
     if (window.getSelection()?.toString()) return
     onRowOpen(row)
   })
+
+  const line = (row: T) => {
+    const key = rowKey(row)
+    const checked = selection?.selected.has(key) ?? false
+    return (
+      <tr key={key} className={s.row} data-tone={rowTone?.(row)} data-selected={checked || undefined} data-open={openKey === key || undefined} data-click={rowClick ? true : undefined} onClick={rowClick?.(row)}>
+        {selection && (
+          <td className={s.selectCell}>
+            <label className={s.selectLabel}>
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={selection.disabled?.(row)}
+                aria-label={selection.label(row)}
+                onChange={(e) => {
+                  const next = new Set(selection.selected)
+                  if (e.target.checked) next.add(key)
+                  else next.delete(key)
+                  selection.onChange(next)
+                }}
+              />
+            </label>
+          </td>
+        )}
+        {columns.map((c) => {
+          const props = { 'data-align': c.align, className: c.nowrap ? s.nowrap : undefined }
+          return c.rowHeader ? (
+            <th key={c.key} scope="row" {...props}>
+              {c.cell(row)}
+            </th>
+          ) : (
+            <td key={c.key} {...props}>
+              {c.cell(row)}
+            </td>
+          )
+        })}
+      </tr>
+    )
+  }
 
   return (
     <div className={`${s.wrap} ${bare ? '' : s.frame}`}>
@@ -156,66 +231,42 @@ export function DataTable<T>(props: DataTableProps<T>) {
               })}
             </tr>
           </thead>
-          <tbody>
-            {error ? (
-              <tr>
-                <td colSpan={colCount} className={s.message}>
-                  <div className={s.errorRow} role="alert">
-                    {error}
-                  </div>
-                </td>
-              </tr>
-            ) : pending ? (
-              Array.from({ length: 5 }, (_, i) => (
-                <tr key={i} aria-hidden="true">
-                  {Array.from({ length: colCount }, (_, j) => (
-                    <td key={j}>
-                      <span className={s.skeleton} style={{ width: j === 0 && selection ? 18 : `${40 + ((i * 7 + j * 13) % 50)}%` }} />
-                    </td>
-                  ))}
+          {error || pending ? (
+            <tbody>
+              {error ? (
+                <tr>
+                  <td colSpan={colCount} className={s.message}>
+                    <div className={s.errorRow} role="alert">
+                      {error}
+                    </div>
+                  </td>
                 </tr>
-              ))
-            ) : (
-              rows!.map((row) => {
-                const key = rowKey(row)
-                const checked = selection?.selected.has(key) ?? false
-                return (
-                  <tr key={key} className={s.row} data-tone={rowTone?.(row)} data-selected={checked || undefined} data-open={openKey === key || undefined} data-click={rowClick ? true : undefined} onClick={rowClick?.(row)}>
-                    {selection && (
-                      <td className={s.selectCell}>
-                        <label className={s.selectLabel}>
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={selection.disabled?.(row)}
-                            aria-label={selection.label(row)}
-                            onChange={(e) => {
-                              const next = new Set(selection.selected)
-                              if (e.target.checked) next.add(key)
-                              else next.delete(key)
-                              selection.onChange(next)
-                            }}
-                          />
-                        </label>
+              ) : (
+                Array.from({ length: 5 }, (_, i) => (
+                  <tr key={i} aria-hidden="true">
+                    {Array.from({ length: colCount }, (_, j) => (
+                      <td key={j}>
+                        <span className={s.skeleton} style={{ width: j === 0 && selection ? 18 : `${40 + ((i * 7 + j * 13) % 50)}%` }} />
                       </td>
-                    )}
-                    {columns.map((c) => {
-                      const props = { 'data-align': c.align, className: c.nowrap ? s.nowrap : undefined }
-                      return c.rowHeader ? (
-                        <th key={c.key} scope="row" {...props}>
-                          {c.cell(row)}
-                        </th>
-                      ) : (
-                        <td key={c.key} {...props}>
-                          {c.cell(row)}
-                        </td>
-                      )
-                    })}
+                    ))}
                   </tr>
-                )
-              })
-            )}
-          </tbody>
+                ))
+              )}
+            </tbody>
+          ) : (
+            chunk(rows!, groupOf).map((g) => (
+              <tbody key={g.key}>
+                {g.label && (
+                  <tr>
+                    <th scope="rowgroup" colSpan={colCount} className={s.group}>
+                      {g.label}
+                    </th>
+                  </tr>
+                )}
+                {g.rows.map(line)}
+              </tbody>
+            ))
+          )}
         </table>
       </div>
       {rows && !error && footer}
@@ -228,11 +279,15 @@ export function DataTable<T>(props: DataTableProps<T>) {
   )
 }
 
-/** 이름 칸: 누르면 그 줄을 연다. 글자처럼 보이는 버튼 한 줄, 넘치면 말줄임. sub 는 아래 줄 (이메일 · 좁은 화면에서 접은 칸). 여는 버튼이 줄에 따로 있으면 onOpen 없이 글자만 */
-export function RowTitle({ children, sub, light, onOpen, buttonRef }: { children: ReactNode; sub?: ReactNode; light?: boolean; onOpen?: () => void; buttonRef?: (el: HTMLButtonElement | null) => void }) {
+/** 이름 칸: 누르면 그 줄을 연다. 글자처럼 보이는 버튼 한 줄, 넘치면 말줄임. sub 는 아래 줄 (이메일 · 좁은 화면에서 접은 칸). 여는 버튼이 줄에 따로 있으면 onOpen 없이 글자만. 다른 화면으로 가면 link */
+export function RowTitle({ children, sub, light, link, onOpen, buttonRef }: { children: ReactNode; sub?: ReactNode; light?: boolean; link?: RowLink; onOpen?: () => void; buttonRef?: (el: HTMLButtonElement | null) => void }) {
   return (
     <span className={s.rowTitle}>
-      {onOpen ? (
+      {link ? (
+        <Link {...link} className={s.rowTitleButton} data-light={light || undefined}>
+          {children}
+        </Link>
+      ) : onOpen ? (
         <button ref={buttonRef} type="button" className={s.rowTitleButton} data-light={light || undefined} aria-haspopup="dialog" onClick={onOpen}>
           {children}
         </button>
@@ -245,10 +300,10 @@ export function RowTitle({ children, sub, light, onOpen, buttonRef }: { children
 }
 
 /**
- * 폰에서 표 한 줄 대신: 이름 · 설명 한 줄 | 상태. onOpen 이 있으면 줄 전체가 여는 버튼이고 꺾쇠가 붙는다.
+ * 폰에서 표 한 줄 대신: 이름 · 설명 한 줄 | 상태. onOpen(여는 버튼)이나 link(다른 화면)가 있으면 줄 전체를 누를 수 있고 꺾쇠가 붙는다.
  * actions 는 그 아래 버튼 줄 ([수정] [삭제]).
  */
-export function PhoneRow({ media, title, sub, end, actions, onOpen }: { media?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; actions?: ReactNode; onOpen?: () => void }) {
+export function PhoneRow({ media, title, sub, end, actions, link, onOpen }: { media?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; actions?: ReactNode; link?: RowLink; onOpen?: () => void }) {
   const text = (
     <span className={s.phoneText}>
       <span className={s.phoneTitle}>{title}</span>
@@ -257,7 +312,14 @@ export function PhoneRow({ media, title, sub, end, actions, onOpen }: { media?: 
   )
   return (
     <div className={s.phoneRow}>
-      {onOpen ? (
+      {link ? (
+        <Link {...link} className={s.phoneMain}>
+          {media}
+          {text}
+          {end}
+          <IconChevron dir="right" />
+        </Link>
+      ) : onOpen ? (
         <button type="button" className={s.phoneMain} aria-haspopup="dialog" onClick={onOpen}>
           {media}
           {text}
@@ -364,42 +426,5 @@ function SelectAll<T>({ rows, rowKey, selection }: { rows: readonly T[]; rowKey:
         }}
       />
     </label>
-  )
-}
-
-/**
- * (예전) 표 밖의 페이지 나누기: [이전] 1 2 3 … 9 [다음]. 아직 옮기지 않은 화면(지원자)만 쓴다. 새 화면은 TablePager.
- */
-export function Pagination({ page, totalPages, onChange, label }: { page: number; totalPages: number; onChange: (page: number) => void; label: string }) {
-  if (totalPages <= 1) return null
-  return (
-    <nav className={s.pagination} aria-label={label}>
-      <ul className={s.pages}>
-        <li>
-          <button type="button" className={s.page} disabled={page <= 1} onClick={() => onChange(page - 1)}>
-            이전
-          </button>
-        </li>
-        {pageList(page, totalPages).map((p, i) =>
-          p === null ? (
-            <li key={`gap-${i}`} className={s.gap} aria-hidden="true">
-              …
-            </li>
-          ) : (
-            <li key={p}>
-              <button type="button" className={s.page} aria-current={p === page ? 'page' : undefined} onClick={() => onChange(p)}>
-                {p}
-                <span className="visually-hidden">쪽</span>
-              </button>
-            </li>
-          ),
-        )}
-        <li>
-          <button type="button" className={s.page} disabled={page >= totalPages} onClick={() => onChange(page + 1)}>
-            다음
-          </button>
-        </li>
-      </ul>
-    </nav>
   )
 }

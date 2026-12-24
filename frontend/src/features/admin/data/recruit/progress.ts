@@ -3,7 +3,7 @@ import { adminPath } from '../../screens'
 import type { BadgeTone } from '../../ui/StatusBadge'
 import { isAdminRepoError } from '../common/errors'
 import type { IsoTime } from '../common/types'
-import type { ApplicationRow, ResultSummary, Stage } from './applications'
+import type { ApplicationList, ApplicationListQuery, ApplicationRow, ResultSummary, Stage, StageLock } from './applications'
 import type { RecruitRepository } from './repository'
 import { CRITERIA_WEIGHT_TOTAL, publishBlock, roundState, type Recruitment, type RoundCriteria, type RoundForm } from './rounds'
 
@@ -12,17 +12,16 @@ import { CRITERIA_WEIGHT_TOTAL, publishBlock, roundState, type Recruitment, type
  * 새 API 없이 이미 있는 목록(회차 006 · 질문 009 · 평가 기준 012 · 지원서 015)으로 계산한다. '다음에 할 일' 문장은 data/dashboard/todo.ts.
  */
 
-/** 한 전형의 지원서: 결과 수 · 확정 여부 · 줄 목록 */
-export interface StageSnapshot {
+/** 한 전형의 지원서 모두: 결과 수 · 확정한 때와 사람 · 줄 목록 (지원 최신순, 면접은 서류 합격자만) */
+export interface StageSnapshot extends StageLock {
   summary: ResultSummary
-  locked: boolean
-  rows: readonly Pick<ApplicationRow, 'result' | 'interviewAt' | 'mailStatus'>[]
+  rows: readonly ApplicationRow[]
 }
 
 export interface RoundProgress {
   form: RoundForm
   criteria: RoundCriteria
-  /** 접수를 마치지 않았거나, 지원자가 없거나, 지원서 API 가 아직 없으면 null */
+  /** 지원자가 없거나 지원서 API 가 아직 없으면 null */
   document: StageSnapshot | null
   interview: StageSnapshot | null
 }
@@ -44,20 +43,26 @@ export async function ready<T>(run: Promise<T>): Promise<T | null> {
   }
 }
 
+/** 한 번에 받을 수 있는 가장 많은 수 (API-RCT-015 pageSize) */
 const PAGE = 100
 
-async function stageOf(repo: RecruitRepository, rid: string, stage: Stage): Promise<StageSnapshot> {
-  const first = await repo.listApplications(rid, { stage, page: 1, pageSize: PAGE })
-  const rest = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => repo.listApplications(rid, { stage, page: i + 2, pageSize: PAGE })))
-  return { summary: first.summary, locked: first.lock.locked, rows: [first, ...rest].flatMap((p) => p.items) }
+/** 조건에 맞는 지원서를 모두 (쪽을 끝까지 넘겨서) */
+export async function everyApplication(repo: RecruitRepository, rid: string, query: Omit<ApplicationListQuery, 'page' | 'pageSize'>): Promise<ApplicationList> {
+  const first = await repo.listApplications(rid, { ...query, page: 1, pageSize: PAGE })
+  const rest = await Promise.all(Array.from({ length: Math.max(0, first.totalPages - 1) }, (_, i) => repo.listApplications(rid, { ...query, page: i + 2, pageSize: PAGE })))
+  return { ...first, items: [first, ...rest].flatMap((p) => p.items) }
 }
 
-export async function loadProgress(repo: RecruitRepository, round: Pick<Recruitment, 'rid' | 'applyState' | 'applicationCount'>): Promise<RoundProgress> {
-  const review = isFinished(round) && round.applicationCount > 0
+async function stageOf(repo: RecruitRepository, rid: string, stage: Stage): Promise<StageSnapshot> {
+  const { summary, lock, items } = await everyApplication(repo, rid, { stage })
+  return { ...lock, summary, rows: items }
+}
+
+export async function loadProgress(repo: RecruitRepository, round: Pick<Recruitment, 'rid' | 'applicationCount'>): Promise<RoundProgress> {
   const [form, criteria, stages] = await Promise.all([
     repo.getRoundForm(round.rid),
     repo.getRoundCriteria(round.rid),
-    review ? ready(Promise.all([stageOf(repo, round.rid, 'DOCUMENT'), stageOf(repo, round.rid, 'INTERVIEW')])) : null,
+    round.applicationCount > 0 ? ready(Promise.all([stageOf(repo, round.rid, 'DOCUMENT'), stageOf(repo, round.rid, 'INTERVIEW')])) : null,
   ])
   return { form, criteria, document: stages?.[0] ?? null, interview: stages?.[1] ?? null }
 }
@@ -111,7 +116,7 @@ export function stepsOf(round: Recruitment, p: RoundProgress, now: number): { st
     return state === 'OPEN' ? { done: false, text: `${end}에 자동으로 마감됩니다.`, badge: { label: '모집 중', tone: 'success' } } : { done: false, text: `${start}부터 ${end}까지 지원을 받습니다.`, badge: { label: '시작 전', tone: 'muted' } }
   }
   const review = (): Pick<RoundStep, 'done' | 'text' | 'badge'> => {
-    if (!doc || !interview) return { done: false, text: waiting }
+    if (!over || !doc || !interview) return { done: false, text: waiting }
     const { total, pending } = doc.summary
     if (pending) return { done: false, text: `${total}명 중 ${total - pending}명을 정했습니다.`, badge: warn(`미정 ${pending}명`) }
     if (!doc.locked) return { done: false, text: '모두 정했습니다. 결과를 확정하면 메일을 보낼 수 있습니다.', badge: warn('확정 전') }
@@ -158,7 +163,7 @@ export function stepsOf(round: Recruitment, p: RoundProgress, now: number): { st
     },
     { id: 'reserve', title: '모집 예약', short: '예약', ...reserve(), to: at(adminPath.recruitRounds, round.rid) },
     { id: 'receive', title: '지원 접수', short: '접수', ...receive(), to: at(adminPath.recruitRounds, round.rid) },
-    { id: 'document', title: '서류 결과와 메일', short: '서류', ...review(), to: at(adminPath.applicants, round.rid), link: over && n ? '지원자 보기' : undefined },
+    { id: 'document', title: '서류 결과와 메일', short: '서류', ...review(), to: at(adminPath.applicants, round.rid), link: n ? '지원자 보기' : undefined },
     { id: 'interview', title: '면접과 최종 결과', short: '면접', ...meet(), to: at(adminPath.applicants, round.rid, '&stage=interview'), link: doc?.locked ? '면접 보기' : undefined },
     { id: 'register', title: '회원 등록과 최종 메일', short: '회원 등록', ...register(), to: at(adminPath.applicants, round.rid, '&stage=interview'), link: interview?.locked ? '면접 보기' : undefined },
   ]

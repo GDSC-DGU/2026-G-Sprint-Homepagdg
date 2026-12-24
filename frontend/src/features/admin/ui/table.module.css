@@ -131,6 +131,17 @@
   opacity: 0.55;
   transition: opacity var(--dur-open) var(--ease);
 }
+/* 묶음 제목 줄 (면접 날짜) */
+.table .group {
+  height: 50px;
+  padding: 18px 20px 6px;
+  font: 700 16px/24px var(--font-kr);
+}
+.phoneGroup {
+  padding: 18px 0 6px;
+  border-bottom: 1px solid var(--line);
+  font: 700 16px/24px var(--font-kr);
+}
 .skeleton {
   display: block;
   height: 16px;
@@ -178,6 +189,7 @@
   font: 700 15px/36px var(--font-kr);
   color: var(--ink-900);
   text-align: left;
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
@@ -221,6 +233,12 @@
 .phoneRow {
   border-bottom: 1px solid var(--line);
 }
+.phoneWait {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  height: 76px;
+}
 .phoneMain {
   display: flex;
   align-items: center;
@@ -234,7 +252,9 @@
   color: inherit;
   text-align: left;
 }
-button.phoneMain {
+button.phoneMain,
+a.phoneMain {
+  text-decoration: none;
   cursor: pointer;
 }
 .phoneMain > svg {
@@ -308,11 +328,6 @@ button.phoneMain {
 }
 
 /* ── 페이지 나누기 ── */
-.pagination {
-  display: flex;
-  justify-content: center;
-  margin-top: 16px;
-}
 .pages {
   display: flex;
   flex-wrap: wrap;
@@ -338,17 +353,13 @@ button.phoneMain {
   background: var(--ink-900);
   color: var(--white);
 }
-.page:disabled {
-  color: var(--adm-off-ink);
-  cursor: default;
-}
 .gap {
   min-width: 24px;
   text-align: center;
   color: var(--ink-500);
 }
 @media (hover: hover) {
-  .page:hover:not(:disabled, [aria-current='page']) {
+  .page:hover:not([aria-current='page']) {
     background: var(--subtle);
   }
 }

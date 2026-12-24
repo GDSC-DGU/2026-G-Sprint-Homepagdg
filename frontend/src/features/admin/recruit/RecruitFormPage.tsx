@@ -11,7 +11,7 @@ import { adminPath, screenById } from '../screens'
 import { Button, ButtonLink, EmptyState, PageHeader, SaveBar, StatusBadge, focusFirstInvalid, formatWhen, hasErrors, useConfirm, useToast, type ConfirmText } from '../ui'
 import { IconLock, IconPlus } from '../ui/icons'
 import { FormPreviewDialog } from './FormPreviewDialog'
-import { useAnnouncer } from './hooks'
+import { useAnnouncer } from './useAnnouncer'
 import { QuestionRow } from './QuestionRow'
 import { RoundFrame, type RoundView } from './RoundFrame'
 import { RoundPicker } from './RoundPicker'
@@ -36,7 +36,7 @@ const FIXED = [...APPLICANT_FIELDS.map((f) => `${f.label}${f.required ? '' : '(�
  * 모집 중에 새 버전을 게시하면 작성 중이던 지원자는 바뀐 질문에 다시 답해야 한다 (FORM_CHANGED). 마감한 회차는 보기만 한다.
  */
 export function RecruitFormPage() {
-  return <RoundFrame screen={screen}>{(view) => <FormEditor key={view.round.rid} {...view} />}</RoundFrame>
+  return <RoundFrame screen={screen} empty="지원서 질문은 회차마다 따로 정합니다. 모집 회차를 먼저 만들어 주세요.">{(view) => <FormEditor key={view.round.rid} {...view} />}</RoundFrame>
 }
 
 function FormEditor({ round, rounds, select, progress, now, refresh }: RoundView) {
