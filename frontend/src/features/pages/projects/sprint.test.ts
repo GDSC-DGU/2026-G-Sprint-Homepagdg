@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SPRINT } from '@/config/site'
 import { CHAPTER, EVENTS, FAQS, GENERATIONS } from '@/content'
-import { GLOSSARY } from '@/content/glossary'
 import { sprintSteps } from './sprint'
 
 const STEPS = [
@@ -39,7 +38,6 @@ describe('G-Sprint 실제 데이터', () => {
     const dotted = `${y}.${m}.${d}`
     expect(EVENTS.find((e) => e.id === '4th-demo-day')?.date).toBe(SPRINT.demoDay)
     expect(GENERATIONS.find((g) => g.n === 4)?.highlights?.some((h) => h.includes(`데모데이 ${dotted}`))).toBe(true)
-    expect(GLOSSARY['demo-day'].long).toContain(dotted)
     expect(FAQS.find((f) => f.id === 'g-sprint')?.a).toContain(`${y}년 ${Number(m)}월 ${Number(d)}일`)
   })
 })

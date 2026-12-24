@@ -652,7 +652,7 @@
   height: 100%;
   border-radius: 4px;
   background: var(--ink-900);
-  transition: width var(--dur-open) var(--ease);
+  transition: width var(--dur-short) var(--ease-out);
 }
 .progressText {
   margin: 12px 0 4px;

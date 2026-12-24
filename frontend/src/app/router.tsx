@@ -1,13 +1,12 @@
 import { createBrowserRouter, createHashRouter, createMemoryRouter, type RouteObject } from 'react-router-dom'
-import { PAGE_PLAN_IDS } from '@/config/pages'
 import { HomePage } from '@/features/home/HomePage'
 import { AppLayout } from '@/features/layout/AppLayout'
 import { ErrorPage } from '@/features/pages/ErrorPage'
-import { AdminApp, ApplyPage, ArchivePage, CampusPreview, CommunityPage, LoginPage, MovedTo, NotFoundPage, NowPreview, PlannedPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
+import { AdminApp, ApplyPage, ArchivePage, CommunityPage, LoginPage, MovedTo, NotFoundPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
 import { enableViewTransitions } from './viewTransitions'
 
-/** 다 만든 페이지. 준비 중 페이지를 실제로 만들면 여기로 옮긴다 */
-const BUILT_ROUTES: RouteObject[] = [
+/** 공개 페이지. 새 페이지를 만들면 여기에 한 줄 더한다 */
+const PAGE_ROUTES: RouteObject[] = [
   { index: true, element: <HomePage /> },
   // 아카이브: 프로젝트 · 세미나 (메뉴 '프로젝트' 자리, 4기 Organizer 2026-11-04)
   { path: 'archive', element: <ArchivePage /> },
@@ -31,23 +30,13 @@ const BUILT_ROUTES: RouteObject[] = [
   // 개인정보 처리방침 (P-COM-008): Google 로그인 동의 화면에 등록하는 주소. 내용은 src/content/privacy.ts
   { path: 'privacy', element: <PrivacyPage /> },
 ]
-const BUILT = new Set(BUILT_ROUTES.map((r) => r.path))
-
-/** 작업 중 컴포넌트를 혼자 띄워 보는 주소 (개발 서버에서만. 배포본에서는 404) */
-const PREVIEW_ROUTES: RouteObject[] = [
-  { path: '__preview/now', element: <NowPreview /> },
-  { path: '__preview/campus', element: <CampusPreview /> },
-]
-
-/** config/pages.ts 에 계획만 있고 아직 만들지 않은 페이지는 자동으로 '준비 중' 페이지가 된다 */
-const PLANNED_ROUTES: RouteObject[] = PAGE_PLAN_IDS.filter((id) => !BUILT.has(id)).map((id) => ({ path: id, element: <PlannedPage id={id} /> }))
 
 const routes: RouteObject[] = [
   {
     element: <AppLayout />,
     // 화면을 그리다 오류가 나면 흰 화면 대신 안내를 보여준다
     errorElement: <ErrorPage />,
-    children: [...BUILT_ROUTES, ...PLANNED_ROUTES, ...(import.meta.env.DEV ? PREVIEW_ROUTES : []), { path: '*', element: <NotFoundPage /> }],
+    children: [...PAGE_ROUTES, { path: '*', element: <NotFoundPage /> }],
   },
   /**
    * 관리자 화면 (/admin, /admin/boards/teams …. 예전 /admin/login 은 /login 으로 넘긴다): 공개 사이트 틀(머리말 · 꼬리말 · 페이지 전환) 밖의 관리자 전용 틀.

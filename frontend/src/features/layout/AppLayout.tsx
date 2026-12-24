@@ -18,10 +18,9 @@ function usePreloadPages() {
 }
 
 /**
- * 모든 페이지의 틀: 본문 바로가기 + (모집 중이면 한 줄 안내) + 머리말 + 본문 + 꼬리말. (오른쪽에 떠 있던 빠른 메뉴는 2026-12-23 새 디자인에서 뺐다)
- * 페이지 끝 '{gen}기에서 만나요'(common/JoinStrip)는 여기서 붙이지 않고 각 페이지가 <main> 맨 끝에 직접 넣는다
- * (페이지마다 변형 · 생략이 다르다: /teams 는 variant="teams", /recruits 는 없음).
- * 본문이 이야기 섹션(.story)으로 끝나면 꼬리말이 위 여백 없이 바로 붙는다 (layout.module.css).
+ * 모든 페이지의 틀: 본문 바로가기 + (모집 중이면 한 줄 안내) + 머리말 + 본문 + 꼬리말.
+ * 마지막 권유(common/PageEnd)는 페이지마다 문구가 달라서 각 페이지가 맨 끝에 직접 넣는다.
+ * 본문이 구역(.band)으로 끝나면 꼬리말이 위 여백 없이 바로 붙는다 (layout.module.css).
  */
 export function AppLayout() {
   usePreloadPages()

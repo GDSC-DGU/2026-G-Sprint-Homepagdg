@@ -27,7 +27,7 @@ export interface StatsRepository {
 export type PreviewPlace = Exclude<PlaceId, 'about'>
 
 export interface PreviewRepository {
-  /** 장소별 최신 글 몇 개 (지도 패널의 '최신 3개') */
+  /** 메뉴마다 최신 글 몇 개 */
   latest(place: PreviewPlace, limit: number): Promise<PreviewItem[]>
 }
 

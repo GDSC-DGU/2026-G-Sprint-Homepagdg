@@ -29,7 +29,6 @@ export const GENERATIONS: Generation[] = generations.items
 export const FAQS: Faq[] = faqs.items
 /** 세미나 발표 기록 (오래된 순) */
 export const SEMINARS: Seminar[] = seminars.items
-export const SEMINARS_UPDATED_AT = seminarsJson.updatedAt
 export const CHAPTER = chapterJson
 /** 행사 사진 (공개 동의가 기록된 것만, 최근 순). 비어 있으면 사진 칸을 그리지 않는다 */
 export const PHOTOS: EventPhoto[] = [...photos.items].sort((a, b) => b.date.localeCompare(a.date))

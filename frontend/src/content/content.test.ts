@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { guessGeneration } from '../../scripts/sync-events.mjs'
 import { KIND_LABEL } from '@/config/kinds'
-import { PAGE_PLANS } from '@/config/pages'
-import { ABOUT_FACTS, RECRUIT_FACTS, SITE, SPRINT } from '@/config/site'
+import { SITE, SPRINT } from '@/config/site'
 import { ARCHIVE, PREVIEWS, SCHEDULE, TEAMS_STATUS } from '@/data/mock/fixtures'
 import { ABOUT_END, ABOUT_GENERATIONS, ABOUT_NOW, ABOUT_RECORD, ABOUT_TOP } from './about'
 import { APPLY_BUTTONS, APPLY_CLOSED, APPLY_CONSENT, APPLY_DIALOG, APPLY_DONE, APPLY_ERRORS, APPLY_IN_APP, APPLY_STATE, APPLY_STEP1, APPLY_STEP2, APPLY_STEP3, APPLY_TOP } from './apply'
@@ -68,8 +67,7 @@ const SHOWN: Shown[] = [
   ...shownStrings(generationsJson, 'generations.json'),
   ...shownStrings(projectsJson, 'projects.json'),
   ...shownStrings(recruitingJson, 'recruiting.json'),
-  ...shownStrings({ SITE, ABOUT_FACTS, RECRUIT_FACTS, SPRINT }, 'config/site.ts'),
-  ...shownStrings(PAGE_PLANS, 'config/pages.ts'),
+  ...shownStrings({ SITE, SPRINT }, 'config/site.ts'),
   ...shownStrings(KIND_LABEL, 'config/kinds.ts'),
   ...shownStrings({ SCHEDULE, PREVIEWS, ARCHIVE }, 'data/mock/fixtures.ts'),
   ...shownStrings({ HOME_HERO, HOME_ACTIVITIES, HOME_PROJECTS, HOME_SCHEDULE, HOME_END, RECRUIT_STRIP }, 'content/home.ts'),

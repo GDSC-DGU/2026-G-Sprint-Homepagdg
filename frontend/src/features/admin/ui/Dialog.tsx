@@ -29,7 +29,7 @@ export interface DialogProps {
   /** 버튼 줄 왼쪽 (삭제 · 보조 안내) */
   footerStart?: ReactNode
   /** side: 화면 오른쪽에 붙는 판 (목록 한 줄의 자세한 내용 · 추가와 수정 폼) */
-  size?: 'sm' | 'md' | 'lg' | 'xl' | 'side'
+  size?: 'sm' | 'md' | 'lg' | 'side'
   /**
    * false 면 닫을 수 없는 팝업 (끝까지 진행하거나 정해진 버튼으로만 나가야 하는 팝업).
    * Esc 를 막고, 브라우저가 억지로 닫으면 다시 연다. [닫기] 버튼도 없다.

@@ -27,7 +27,6 @@ function pageModule<M>(importer: () => Promise<M>): PageModule<M> {
 export const PROJECTS_PAGE = pageModule(() => import('@/features/pages/archive'))
 export const COMMUNITY_PAGE = pageModule(() => import('@/features/pages/CommunityPage'))
 export const RECRUITS_PAGE = pageModule(() => import('@/features/pages/RecruitsPage'))
-export const PLANNED_PAGE = pageModule(() => import('@/features/pages/PlannedPage'))
 /** 없는 주소 (404) */
 export const NOT_FOUND_PAGE = pageModule(() => import('@/features/pages/NotFoundPage'))
 /** 지원서 페이지 (/recruits/apply) */
@@ -36,8 +35,6 @@ export const APPLY_PAGE = pageModule(() => import('@/features/apply'))
 export const TEAMS_PAGE = pageModule(() => import('@/features/teams'))
 /** 검색 (/search) */
 export const SEARCH_PAGE = pageModule(() => import('@/features/search'))
-export const NOW_PREVIEW = pageModule(() => import('@/features/now/NowPreview'))
-export const CAMPUS_PREVIEW = pageModule(() => import('@/features/campus/CampusPreview'))
 /** 개인정보 처리방침 (/privacy, P-COM-008) */
 export const PRIVACY_PAGE = pageModule(() => import('@/features/pages/PrivacyPage'))
 /** 로그인 (/login, P-COM-010): Google 로그인 스크립트는 이 페이지에서만 받는다 */

@@ -17,7 +17,7 @@
 .dialog[open] {
   display: flex;
   flex-direction: column;
-  animation: dialog-in var(--dur-open) var(--ease-out);
+  animation: dialog-in var(--dur-short) var(--ease-out);
 }
 .dialog::backdrop {
   background: rgb(17 17 17 / 0.44);
@@ -30,9 +30,6 @@
 }
 .lg {
   --dialog-w: 760px;
-}
-.xl {
-  --dialog-w: 960px;
 }
 /* 옆 판: 오른쪽 끝에 붙어 화면 높이를 다 쓴다 */
 .side {
@@ -196,7 +193,7 @@
   font: 500 15px/23px var(--font-kr);
   color: var(--white);
   pointer-events: auto;
-  animation: toast-in var(--dur-open) var(--ease-out);
+  animation: toast-in var(--dur-short) var(--ease-out);
 }
 .toast[data-button] {
   padding-right: 12px;

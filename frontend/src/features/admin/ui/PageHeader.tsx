@@ -50,7 +50,7 @@ export function PageHeader({
 
 /**
  * 흰 판: 한 영역(대시보드 카드 · 콘텐츠 관리의 세 영역 · 상세의 묶음)을 제목(h2)과 함께 묶는다.
- *   <Panel title="새로운 게시글" actions={<Link className="link" to="…">전체 보기</Link>}>…</Panel>
+ *   <Panel title="새로운 게시글" actions={<ButtonLink variant="secondary" size="xs" to="…">전체 보기</ButtonLink>}>…</Panel>
  * flush: 안에 표 · 목록을 꽉 채울 때 (안쪽 여백 없음)
  */
 export function Panel({

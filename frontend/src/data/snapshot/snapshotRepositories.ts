@@ -141,7 +141,7 @@ function teamsPreview(today: string, limit: number): PreviewItem[] {
   return createSampleSeed(today, Date.now())
     .posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit)
-    // 게시판과 같은 예시 글이라 줄마다 '예시' 표시를 단다 (지도 미리보기에서 실제 모집 글로 읽히지 않게: 문구 검토 2026-11-05)
+    // 게시판과 같은 예시 글이라 줄마다 '예시' 표시를 단다 (실제 모집 글로 읽히지 않게: 문구 검토 2026-11-05)
     .map((p) => ({ id: p.id, title: p.title, date: kstToday(new Date(p.createdAt)), tag: p.category, sample: true }))
 }
 

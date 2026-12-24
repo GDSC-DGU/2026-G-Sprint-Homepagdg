@@ -26,20 +26,6 @@ export const SITE = {
   address: '서울시 중구 필동로1길 30 동국대학교 필동관 1층',
 } as const
 
-/** 소개 장소(광장 깃발)의 미리보기 세 줄. 확인된 사실만 (4기 운영 계획 · 일정) */
-export const ABOUT_FACTS = [
-  { id: 'sessions', label: '정기 세션', title: '화요일 파트별 실습' },
-  { id: 'sprint', label: 'G-Sprint', title: '5팀 27명, 01.22 데모데이' },
-  { id: 'joint', label: '연합 행사', title: '동홍동락, Dev Conference' },
-] as const
-
-/** 지난 모집에서 확인된 사실 (인스타그램 4기 모집 게시물 · Linktree 4기 지원서 기준). 5기 일정이 아니다 */
-export const RECRUIT_FACTS = [
-  { id: 'when', label: '지난 모집', body: '4기는 8월에 코어 멤버, 9월 초에 마케팅 코어와 일반 멤버를 모집했습니다.' },
-  { id: 'session', label: '정기 세션', body: '4기는 매주 화요일 저녁 6시에 모입니다.' },
-  { id: 'next', label: '5기 모집', body: '일정이 정해지면 이 페이지와 인스타그램에 공지합니다.' },
-] as const
-
 /**
  * 4기 G-Sprint 일정 (확정).
  * 발제 · 팀 구성은 팀 계획, 10.13 은 공개 행사 'G-Sprint Kickoff: Team Meetings' (events.json 4th-sprint-kickoff) 와 같은 날이다.
@@ -60,23 +46,11 @@ export const SPRINT = {
 } as const
 
 /**
- * 팀 내부 기획 메모(들어갈 기능, 정할 것, 와이어프레임 번호)를 화면에 보일지.
- * 외부 방문자에게는 숨기고, 개발 중(npm run dev)이거나 VITE_SHOW_PLAN=true 일 때만 보인다.
- */
-export const SHOW_PLAN = import.meta.env.DEV || import.meta.env.VITE_SHOW_PLAN === 'true'
-
-/**
  * 지원하기 · 지원서의 '개발' 버튼 (모집 중 ↔ 모집 기간 아님 화면 바꿔 보기, ?preview=).
  * npm run dev 와 Vercel PR 미리보기에서만 보인다 (실제 배포 · staging 에서는 숨김). 팀 검토용.
  */
 export const DEV_SWITCH = import.meta.env.DEV || import.meta.env.VITE_DEV_SWITCH === 'true'
 
-/**
- * 프로토타입 보기: 팀원 찾기 게시판을 운영 중인 것처럼 보여 준다 (4기 Organizer 결정 2026-11: 팀원에게 보여 줄 프로토타입).
- * 켜면 '예시 화면' 안내 · 메뉴의 '준비 중' 표시 · 머리의 공사 중 간판이 빠지고, 지도 미리보기에 최근 글이 나온다.
- * 기본으로 켜져 있다 (Vercel 배포 포함, 4기 Organizer 결정 2026-11-03). 끄려면 빌드 환경 변수 VITE_PROTOTYPE=false
- * → 게시판 · 관리자에 '예시 화면' 안내가 다시 붙는다. 백엔드가 붙으면 이 값 대신 실제 데이터가 그 자리를 채운다.
- */
 /**
  * 사이트 안 지원서(/recruits/apply)로 실제 지원을 받는지. 환경변수 VITE_APPLY_FORM=live 일 때만 켠다.
  * 코드에 박지 않고 환경변수로 둔 까닭: Vercel Preview(dev.gdgoc-dgu.com, dev 백엔드)에서 먼저 켜고,
@@ -88,4 +62,10 @@ export const DEV_SWITCH = import.meta.env.DEV || import.meta.env.VITE_DEV_SWITCH
 export const applyFormLiveFrom = (env: { VITE_APPLY_FORM?: string }): boolean => env.VITE_APPLY_FORM === 'live'
 export const APPLY_FORM_LIVE = applyFormLiveFrom(import.meta.env)
 
+/**
+ * 프로토타입 보기: 관리자 화면을 운영 중인 것처럼 보여 준다 (4기 Organizer 결정 2026-11: 팀원에게 보여 줄 프로토타입).
+ * 켜면 관리자 화면의 '예시 화면' 안내가 빠진다. 팀원 찾기의 안내는 이 값과 상관없이 예시 글인 동안 늘 보인다.
+ * 기본으로 켜져 있다 (Vercel 배포 포함, 4기 Organizer 결정 2026-11-03). 끄려면 빌드 환경 변수 VITE_PROTOTYPE=false.
+ * 백엔드가 붙으면 이 값 대신 실제 데이터가 그 자리를 채운다.
+ */
 export const PROTOTYPE = import.meta.env.DEV || import.meta.env.VITE_PROTOTYPE !== 'false'

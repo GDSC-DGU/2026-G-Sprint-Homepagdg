@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyFormLiveFrom } from '@/config/site'
 import { applyTarget, APPLY_PATH, recruitStatus, type RecruitingCurrent } from '@/content/recruitingStatus'
-import { joinPrimary } from '@/features/common/joinData'
 import { formPlace, readPreview } from '@/features/pages/recruits/view'
 import { createHttpApplyRepository } from './data/httpRepository'
 import { applyErrorText } from './data/errorText'
@@ -267,10 +266,6 @@ describe("'지원서 쓰기'가 갈 곳 (applyTarget)", () => {
   })
   it('모집 중이 아니면 null', () => {
     expect(applyTarget(closed, true)).toBeNull()
-  })
-  it('페이지 끝 띠도 같은 규칙을 따른다', () => {
-    expect(joinPrimary(open, true)).toMatchObject({ kind: 'apply', href: APPLY_PATH, external: false })
-    expect(joinPrimary(open, false)).toMatchObject({ kind: 'notify' })
   })
 })
 

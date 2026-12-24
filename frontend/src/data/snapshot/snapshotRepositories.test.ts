@@ -7,7 +7,7 @@ import { buildArchive, communityPreview, createSnapshotRepositories, projectsPre
 
 const ev = (id: string, date: string, extra: Partial<ScheduleEvent> = {}): ScheduleEvent => ({ id, date, title: id, kind: 'session', place: 'community', ...extra })
 
-describe('미리보기 (지도 패널의 최신 3개)', () => {
+describe('미리보기 (메뉴마다 최신 3개)', () => {
   it('커뮤니티: 다음 일정 하나 → 최근 지난 행사. 휴회와 다른 장소는 뺀다', () => {
     const events = [
       ev('old', '2026-09-22'),
@@ -99,7 +99,7 @@ describe('검색 아카이브', () => {
     // 팀원 모집 게시판은 아직 글이 없어 검색 묶음에 나오지 않는다. 동홍동락은 커뮤니티 행사로 찾는다
     expect(docs.some((d) => d.place === 'teams')).toBe(false)
     expect(docs.find((d) => d.id === 'event-4th-dhdr-1')?.place).toBe('community')
-    // 지도 패널은 장소마다 한 줄 이상 (팀원 모집은 상태 줄)
+    // 미리보기는 메뉴마다 한 줄 이상 (팀원 모집은 상태 줄)
     const repos = createSnapshotRepositories({ today: () => '2026-10-17' })
     for (const place of ['community', 'projects', 'teams', 'recruits'] as const) {
       expect((await repos.previews.latest(place, 3)).length, place).toBeGreaterThan(0)

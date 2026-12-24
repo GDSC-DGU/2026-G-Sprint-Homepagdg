@@ -3,45 +3,15 @@
  * 백엔드(Spring Boot) API 응답은 data/http/adapters.ts 에서 이 모양으로 바꿔서 넘긴다.
  */
 
-/** 지도 위 장소 = 상단 메뉴 하나 (배범서 기획: Home · Projects · Teams · Community · Recruits) */
+/** 메뉴 하나 = 페이지 하나. about 은 홈, community 는 소개(/about), projects 는 아카이브(/archive). 예전 이름이 자료(events.json 등)에 남아 있다 */
 export type PlaceId = 'about' | 'projects' | 'teams' | 'community' | 'recruits'
-
-/** 건물 지붕 모양. 새 모양은 features/campus/roofs 에 컴포넌트를 하나 추가하고 등록한다. */
-export type RoofType = 'screen' | 'saw' | 'arch' | 'gable'
-
-/** 건물 문이 있는 면: L = 화면 왼쪽 아래를 보는 면(+y), R = 오른쪽 아래를 보는 면(+x) */
-export type Face = 'L' | 'R'
-
-/** 지도 격자 위 건물 자리 (격자 1칸 = 화면 64×32px 마름모) */
-export interface Footprint {
-  x: number
-  y: number
-  w: number
-  d: number
-  /** 벽 높이 (격자 단위) */
-  h: number
-  door: Face
-  roof: RoofType
-  /** 지붕 꼭대기에서 이름표 핀까지 띄울 높이 */
-  pinGap: number
-}
 
 export interface Place {
   id: PlaceId
-  /** 지도 이름표와 메뉴에 같이 쓰는 이름 */
+  /** 메뉴와 화면 제목에 같이 쓰는 이름 */
   label: string
-  /** 한 줄 부제 */
-  sub: string
   /** 이동할 페이지 */
   path: string
-  /** 대표 색 (구글 4색 중 하나, 소개는 잉크색) */
-  color: string
-  /** 미리보기 패널 설명 (~습니다체) */
-  description: string
-  /** 지금 진행 중 표시 */
-  live?: boolean
-  /** 건물 자리. 없으면 광장 깃발(소개)로 그린다 */
-  footprint?: Footprint
 }
 
 /**
