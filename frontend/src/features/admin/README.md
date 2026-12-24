@@ -121,9 +121,9 @@ import { Button, DataTable, Dialog, PageHeader, useConfirm, useToast } from '@/f
             { key: 'actions', header: '관리', hideHeader: true, cell: (r) => <Button variant="secondary" size="xs" aria-label={`${r.title} 삭제`}>삭제</Button> }]} />
 ```
 - `fixed` 면 칸 너비가 고정되고(걸러도 흔들리지 않음) 너비를 비운 칸이 나머지를 가집니다. 긴 글자는 말줄임.
-- 표 밖의 `<Pagination>` · `<TotalCount>` 는 아직 옮기지 않은 화면(지원자)만 씁니다. 새 화면은 `TablePager`.
+- 줄을 날짜 같은 것으로 묶으려면 `groupOf={(r) => ({ key, label })}` (이미 그 순서로 정렬한 줄을 줍니다. 지원자의 면접 날짜).
 - 표는 넓으면 자기 상자 안에서만 가로로 넘어갑니다 (`minWidth`, 기본 720). 페이지 전체 가로 넘침은 0 이어야 합니다.
-- 행을 눌러 이동(P-ARC-02)은 이름 칸에 진짜 `<Link>` 를 둡니다 (행 전체 onClick 만으로는 키보드가 못 갑니다).
+- 행을 눌러 다른 화면으로 가면(지원자) `RowTitle` 과 `PhoneRow` 에 `link={{ to, state }}` 를 줍니다. 이름이 진짜 링크가 됩니다 (행 전체 onClick 만으로는 키보드가 못 갑니다).
 - 줄에 여는 버튼([수정])이 따로 있으면 `RowTitle` 에 `onOpen` 을 주지 않고 글자만 둡니다 (사용자).
 - 종류나 기간처럼 고를 것이 많은 거르기는 `<InlineSelect label="종류" width={216} … />`, 직접 고르는 기간은 `<DateRange … />`.
 - 같은 행의 버튼은 `aria-label` 에 무엇의 버튼인지 ('예시 멤버 01 수정').
@@ -145,7 +145,7 @@ toast.error(errorMessage(e))
 - **팝업 안 오류는 팝업 안 글로** (팝업이 열린 동안 바깥 토스트는 화면 읽기가 못 읽습니다). 한 덩어리로 알릴 때는 `<Callout tone="warn|danger|info">` (저장하면 생기는 일 · 못 한 일 · 방금 한 일).
 - 새 알림이 앞의 알림을 대신합니다. 직접 닫아야 하는 오류만 남아 두 개까지 보입니다.
 - 저장한 뒤에는 새 값을 받을 때까지 버튼을 처리 중으로 둡니다: `await list.refetch({ cancelRefetch: false })` (모집 화면). 저장했는데 '저장 전'이 잠깐 남아 보이지 않게.
-- 확인 팝업에 누르기 전에 볼 값(받는 주소 등)은 `facts`, 대상이 사람이면 `unit: '명'`.
+- 확인 팝업에 누르기 전에 볼 값(받는 주소 등)은 `facts`, 누르면 생기는 일이 여럿이면 `points`(한 줄에 하나), 대상이 사람이면 `unit: '명'`.
 - 확인 문구 규칙 (`ui/confirmText.ts`): 제목은 '~할까요?', 본문은 생기는 일 한두 문장, 확인 버튼은 누르면 일어날 일('글 3개 삭제하기'), 그만두는 버튼은 '닫기'(쓰던 글을 두고 나갈 때만 '계속 작성하기'). 단위: 개 · 명 · 건 · 장.
 
 **폼** — label · 도움말 · 오류가 입력 칸에 이어집니다. 비워도 되는 칸에는 `optional`('(선택)'이 붙음). 오류가 있으면 도움말 자리에 오류가 나옵니다. 제출 때 `focusFirstInvalid(formEl)`.

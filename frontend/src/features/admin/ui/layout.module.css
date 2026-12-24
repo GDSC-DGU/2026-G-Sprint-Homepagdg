@@ -111,14 +111,6 @@
 .toolbarEnd {
   margin-left: auto;
 }
-.total {
-  font: 500 14px/22px var(--font-kr);
-  color: var(--ink-700);
-}
-.total strong {
-  font-weight: 700;
-  color: var(--ink-900);
-}
 
 .search {
   display: flex;
@@ -157,6 +149,20 @@
   border-color: var(--ink-900);
   outline: 0;
   box-shadow: inset 0 0 0 1px var(--ink-900);
+}
+
+/* 고르기 상자까지 있어 한 줄에 들어가지 않을 때 (지원자): 둘째 줄을 왼쪽부터 채운다 */
+@media (max-width: 1319px) {
+  .toolbarEnd:has(> .inlineSelect) {
+    flex: 1 1 100%;
+  }
+  .toolbarEnd:has(> .inlineSelect) > .search,
+  .toolbarEnd:has(> .inlineSelect) .searchBox {
+    flex: 1 1 200px;
+  }
+  .toolbarEnd:has(> .inlineSelect) .searchInput {
+    width: 100%;
+  }
 }
 
 /* 거르는 칩 (분류 · 관리 유형 · 결과): 하나만 눌림. 고른 것은 검정 */
@@ -480,6 +486,10 @@
   }
   .tabRow > .tabs {
     box-shadow: inset 0 -1px 0 var(--line);
+  }
+  /* 고르기 상자는 두 개씩 나란히 */
+  .toolbarEnd > .inlineSelect {
+    flex: 1 1 140px;
   }
   /* 탭 줄 끝에 둔 것은 탭 아래로. 글자만 있는 버튼은 안쪽 여백만큼 당겨 줄을 맞춘다 */
   .tabRow > :not(.tabs) {

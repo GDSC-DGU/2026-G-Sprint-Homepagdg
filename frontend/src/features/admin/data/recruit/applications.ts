@@ -6,24 +6,21 @@ import type { RoundCriteriaItem } from './rounds'
 /**
  * 지원서 · 전형 결과 · 면접 (API-RCT-014~021 · 032 · 033, F-RCT-004~007).
  * 화면과 예시 저장소가 같은 규칙을 쓴다 (테스트: applications.test.ts). 서버도 같은 검사를 다시 한다.
- * 메일 발송 · 합격자 등록(RCT-024~027)은 다음 작업에서 옮긴다: 그때까지 지원자 화면의 두 버튼은 막아 둔다 (2026-12-14 결정).
  */
 
 // ── 전형 · 결과 ──
 export type Stage = 'DOCUMENT' | 'INTERVIEW'
-export const STAGES: readonly Stage[] = ['DOCUMENT', 'INTERVIEW']
-export const STAGE_LABEL: Record<Stage, string> = { DOCUMENT: '서류 전형', INTERVIEW: '면접 전형' }
+/** 화면에서 전형을 부르는 말 */
+export const STAGE_LABEL: Record<Stage, string> = { DOCUMENT: '서류', INTERVIEW: '면접' }
 
 export type StageResult = 'PENDING' | 'PASS' | 'FAIL'
 export const RESULT_LABEL: Record<StageResult, string> = { PENDING: '미정', PASS: '합격', FAIL: '불합격' }
 /** '서류 합격' · '면접 불합격' */
-export const stageResultLabel = (stage: Stage, result: StageResult) => (result === 'PENDING' ? '미정' : `${stage === 'DOCUMENT' ? '서류' : '면접'} ${RESULT_LABEL[result]}`)
+export const stageResultLabel = (stage: Stage, result: StageResult) => (result === 'PENDING' ? '미정' : `${STAGE_LABEL[stage]} ${RESULT_LABEL[result]}`)
 
 export type ScoringStatus = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED'
-export const SCORING_LABEL: Record<ScoringStatus, string> = { PENDING: '대기', RUNNING: '분석 중', DONE: '완료', FAILED: '산정 실패' }
 
 export type MailStatus = 'NOT_SENT' | 'SENT' | 'FAILED'
-export const MAIL_STATUS_LABEL: Record<MailStatus, string> = { NOT_SENT: '보내기 전', SENT: '발송 완료', FAILED: '발송 실패' }
 
 // ── store ──
 /** 채점 항목 하나: 항목 점수 = level / 5 × weight (소수 1자리, API-RCT-016) */
@@ -177,7 +174,6 @@ export interface ApplicationDetail {
 }
 
 export type SkipReason = 'RESULT_FIXED' | 'NOT_ELIGIBLE' | 'NOT_FOUND'
-export const SKIP_REASON_LABEL: Record<SkipReason, string> = { RESULT_FIXED: '결과 메일 발송 완료', NOT_ELIGIBLE: '서류 합격자가 아님', NOT_FOUND: '없거나 삭제됨' }
 
 /** API-RCT-019 응답 */
 export interface ResultChangeResponse {
@@ -188,7 +184,7 @@ export interface ResultChangeResponse {
 
 /** API-RCT-027 한 사람 결과: 이미 회원 = 같은 학번 또는 이메일의 회원이 있음, 초대 실패 = 회원은 만들었지만 초대 메일 실패 */
 export type RegisterStatus = 'CREATED' | 'ALREADY_MEMBER' | 'INVITATION_FAILED' | 'FAILED'
-export const REGISTER_STATUS_LABEL: Record<RegisterStatus, string> = { CREATED: '등록 완료', ALREADY_MEMBER: '이미 회원', INVITATION_FAILED: '초대 메일 실패', FAILED: '등록 실패' }
+export const REGISTER_STATUS_LABEL: Record<RegisterStatus, string> = { CREATED: '등록 완료', ALREADY_MEMBER: '이미 회원', INVITATION_FAILED: '초대 메일 발송 실패', FAILED: '등록 실패' }
 
 /** API-RCT-027 응답 */
 export interface RegisterResponse {
@@ -234,12 +230,12 @@ export const totalOf = (items: readonly { score: number }[]) => Math.round(items
 export function validateInterview(input: InterviewInput, activeAdminIds: readonly string[]): Record<string, string> {
   const e: Record<string, string> = {}
   const t = Date.parse(input.startAt)
-  if (Number.isNaN(t)) e.startAt = '면접 시각을 골라 주세요.'
-  else if (Math.round(t / 60_000) % INTERVIEW_STEP_MIN !== 0) e.startAt = '면접 시각은 10분 단위로 골라 주세요 (예: 14:00, 14:10).'
+  if (Number.isNaN(t)) e.startAt = '시작 시각을 선택해 주세요.'
+  else if (Math.round(t / 60_000) % INTERVIEW_STEP_MIN !== 0) e.startAt = '10분 단위로 선택해 주세요. 예: 14:10'
   const d = input.durationMin ?? INTERVIEW_DEFAULT_MIN
-  if (!(Number.isInteger(d) && d >= 10 && d <= 180 && d % INTERVIEW_STEP_MIN === 0)) e.durationMin = '면접 시간은 10~180분, 10분 단위로 정해 주세요.'
-  if (input.interviewers.length === 0) e.interviewers = '면접관을 1명 이상 골라 주세요.'
-  else if (input.interviewers.some((id) => !activeAdminIds.includes(id))) e.interviewers = '활성 운영진만 면접관으로 고를 수 있습니다.'
+  if (!(Number.isInteger(d) && d >= 10 && d <= 180 && d % INTERVIEW_STEP_MIN === 0)) e.durationMin = '10분부터 180분 사이에서 10분 단위로 선택해 주세요.'
+  if (input.interviewers.length === 0) e.interviewers = '면접관을 한 명 이상 선택해 주세요.'
+  else if (input.interviewers.some((id) => !activeAdminIds.includes(id))) e.interviewers = '비활성 운영진은 면접관으로 선택할 수 없습니다.'
   return e
 }
 

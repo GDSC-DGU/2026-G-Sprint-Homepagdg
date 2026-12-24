@@ -44,7 +44,7 @@ export function bulkRegisterUsers(
   for (const p of people) {
     const existing = byStudentId.get(p.studentId) ?? byEmail.get(p.email.trim().toLowerCase())
     if (existing) {
-      result.skipped.push({ key: p.key, reason: '이미 등록됨 · 제외', userId: existing })
+      result.skipped.push({ key: p.key, reason: '이미 등록된 회원', userId: existing })
       continue
     }
     if (!p.name.trim() || !isStudentId(p.studentId) || !isEmail(p.email)) {

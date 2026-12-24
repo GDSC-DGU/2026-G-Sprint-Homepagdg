@@ -138,6 +138,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.points {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 20px;
+  font: 500 15px/24px var(--font-kr);
+  list-style: disc;
+  word-break: keep-all;
+}
 .side .head {
   padding: 20px 20px 12px 28px;
 }

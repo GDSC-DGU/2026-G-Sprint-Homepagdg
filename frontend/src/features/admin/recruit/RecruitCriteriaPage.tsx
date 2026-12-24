@@ -52,7 +52,7 @@ function validateItems(items: readonly Item[], questionIds: readonly string[]): 
  * 저장하면 새 버전이 되고, 이전 기준으로 채점된 지원서 수(needsRescore)를 알려 준다. 마감한 회차는 보기만 한다.
  */
 export function RecruitCriteriaPage() {
-  return <RoundFrame screen={screen}>{(view) => <CriteriaEditor key={view.round.rid} {...view} />}</RoundFrame>
+  return <RoundFrame screen={screen} empty="평가 기준은 회차마다 따로 정합니다. 모집 회차를 먼저 만들어 주세요.">{(view) => <CriteriaEditor key={view.round.rid} {...view} />}</RoundFrame>
 }
 
 function CriteriaEditor({ round, rounds, select, progress, now, refresh }: RoundView) {

@@ -31,10 +31,10 @@ const now = (r: Recruitment, p: RoundProgress, at = NOW) => {
 }
 
 type Row = StageSnapshot['rows'][number]
-const row = (x: Partial<Row> = {}): Row => ({ result: 'PASS', interviewAt: '2027-03-13T14:00:00+09:00', mailStatus: 'SENT', ...x })
+const row = (x: Partial<Row> = {}): Row => ({ aid: 'a1', name: '예시', maskedStudentId: '2026****01', major: '-', track: 'FE', submittedAt: '2027-02-10T10:00:00+09:00', aiScore: null, scoringStatus: 'DONE', stage: 'DOCUMENT', result: 'PASS', resultFixed: false, interviewAt: '2027-03-13T14:00:00+09:00', mailStatus: 'SENT', ...x })
 const stage = (rows: Row[], locked = false): StageSnapshot => {
   const n = (r: Row['result']) => rows.filter((x) => x.result === r).length
-  return { rows, locked, summary: { total: rows.length, pass: n('PASS'), fail: n('FAIL'), pending: n('PENDING') } }
+  return { rows, locked, lockedAt: null, lockedBy: null, summary: { total: rows.length, pass: n('PASS'), fail: n('FAIL'), pending: n('PENDING') } }
 }
 
 describe('모집 진행 순서', () => {

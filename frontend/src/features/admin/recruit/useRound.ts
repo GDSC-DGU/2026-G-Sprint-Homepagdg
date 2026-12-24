@@ -32,7 +32,13 @@ export function useRound() {
 /** 회차의 질문 · 평가 기준 · 심사 상황 (진행 줄과 편집 화면이 같이 쓴다) */
 export function useRoundProgress(round: Recruitment | null) {
   const repos = useAdminRepos()
-  return useQuery({ queryKey: adminKeys.section('recruit', 'progress', round?.rid, round?.applyState, round?.applicationCount), queryFn: () => loadProgress(repos.recruit, round!), enabled: !!round })
+  return useQuery({
+    queryKey: adminKeys.section('recruit', 'progress', round?.rid, round?.applyState, round?.applicationCount),
+    queryFn: () => loadProgress(repos.recruit, round!),
+    enabled: !!round,
+    // 지원자 수나 상태만 바뀌었으면 새로 받는 동안 보던 것을 둔다 (화면이 비었다 다시 그려지지 않게)
+    placeholderData: (previous, query) => (query?.queryKey.includes(round?.rid) ? previous : undefined),
+  })
 }
 
 /** 같은 회차를 보게 ?rid= 를 붙인 주소 */

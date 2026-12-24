@@ -47,6 +47,18 @@ export function formatWhen(input: string | number | Date, now: number = Date.now
   return `${m === t.m && d === t.d ? '오늘' : `${m}.${d}`} ${hh}:${mm}`
 }
 
+/** '10.23(금)' (해를 적지 않아도 아는 자리: 면접 날) */
+export function formatShortDay(input: string | number | Date): string {
+  const { m, d, wd } = kstParts(input)
+  return `${m}.${d}(${wd})`
+}
+
+/** '14:00' */
+export function formatClock(input: string | number | Date): string {
+  const { hh, mm } = kstParts(input)
+  return `${hh}:${mm}`
+}
+
 /** '2026.10.23(금) 14:00' */
 export function formatDateTimeLong(input: string | number | Date): string {
   const { y, m, d, hh, mm, wd } = kstParts(input)

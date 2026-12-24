@@ -266,8 +266,8 @@ describe('최종 합격자 일괄 등록 (F-RCT-010)', () => {
       ['b', 'failed'],
     ])
     expect(r.skipped).toEqual([
-      { key: 'c', reason: '이미 등록됨 · 제외', userId: 'user-admin-a' },
-      { key: 'e', reason: '이미 등록됨 · 제외', userId: 'user-admin-b' },
+      { key: 'c', reason: '이미 등록된 회원', userId: 'user-admin-a' },
+      { key: 'e', reason: '이미 등록된 회원', userId: 'user-admin-b' },
     ])
     expect(r.failed).toEqual([{ key: 'd', reason: '학번 형식이 올바르지 않습니다.' }])
     const a = store.get('users').users.find((u) => u.studentId === '2027000101')!

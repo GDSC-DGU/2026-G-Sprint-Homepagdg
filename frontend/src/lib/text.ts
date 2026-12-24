@@ -22,6 +22,11 @@ export function keepPhrases(text: string): string {
   return text.replace(/ 수 있/g, '\u00a0수\u00a0있').replace(/ (것|거) 같/g, ' $1\u00a0같')
 }
 
+/** '(18:00)에' 처럼 닫는 괄호 뒤의 조사가 다음 줄로 떨어지지 않게 한다 */
+export function keepParticle(text: string): string {
+  return text.replace(/\)(?=[가-힣])/g, `)${WORD_JOINER}`)
+}
+
 const encoder = new TextEncoder()
 
 /**

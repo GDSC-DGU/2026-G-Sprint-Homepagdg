@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { AdminRepoError } from '../common/errors'
+import type { ApplicationRow, Stage } from './applications'
+import type { StageSnapshot } from './progress'
+import type { RecruitRepository } from './repository'
+import { historyText, membersRegistered, nextPending, reviewFlow, toWhom } from './review'
+
+const NOW = Date.parse('2027-03-12T12:00:00+09:00')
+const row = (x: Partial<ApplicationRow> = {}): ApplicationRow => ({ aid: 'a1', name: '예시 지원자 01', maskedStudentId: '2026****01', major: '-', track: 'FE', submittedAt: '2027-03-01T10:00:00+09:00', aiScore: null, scoringStatus: 'DONE', stage: 'DOCUMENT', result: 'PENDING', resultFixed: false, interviewAt: null, mailStatus: 'NOT_SENT', ...x })
+const snap = (rows: ApplicationRow[], locked = false): StageSnapshot => {
+  const n = (r: ApplicationRow['result']) => rows.filter((x) => x.result === r).length
+  return { rows, locked, lockedAt: locked ? '2027-03-11T18:00:00+09:00' : null, lockedBy: locked ? '운영진A' : null, summary: { total: rows.length, pass: n('PASS'), fail: n('FAIL'), pending: n('PENDING') } }
+}
+const pass = (x: Partial<ApplicationRow> = {}) => row({ result: 'PASS', ...x })
+const at = '2027-03-14T14:00:00+09:00'
+
+const flow = (stage: Stage, document: StageSnapshot, interview: StageSnapshot, x: { registered?: boolean | null; closed?: boolean; onlyPending?: boolean } = {}) => reviewFlow({ stage, document, interview, registered: null, closed: true, onlyPending: false, now: NOW, ...x })
+
+describe('서류 심사 순서', () => {
+  it('결과 → 확정 → 면접 일정 → 메일 → 면접으로, 다음 할 일은 하나', () => {
+    const none = snap([])
+    expect(flow('DOCUMENT', none, none).next).toBeNull()
+
+    const some = snap([row(), pass({ aid: 'a2' })])
+    expect(flow('DOCUMENT', some, snap([row({ aid: 'a2' })])).next).toEqual({ label: '미정 1명 보기', act: 'pending' })
+    expect(flow('DOCUMENT', some, none, { onlyPending: true }).next).toEqual({ label: '한 명씩 심사하기', act: 'first' })
+    expect(flow('DOCUMENT', some, none).steps[0]).toEqual({ label: '결과 정하기', done: false, note: '2명 중 1명 결정' })
+
+    const done = [row({ result: 'FAIL' }), pass({ aid: 'a2' })]
+    expect(flow('DOCUMENT', snap(done), none).next).toEqual({ label: '서류 결과 확정하기', act: 'lock' })
+    // 접수 중에는 확정하지 않는다
+    expect(flow('DOCUMENT', snap(done), none, { closed: false }).next).toBeNull()
+
+    const waiting = snap([row({ aid: 'a2' })])
+    const locked = flow('DOCUMENT', snap(done, true), waiting)
+    expect(locked.next).toEqual({ label: '면접 일정 정하기', act: 'schedule' })
+    expect(locked.steps.map((x) => [x.done, x.note])).toEqual([
+      [true, undefined],
+      [true, '3.11 18:00, 운영진A'],
+      [false, '1명 중 0명 결정'],
+      [false, undefined],
+    ])
+    const set = snap([row({ aid: 'a2', interviewAt: at })])
+    expect(flow('DOCUMENT', snap([done[0], { ...done[1], interviewAt: at }], true), set).next).toEqual({ label: '서류 결과 메일 보내기', act: 'mail' })
+    expect(flow('DOCUMENT', snap([{ ...done[0], mailStatus: 'SENT' }, { ...done[1], interviewAt: at, mailStatus: 'SENT' }], true), set).next).toEqual({ label: '면접 결과 정하기', act: 'interview' })
+  })
+
+  it('보내지 못한 사람만 남으면 다시 보내기, 한 명이면 이름으로', () => {
+    const bad = pass({ interviewAt: at, mailStatus: 'FAILED' })
+    const set = snap([row({ interviewAt: at })])
+    expect(flow('DOCUMENT', snap([bad], true), set).next?.label).toBe('예시 지원자 01에게 다시 보내기')
+    expect(flow('DOCUMENT', snap([bad, { ...bad, aid: 'a2' }], true), set).next?.label).toBe('2명에게 다시 보내기')
+    expect(toWhom([bad, bad])).toBe('2명에게')
+  })
+})
+
+describe('면접 심사 순서', () => {
+  const doc = snap([pass({ interviewAt: at, mailStatus: 'SENT' })], true)
+  it('서류를 확정해야 시작하고, 확정한 뒤에는 회원 등록 → 최종 메일', () => {
+    const wait = snap([row({ interviewAt: at })])
+    expect(flow('INTERVIEW', snap([pass()]), wait).next).toEqual({ label: '서류 결과 정하기', act: 'document' })
+    expect(flow('INTERVIEW', doc, snap([row()])).next).toEqual({ label: '면접 일정 정하기', act: 'schedule' })
+    expect(flow('INTERVIEW', doc, wait).next).toEqual({ label: '미정 1명 보기', act: 'pending' })
+    expect(flow('INTERVIEW', doc, snap([pass({ interviewAt: at })])).next).toEqual({ label: '면접 결과 확정하기', act: 'lock' })
+    const locked = snap([pass({ interviewAt: at })], true)
+    expect(flow('INTERVIEW', doc, locked, { registered: false }).next).toEqual({ label: '합격자 회원으로 등록하기', act: 'register' })
+    expect(flow('INTERVIEW', doc, locked, { registered: true }).next).toEqual({ label: '최종 결과 메일 보내기', act: 'mail' })
+    expect(flow('INTERVIEW', doc, snap([pass({ interviewAt: at, mailStatus: 'SENT' })], true), { registered: true }).next).toBeNull()
+  })
+})
+
+describe('다음 미정 지원자', () => {
+  const pool = ['a', 'b', 'c', 'd'].map((aid) => ({ aid, result: aid === 'b' ? ('PASS' as const) : ('PENDING' as const) }))
+  it('목록에서 뒤 → 앞 → 목록 밖. 이 지원자는 세지 않는다', () => {
+    expect(nextPending('a', ['a', 'b', 'c'], pool)).toEqual({ aid: 'c', left: 2 })
+    expect(nextPending('c', ['a', 'b', 'c'], pool)).toEqual({ aid: 'a', left: 2 })
+    expect(nextPending('b', ['b'], pool)).toEqual({ aid: 'a', left: 3 })
+    expect(nextPending('a', ['a'], [{ aid: 'a', result: 'PENDING' }])).toEqual({ aid: null, left: 0 })
+  })
+})
+
+describe('처리 이력 문장', () => {
+  it('서버가 코드로 주는 값도 우리말로, 조사도 맞춘다', () => {
+    expect(historyText({ action: '결과 변경', before: '미정', after: '서류 합격' })).toBe('결과 변경: 미정에서 서류 합격으로')
+    expect(historyText({ action: 'RESULT_CHANGED', before: 'PENDING', after: 'PASS' })).toBe('결과 변경: 미정에서 합격으로')
+    expect(historyText({ action: '채점', before: null, after: '76점' })).toBe('채점: 76점')
+    expect(historyText({ action: '지원서 제출', before: null, after: null })).toBe('지원서 제출')
+  })
+})
+
+describe('회원 등록 여부', () => {
+  const repo = (previewResultMails: () => Promise<unknown>) => ({ previewResultMails }) as unknown as RecruitRepository
+  it('최종 결과 메일 미리보기가 먼저 등록하라고 하면 아직', async () => {
+    await expect(membersRegistered(repo(async () => ({})), 'r')).resolves.toBe(true)
+    const not = new AdminRepoError('CONFLICT', '먼저 등록해 주세요.', { detail: { code: 'MEMBERS_NOT_REGISTERED' } })
+    await expect(membersRegistered(repo(() => Promise.reject(not)), 'r')).resolves.toBe(false)
+    await expect(membersRegistered(repo(() => Promise.reject(new Error('끊김'))), 'r')).rejects.toThrow('끊김')
+  })
+})

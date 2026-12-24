@@ -19,10 +19,19 @@ export interface RoundView {
 }
 
 /**
- * 회차마다 따로 있는 화면(지원서 질문 · 평가 기준)의 앞부분: 회차와 진행 상황을 받을 때까지, 또는 회차가 없거나 실패했을 때 안내를 보인다.
+ * 회차마다 따로 있는 화면(지원서 질문 · 평가 기준 · 지원자)의 앞부분: 회차와 진행 상황을 받을 때까지, 또는 회차가 없거나 실패했을 때 안내를 보인다.
  * 다 받으면 화면(children)에 넘긴다.
  */
-export function RoundFrame({ screen, children }: { screen: ReturnType<typeof screenById>; children: (view: RoundView) => ReactNode }) {
+export function RoundFrame({
+  screen,
+  empty,
+  children,
+}: {
+  screen: ReturnType<typeof screenById>
+  /** 회차가 하나도 없을 때의 안내 */
+  empty: string
+  children: (view: RoundView) => ReactNode
+}) {
   const { list, rounds, current, select } = useRound()
   const progress = useRoundProgress(current)
   const now = useNow()
@@ -36,7 +45,7 @@ export function RoundFrame({ screen, children }: { screen: ReturnType<typeof scr
       {error ? (
         <EmptyState title={`${screen.title} 화면을 불러오지 못했습니다`} description={errorMessage(error)} action={<Button onClick={() => void (list.isError ? list.refetch() : progress.refetch())}>다시 불러오기</Button>} />
       ) : list.data && !current ? (
-        <EmptyState title="모집 회차가 없습니다" description={`${screen.title}은 회차마다 따로 정합니다. 모집 회차를 먼저 만들어 주세요.`} action={<ButtonLink to={adminPath.recruitRounds}>모집 회차 만들러 가기</ButtonLink>} />
+        <EmptyState title="모집 회차가 없습니다" description={empty} action={<ButtonLink to={adminPath.recruitRounds}>모집 회차 만들러 가기</ButtonLink>} />
       ) : (
         <p className={s.loading} role="status">
           불러오는 중입니다
