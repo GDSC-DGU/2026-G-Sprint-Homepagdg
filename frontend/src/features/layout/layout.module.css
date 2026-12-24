@@ -142,7 +142,7 @@
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: transform var(--dur-hover) var(--ease);
+  transition: transform var(--dur-micro) var(--ease-out);
 }
 .accountToggle[aria-expanded='true'] .accountCaret {
   transform: rotate(180deg);
@@ -248,7 +248,7 @@
   background: var(--field);
 }
 /* 본문이 구역 면으로 끝나면 꼬리말을 바로 붙인다. 아카이브는 섹션이 탭 칸 안 한 단계 더 깊다 (main > .container > 탭 칸 > 띠) */
-:global(main):has(> :global(:is(.story, .band)):last-child, > :last-child > :global(:is(.story, .band)):last-child, > :last-child > :last-child > :global(:is(.story, .band)):last-child) + .footer {
+:global(main):has(> :global(.band):last-child, > :last-child > :global(.band):last-child, > :last-child > :last-child > :global(.band):last-child) + .footer {
   margin-top: 0;
 }
 .footerInner {
@@ -258,10 +258,10 @@
   text-align: center;
 }
 /* 바로 위 구역도 같은 회색이면 한 면으로 이어지므로 선으로 나눈다 */
-:global(main):has(> :global(:is(.story.field, .band.soft)):last-child, > :last-child > :global(:is(.story.field, .band.soft)):last-child, > :last-child > :last-child > :global(:is(.story.field, .band.soft)):last-child) + .footer {
+:global(main):has(> :global(.band.soft):last-child, > :last-child > :global(.band.soft):last-child, > :last-child > :last-child > :global(.band.soft):last-child) + .footer {
   padding-top: 0;
 }
-:global(main):has(> :global(:is(.story.field, .band.soft)):last-child, > :last-child > :global(:is(.story.field, .band.soft)):last-child, > :last-child > :last-child > :global(:is(.story.field, .band.soft)):last-child) + .footer .footerInner {
+:global(main):has(> :global(.band.soft):last-child, > :last-child > :global(.band.soft):last-child, > :last-child > :last-child > :global(.band.soft):last-child) + .footer .footerInner {
   padding-top: 28px;
   border-top: 1px solid var(--field-line);
 }

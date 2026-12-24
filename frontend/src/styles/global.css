@@ -15,7 +15,7 @@ body {
 
 html {
   /*
-   * 창(검색 · 폰 메뉴)을 열면 뒤 페이지 스크롤을 막는다(아래 overflow: hidden).
+   * 창(팝업 · 폰 메뉴)을 열면 뒤 페이지 스크롤을 막는다(아래 overflow: hidden).
    * 스크롤 막대가 자리를 차지하는 화면(윈도 데스크톱)에서 그때 페이지가 옆으로 15px 튀지 않게 자리를 늘 잡아 둔다.
    */
   scrollbar-gutter: stable;
@@ -24,7 +24,7 @@ html {
 }
 
 /*
- * 붙어 있는 머리말(64px) 아래로 이동 · 초점 이동.
+ * 붙어 있는 머리말 아래로 이동 · 초점 이동.
  * html 의 scroll-padding 을 쓰면 머리말 안 링크에 초점이 갈 때마다 화면이 위로 튀어서,
  * 본문 · 꼬리말 요소에만 여백을 준다.
  */
@@ -32,7 +32,7 @@ html {
 :where(main, footer) * {
   scroll-margin-top: 96px;
 }
-/* 창(검색 · 폰 메뉴)이 열려 있는 동안 뒤 페이지가 스크롤되지 않게 */
+/* 창(팝업 · 폰 메뉴)이 열려 있는 동안 뒤 페이지가 스크롤되지 않게 */
 html:has(dialog[open]) {
   overflow: clip;
 }
@@ -105,13 +105,6 @@ img {
   display: none !important;
 }
 
-/* 화면 밖에 있는 반복 애니메이션은 멈춘다 */
-[data-paused] *,
-[data-paused] *::before,
-[data-paused] *::after {
-  animation-play-state: paused !important;
-}
-
 /* ── 공통 조각 ── */
 
 /* 가운데 정렬 틀: 최대 1280, 좌우 여백 */
@@ -130,10 +123,10 @@ img {
   left: var(--side);
   padding: 10px 16px;
   border: 0;
-  border-radius: var(--r-control);
+  border-radius: 8px;
   background: var(--ink-900);
   color: var(--white);
-  font: var(--t-ui);
+  font: 600 15px/22px var(--font-kr);
   cursor: pointer;
   transform: translateY(-200%);
 }
@@ -142,11 +135,9 @@ img {
 }
 
 /*
- * ── 면 (DESIGN 4장: 흰 · 옅은 회색 · 먹색 세 가지, 섹션 단위로만) ──
- * .on-dark : 먹색 면. 글자 · 선 단계를 흰 쪽으로 바꿔 끼워, 안에 들어온 공통 조각(링크 · 이름표 · 목록)이 그대로 4.5:1 을 넘게 한다.
- * .on-light: 먹색 면 안에 다시 놓인 흰 판(일정 표 등). 단계를 밝은 면 값으로 되돌린다 (값은 tokens.css :root, .on-light).
- * .story   : 이야기 섹션 (common/StorySection). paper · field · dark 중 하나를 함께 단다.
- *            field · dark 는 페이지 틀(.container) 안에 놓여도 바탕만 화면 끝까지 칠한다 (그림자 + clip-path: 가로 넘침 없음).
+ * ── 검정 면 (지원하기 첫 화면과 그 위의 머리말) ──
+ * .on-dark : 글자 · 선 단계를 흰 쪽으로 바꿔 끼워, 안에 들어온 공통 조각이 그대로 4.5:1 을 넘게 한다.
+ * .on-light: 검정 면 안에 다시 놓인 흰 판(내 계정 메뉴). 단계를 밝은 면 값으로 되돌린다 (값은 tokens.css :root, .on-light).
  */
 .on-dark {
   --ink-900: var(--band-ink);
@@ -172,46 +163,8 @@ img {
   --btn2-line-hover: transparent;
   color: var(--ink-900);
 }
-/* 위 · 아래 여백만 바꾸려면 그 섹션 class 에서 --story-top · --story-bottom 을 정한다 (class 순서와 상관없이 먹는다) */
-.story {
-  position: relative;
-  padding-top: var(--story-top, var(--story-pad));
-  padding-bottom: var(--story-bottom, var(--story-pad));
-}
-.story.field {
-  background: var(--field);
-}
-.story.dark {
-  background: var(--band-bg);
-}
-.story.field,
-.story.dark {
-  margin-top: var(--gap-section-near);
-  box-shadow: 0 0 0 100vmax var(--story-bg);
-  clip-path: inset(0 -100vmax);
-}
-.story.field {
-  --story-bg: var(--field);
-}
-.story.dark {
-  --story-bg: var(--band-bg);
-}
-/* 면이 바뀌면 그 경계가 섹션을 나눈다: 이야기 섹션끼리 · 페이지 머리 바로 다음은 바깥 여백 없이 */
-.story + .story.field,
-.story + .story.dark {
-  margin-top: 0;
-}
-:where(main header) + .story.field,
-:where(main header) + .story.dark {
-  margin-top: 24px;
-}
-/* 흰 → 흰: 여백은 하나만 (앞 섹션의 아래 여백) */
-.story.paper + .story.paper {
-  padding-top: 0;
-}
-
 /*
- * ── 화면 첫머리 (2026-12-23 새 디자인) ──
+ * ── 화면 첫머리 ──
  * .page-top 안에 .page-title(64)과 .page-lead(21). 모두 가운데. 안의 span 하나가 한 줄 (폰의 .page-title 은 폭에 맞춰 더 나뉜다)
  */
 .page-top {
@@ -248,7 +201,7 @@ img {
 }
 
 /*
- * ── 구역 (2026-12-23 새 디자인) ──
+ * ── 구역 ──
  * .band: 구역 하나. 위아래 104 (폰 76). .band.soft 는 옅은 회색 면. 흰 면과 번갈아 쓴다.
  * .band-head: 구역 머리. 제목(.band-title 46)과 한 줄(.band-sub). 넓은 화면은 가운데, 폰은 왼쪽.
  * .band-more: 구역 끝 버튼 자리. 넓은 화면은 가운데, 폰은 한 줄 가득.
@@ -302,7 +255,7 @@ img {
 }
 
 /*
- * ── 버튼 (2026-12-23 새 디자인) ──
+ * ── 버튼 ──
  * 주 버튼(.btn-primary): 주황 바탕 · 흰 글씨 19px 굵게. 한 화면에 하나.
  * 두 번째 버튼(.btn-secondary): 옅은 주황 바탕 · 짙은 주황 글씨.
  * 작은 크기(.btn-sm): 높이 44 · 16px. 흰 글씨가 작아지므로 한 단계 짙은 주황을 쓴다.
@@ -326,9 +279,9 @@ img {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background var(--dur-hover) var(--ease),
-    box-shadow var(--dur-hover) var(--ease),
-    transform var(--dur-press) var(--ease);
+    background var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
 }
 .btn-primary {
   background: var(--btn-bg, var(--orange));
@@ -389,49 +342,8 @@ img {
   background: var(--btn-bg-hover, var(--orange-strong-hover));
 }
 
-/* 사이트 안 이동 링크: 동사 하나 + 1px 밑줄. 마우스를 올리면 밑줄이 2px 로 (화살표 없음, hallmark 63) */
-.link-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: 600 16px/24px var(--font-kr);
-  color: var(--ink-900);
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--line-strong);
-  cursor: pointer;
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
-}
-
-/* 보조 행동 (문장 · 표 · 각주 안에서만): 밑줄 링크 */
-.link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: var(--t-ui);
-  color: var(--ink-900);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--ink-900);
-  cursor: pointer;
-  transition: text-decoration-color var(--dur-hover) var(--ease);
-}
-.link:active {
-  text-decoration-color: var(--ink-500);
-}
-
 /*
- * 글 속 링크: 주변 글자 크기 · 줄 높이를 그대로 쓰고 굵게 + 밑줄만 (.link 처럼 버튼 크기로 키우지 않는다).
+ * 글 속 링크: 주변 글자 크기 · 줄 높이를 그대로 쓰고 굵게 + 밑줄만.
  * 개인정보 처리방침처럼 눈에 띄어야 하지만 글 흐름 안에 있는 링크 (꼬리말 · 로그인 안내 · 지원서 동의란).
  */
 .link-text {
@@ -460,14 +372,6 @@ img {
   transform: none;
 }
 
-/* 버튼 줄: 주 버튼 + 두 번째 버튼. 폰에서는 둘 다 한 줄 가득 */
-.btn-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
 /* hover 는 마우스가 있는 화면에서만 (폰에서 누른 뒤 hover 모양이 남지 않게) */
 @media (hover: hover) {
   .btn-primary:not(:disabled):hover {
@@ -483,15 +387,9 @@ img {
     background: var(--btn2-bg-hover, var(--orange-soft-hover));
     box-shadow: inset 0 0 0 1px var(--btn2-line-hover, transparent);
   }
-  .link:hover {
-    text-decoration-thickness: 2px;
-  }
-  .link-go:hover {
-    text-decoration-color: currentColor;
-  }
 }
 
-/* 페이드 (움직임 9가지): 탭 패널 · 복사 알림 · 검색 결과가 바뀔 때 220ms 감속으로 나타난다. 나타날 때만 (사라짐은 바로) */
+/* 페이드: 탭 칸이나 고른 활동이 바뀔 때 220ms 로 나타난다. 나타날 때만 (사라짐은 바로) */
 .fade-in {
   animation: fade-in var(--dur-short) var(--ease-out);
 }
@@ -504,41 +402,6 @@ img {
   .fade-in {
     animation: none;
   }
-}
-
-/* 장소 표식: 8px 네모 (색은 style 로 --c). 이야기 섹션 이름표 안에서는 10px (common/story.module.css) */
-.mark {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--c, var(--ink-900));
-  flex: none;
-}
-
-/* 기수 태그 (주황): '지금 기수'에만 */
-.gen-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: var(--r-tag);
-  background: var(--gen);
-  color: var(--on-gen);
-  font: 700 13px/1 var(--font-kr);
-}
-
-/* 상태 글자: '예시' (지어낸 자리 표시 데이터) 는 점선 */
-.sample-badge {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 7px;
-  border-radius: var(--r-tag);
-  font: var(--t-meta);
-  color: var(--ink-700);
-  white-space: nowrap;
-  border: 1px dashed var(--line-strong);
 }
 
 /* 숫자 덩어리 */
@@ -564,10 +427,6 @@ img {
   .btn-secondary:where(:not(.btn-sm)) {
     min-height: var(--btn-h, 52px);
   }
-  /* 자손까지: ShareAction 처럼 display: contents 로 감싼 버튼도 폰에서 한 줄 가득 */
-  .btn-row :is(.btn-primary, .btn-secondary) {
-    flex: 1 1 100%;
-  }
 }
 
 /* ── 누르는 것 공통: 폰에서 눌렀을 때 반응 (버튼 · 행 모양은 각 부품이 :active 로) ── */
@@ -580,11 +439,10 @@ button,
  * ── 페이지 전환 (View Transitions, app/viewTransitions.ts 가 켠다) ──
  * 스크롤에 따라 나타나는 움직임은 쓰지 않는다. 움직임은 '장소를 옮길 때' 한 번뿐:
  * - 머리말은 그대로 있고(site-header), 본문만 바뀐다.
- * - 메뉴 사이 이동은 모두 같은 '좌우 밀기'다 (팀 피드백: 전환을 하나로 통일). 머리말 순서에서 오른쪽 메뉴로 가면
+ * - 메뉴 사이 이동은 모두 같은 '좌우 밀기'다. 머리말 순서에서 오른쪽 메뉴로 가면
  *   앞 화면이 왼쪽으로 빠지고 새 화면이 오른쪽에서 들어온다(data-vt=forward), 왼쪽 메뉴로 가면 반대(back).
  * - 장소가 아닌 주소(관리자 · 없는 주소)는 페이드만(data-vt=fade 또는 기본).
- * - 메뉴 밑줄(nav-active)은 앞 메뉴에서 새 메뉴로 미끄러진다.
- * 손가락으로 쓸어 페이지를 넘기는 동작은 넣지 않는다: 브라우저의 '쓸어서 뒤로 가기'와 부딪히고, 가로로 넘기는 목록 · 지도와도 겹친다.
+ * 손가락으로 쓸어 페이지를 넘기는 동작은 넣지 않는다: 브라우저의 '쓸어서 뒤로 가기'와 부딪힌다.
  * '동작 줄이기'면 전환 자체를 켜지 않고(JS), 혹시 켜져도 여기서 멈춘다.
  */
 @keyframes vt-out {
@@ -612,10 +470,10 @@ button,
   }
 }
 ::view-transition-old(root) {
-  animation: vt-out var(--dur-page-out) var(--ease) both;
+  animation: vt-out var(--dur-page-out) var(--ease-out) both;
 }
 ::view-transition-new(root) {
-  animation: vt-in var(--dur-page-in) var(--ease) 60ms both;
+  animation: vt-in var(--dur-page-in) var(--ease-out) 60ms both;
 }
 html[data-vt='forward'],
 html[data-vt='back'] {
@@ -630,17 +488,8 @@ html[data-vt='back']::view-transition-old(root) {
 }
 html[data-vt='forward']::view-transition-new(root),
 html[data-vt='back']::view-transition-new(root) {
-  animation: vt-slide-in 280ms var(--ease) 80ms both;
+  animation: vt-slide-in 280ms var(--ease-out) 80ms both;
 }
-::view-transition-group(nav-active) {
-  animation-duration: 280ms;
-  animation-timing-function: var(--ease);
-}
-::view-transition-old(nav-active),
-::view-transition-new(nav-active) {
-  animation-duration: var(--dur-open);
-}
-
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -648,8 +497,7 @@ html[data-vt='back']::view-transition-new(root) {
     animation: none !important;
   }
   .btn-primary,
-  .btn-secondary,
-  .link-go {
+  .btn-secondary {
     transition: none;
   }
   .btn-primary:active,

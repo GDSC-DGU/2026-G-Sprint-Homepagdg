@@ -38,8 +38,6 @@ export function canUseAdmin(u: Pick<UserCore, 'role' | 'isActive'>): Decision {
   return ok
 }
 
-export const isAdminRole = (r: Role): r is AdminRole => r === 'ADMIN'
-
 /** 관리 구역 = 사이드바 메뉴 묶음 */
 export type AdminArea = 'dashboard' | 'boards' | 'projects' | 'contents' | 'users' | 'recruit'
 

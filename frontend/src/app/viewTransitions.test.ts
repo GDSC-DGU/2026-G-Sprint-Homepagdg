@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { NAV_ORDER } from '@/config/places'
+import { PLACES } from '@/config/places'
 import { SLIDE_ORDER, placeOfPath, transitionKind } from './viewTransitions'
 
 describe('페이지 전환 (메뉴 순서대로 좌우 밀기)', () => {
@@ -12,10 +12,11 @@ describe('페이지 전환 (메뉴 순서대로 좌우 밀기)', () => {
     expect(transitionKind('/about', '/archive')).toBe('forward')
     expect(transitionKind('/archive', '/about')).toBe('back')
     expect(transitionKind('/about', '/recruits')).toBe('forward')
-    expect(transitionKind('/recruits', '/teams')).toBe('back')
+    expect(transitionKind('/recruits', '/teams')).toBe('forward')
+    expect(transitionKind('/teams', '/recruits')).toBe('back')
     expect(transitionKind('/about/', '/')).toBe('back')
   })
-  it('홈 ↔ 장소도 다른 메뉴와 같은 규칙 (지도 확대 같은 따로 노는 전환이 없다)', () => {
+  it('홈 ↔ 장소도 다른 메뉴와 같은 규칙', () => {
     for (const to of ['/archive', '/about', '/teams', '/recruits']) expect(transitionKind('/', to)).toBe('forward')
   })
   it('장소가 아닌 주소가 끼면 페이드', () => {
@@ -37,6 +38,6 @@ describe('페이지 전환 (메뉴 순서대로 좌우 밀기)', () => {
     expect(placeOfPath('/community')).toBeNull()
   })
   it('밀기 순서에 모든 메뉴 장소가 한 번씩 있다', () => {
-    expect([...SLIDE_ORDER].sort()).toEqual([...NAV_ORDER].sort())
+    expect([...SLIDE_ORDER].sort()).toEqual(PLACES.map((p) => p.id).sort())
   })
 })

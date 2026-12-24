@@ -47,7 +47,7 @@ npm run build         # vite build + 주소별 HTML (scripts/route-html.mjs)
 
 ### 디자인 스킬 검사 (화면을 바꿨을 때)
 
-화면 규칙은 세 스킬을 따릅니다. 서로 부딪히면 **스킬 규칙이 dcamp 모양보다 먼저**입니다 (4기 Organizer 2026-11-06).
+화면 규칙은 [DESIGN.md](DESIGN.md) 가 먼저이고, 거기 없는 것은 세 스킬을 참고합니다 (4기 Organizer 2026-11-06 · 2026-12-23).
 
 | 스킬 | 보는 것 | 이 저장소에서 지키는 법 |
 |---|---|---|
@@ -61,10 +61,10 @@ hallmark 의 정적 검사는 스킬 저장소의 `scripts/sloplint.mjs` 로 돌
 node <hallmark>/skills/hallmark/scripts/sloplint.mjs src --tier floor
 ```
 
-관리자 화면(`features/admin`), 지도(`features/campus`), 들여온 코드(`vendor`)는 이 검사에서 뺍니다.
+관리자 화면(`features/admin`)은 이 검사에서 뺍니다.
 결과에서 보지 않는 것: 규칙 20(모든 CSS 첫 줄의 Hallmark 도장, 이 저장소는 쓰지 않음)뿐입니다. 다른 FAIL 이 나오면 고칩니다.
 
-새 움직임은 [GLOSSARY.md 의 '움직임 7가지' 표](GLOSSARY.md#디자인--움직임) 가운데 하나로 이름을 붙이고, 표에 자리를 더합니다. 튕김(스프링 · 바운스)은 표에 적힌 세 자리 말고는 쓰지 않습니다.
+새 움직임은 [GLOSSARY.md 의 '움직임' 표](GLOSSARY.md#디자인--움직임) 가운데 하나로 이름을 붙이고, 표에 자리를 더합니다. 튕기는 움직임은 쓰지 않습니다.
 
 ### 화면 검사
 

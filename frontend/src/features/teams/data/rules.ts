@@ -38,7 +38,6 @@ export const HEADCOUNT_MAX = 20
 export const isCategory = (s: string | null): s is TeamsCategory => (TEAMS_CATEGORIES as readonly string[]).includes(s ?? '')
 export const isStatus = (s: string | null): s is RecruitStatus => (RECRUIT_STATUSES as readonly string[]).includes(s ?? '')
 export const isPart = (s: string | null): s is TeamPartId => TEAM_PARTS.some((p) => p.id === s)
-export const partShort = (id: TeamPartId) => TEAM_PARTS.find((p) => p.id === id)?.short ?? id
 export const isSort = (s: string | null): s is Exclude<SortId, 'latest'> => s !== 'latest' && SORTS.some((x) => x.id === s)
 
 /** 모집 상태: 작성자가 마감했거나, 마감일이 지났으면(마감일 다음 날 0시) 마감 */

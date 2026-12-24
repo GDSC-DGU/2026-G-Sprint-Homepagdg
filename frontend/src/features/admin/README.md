@@ -34,7 +34,9 @@
 
 ```ts
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { adminKeys, errorMessage, useAdminRepos } from '@/features/admin/data'
+import { errorMessage } from '../data/common/errors'
+import { adminKeys } from '../data/queryKeys'
+import { useAdminRepos } from '../data/useAdminData'
 
 const repos = useAdminRepos()
 const posts = useQuery({ queryKey: adminKeys.section('boards', 'posts', board, query), queryFn: () => repos.boards.listPosts(board, query) })
@@ -64,7 +66,7 @@ const remove = useMutation({ mutationFn: (ids: string[]) => repos.boards.deleteP
 
 ```ts
 import { useAdminActor } from '@/features/admin/auth/authContext'
-import { canDeactivateUser } from '@/features/admin/data'
+import { canDeactivateUser } from '../data/permissions'
 
 const actor = useAdminActor()                                  // { id, role: 'ADMIN' }
 const d = canDeactivateUser(actor, user, activeAdmins)         // { allowed: true } | { allowed: false, reason: '자기 자신은 …' }

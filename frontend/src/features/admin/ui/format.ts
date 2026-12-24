@@ -106,6 +106,3 @@ export function relativeTime(iso: string, now: number = Date.now()): string {
 
 /** '1,234' */
 export const formatNumber = (n: number) => n.toLocaleString('ko-KR')
-
-/** 숫자 + 단위: '12명' · '3개' · '20건' */
-export const countLabel = (n: number, unit: string) => `${formatNumber(n)}${unit}`

@@ -4,9 +4,8 @@ Google Developer Groups on Campus Dongguk University 홈페이지의 프론트�
 팀 레포 [GDGoC-DGU-Homepage](https://github.com/GDSC-DGU/GDGoC-DGU-Homepage)의 `frontend/` 폴더이고, 2026-11 에 개인 레포(monggu03/gdghomepage)에서 커밋 기록째 옮겨 왔습니다.
 폴더 구조와 패턴은 프론트 파트(이도윤 · 박정은)가 정합니다.
 
-- 메뉴: 배범서 기획(노션 '기획 구체화')의 Home · Projects · Teams · Community · Recruits 를 한글로 표기 (홈 · 프로젝트 · 커뮤니티 · 팀원 찾기, 오른쪽 끝 '지원 안내' 버튼). 주소는 영어 그대로 (/projects …)
-- 첫 화면: 3D 캠퍼스 지도가 배경(넓은 화면)이고, 오른쪽에 이름 GDGoC DGU · 짧은 소개 · 버튼 · 5기 모집 상태 (폰은 글자 → 지도). 건물 하나가 메뉴 하나입니다 (지도 = 메뉴 = 사이트맵)
-- 디자인: [docs/DESIGN.md](docs/DESIGN.md) '캠퍼스 안내판' · 시안 E '지도는 표지, 나머지는 전시장'. 흰 종이 + 먹색 글자, 장소색은 '어디'에만, 주황은 '지금 기수'에만
+- 메뉴: 소개 · 아카이브 · 지원하기 · 팀원 찾기 (`src/config/menu.ts`). 주소는 영어 그대로 (/about, /archive …)
+- 디자인: [docs/DESIGN.md](docs/DESIGN.md). 흰 바탕에 큰 사진과 큰 글자, 주황은 주 버튼과 고른 것에만
 - 말 · 작업 순서: [docs/GLOSSARY.md](docs/GLOSSARY.md) · [docs/WORKFLOW.md](docs/WORKFLOW.md)
 - 내용: 지어낸 숫자 · 후기 · 사진 없이 **실제 기록**만 씁니다 (gdg.community.dev 행사, GitHub GDSC-DGU 프로젝트, 4기 일정). [docs/CONTENT.md](docs/CONTENT.md)
 - 문구: 되도록 한글. 이름(GDGoC DGU, G-Sprint, 행사 정식 명칭)과 기술 이름만 영어
@@ -28,7 +27,7 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 
 | 주소 | 내용 |
 |---|---|
-| `/` | 첫 화면: 이름 GDGoC DGU · 정식 이름 · 짧은 소개 → 캠퍼스 지도(건물을 누르면 그 자리에서 장소 미리보기) → 팀으로 만들어 공개한 서비스(큰 타일 2장 + 목록) (누르면 미리보기 맨 위에 행사 사진 세 장) → 멤버 회고(카드 아홉 장, 3 × 3) → 멤버 세미나(발표 카드 일곱 장: 최근 기수 셋 · 둘 · 둘) → 행사 사진 → 4기의 1년(가운데 세로줄 + 구름 마스코트) |
+| `/` | 홈: 첫 화면(이름, 한 문장, 버튼 하나, 활동 사진) → 하는 일(활동을 고르면 그림이 바뀜) → 만든 서비스 → 다가오는 일정 → 마지막 권유. 로그인한 회원에게는 버튼이 '팀원 찾기'로 바뀐다. 문구와 사진은 `content/home.ts` |
 | `/archive` | 아카이브 (예전 `/projects`, 그 주소는 여기로 옮김): 숫자 제목 → 프로젝트(기수별 카드) · 세미나(`?view=seminars`, 기수와 검색) → 지금 기수의 G-Sprint 단계 |
 | `/archive/<id>` | 프로젝트 상세: 이름과 한 문장, 표지, 설명, 바깥 링크, 만든 사람과 기술, 같은 기수의 다른 프로젝트 |
 | `/about` | 소개 (예전 `/community`, 그 주소는 여기로 옮김): 한 문장과 큰 사진 → 지금 기수(팀 수와 사람 수)와 일정(다가오는 것, 지난 것) → 숫자 셋과 지난 기수 → 마지막 권유 |
@@ -46,48 +45,46 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 공개 페이지는 모두 옅은 회색 꼬리말(링크 한 줄, 주소 한 줄)로 끝납니다. 홈, 소개, 지원하기는 그 앞에 마지막 권유를 둡니다(소개와 지원하기는 `features/common/PageEnd.tsx`).
 
 - 로그인: 머리말 오른쪽 [로그인]. 로그인은 1시간 유지(연장 없음), 55분에 화면 아래에서 예고, 글을 쓰는 중에 끝나면 '다시 로그인해 주세요' 팝업(쓰던 내용은 그대로, 새 탭에서 로그인하면 이어서 저장. 문구는 `content/session.ts`), access token 은 메모리에만 두고 새로고침하면 refresh token 쿠키로 되찾습니다 (`src/features/auth`, F-AUTH-001).
-- 팀 기획 메모(들어갈 기능, 정할 것, 와이어프레임 번호)는 `npm run dev` 에서만 보입니다. 배포본에서 보려면 `VITE_SHOW_PLAN=true`.
 
 ## 폴더 구조
 
 ```
 src/
   app/           주소와 페이지 연결 (홈 말고는 들어갈 때 받는다) · 페이지 전환
-  content/       실제 기록 JSON (행사 · 프로젝트 · 기수 · FAQ · 챕터 · 모집) + 검사(validate.ts) + 홈 문구(story.ts)
-  config/        사이트 설정. 장소(=메뉴), 문구 · 링크, G-Sprint 단계, 준비 중 페이지 계획
+  content/       실제 기록 JSON (행사 · 프로젝트 · 기수 · FAQ · 챕터 · 모집) + 검사(validate.ts) + 화면별 문구(home.ts, recruits.ts …) + 멤버 회고(story.ts)
+  config/        사이트 설정. 메뉴 이름과 주소, 링크, G-Sprint 단계
   domain/        데이터 모양 (types.ts)
   data/          데이터 창구(Repository) + 서버 데이터 훅(queries.ts, TanStack Query)
     snapshot/    기본 구현: src/content JSON 을 읽는다
     http/        Spring Boot 구현 + 응답 변환(adapters.ts) + 테스트
     mock/        테스트용 예시 데이터
   services/      검색 (키워드 + 같은 뜻 낱말. 나중에 서버 → Gemini 로 교체 가능)
-  state/         지도 · 범례 · 검색이 같이 보는 상태 (useReducer + Context)
-  lib/           화면과 상관없는 계산 (날짜, 일정, 학기 줄, 아이소메트릭, 장면 맞추기, 글자 다듬기). 테스트 있음
+  lib/           화면과 상관없는 계산 (날짜, 일정, 글자 다듬기). 테스트 있음
   hooks/         여러 곳에서 쓰는 훅
-  styles/        디자인 토큰(tokens.css) · 전역 class(global.css: 면 · 버튼 · 링크)
+  styles/        디자인 토큰(tokens.css) · 전역 class(global.css: 구역 · 버튼 · 링크)
   features/
-    campus/      지도 (건물, 지붕, 깃발, 안내판, 나무, 걷는 사람, 꼬리말 작은 지도)
-    placehero/   하위 페이지 머리: 지도의 그 건물 앞 장면
-    common/      시안 E 공통 부품: 이야기 섹션(StorySection) · 페이지 끝(JoinStrip) · 다음 모임 표(Ticket) · 로고 아이콘(IconTile). 쓰는 법은 README.md
-    home/        홈 섹션들
-    now/         장소 미리보기 '지금 4기는' · 커뮤니티 '학기 한눈에 · 달력' (학기 줄, 달력)
+    common/      공통 부품: 마지막 권유 · 칩 · 사진 · 팝업 · 안내 화면. 무엇이 있는지는 README.md
+    home/        홈 구역들 · 다가오는 일정 계산
     layout/      머리말 · 꼬리말 · 폰 메뉴
     form/        입력 화면이 같이 쓰는 조각 (입력칸 · 선택지 · 고르는 칸 · 나가기 전 확인): 지원서, 모집 글 쓰기
     search/      검색 화면
     teams/       팀원 찾기 (목록 · 글 · 글쓰기)
-    glossary/    처음 보는 낱말 풀이 (G-Sprint(한 학기 팀 프로젝트))
-    pages/       소개 · 아카이브 · 지원하기 · 개인정보 처리방침 · 404 · 오류 페이지 + 예전 공통 조각(PageParts: 참고 섹션 · 바깥 링크 · 거르기)
+    auth/        로그인 화면 · 로그인 상태 · 알림
+    apply/       지원서 (세 단계 · 제출 완료)
+    admin/       관리자 화면 (docs/ADMIN.md)
+    pages/       소개 · 아카이브 · 지원하기 · 개인정보 처리방침 · 404 · 오류 페이지
       archive/   프로젝트 목록 · 세미나 목록 · 지금 기수의 G-Sprint 단계
       projects/  프로젝트 카드 · 상세 화면 · 기수 묶음
-      community/ 소개의 구역(지금 기수와 일정 · 지난 기수) · 정기 세션 채우기 · 안내판 조각(호실 · 출처 한 줄)
+      community/ 소개의 구역 (지금 기수와 일정 · 지난 기수)
       recruits/  지원하기 구역들 · 모집 상태별 문구(status.ts) · 예시 상태(view.ts) · 질문 묶음(faqGroups.ts)
 public/project-images/   프로젝트 표지 · 화면 (팀 저장소 그림을 줄인 것)
 scripts/sync-events.mjs   행사 목록 갱신
 scripts/route-html.mjs    빌드 뒤 주소별 HTML (제목 · 설명 · 공유 카드, src/content/seo.json)
+scripts/og/              공유 카드 그림(public/og.png) 다시 만들기
 docs/DESIGN.md            디자인 원칙 (먼저 읽기)
 docs/CONTENT.md           내용을 고치는 법 · 출처 규칙
 docs/ARCHITECTURE.md      왜 이렇게 나눴는지
-docs/GLOSSARY.md          이 저장소에서 쓰는 말 (화면 이름 ↔ 코드 이름, 움직임 7가지)
+docs/GLOSSARY.md          이 저장소에서 쓰는 말 (화면 이름 ↔ 코드 이름, 움직임)
 docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 → 리뷰 두 번 → 회고), 디자인 스킬 검사
 ```
 
@@ -104,12 +101,12 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만. 지원자 · 메일 화면은 서버 API가 생기면, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
 | 개인정보 처리방침 고치기 | `src/content/privacy.ts` (시행일도 새로, [CONTENT.md](docs/CONTENT.md)) |
-| 장소 이름 · 설명 · 색 | `src/config/places.ts` |
-| 소개 문구 · 링크 | `src/config/site.ts` (null 이면 화면에서 숨김) |
-| 새 지붕 모양 | `features/campus/roofs/` 에 컴포넌트 추가 → `roofs/index.ts` 와 `roofs/heights.ts` 에 등록 |
+| 화면 문구 | `src/content/` 의 그 화면 파일 (`home.ts`, `about.ts`, `recruits.ts` …) |
+| 메뉴 이름 · 순서 | `src/config/places.ts` · `src/config/menu.ts` |
+| 링크 · 주소 | `src/config/site.ts` (null 이면 화면에서 숨김) |
 | Spring Boot API 붙이기 | `.env.local` 에 `VITE_DATA_SOURCE=http` → 주소는 `data/http/httpRepositories.ts`, 응답 모양 차이는 `data/http/adapters.ts` 에서 맞춤 |
 | 로그인만 실제로 켜기 | Vercel 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID` (공개 데이터는 예시 그대로). 배포본의 `/api` 는 `vercel.json` 이 Cloud Run 으로 넘긴다: gdgoc-dgu.com → prod `backend`, 그 밖(dev.gdgoc-dgu.com · PR 미리보기) → dev `backend` |
-| 준비 중 페이지를 실제로 만들기 | `features/pages/` 에 새 페이지 → `app/lazyPages.tsx` 와 `app/router.tsx` 의 `BUILT_ROUTES` 에 추가 → `config/pages.ts` 에서 계획 지우기 |
+| 새 페이지 만들기 | `features/pages/` 에 페이지 → `app/pageModules.ts` · `app/lazyPages.tsx` · `app/router.tsx` 에 한 줄씩 → 메뉴에 넣으려면 `config/places.ts` · `config/menu.ts` → `content/seo.json` · `public/sitemap.xml` |
 
 ## 실제 정보가 필요한 것
 

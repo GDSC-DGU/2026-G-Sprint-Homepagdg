@@ -15,7 +15,6 @@
   --adm-danger-ink: var(--tone-red-strong);
   --adm-danger-soft: var(--tone-red-bg);
   /* 주의: 링크 만료 · 일정 미정 */
-  --adm-warn: var(--tone-yellow-ink);
   --adm-warn-ink: var(--tone-yellow-ink);
   --adm-warn-soft: var(--tone-yellow-bg);
   /* 표에서 고른 행 · 막힌 버튼 */

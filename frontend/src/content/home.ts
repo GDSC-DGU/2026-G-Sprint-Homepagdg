@@ -24,8 +24,10 @@ export const HOME_PHOTOS: readonly PhotoCrop[] = [
   { photo: '2023-12-22-closing-group', pos: '50% 95%' },
 ]
 
-/** 첫 화면 버튼. 로그인한 회원에게는 지원 안내 대신 팀원 찾기 */
+/** 첫 화면. 로그인한 회원에게는 지원 안내 대신 팀원 찾기 */
 export const HOME_HERO = {
+  /** 이름 아래 한 문장 (4기 Organizer 문구 2026-11-05). 넓은 화면은 한 줄, 폰은 두 줄 */
+  pitch: ['학생과 현업자 사이를 잇는', '동국대학교 개발자 커뮤니티입니다.'],
   photosLabel: 'GDGoC DGU 활동 사진',
   pause: '사진 자동 넘김 멈추기',
   play: '사진 자동 넘김 켜기',

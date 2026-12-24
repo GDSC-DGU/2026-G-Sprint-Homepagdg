@@ -1,7 +1,6 @@
 import { newId } from '../common/list'
 import type { ActorRef, IsoTime, Role } from '../common/types'
 import { ROLE_LABEL } from '../common/types'
-import type { AdminStore } from '../store'
 import type { UserHistoryEntry, UserLogType, UsersState } from './types'
 
 /**
@@ -89,9 +88,4 @@ function toEntry(input: UserHistoryInput, at: IsoTime): UserHistoryEntry {
 /** state 에 이력 덧붙이기 (예시 저장소 안에서 store.set 과 함께) */
 export function appendUserHistory(state: UsersState, inputs: readonly UserHistoryInput[], at: IsoTime): UsersState {
   return { ...state, history: [...state.history, ...inputs.map((i) => toEntry(i, at))] }
-}
-
-/** 다른 구역에서 이력 한 줄 남기기 */
-export function recordUserHistory(store: AdminStore, input: UserHistoryInput, at: IsoTime): void {
-  store.set('users', (s) => appendUserHistory(s, [input], at))
 }

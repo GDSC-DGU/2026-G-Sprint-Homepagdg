@@ -129,7 +129,7 @@
 }
 .busy tbody {
   opacity: 0.55;
-  transition: opacity var(--dur-open) var(--ease);
+  transition: opacity var(--dur-short) var(--ease-out);
 }
 /* 묶음 제목 줄 (면접 날짜) */
 .table .group {

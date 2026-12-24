@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SITE } from '@/config/site'
 import { HOME_HERO, HOME_PHOTOS } from '@/content/home'
 import { photoById } from '@/content/photos'
-import { HERO } from '@/content/story'
 import { CropPhoto, PhotoCaption } from '@/features/common/CropPhoto'
 import { useAutoplay } from '@/hooks/useAutoplay'
 import { useMediaQuery, useReducedMotion } from '@/hooks/useMediaQuery'
@@ -22,10 +22,10 @@ export function HomeHero({ member }: { member: boolean }) {
   return (
     <section className={`container ${s.hero}`} aria-labelledby="hero-title">
       <h1 id="hero-title" className={s.title}>
-        <LogoWordmark name={HERO.name} />
+        <LogoWordmark name={SITE.shortName} />
       </h1>
       <p className={s.lead}>
-        {HERO.pitch.map((line) => (
+        {HOME_HERO.pitch.map((line) => (
           <span key={line}>{line} </span>
         ))}
       </p>

@@ -1,7 +1,7 @@
 import { withoutStalePlans } from '@/content/plan'
 import { HOME_SCHEDULE } from '@/content/home'
 import type { ScheduleEvent } from '@/domain/types'
-import { isRegularFill, REGULAR_SESSION, withRegularSessions } from '@/features/pages/community/thisWeek'
+import { isRegularFill, REGULAR_SESSION, withRegularSessions } from './regularSessions'
 import { fill } from './homeData'
 
 /**

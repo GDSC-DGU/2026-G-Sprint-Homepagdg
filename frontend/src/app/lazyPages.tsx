@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import type { PagePlanId } from '@/config/pages'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ADMIN_APP, APPLY_PAGE, CAMPUS_PREVIEW, COMMUNITY_PAGE, LOGIN_PAGE, NOT_FOUND_PAGE, NOW_PREVIEW, PLANNED_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
+import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, LOGIN_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
 
 /**
  * 첫 화면(홈)만 처음 받는 파일에 넣고, 나머지 페이지는 들어갈 때 받는다.
@@ -38,10 +37,7 @@ const TeamsList = lazyPage(TEAMS_PAGE, (m) => m.TeamsListPage)
 const TeamsPost = lazyPage(TEAMS_PAGE, (m) => m.TeamsPostPage)
 const TeamsWrite = lazyPage(TEAMS_PAGE, (m) => m.TeamsWritePage)
 const Search = lazyPage(SEARCH_PAGE, (m) => m.SearchPage)
-const Planned = lazyPage(PLANNED_PAGE, (m) => m.PlannedPage)
 const NotFound = lazyPage(NOT_FOUND_PAGE, (m) => m.NotFoundPage)
-const Now = lazyPage(NOW_PREVIEW, (m) => m.NowPreview)
-const Campus = lazyPage(CAMPUS_PREVIEW, (m) => m.CampusPreview)
 const Admin = lazyPage(ADMIN_APP, (m) => m.AdminRoot)
 const Login = lazyPage(LOGIN_PAGE, (m) => m.LoginPage)
 const Privacy = lazyPage(PRIVACY_PAGE, (m) => m.PrivacyPage)
@@ -89,17 +85,8 @@ export function TeamsWritePage({ mode }: { mode: 'create' | 'edit' }) {
 export function SearchPage() {
   return <Search />
 }
-export function PlannedPage({ id }: { id: PagePlanId }) {
-  return <Planned id={id} />
-}
 export function NotFoundPage() {
   return <NotFound />
-}
-export function NowPreview() {
-  return <Now />
-}
-export function CampusPreview() {
-  return <Campus />
 }
 /** 로그인 (/login): 회원 · 운영진 모두 Google 로그인 */
 export function LoginPage() {

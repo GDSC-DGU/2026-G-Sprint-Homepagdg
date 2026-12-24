@@ -4,34 +4,11 @@
 import type { ReactNode } from 'react'
 
 type P = { className?: string }
-/** 채운 아이콘 안의 느낌표 색 */
-const ON = { stroke: 'var(--white)' }
-const ON_FILL = { fill: 'var(--white)' }
 const svg = (className: string | undefined, children: ReactNode) => (
   <svg className={className} width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
     {children}
   </svg>
 )
-
-export const IconAlert = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <path d="M8 1.6l6.8 12H1.2L8 1.6z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M8 6v3.4" style={ON} strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="11.5" r="0.9" style={ON_FILL} />
-    </>,
-  )
-
-export const IconErrorMark = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <circle cx="8" cy="8" r="7" fill="currentColor" />
-      <path d="M8 4.4v4.4" style={ON} strokeWidth="1.7" strokeLinecap="round" />
-      <circle cx="8" cy="11.4" r="1" style={ON_FILL} />
-    </>,
-  )
 
 export const IconLock = ({ className }: P) =>
   svg(
@@ -39,16 +16,6 @@ export const IconLock = ({ className }: P) =>
     <>
       <rect x="2.8" y="7" width="10.4" height="7.4" rx="1.6" fill="currentColor" />
       <path d="M5.2 7V5.2a2.8 2.8 0 015.6 0V7" stroke="currentColor" strokeWidth="1.6" />
-    </>,
-  )
-
-export const IconInfo = ({ className }: P) =>
-  svg(
-    className,
-    <>
-      <circle cx="8" cy="8" r="6.2" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8 7.2v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="4.9" r="0.95" fill="currentColor" />
     </>,
   )
 

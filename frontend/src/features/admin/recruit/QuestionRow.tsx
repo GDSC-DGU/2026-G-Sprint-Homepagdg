@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { DEFAULT_MAX, trackLabel } from '@/features/apply/data/rules'
+import { keepParticle } from '@/lib/text'
 import { OPTION_MAX_LENGTH, OPTIONS_MAX, QUESTION_DESC_MAX, QUESTION_TITLE_MAX, QUESTION_TYPE_LABEL, hasMaxLength, isChoice, type RoundQuestion, type RoundQuestionType } from '../data/recruit/rounds'
 import { Button, CheckGroup, Facts, IconButton, RadioGroup, Switch, TextField } from '../ui'
 import { IconArrow, IconChevron, IconClose, IconPlus } from '../ui/icons'
@@ -64,7 +65,7 @@ export function QuestionRow({ q, no, last, open, readOnly, tracks, errors, onTog
         <button type="button" className={`${s.itemToggle} ${s.question}`} aria-expanded={open} aria-controls={open ? id : undefined} data-question={q.questionId} onClick={onToggle}>
           <span className={s.no}>{no}</span>
           <span className={s.itemName}>
-            <span>{title}</span>
+            <span>{keepParticle(title)}</span>
             {only.length > 0 && <span className={s.itemSub}>{only.map(trackLabel).join(', ')} 지원자에게만 표시됩니다</span>}
           </span>
           <span className={s.cell}>{QUESTION_TYPE_LABEL[q.type]}</span>
