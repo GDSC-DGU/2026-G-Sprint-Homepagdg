@@ -7,6 +7,13 @@ import type { Attachment, TeamPartId, TeamsCategory, Ymd } from './types'
  * 날짜는 오늘을 기준으로 계산한다 (언제 열어도 모집중 · 마감 · 마감 임박이 섞여 보이게).
  */
 
+/** 예시 글의 첨부: 저장소에 있는 파일이라 주소를 안다 (관리자 화면의 예시 데이터도 쓴다) */
+export interface SampleFile extends Attachment {
+  /** MIME */
+  type: string
+  url: string
+}
+
 export interface SampleAccount {
   /** 로그인 사용자 id (관리자 화면 예시 데이터의 일반 회원 id 와 같다: user-member-01 …) */
   userId: string
@@ -68,7 +75,7 @@ export interface SeedPost {
   parts: TeamPartId[]
   headcount: number | null
   contactUrl: string | null
-  attachments: Attachment[]
+  attachments: SampleFile[]
   deleted: boolean
 }
 

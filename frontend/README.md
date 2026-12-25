@@ -33,7 +33,7 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/about` | 소개 (예전 `/community`, 그 주소는 여기로 옮김): 한 문장과 큰 사진 → 지금 기수(팀 수와 사람 수)와 일정(다가오는 것, 지난 것) → 숫자 셋과 지난 기수 → 마지막 권유 |
 | `/recruits` | 지원하기: 첫 화면(검정 + 주황 빛, 제목, 모집 상태 한 줄, 버튼 하나, 활동 사진) → 지원 안내 → 인재상(자유, 열정, 끈기) → 파트와 지난 프로젝트 → 활동 여섯 가지 → 멤버 후기 → 모집 과정(모집 전에는 지난 모집 일정) → 자주 묻는 질문 → 마지막 권유. 문구와 버튼은 모집 상태(일정 미정, 시작 전, 모집 중, 마감하는 날, 마감한 뒤)에 따라 바뀐다(`pages/recruits/status.ts`). 모집 중에는 폰 아래 고정 줄과 다른 화면 맨 위 한 줄 안내(`layout/RecruitStrip`)가 나온다. 개발 화면(`npm run dev`, PR 미리보기)에서는 왼쪽 아래 '개발' 상자로 상태를 바꿔 본다 |
 | `/recruits/apply` | 지원서: API 명세(`docs/api/openapi.yaml`) RCT-001 · 002 · 003 · 005 그대로. 세 단계(기본 정보와 파트 → 질문 → 확인, 동의, 제출)로 나누고, 다음으로 넘어갈 때 그 단계만 검사한다. 쓰던 답은 이 브라우저에 저장하고(`apply/useApplyDraft.ts`) 다시 들어오면 쓰던 단계부터 연다. 쓰다가 나가면 한 번 묻고, 카카오톡 같은 앱 안에서 열면 브라우저로 여는 방법을 알려 준다. 문구는 `content/apply.ts`, 규칙은 `apply/data/rules.ts`. API 를 켜기 전(`VITE_APPLY_FORM`)에는 예시 지원서 |
-| `/teams` | 팀원 찾기 목록: 분류 칩, 검색(치는 대로), 모집 중만 보기, 파트, 정렬 → '마감 임박'과 '최신 글' → 쪽 번호. 고른 것은 모두 주소에 남아 뒤로 오면 그대로다. 게시판 API 전이라 예시 글이고(탭 메모리, 새로고침하면 처음으로), 화면마다 '예시 화면입니다'가 붙는다(`teams/data/teamsRepo.ts` 의 `TEAMS_SAMPLE`) |
+| `/teams` | 팀원 찾기 목록: 분류 칩, 검색(치는 대로), 모집 중만 보기, 파트, 정렬 → '마감 임박'과 '최신 글' → 쪽 번호. 고른 것은 모두 주소에 남아 뒤로 오면 그대로다. `VITE_TEAMS=live` 를 켜기 전에는 예시 글이고(탭 메모리, 새로고침하면 처음으로), 화면마다 '예시 화면입니다'가 붙는다(`teams/data/teamsRepo.ts` 의 `TEAMS_SAMPLE`) |
 | `/teams/<id>` | 모집 글: 모집 조건, 본문, 첨부, 할 일 하나(남의 글은 연락하기, 내 글은 모집 마감하기 · 다시 모집하기), 댓글, 이전 · 다음 글, 모집 중인 다른 글. 수정 · 삭제 · 마감은 로그인한 작성자에게만 보인다 (F-AUTH-002) |
 | `/teams/write` · `/teams/<id>/edit` | 모집 글 쓰기 · 수정. 로그인한 회원만(로그인 전에 오면 로그인했다가 돌아옴, F-BRD-003). 길이는 제목 100자 · 내용 1,000자 · 댓글 160자로, API 명세의 바이트 제한(300 · 3000 · 500)을 늘 지키는 값이다. 첨부 2개. 쓰다가 나가면 한 번 묻는다. 문구는 `content/teams.ts` |
 | `/search?q=…` | 검색: 추천 검색어와 바로 가기, 종류별 결과(페이지, 프로젝트, 세미나, 행사, 자주 묻는 질문). 머리말 돋보기나 `⌘K` / `Ctrl+K` 로 온다. 문구와 추천 검색어는 `content/search.ts`, 같은 뜻 낱말은 `services/search/synonyms.ts` |
@@ -99,6 +99,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
 | 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. 켜면 홈 · 지원 안내의 모집 상태도 서버의 현재 모집(API-RCT-001)을 따르고 `recruiting.json` 의 날짜 · `applyUrl` 은 쓰지 않음 |
+| 팀원 찾기를 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007~010 이 모두 배포되고, 분류의 API 값(`teams/data/httpRepository.ts` 의 `CATEGORY_CODE`, 명세에는 STUDY 만 있음)을 맞춘 뒤에. 켜면 '예시 화면' 안내가 사라지고, 명세에 없는 모집 파트 · 인원 · 연락 링크 · 정렬은 숨겨진다. 명세에 생기면 그 파일에서 주고받고 `can` 을 true 로 |
 | 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만. 지원자 · 메일 화면은 서버 API가 생기면, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |

@@ -62,6 +62,9 @@ export const DEV_SWITCH = import.meta.env.DEV || import.meta.env.VITE_DEV_SWITCH
 export const applyFormLiveFrom = (env: { VITE_APPLY_FORM?: string }): boolean => env.VITE_APPLY_FORM === 'live'
 export const APPLY_FORM_LIVE = applyFormLiveFrom(import.meta.env)
 
+/** 팀원 찾기(/teams)가 실제 게시판 API(API-BRD-001~010)를 쓰는지. VITE_TEAMS=live 일 때만. 그 밖에는 예시 글 (features/teams/data/teamsRepo.ts) */
+export const TEAMS_LIVE = import.meta.env.VITE_TEAMS === 'live'
+
 /**
  * 프로토타입 보기: 관리자 화면을 운영 중인 것처럼 보여 준다 (4기 Organizer 결정 2026-11: 팀원에게 보여 줄 프로토타입).
  * 켜면 관리자 화면의 '예시 화면' 안내가 빠진다. 팀원 찾기의 안내는 이 값과 상관없이 예시 글인 동안 늘 보인다.

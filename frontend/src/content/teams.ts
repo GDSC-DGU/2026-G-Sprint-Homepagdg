@@ -14,7 +14,7 @@ export const TEAMS_TOP = {
   join: '{next}기 지원 안내',
 } as const
 
-/** 백엔드가 생기기 전 예시 글일 때 붙는 한 줄 (teamsRepo.ts TEAMS_SAMPLE). Short 는 폰 */
+/** 예시 글일 때 붙는 한 줄 (teamsRepo.ts TEAMS_SAMPLE). Short 는 폰 */
 export const TEAMS_EXAMPLE = {
   list: '예시 화면입니다. 실제 모집 글이 아니며, 작성한 글과 댓글은 저장되지 않습니다.',
   listShort: '예시 화면입니다. 실제 모집 글이 아닙니다.',
@@ -210,6 +210,14 @@ export const TEAMS_ERRORS = {
   commentFailed: '댓글을 등록하지 못했습니다. 작성한 내용은 그대로 있으니 잠시 후 다시 등록해 주세요.',
   removeFailed: '글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   statusFailed: '모집 상태를 바꾸지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  downloadFailed: '{file} 파일을 다운로드하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  /** 아래는 저장소(서버)가 받아 주지 않은 까닭 */
+  invalid: '입력한 내용을 확인해 주세요.',
+  reattach: '파일을 다시 첨부해 주세요.',
+  fileRejected: '첨부할 수 없는 파일입니다. 10MB 이하의 PDF, JPG, PNG 파일을 선택해 주세요.',
+  fileGone: '파일을 찾을 수 없습니다. 글쓴이가 파일을 뺐을 수 있습니다.',
+  notFound: '없는 글입니다.',
+  deleted: '삭제된 글입니다.',
   /** 쓰는 사이에 로그인 1시간이 끝났을 때 */
   signedOut: '로그인 시간이 지났습니다. 새 탭에서 로그인한 뒤 다시 눌러 주세요. 작성한 내용은 그대로 있습니다.',
   notAuthor: '작성자만 글을 수정하거나 삭제할 수 있습니다.',

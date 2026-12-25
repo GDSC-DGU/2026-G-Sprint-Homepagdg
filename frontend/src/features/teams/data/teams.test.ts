@@ -207,13 +207,13 @@ describe('예시 저장소', () => {
   it('글쓰기: 로그인한 이름으로 저장되고 맨 위에 온다. 예시 작성자면 기수도, 처음 쓰는 회원은 이름만', async () => {
     const r = repo()
     const all = await r.list({ page: 1 })
-    const p = await r.create(input(), MEMBER)
+    const p = await r.get((await r.create(input(), MEMBER)).id, MEMBER)
     expect(p.author).toEqual({ name: SAMPLE_ACCOUNTS[0].name, generation: 4 })
     expect(p.isMine).toBe(true)
     expect((await r.list({ page: 1 })).items[0].id).toBe(p.id)
     expect(p.id).toBe(`post-${all.total + 1}`)
     expect(await codeOf(r.create(input({ title: '' }), MEMBER))).toBe('INVALID')
-    const mine = await r.create(input(), NEWBIE)
+    const mine = await r.get((await r.create(input(), NEWBIE)).id, NEWBIE)
     expect(mine.author).toEqual({ name: '예시 멤버 01', generation: null })
   })
 
@@ -232,10 +232,10 @@ describe('예시 저장소', () => {
     expect([other.code, other.message]).toEqual(['NOT_AUTHOR', '작성자만 글을 수정하거나 삭제할 수 있습니다.'])
     expect(await codeOf(r.remove(p.id, OTHER))).toBe('NOT_AUTHOR')
     expect(await codeOf(r.remove(p.id, null))).toBe('UNAUTHORIZED')
-    const closed = await r.update(p.id, { ...input(), status: '마감' }, NEWBIE)
-    expect(closed.status).toBe('마감')
-    expect(closed.editedAt).toBeNull()
-    expect((await r.update(p.id, { ...input({ title: '고친 제목' }), status: '모집중' }, NEWBIE)).editedAt).not.toBeNull()
+    await r.update(p.id, { ...input(), status: '마감' }, NEWBIE)
+    expect(await r.get(p.id, NEWBIE)).toMatchObject({ status: '마감', edited: false })
+    await r.update(p.id, { ...input({ title: '고친 제목' }), status: '모집중' }, NEWBIE)
+    expect(await r.get(p.id, NEWBIE)).toMatchObject({ title: '고친 제목', edited: true })
     expect(await codeOf(r.update(p.id, { ...input({ startDate: '2026-10-01', endDate: '2026-10-10' }), status: '모집중' }, NEWBIE))).toBe('INVALID')
     await r.remove(p.id, NEWBIE)
     expect(await codeOf(r.get(p.id, NEWBIE))).toBe('DELETED')
@@ -247,6 +247,18 @@ describe('예시 저장소', () => {
     const seedPost = (await r.list({ page: 1 })).items.find((p) => p.author.name === SAMPLE_ACCOUNTS[0].name)!
     expect((await r.get(seedPost.id, MEMBER)).isMine).toBe(true)
     expect(await codeOf(r.remove(seedPost.id, OTHER))).toBe('NOT_AUTHOR')
+  })
+
+  it('첨부: 올린 파일과 예시 글의 파일을 내려받을 주소를 준다', async () => {
+    const r = repo()
+    const file = await r.upload(new File(['x'], '계획.pdf', { type: 'application/pdf' }), MEMBER)
+    expect(file).toEqual({ id: file.id, name: '계획.pdf', size: 1 })
+    const p = await r.get((await r.create(input({ attachmentIds: [file.id] }), MEMBER)).id, null)
+    expect(p.attachments).toEqual([file])
+    expect(await codeOf(r.fileUrl(p.attachments[0]))).toBe('OK')
+    const seeded = createSampleSeed('2026-11-03', NOW).posts.flatMap((x) => x.attachments)[0]
+    expect(await r.fileUrl(seeded)).toBe(seeded.url)
+    expect(await codeOf(r.fileUrl({ id: 'nope', name: 'a.pdf', size: 1 }))).toBe('NOT_FOUND')
   })
 
   it('댓글은 160자까지', async () => {
@@ -261,12 +273,14 @@ describe('예시 저장소', () => {
     const p = await r.create(input(), MEMBER)
     await r.addComment(p.id, '첫 댓글', OTHER)
     await r.addComment(p.id, '두 번째', NEWBIE)
-    expect((await r.comments(p.id)).map((c) => [c.content, c.author.name])).toEqual([
-      ['첫 댓글', OTHER.name],
-      ['두 번째', NEWBIE.name],
+    await r.addComment(p.id, '글쓴이 답', MEMBER)
+    expect((await r.comments(p.id)).map((c) => [c.content, c.author.name, c.byOwner])).toEqual([
+      ['첫 댓글', OTHER.name, false],
+      ['두 번째', NEWBIE.name, false],
+      ['글쓴이 답', MEMBER.name, true],
     ])
-    expect(await r.countView(p.id)).toBe(1)
-    expect(await r.countView(p.id)).toBe(2)
-    expect((await r.get(p.id, null)).commentCount).toBe(2)
+    expect(await r.countView?.(p.id)).toBe(1)
+    expect(await r.countView?.(p.id)).toBe(2)
+    expect((await r.get(p.id, null)).commentCount).toBe(3)
   })
 })
