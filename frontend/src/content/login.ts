@@ -24,8 +24,11 @@ export const LOGIN_STATES = {
 
 export const LOGIN_GOOGLE = {
   loading: 'Google 로그인 버튼을 불러오는 중입니다.',
+  /** 6초가 지나도 버튼이 안 나올 때 (처음 온 사람은 오래 걸리기도 한다) */
+  slow: '버튼이 늦게 나오고 있습니다. 조금만 더 기다려 주세요.',
   busy: '로그인하는 중입니다.',
-  failed: 'Google 로그인 버튼을 불러오지 못했습니다. 페이지를 새로 고침해 주세요.',
+  failed: ['Google 로그인 버튼을 불러오지 못했습니다.', '인터넷 연결을 확인하고 다시 시도해 주세요.'],
+  retry: '버튼 다시 불러오기',
   preview: 'PR 미리보기 주소에서는 Google 로그인을 사용할 수 없습니다. dev.gdgoc-dgu.com에서 확인해 주세요.',
   noClient: 'Google 로그인 설정이 아직 없습니다. 운영진에게 알려 주세요.',
   rejected: 'Google 계정을 확인하지 못했습니다. 다시 로그인해 주세요.',
