@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { SPRINT } from '@/config/site'
 import { PROJECTS, PUBLIC_PROJECTS } from '@/content'
 import { RECRUIT_PARTS, type LogoCrop, type PartExample, type PartText } from '@/content/recruits'
+import { useProjects } from '@/data/queries'
 import type { Project } from '@/domain/types'
 import { fill, isAfter } from '@/features/home/homeData'
 import { assetUrl } from '@/features/pages/projects/exhibit'
@@ -52,8 +53,9 @@ function Examples({ part, items }: { part: PartText; items: readonly { example: 
 /** 파트 넷: 이름과 하는 일 | 그 파트의 기술로 만든 지난 프로젝트 셋 */
 export function Parts({ last, today }: { last: number; today: string }) {
   const { title, sub, items, design } = RECRUIT_PARTS
+  const { data } = useProjects()
   // 이번 기수 결과물이 아카이브에 올라간 뒤에만 '볼 수 있습니다'
-  const ready = isAfter(today, SPRINT.demoDay) && PROJECTS.some((p) => p.generation === last && p.status === 'done')
+  const ready = isAfter(today, SPRINT.demoDay) && (data ?? PROJECTS).some((p) => p.generation === last && p.status === 'done')
   return (
     <section id="parts" className="band" aria-labelledby="parts-title">
       <div className="container">

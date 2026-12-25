@@ -5,6 +5,7 @@ import { groupProjects, OTHER_PROGRAMS } from '../projectGroups'
 /**
  * 아카이브 프로젝트의 기수 묶음: 기수마다 하나(3기 · 2기 · 1기) + 맨 끝 '기타'.
  * - 기타: 프로젝트가 하나뿐인 프로그램(챕터 웹사이트 · 봄 축제 웹사이트)을 기수와 상관없이 모은다.
+ *   관리자에서 등록한 것은 프로그램이 없어 늘 기수로 묶는다.
  * 기수가 적히지 않은 프로젝트가 여러 개인 프로그램에 들면 같은 해에 가장 많이 나온 기수로 넣는다.
  * generations.test.ts 에 테스트.
  */
@@ -60,7 +61,7 @@ const byYear = (a: Project, b: Project) => b.year - a.year || a.name.localeCompa
 
 /** 묶음: 최근 기수부터, 맨 끝에 기타 (기타에 들 프로젝트가 있을 때만) */
 export function generationTabs(projects: readonly Project[]): GenTab[] {
-  const other = groupProjects(projects).find((g) => g.program === OTHER_PROGRAMS)
+  const other = groupProjects(projects.filter((p) => p.program)).find((g) => g.program === OTHER_PROGRAMS)
   const inOther = new Set(other?.projects ?? [])
   const rest = projects.filter((p) => !inOther.has(p))
   const years = yearGenerations(rest)

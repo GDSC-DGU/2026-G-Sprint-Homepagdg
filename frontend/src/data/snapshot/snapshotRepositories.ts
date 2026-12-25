@@ -1,6 +1,7 @@
 import { KIND_LABEL } from '@/config/kinds'
 import { CHAPTER, EVENTS, FAQS, PROJECTS, RECRUITING, SEMINARS } from '@/content'
 import type { PreviewPlace, Repositories } from '@/data/repositories'
+import type { ServerProjects } from '@/data/server/projects'
 import { REVIEWS, TEAMS_STATUS } from '@/data/mock/fixtures'
 import type { ArchiveDoc, Faq, PreviewItem, Project, ScheduleEvent, Seminar } from '@/domain/types'
 import { dotDate, kstToday } from '@/lib/date'
@@ -43,7 +44,8 @@ export function buildArchive(
       id: `project-${p.id}`,
       place: 'projects',
       title: p.name,
-      meta: [p.generation ? `${p.generation}기` : '', p.program, p.program.includes(String(p.year)) ? '' : String(p.year)].filter(Boolean).join(', '),
+      // 관리자에서 등록한 것은 프로그램과 만든 해를 모른다
+      meta: [p.generation ? `${p.generation}기` : '', p.program, !p.program || p.program.includes(String(p.year)) ? '' : String(p.year)].filter(Boolean).join(', '),
       ...(p.summary ? { summary: p.summary } : {}),
       ...(projectCover(p) ? { image: projectCover(p)?.src } : {}),
       tags: p.stack ?? [],
@@ -128,6 +130,8 @@ export function recruitsPreview(data: RecruitingData, limit: number): PreviewIte
 export interface SnapshotOptions {
   /** 오늘 날짜 (한국 시간 'YYYY-MM-DD'). 테스트에서 날짜를 고정할 때 넣는다 */
   today?: () => string
+  /** 관리자에서 등록한 프로젝트 (VITE_PROJECTS=live). 넣으면 저장소의 프로젝트 앞에 더한다 */
+  server?: ServerProjects
 }
 
 /**
@@ -145,7 +149,9 @@ function teamsPreview(today: string, limit: number): PreviewItem[] {
     .map((p) => ({ id: p.id, title: p.title, date: kstToday(new Date(p.createdAt)), tag: p.category, sample: true }))
 }
 
-export function createSnapshotRepositories({ today = () => kstToday() }: SnapshotOptions = {}): Repositories {
+export function createSnapshotRepositories({ today = () => kstToday(), server }: SnapshotOptions = {}): Repositories {
+  /** 마지막으로 받은 프로젝트 목록. 검색은 서버를 기다리지 않고 이것을 뒤진다 */
+  let projects: readonly Project[] = PROJECTS
   const previews: Record<PreviewPlace, (limit: number) => PreviewItem[]> = {
     community: (limit) => communityPreview(EVENTS, today(), limit),
     projects: (limit) => projectsPreview(PROJECTS, EVENTS, today(), limit),
@@ -154,7 +160,13 @@ export function createSnapshotRepositories({ today = () => kstToday() }: Snapsho
   }
   return {
     schedule: { list: async () => EVENTS.map((e) => ({ ...e })) },
-    projects: { list: async () => PROJECTS.map((p) => ({ ...p, ...(p.stack ? { stack: [...p.stack] } : {}) })) },
+    projects: {
+      list: async () => {
+        if (server) projects = [...(await server.list()), ...PROJECTS]
+        return projects.map((p) => ({ ...p, ...(p.stack ? { stack: [...p.stack] } : {}) }))
+      },
+      get: async (id) => PROJECTS.find((p) => p.id === id) ?? (await server?.get(id)) ?? null,
+    },
     seminars: { list: async () => SEMINARS.map((s) => ({ ...s })) },
     stats: {
       list: async () => [
@@ -169,6 +181,6 @@ export function createSnapshotRepositories({ today = () => kstToday() }: Snapsho
     },
     previews: { latest: async (place, limit) => previews[place](limit) },
     reviews: { list: async () => REVIEWS.map((r) => ({ ...r })) },
-    search: createKeywordSearch(buildArchive()),
+    search: { search: (query) => createKeywordSearch(buildArchive(EVENTS, projects)).search(query) },
   }
 }

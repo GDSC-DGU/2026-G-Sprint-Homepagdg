@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useMemo, useState, type ReactNode } from 'react'
+import { PROJECTS_LIVE } from '@/config/site'
 import { createHttpRepositories } from './http/httpRepositories'
+import { createServerProjects } from './server/projects'
 import { createSnapshotRepositories } from './snapshot/snapshotRepositories'
 import { RepositoryContext } from './repositoryContext'
 import type { Repositories } from './repositories'
@@ -17,7 +19,7 @@ export function RepositoryProvider({ value, children }: { value?: Repositories; 
       value ??
       (import.meta.env.VITE_DATA_SOURCE === 'http'
         ? createHttpRepositories(import.meta.env.VITE_API_BASE ?? '/api')
-        : createSnapshotRepositories()),
+        : createSnapshotRepositories({ server: PROJECTS_LIVE ? createServerProjects(import.meta.env.VITE_API_BASE ?? '/api') : undefined })),
     [value],
   )
   const [queryClient] = useState(

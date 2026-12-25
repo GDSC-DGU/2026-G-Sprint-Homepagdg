@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { PROJECTS } from '@/content'
 import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useFocusAfterRefetch } from '../boards/listHooks'
 import { useListParams } from '../boards/useListParams'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import type { ProjectRow, ProjectVisibility } from '../data/projects/types'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
+import { ADMIN_PROJECTS_LIVE } from '../sample'
 import { adminPath, screenById } from '../screens'
 import {
   AdminImage,
@@ -28,6 +30,9 @@ import {
 } from '../ui'
 import { PROJECT_PAGE_SIZE } from './projectForm'
 import s from './projects.module.css'
+
+/** 코드(content/projects.json)에 두기로 한 지난 프로젝트 수 (4기 Organizer 결정 2026-12-25) */
+const IN_CODE = PROJECTS.filter((p) => p.status === 'done').length
 
 /** 등록일: 옮겨 온 기록에 날짜가 없으면 '-' */
 const createdText = (p: ProjectRow) => (p.createdAt ? formatDate(p.createdAt) : '-')
@@ -173,7 +178,7 @@ export function ProjectListPage() {
     <>
       <PageHeader
         title={screen.title}
-        description={screen.summary}
+        description={ADMIN_PROJECTS_LIVE ? `${screen.summary} 지난 프로젝트 ${IN_CODE}개는 코드에 있어 여기에 표시되지 않습니다.` : screen.summary}
         actions={
           <ButtonLink to={adminPath.projectWrite()} state={back}>
             프로젝트 등록하기

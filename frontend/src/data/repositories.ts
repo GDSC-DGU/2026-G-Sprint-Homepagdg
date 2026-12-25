@@ -12,6 +12,8 @@ export interface ScheduleRepository {
 
 export interface ProjectRepository {
   list(): Promise<Project[]>
+  /** 하나를 자세히. 없으면 null */
+  get(id: string): Promise<Project | null>
 }
 
 /** 세미나 발표 기록 (아카이브 '세미나'). 발표 자료 주소(fileUrl)는 백엔드가 R2 에 올린 뒤 채운다 */

@@ -7,7 +7,7 @@ import type { ProjectsRepository } from './repository'
 import type { AdminProject, ProjectImage, ProjectLink, ProjectRow } from './types'
 
 /**
- * 프로젝트 관리 저장소의 실제 서버 구현 (VITE_ADMIN_PROJECTS=live). 명세: docs/api/openapi.yaml PRJ-003~009.
+ * 프로젝트 관리 저장소의 실제 서버 구현 (VITE_PROJECTS=live). 명세: docs/api/openapi.yaml PRJ-003~009.
  * 부르는 방법(주소 · 로그인 · 실패 알리기)은 common/http.ts.
  * - 서버가 주는 등록 · 수정한 사람은 이름이 아니라 userId 라 화면에 적지 않는다 (by: null)
  * - 목록 응답에는 한 줄 설명이 없다. 서버가 주기 시작하면 그대로 보인다

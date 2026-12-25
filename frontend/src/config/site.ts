@@ -67,6 +67,9 @@ export const TEAMS_LIVE = import.meta.env.VITE_TEAMS === 'live'
 /** 소식(/news)을 보일지. 팀원 찾기와 같은 게시판 API 를 읽어 스위치도 같다. 예시 글을 만들지 않으므로, 끄면 페이지와 링크가 모두 없다 */
 export const NEWS_LIVE = TEAMS_LIVE
 
+/** 프로젝트가 실제 API(API-PRJ-001~009)를 쓰는지: 관리자 프로젝트 화면과, 거기서 공개한 것을 아카이브에 더하기. VITE_PROJECTS=live 일 때만 */
+export const PROJECTS_LIVE = import.meta.env.VITE_PROJECTS === 'live'
+
 /** 실제 게시판(팀원 찾기 · 관리자 소식)에서 첨부파일을 쓰는지. 서버에 파일을 둘 버킷이 준비된 뒤에 켠다 */
 export const BOARD_FILES_LIVE = import.meta.env.VITE_BOARD_FILES === 'live'
 

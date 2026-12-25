@@ -45,5 +45,5 @@ export function exhibitRank(p: Pick<Project, 'cover' | 'url'>, showUncleared = S
 export const coverPosition = (img: Pick<ProjectImage, 'width' | 'height'>): { objectPosition: string } | undefined =>
   img.width / img.height > 1.8 ? { objectPosition: '0% 50%' } : undefined
 
-/** public/ 기준 경로 → 실제 주소 (VITE_BASE=./ 로 하위 경로에 올린 미리보기에서도 맞게) */
-export const assetUrl = (src: string) => `${import.meta.env.BASE_URL}${src}`
+/** public/ 기준 경로 → 실제 주소 (VITE_BASE=./ 로 하위 경로에 올린 미리보기에서도 맞게). 관리자에서 올린 그림(https 주소)은 그대로 */
+export const assetUrl = (src: string) => (/^https?:\/\//i.test(src) ? src : `${import.meta.env.BASE_URL}${src}`)
