@@ -1109,7 +1109,7 @@ paths:
                   type: integer
             example:
               name: 홍길동
-              studentId: '2022111944'
+              studentId: '2026000001'
               email: member@example.com
               role: GENERAL
               cohort: 5
@@ -1283,7 +1283,7 @@ paths:
                   user:
                     userId: usr_001
                     name: 홍길동
-                    studentId: '2022111944'
+                    studentId: '2026000001'
                     email: member@example.com
                     googleEmail: member@gmail.com
                     role: GENERAL
