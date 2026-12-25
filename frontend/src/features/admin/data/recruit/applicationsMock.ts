@@ -3,11 +3,12 @@ import { AdminRepoError } from '../common/errors'
 import { maskStudentId } from '../common/mask'
 import { paginate } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
-import type { RecruitRepository } from './repository'
+import type { ApplicationMethods } from './repository'
 import { formatDateTimeLong } from '../../ui/format'
 import { SCORING_MODEL } from './rules'
 import {
   answerText,
+  hasInstruction,
   INTERVIEW_DEFAULT_MIN,
   interviewConflicts,
   MEMO_MAX,
@@ -33,11 +34,6 @@ import type { RecruitState } from './types'
 
 /** 채점 흉내의 빠르기 (밀리초): 다시 채점을 누르면 '분석 중' → 이만큼 뒤 '완료' */
 export const SCORING_SIM_MS = 1200
-
-type ApplicationMethods = Pick<
-  RecruitRepository,
-  'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail' | 'registerMembers'
->
 
 /**
  * 지원서 예시 저장소 (API-RCT-014~021 · 032 · 033). recruit 저장소(mockRepository.ts)가 섞어 쓴다.
@@ -78,6 +74,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
     resultFixed: a.stages[stage].resultFixed,
     interviewAt: a.interview?.startAt ?? null,
     mailStatus: a.stages[stage].mailStatus,
+    registered: a.registered,
   })
 
   const toDetail = (a: Application): ApplicationDetail => {
@@ -118,7 +115,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
     const total = totalOf(items)
     const before = a.scoring
     update(aid, (x) =>
-      log({ ...x, scoring: { status: 'DONE', criteriaVersion: version, totalScore: total, items, model: SCORING_MODEL, scoredAt: at, stateAt: at, failReason: null } }, {
+      log({ ...x, scoring: { status: 'DONE', criteriaVersion: version, totalScore: total, items, model: SCORING_MODEL, scoredAt: at, stateAt: at, failReason: null, instructionIgnored: a.answers.some((x) => hasInstruction(answerText(x))) } }, {
         action: '채점',
         before: before.totalScore === null ? null : `${before.totalScore}점`,
         after: `${total}점`,
@@ -158,7 +155,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
           sorted.map((a) => toRow(a, stage)),
           { pageSize: query.pageSize ?? 10, page: query.page },
         )
-        return { ...page, summary: summarize(all, stage), lock: (round.locks ?? { DOCUMENT: UNLOCKED, INTERVIEW: UNLOCKED })[stage], criteriaVersion: round.criteria.version }
+        return { ...page, summary: summarize(all, stage), lock: (round.locks ?? { DOCUMENT: UNLOCKED, INTERVIEW: UNLOCKED })[stage] }
       }),
 
     getApplication: (aid) => respond(() => toDetail(find(aid))),

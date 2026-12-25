@@ -1,8 +1,9 @@
 import { useId, useState } from 'react'
-import { useAdminActor } from '../auth/authContext'
+import { useReviewer } from '../auth/authContext'
 import { useAction } from '../boards/useAction'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { MEMO_MAX, type ApplicationDetail } from '../data/recruit/applications'
+import { isMine } from '../data/recruit/review'
 import { useAdminRepos } from '../data/useAdminData'
 import { useToast } from '../ui'
 import { useSaveOnLeave } from './useSaveOnLeave'
@@ -13,8 +14,8 @@ export type ReviewErrors = Partial<Record<'memo' | 'score', string>>
 export function useReviewDraft(a: ApplicationDetail, refresh: () => Promise<unknown>) {
   const repos = useAdminRepos()
   const toast = useToast()
-  const actor = useAdminActor()
-  const mine = a.reviews.find((r) => r.reviewerId === actor.id)
+  const me = useReviewer()
+  const mine = a.reviews.find((r) => isMine(r, me))
   const savedScore = mine?.manualScore == null ? '' : String(mine.manualScore)
 
   const [editing, setEditing] = useState(!mine)

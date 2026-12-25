@@ -3,7 +3,7 @@ import { useAction } from '../boards/useAction'
 import { errorMessage } from '../data/common/errors'
 import { REGISTER_STATUS_LABEL, type ApplicationRow, type RegisterResponse, type RegisterStatus } from '../data/recruit/applications'
 import { useAdminRepos } from '../data/useAdminData'
-import { sampleOnly } from '../sample'
+import { ADMIN_APPLICANTS_LIVE, sampleOnly } from '../sample'
 import { adminPath } from '../screens'
 import { Button, ButtonLink, Callout, Dialog, StatusBadge, formatNumber, type BadgeTone } from '../ui'
 import s from './applicants.module.css'
@@ -46,7 +46,7 @@ export function RegisterDialog({ rid, cohort, people, onClose, onMail, onSaved }
       title={!c ? '최종 합격자를 회원으로 등록할까요?' : added ? `${formatNumber(added)}명을 회원으로 등록했습니다` : c.failed ? '회원으로 등록하지 못했습니다' : '이미 모두 회원입니다'}
       description={
         !c
-          ? `${cohort}기 일반 회원으로 등록하고 Google 계정 연결 초대 메일을 보냅니다. 이미 등록된 회원은 제외됩니다.${sampleOnly(' 예시 화면이라 실제로 메일을 보내지는 않습니다.')}`
+          ? `${cohort}기 일반 회원으로 등록하고 Google 계정 연결 초대 메일을 보냅니다. 이미 등록된 회원은 제외됩니다.${ADMIN_APPLICANTS_LIVE ? '' : sampleOnly(' 예시 화면이라 실제로 메일을 보내지는 않습니다.')}`
           : [c.alreadyMember > 0 && added > 0 && `${c.alreadyMember}명은 이미 회원이라 제외했습니다.`, c.failed === 0 && '이제 최종 결과 메일을 보낼 수 있습니다.'].filter(Boolean).join(' ') || undefined
       }
       initialFocus={closeRef}

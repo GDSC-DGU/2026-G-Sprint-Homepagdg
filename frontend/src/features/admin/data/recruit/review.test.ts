@@ -3,7 +3,7 @@ import { AdminRepoError } from '../common/errors'
 import type { ApplicationRow, Stage } from './applications'
 import type { StageSnapshot } from './progress'
 import type { RecruitRepository } from './repository'
-import { historyText, membersRegistered, nextPending, reviewFlow, toWhom } from './review'
+import { historyText, isMine, membersRegistered, nextPending, reviewFlow, toWhom } from './review'
 
 const NOW = Date.parse('2027-03-12T12:00:00+09:00')
 const row = (x: Partial<ApplicationRow> = {}): ApplicationRow => ({ aid: 'a1', name: '예시 지원자 01', maskedStudentId: '2026****01', major: '-', track: 'FE', submittedAt: '2027-03-01T10:00:00+09:00', aiScore: null, scoringStatus: 'DONE', stage: 'DOCUMENT', result: 'PENDING', resultFixed: false, interviewAt: null, mailStatus: 'NOT_SENT', ...x })
@@ -83,17 +83,33 @@ describe('처리 이력 문장', () => {
   it('서버가 코드로 주는 값도 우리말로, 조사도 맞춘다', () => {
     expect(historyText({ action: '결과 변경', before: '미정', after: '서류 합격' })).toBe('결과 변경: 미정에서 서류 합격으로')
     expect(historyText({ action: 'RESULT_CHANGED', before: 'PENDING', after: 'PASS' })).toBe('결과 변경: 미정에서 합격으로')
+    expect(historyText({ action: 'STAGE_UNLOCKED', before: null, after: null })).toBe('결과 확정 해제')
     expect(historyText({ action: '채점', before: null, after: '76점' })).toBe('채점: 76점')
     expect(historyText({ action: '지원서 제출', before: null, after: null })).toBe('지원서 제출')
   })
 })
 
+describe('내 의견', () => {
+  it('쓴 사람의 id 로, 서버가 id 를 주지 않으면 이름으로 가린다', () => {
+    const me = { id: 'u1', name: '운영진A' }
+    expect(isMine({ reviewerId: 'u1', reviewerName: '예전 이름' }, me)).toBe(true)
+    expect(isMine({ reviewerId: 'u2', reviewerName: '운영진A' }, me)).toBe(false)
+    expect(isMine({ reviewerId: null, reviewerName: '운영진A' }, me)).toBe(true)
+  })
+})
+
 describe('회원 등록 여부', () => {
   const repo = (previewResultMails: () => Promise<unknown>) => ({ previewResultMails }) as unknown as RecruitRepository
-  it('최종 결과 메일 미리보기가 먼저 등록하라고 하면 아직', async () => {
-    await expect(membersRegistered(repo(async () => ({})), 'r')).resolves.toBe(true)
+  it('목록이 등록 여부를 주면 그대로 쓴다', async () => {
+    const never = repo(() => Promise.reject(new Error('부르지 않는다')))
+    await expect(membersRegistered(never, 'r', [{ registered: true }, { registered: true }])).resolves.toBe(true)
+    await expect(membersRegistered(never, 'r', [{ registered: true }, { registered: false }])).resolves.toBe(false)
+  })
+  it('목록이 모르면 최종 결과 메일 미리보기로: 먼저 등록하라고 하거나 메일이 아직 없으면 아직', async () => {
+    await expect(membersRegistered(repo(async () => ({})), 'r', [{}])).resolves.toBe(true)
     const not = new AdminRepoError('CONFLICT', '먼저 등록해 주세요.', { detail: { code: 'MEMBERS_NOT_REGISTERED' } })
-    await expect(membersRegistered(repo(() => Promise.reject(not)), 'r')).resolves.toBe(false)
-    await expect(membersRegistered(repo(() => Promise.reject(new Error('끊김'))), 'r')).rejects.toThrow('끊김')
+    await expect(membersRegistered(repo(() => Promise.reject(not)), 'r', [{}])).resolves.toBe(false)
+    await expect(membersRegistered(repo(() => Promise.reject(new AdminRepoError('NOT_READY', '아직'))), 'r', [{}])).resolves.toBe(false)
+    await expect(membersRegistered(repo(() => Promise.reject(new Error('끊김'))), 'r', [{}])).rejects.toThrow('끊김')
   })
 })

@@ -280,7 +280,7 @@ function Reference({ a, review, refresh }: { a: ApplicationDetail; review: Revie
       {others.length === 0 && <p className={s.quiet}>아직 다른 운영진 의견이 없습니다.</p>}
       <ul className={s.reviews}>
         {others.map((r) => (
-          <li key={r.reviewerId}>
+          <li key={r.reviewerId ?? r.reviewerName}>
             <p>
               <b>{r.reviewerName}</b> <span className={s.quiet}>{formatWhen(r.updatedAt, now)}</span>
               {r.manualScore !== null && <b>{r.manualScore}점</b>}
@@ -304,6 +304,7 @@ function Reference({ a, review, refresh }: { a: ApplicationDetail; review: Revie
       {working && <p className={s.quiet}>점수가 없어도 결과를 정할 수 있습니다.</p>}
       {sc.status === 'FAILED' && <p className={s.quiet}>{sc.failReason ? `${sc.failReason} ` : ''}점수가 없어도 결과를 정할 수 있습니다.</p>}
       {old && <p className={s.quiet}>평가 기준을 바꾸기 전에 채점한 점수입니다.</p>}
+      {sc.status === 'DONE' && sc.instructionIgnored && <p className={s.aiNote}>답변에 AI에게 점수를 요구하는 문장이 있어 따르지 않고 채점했습니다. 답변을 직접 확인해 주세요.</p>}
       {items && sc.status === 'DONE' && (
         <>
           <dl className={s.scores}>
