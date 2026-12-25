@@ -8,7 +8,8 @@ public record PostQuery(
         TeamPart part,
         String keyword,
         PostSort sort,
-        Integer page) {
+        Integer page,
+        Integer size) {
 
     /** 아무것도 고르지 않은 전체 탭인지. 소식의 고정 공지는 이때만 보인다. */
     boolean isWholeBoard() {

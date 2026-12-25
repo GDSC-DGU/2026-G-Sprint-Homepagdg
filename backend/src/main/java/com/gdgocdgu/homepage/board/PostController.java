@@ -37,9 +37,10 @@ public class PostController {
             @RequestParam(required = false) TeamPart part,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) PostSort sort,
-            @RequestParam(required = false) Integer page) {
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
         return ApiResponse.ok(postService.list(
-                new PostQuery(board, category, recruitStatus, part, keyword, sort, page)));
+                new PostQuery(board, category, recruitStatus, part, keyword, sort, page, size)));
     }
 
     /** API-BRD-002 게시글 조회 · 조회수 증가 */

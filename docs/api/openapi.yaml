@@ -1825,7 +1825,7 @@ paths:
       summary: '[API-BRD-001] 게시글 목록 · 검색 · 필터'
       operationId: brd001
       description: |-
-        게시판별 게시글을 10개씩 조회. 카테고리 · 모집 상태 · 파트 · 검색어 필터, 정렬(기본 최신순). Community 전체 탭 + 검색어 없음이면 공지를 상단 고정
+        게시판별 게시글을 나눠서 조회(기본 10개씩). 카테고리 · 모집 상태 · 파트 · 검색어 필터, 정렬(기본 최신순). Community 전체 탭 + 검색어 없음이면 공지를 상단 고정
 
         **API ID**: `API-BRD-001` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-BRD-001](https://app.notion.com/p/F-BRD-001-40b9f962b8af80cfa3c0e875556ad6f5?pvs=21), [F-BRD-008](https://app.notion.com/p/F-BRD-008-40b9f962b8af80b69c4bc3ddd7f68b91?pvs=21)
 
@@ -1833,7 +1833,7 @@ paths:
 
         - `pinned`는 Community + 전체 탭(category 없음) + 검색어 없음일 때만 채움. 그 외에는 빈 배열이고 공지도 `content`에 최신순으로 섞임.
         - `pinned`는 최신 공지(NOTICE) 최대 3개. 4번째부터의 공지는 일반 글처럼 `content`에 최신순으로 나옴.
-        - 고정 공지는 페이지당 10개에 포함하지 않음. `totalElements`도 `content` 기준.
+        - 고정 공지는 `size`에 포함하지 않음. `totalElements`도 `content` 기준.
         - 관리자 글은 `authorName`이 '운영진'이고, 작성자 검색은 '운영진'으로만 걸림.
         - 삭제 상태 글은 제외. Teams 글만 `recruitStatus` · 기간 · `parts` · `headcount`에 값이 있음.
         - `recruitStatus`는 저장하지 않고 볼 때 정함: 작성자가 직접 마감했거나 종료일 다음 날 0시(KST)가 지나면 CLOSED.
@@ -1909,6 +1909,14 @@ paths:
           description: 기본 0
           schema:
             type: integer
+        - name: size
+          in: query
+          required: false
+          description: 한 페이지의 글 수. 기본 10, 최대 100. 벗어나면 400. 소식 페이지는 일정별로 묶어 보이려고 100개씩 받음
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
       security: []
       responses:
         '200':
