@@ -23,8 +23,9 @@ export interface ResultMailTemplate {
   key: MailTemplateKey
   subject: string
   bodyMarkdown: string
+  /** 0 이면 아직 저장한 적이 없음 */
   version: number
-  updatedAt: IsoTime
+  updatedAt: IsoTime | null
 }
 
 export interface MailVariable {
@@ -140,11 +141,11 @@ export interface MailSendInput {
   targets: 'ALL' | string[]
 }
 
-/** API-RCT-024 dryRun: true 응답. name · sampleName 은 화면용 (명세에 없음: 빠지는 사람 · 미리보기 주인 이름) */
+/** API-RCT-024 dryRun: true 응답 */
 export interface MailPreview {
   counts: Partial<Record<MailTemplateKey, number>>
-  excluded: { aid: string; reason: ExcludeReason; name: string }[]
-  previews: { templateKey: MailTemplateKey; subject: string; body: string; sampleName: string }[]
+  excluded: { aid: string; reason: ExcludeReason }[]
+  previews: { templateKey: MailTemplateKey; subject: string; body: string; /** 누구에게 갈 메일인지 (명세에 없음) */ sampleName?: string }[]
   quotaWarning: { total: number; dailyLimit: number } | null
 }
 

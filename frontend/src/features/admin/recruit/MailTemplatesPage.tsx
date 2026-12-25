@@ -7,7 +7,7 @@ import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
 import { BODY_MAX, EXAMPLE_VALUES, MAIL_TEMPLATE_KEYS, SUBJECT_MAX, TEMPLATE_AUDIENCE, TEMPLATE_LABEL, insertAt, variablesFor, type MailTemplateKey, type ResultMailTemplate } from '../data/recruit/mail'
 import { useAdminRepos } from '../data/useAdminData'
-import { sampleOnly } from '../sample'
+import { ADMIN_MAILS_LIVE, sampleOnly } from '../sample'
 import { adminPath, screenById } from '../screens'
 import { Button, ButtonLink, EmptyState, PageHeader, SaveBar, StatusBadge, TextArea, TextField, focusFirstInvalid, formatWhen, hasErrors, useConfirm, useToast } from '../ui'
 import { MailBox } from './MailBox'
@@ -154,7 +154,7 @@ export function MailTemplatesPage() {
     try {
       if (dirty) await save.run(selected, draft)
       const r = await test.run(selected)
-      toast.success(`${r.sentTo} 주소로 테스트 메일을 보냈습니다.${sampleOnly(' 예시 화면이라 실제로 보내지는 않습니다.')}`)
+      toast.success(`${r.sentTo} 주소로 테스트 메일을 보냈습니다.${ADMIN_MAILS_LIVE ? '' : sampleOnly(' 예시 화면이라 실제로 보내지는 않습니다.')}`)
     } catch (e) {
       fail(e)
     }
@@ -169,11 +169,8 @@ export function MailTemplatesPage() {
         </Button>,
       )}
       <div className={s.savedLine}>
-        <StatusBadge tone={dirty ? 'warning' : 'muted'}>{dirty ? '저장 전' : '저장 완료'}</StatusBadge>
-        <span className={s.soft}>
-          {dirty && '마지막 저장 '}
-          {formatWhen(current.updatedAt, now)}
-        </span>
+        <StatusBadge tone={dirty || !current.updatedAt ? 'warning' : 'muted'}>{dirty || !current.updatedAt ? '저장 전' : '저장 완료'}</StatusBadge>
+        <span className={s.soft}>{current.updatedAt ? `${dirty ? '마지막 저장 ' : ''}${formatWhen(current.updatedAt, now)}` : '아직 저장한 문구가 없습니다.'}</span>
       </div>
       <div className={s.mail}>
         <nav aria-label="메일 종류">

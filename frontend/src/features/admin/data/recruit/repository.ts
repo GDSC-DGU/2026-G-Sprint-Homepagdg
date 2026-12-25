@@ -7,13 +7,16 @@ import type { MailJob, MailPreview, MailResendStarted, MailSendInput, MailSendSt
  * 모집 관리 저장소 (메서드 하나 = 명세서 API 하나, API-RCT). 주인: 2단계 모집 담당.
  * BE 끼리 부르는 API(채점 RCT-028 · 메일 한 건 RCT-029 · 일일 작업 RCT-030)는 화면이 부르지 않으므로 여기 없다 (예시 저장소가 안에서 흉내 낸다).
  * 명세 API 와 다른 점: 응답에 화면이 쓰는 값을 더했다 (listApplications 의 lock · registered, getApplication 의 locks · criteriaVersion · registered,
- * previewResultMails 의 excluded.name · previews.sampleName). 각 타입 주석에 적었다.
+ * previewResultMails 의 previews.sampleName). 각 타입 주석에 적었다.
  */
 /** 지원자 심사 (014~021 · 027 · 032 · 033). 저장소마다 파일을 나눈 부분: applicationsMock.ts · httpApplications.ts */
 export type ApplicationMethods = Pick<
   RecruitRepository,
   'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail' | 'registerMembers'
 >
+
+/** 메일 문구와 결과 메일 (022~026 · 034). 나눈 부분: mailMock.ts · httpMails.ts */
+export type MailMethods = Pick<RecruitRepository, 'listMailTemplates' | 'saveMailTemplate' | 'sendMailTemplateTest' | 'previewResultMails' | 'sendResultMails' | 'getMailJob' | 'resendMailJob'>
 
 export interface RecruitRepository {
   // 모집 회차 (API-RCT-006~008)
