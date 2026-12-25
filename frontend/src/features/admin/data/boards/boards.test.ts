@@ -263,10 +263,11 @@ describe('관리자 게시글 수정 (F-BRD-010, API-BRD-016 · 017)', () => {
   it('운영진 글만: 회원 글은 403, 없거나 지운 글은 404', async () => {
     const { repos } = await signedIn(true)
     const detail = await repos.boards.getPost('cp-4th-ot')
-    expect(detail).toMatchObject({ id: 'cp-4th-ot', posted: { by: { kind: 'admin' } }, edited: null })
+    expect(detail).toMatchObject({ id: 'cp-4th-ot', byAdmin: true, posted: { name: expect.stringMatching(/^운영진/) }, edited: null })
     expect(detail.content.length).toBeGreaterThan(0)
     const member = (await repos.boards.listPosts('community', { category: '정보 공유' })).items[0]
-    expect((await rejects(repos.boards.getPost(member.id))).code).toBe('FORBIDDEN')
+    // 회원 글은 읽기만 한다 (댓글의 원문 보기)
+    expect(await repos.boards.getPost(member.id)).toMatchObject({ id: member.id, byAdmin: false, posted: null })
     expect((await rejects(repos.boards.updatePost(member.id, input()))).code).toBe('FORBIDDEN')
     expect((await rejects(repos.boards.getPost('없는-글'))).code).toBe('NOT_FOUND')
     await repos.boards.deletePosts(['cp-4th-ot'])

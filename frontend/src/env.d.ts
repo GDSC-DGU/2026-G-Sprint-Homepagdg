@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_ADMIN_RECRUIT?: 'live'
   /** 'live' 이면 관리자 사용자 화면(사용자 · 변경 이력)이 실제 API(/api/v1/admin/users ...)를 부른다. 그 밖에는 예시 데이터 (data/users/httpRepository.ts) */
   readonly VITE_ADMIN_USERS?: 'live'
+  /** 'live' 이면 관리자 게시판 화면(팀원 찾기 · 소식)이 실제 API(/api/v1/admin/posts ...)를 부른다. 그 밖에는 예시 데이터 (data/boards/httpRepository.ts) */
+  readonly VITE_ADMIN_BOARDS?: 'live'
   /** Google 로그인 버튼의 웹 클라이언트 ID (공개 값. 로그인 방식이 google 일 때 쓴다) */
   readonly VITE_GOOGLE_CLIENT_ID?: string
   /** 'hash' 이면 #/projects 형태 주소 (정적 미리보기용), 아니면 /projects */
