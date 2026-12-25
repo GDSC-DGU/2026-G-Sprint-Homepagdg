@@ -1825,7 +1825,7 @@ paths:
       summary: '[API-BRD-001] 게시글 목록 · 검색 · 필터'
       operationId: brd001
       description: |-
-        게시판별 게시글을 최신순 10개씩 조회. 카테고리 · 모집 상태 · 검색어 필터. Community 전체 탭 + 검색어 없음이면 공지를 상단 고정
+        게시판별 게시글을 10개씩 조회. 카테고리 · 모집 상태 · 파트 · 검색어 필터, 정렬(기본 최신순). Community 전체 탭 + 검색어 없음이면 공지를 상단 고정
 
         **API ID**: `API-BRD-001` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-BRD-001](https://app.notion.com/p/F-BRD-001-40b9f962b8af80cfa3c0e875556ad6f5?pvs=21), [F-BRD-008](https://app.notion.com/p/F-BRD-008-40b9f962b8af80b69c4bc3ddd7f68b91?pvs=21)
 
@@ -1835,7 +1835,12 @@ paths:
         - `pinned`는 최신 공지(NOTICE) 최대 3개. 4번째부터의 공지는 일반 글처럼 `content`에 최신순으로 나옴.
         - 고정 공지는 페이지당 10개에 포함하지 않음. `totalElements`도 `content` 기준.
         - 관리자 글은 `authorName`이 '운영진'이고, 작성자 검색은 '운영진'으로만 걸림.
-        - 삭제 상태 글은 제외. Teams 글만 `recruitStatus` · 기간 포함.
+        - 삭제 상태 글은 제외. Teams 글만 `recruitStatus` · 기간 · `parts` · `headcount`에 값이 있음.
+        - `recruitStatus`는 저장하지 않고 볼 때 정함: 작성자가 직접 마감했거나 종료일 다음 날 0시(KST)가 지나면 CLOSED.
+        - `keyword`를 띄어 쓰면 단어가 모두 들어 있는 글만 나옴.
+        - `part`를 고르면 그 파트를 구하는 글과, 파트를 고르지 않은 글(모든 파트)이 함께 나옴.
+        - `counts`는 거르기 전 게시판 전체의 글 수. Community의 `recruiting`은 0.
+        - 마지막 페이지를 넘는 `page`는 오류가 아니라 빈 `content`.
       parameters:
         - name: board
           in: query
@@ -1848,9 +1853,20 @@ paths:
         - name: category
           in: query
           required: false
-          description: 없으면 전체
+          description: 없으면 전체. 게시판에 없는 분류는 400
           schema:
             type: string
+            description: Teams는 PROJECT(프로젝트) · STUDY(스터디) · GROUP(소모임) · CONTEST(공모전) · ETC(기타), Community는 NOTICE(공지) · SESSION(세션) · EVENT(행사) · INFO(정보 공유) · ETC(기타)
+            enum:
+              - PROJECT
+              - STUDY
+              - GROUP
+              - CONTEST
+              - NOTICE
+              - SESSION
+              - EVENT
+              - INFO
+              - ETC
         - name: recruitStatus
           in: query
           required: false
@@ -1860,6 +1876,27 @@ paths:
             enum:
               - RECRUITING
               - CLOSED
+        - name: part
+          in: query
+          required: false
+          description: Teams만, 없으면 전체
+          schema:
+            type: string
+            enum:
+              - FRONTEND
+              - BACKEND
+              - AI
+              - DESIGN
+        - name: sort
+          in: query
+          required: false
+          description: LATEST(최신순, 기본) · DEADLINE(모집 중인 글을 종료일이 가까운 순으로 먼저) · VIEWS(조회순)
+          schema:
+            type: string
+            enum:
+              - LATEST
+              - DEADLINE
+              - VIEWS
         - name: keyword
           in: query
           required: false
@@ -1875,7 +1912,7 @@ paths:
       security: []
       responses:
         '200':
-          description: '- 검색 결과 없을 때'
+          description: 성공. `pinned`의 글도 `content`와 같은 모양
           content:
             application/json:
               schema:
@@ -1898,7 +1935,7 @@ paths:
                           type: object
                           properties:
                             postId:
-                              type: integer
+                              type: string
                             category:
                               type: string
                             title:
@@ -1920,10 +1957,12 @@ paths:
                           type: object
                           properties:
                             postId:
-                              type: integer
+                              type: string
                             category:
                               type: string
                             title:
+                              type: string
+                            content:
                               type: string
                             authorName:
                               type: string
@@ -1935,6 +1974,19 @@ paths:
                             endDate:
                               type: string
                               format: date
+                            parts:
+                              type: array
+                              description: 구하는 파트. 빈 배열이면 모든 파트
+                              items:
+                                type: string
+                                enum:
+                                  - FRONTEND
+                                  - BACKEND
+                                  - AI
+                                  - DESIGN
+                            headcount:
+                              type: integer
+                              nullable: true
                             createdAt:
                               type: string
                               format: date-time
@@ -1952,6 +2004,13 @@ paths:
                         type: integer
                       totalPages:
                         type: integer
+                      counts:
+                        type: object
+                        properties:
+                          total:
+                            type: integer
+                          recruiting:
+                            type: integer
               examples:
                 example1:
                   summary: 예시 1
@@ -1959,22 +2018,32 @@ paths:
                     success: true
                     data:
                       pinned:
-                        - postId: 5
+                        - postId: post_7f3c9k2m1x0q
                           category: NOTICE
                           title: 11월 정기 세션 안내
+                          content: 이번 주 세션은 ...
                           authorName: 운영진
+                          recruitStatus: null
+                          startDate: null
+                          endDate: null
+                          parts: []
+                          headcount: null
                           createdAt: '2026-11-01T10:00:00+09:00'
                           viewCount: 120
                           commentCount: 2
                           isEdited: false
                       content:
-                        - postId: 42
+                        - postId: post_7f3c9k2m1x0q
                           category: STUDY
                           title: 알고리즘 스터디 모집
+                          content: 매주 화요일 저녁에 ...
                           authorName: 홍길동
                           recruitStatus: RECRUITING
                           startDate: '2026-11-10'
                           endDate: '2026-11-20'
+                          parts:
+                            - BACKEND
+                          headcount: 4
                           createdAt: '2026-11-05T21:00:00+09:00'
                           viewCount: 35
                           commentCount: 3
@@ -1983,6 +2052,9 @@ paths:
                       size: 10
                       totalElements: 57
                       totalPages: 6
+                      counts:
+                        total: 60
+                        recruiting: 12
                 example2:
                   summary: 검색 결과 없을 때
                   value:
@@ -1994,19 +2066,22 @@ paths:
                       size: 10
                       totalElements: 0
                       totalPages: 0
+                      counts:
+                        total: 60
+                        recruiting: 12
         '400':
-          description: board 누락 · 잘못된 category · recruitStatus · page
+          description: board 누락 · 잘못된 category · recruitStatus · part · sort · page
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                INVALID_REQUEST:
-                  summary: board 누락 · 잘못된 category · recruitStatus · page
+                VALIDATION_FAILED:
+                  summary: board 누락 · 잘못된 category · recruitStatus · part · sort · page
                   value:
                     success: false
-                    code: INVALID_REQUEST
-                    message: 요청 값이 올바르지 않습니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
     post:
       tags:
         - BRD · 게시판
@@ -2033,7 +2108,17 @@ paths:
                     - COMMUNITY
                 category:
                   type: string
-                  description: Community는 INFO · ETC만
+                  description: Teams는 PROJECT · STUDY · GROUP · CONTEST · ETC, Community는 INFO · ETC만
+                  enum:
+                    - PROJECT
+                    - STUDY
+                    - GROUP
+                    - CONTEST
+                    - NOTICE
+                    - SESSION
+                    - EVENT
+                    - INFO
+                    - ETC
                 title:
                   type: string
                   description: 300byte 이하 (UTF-8)
@@ -2048,21 +2133,45 @@ paths:
                   type: string
                   format: date
                   description: Teams 필수, startDate와 같거나 이후
+                parts:
+                  type: array
+                  description: 구하는 파트. 빈 배열이면 모든 파트
+                  items:
+                    type: string
+                    enum:
+                      - FRONTEND
+                      - BACKEND
+                      - AI
+                      - DESIGN
+                headcount:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 20
+                  description: 모집 인원. Teams만, 정하지 않았으면 null
+                contactUrl:
+                  type: string
+                  nullable: true
+                  description: 연락 링크(오픈채팅 · 디스코드 등). Teams만, 없으면 null. http(s) 주소, 500byte 이하
                 attachmentIds:
                   type: array
                   maxItems: 2
                   items:
-                    type: integer
+                    type: string
                   description: 최대 2개, 첨부 업로드 API로 받은 ID
             example:
               board: TEAMS
-              category: string
-              title: string
-              content: string
-              startDate: '2026-11-20'
+              category: STUDY
+              title: 알고리즘 스터디 모집
+              content: 매주 화요일 저녁에 ...
+              startDate: '2026-11-10'
               endDate: '2026-11-20'
+              parts:
+                - BACKEND
+              headcount: 4
+              contactUrl: https://open.kakao.com/o/example
               attachmentIds:
-                - 1
+                - file_9h2j5t7w3y1z
       description: |-
         로그인한 회원이 Teams · Community 게시글 등록. 작성자는 로그인한 사용자 이름으로 저장, 첨부파일 연결
 
@@ -2070,8 +2179,9 @@ paths:
 
         **상세 규칙**
 
-        - Teams 글은 등록 시 `recruitStatus`를 RECRUITING으로 저장.
-        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준, 한글 1자는 보통 3byte). 넘으면 400 VALIDATION_ERROR.
+        - Community에는 기간 · 파트 · 인원 · 연락 링크를 보내도 저장하지 않음.
+        - 첨부 업로드(API-BRD-009)가 구현되기 전에는 `attachmentIds`를 비워 보냄. 값이 있으면 400 INVALID_ATTACHMENT.
+        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준, 한글 1자는 보통 3byte). 넘으면 400 VALIDATION_FAILED.
       security:
         - accessToken: []
       responses:
@@ -2093,32 +2203,32 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
               example:
                 success: true
                 data:
-                  postId: 42
+                  postId: post_7f3c9k2m1x0q
         '400':
           description: |-
-            - 필수값 누락 · 종료일이 시작일보다 이전 · 제목 · 내용 길이 초과
+            - 필수값 누락 · 게시판에 없는 분류 · 종료일이 시작일보다 이전 · 길이 초과 · 잘못된 인원 · 연락 링크
             - 첨부 2개 초과 · 없거나 이미 연결된 첨부 ID
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: 필수값 누락 · 종료일이 시작일보다 이전
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 필수 항목입니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
                 INVALID_ATTACHMENT:
                   summary: 첨부 2개 초과 · 없거나 이미 연결된 첨부 ID
                   value:
                     success: false
                     code: INVALID_ATTACHMENT
-                    message: 파일은 최대 2개까지 첨부할 수 있어요.
+                    message: 첨부파일을 찾을 수 없습니다.
         '401':
           description: 토큰 만료, 없음
           content:
@@ -2126,11 +2236,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 만료, 없음
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: Community에서 공지 · 세션 · 행사 선택
@@ -2144,7 +2254,7 @@ paths:
                   value:
                     success: false
                     code: ADMIN_ONLY_CATEGORY
-                    message: 공지 · 세션 · 행사는 관리자 페이지에서만 작성할 수 있어요.
+                    message: 공지, 세션, 행사는 관리자 페이지에서만 작성할 수 있습니다.
   /api/v1/posts/{postId}:
     get:
       tags:
@@ -2159,6 +2269,8 @@ paths:
         **상세 규칙**
 
         - `isMine`이 true일 때만 FE가 수정 · 삭제 버튼 표시. 관리자 글(`isAdminPost: true`)은 항상 false.
+        - 토큰이 만료됐거나 잘못돼도 401이 아니라 로그인하지 않은 사람으로 보고 `isMine: false`.
+        - `contactUrl`은 이 API만 반환 (목록에는 없음).
         - 기간(startDate · endDate)은 Teams 글과 Community 세션 · 행사 글에만 값이 있고 나머지는 null.
         - 삭제된 글은 404가 아니라 410 → FE가 '삭제된 게시글입니다.' 안내 후 목록 이동.
         - 같은 사용자가 반복 조회해도 매번 조회수 1 증가 (제한 없음).
@@ -2167,7 +2279,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security: []
       responses:
         '200':
@@ -2188,11 +2300,22 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
                       board:
                         type: string
                       category:
                         type: string
+                        description: API-BRD-001의 category와 같음
+                        enum:
+                          - PROJECT
+                          - STUDY
+                          - GROUP
+                          - CONTEST
+                          - NOTICE
+                          - SESSION
+                          - EVENT
+                          - INFO
+                          - ETC
                       title:
                         type: string
                       content:
@@ -2211,7 +2334,25 @@ paths:
                       endDate:
                         type: string
                         format: date
+                      parts:
+                        type: array
+                        description: 구하는 파트. 빈 배열이면 모든 파트
+                        items:
+                          type: string
+                          enum:
+                            - FRONTEND
+                            - BACKEND
+                            - AI
+                            - DESIGN
+                      headcount:
+                        type: integer
+                        nullable: true
+                      contactUrl:
+                        type: string
+                        nullable: true
                       viewCount:
+                        type: integer
+                      commentCount:
                         type: integer
                       isEdited:
                         type: boolean
@@ -2224,7 +2365,7 @@ paths:
                           type: object
                           properties:
                             fileId:
-                              type: integer
+                              type: string
                             fileName:
                               type: string
                             size:
@@ -2232,7 +2373,7 @@ paths:
               example:
                 success: true
                 data:
-                  postId: 42
+                  postId: post_7f3c9k2m1x0q
                   board: TEAMS
                   category: STUDY
                   title: 알고리즘 스터디 모집
@@ -2243,11 +2384,16 @@ paths:
                   recruitStatus: RECRUITING
                   startDate: '2026-11-10'
                   endDate: '2026-11-20'
+                  parts:
+                    - BACKEND
+                  headcount: 4
+                  contactUrl: https://open.kakao.com/o/example
                   viewCount: 36
+                  commentCount: 3
                   isEdited: true
                   createdAt: '2026-11-05T21:00:00+09:00'
                   attachments:
-                    - fileId: 31
+                    - fileId: file_9h2j5t7w3y1z
                       fileName: 모집안내.pdf
                       size: 204800
         '404':
@@ -2296,7 +2442,17 @@ paths:
               properties:
                 category:
                   type: string
-                  description: Community는 INFO · ETC만
+                  description: Teams는 PROJECT · STUDY · GROUP · CONTEST · ETC, Community는 INFO · ETC만
+                  enum:
+                    - PROJECT
+                    - STUDY
+                    - GROUP
+                    - CONTEST
+                    - NOTICE
+                    - SESSION
+                    - EVENT
+                    - INFO
+                    - ETC
                 title:
                   type: string
                   description: 300byte 이하 (UTF-8)
@@ -2311,11 +2467,31 @@ paths:
                   type: string
                   format: date
                   description: Teams 필수, startDate와 같거나 이후
+                parts:
+                  type: array
+                  description: 구하는 파트. 빈 배열이면 모든 파트
+                  items:
+                    type: string
+                    enum:
+                      - FRONTEND
+                      - BACKEND
+                      - AI
+                      - DESIGN
+                headcount:
+                  type: integer
+                  nullable: true
+                  minimum: 1
+                  maximum: 20
+                  description: 모집 인원. Teams만, 정하지 않았으면 null
+                contactUrl:
+                  type: string
+                  nullable: true
+                  description: 연락 링크(오픈채팅 · 디스코드 등). Teams만, 없으면 null. http(s) 주소, 500byte 이하
                 attachmentIds:
                   type: array
                   maxItems: 2
                   items:
-                    type: integer
+                    type: string
                   description: 최대 2개, 첨부 업로드 API로 받은 ID
                 recruitStatus:
                   type: string
@@ -2324,32 +2500,38 @@ paths:
                     - CLOSED
                   description: Teams만
             example:
-              category: string
-              title: string
-              content: string
-              startDate: '2026-11-20'
+              category: STUDY
+              title: 알고리즘 스터디 모집
+              content: 매주 화요일 저녁에 ...
+              startDate: '2026-11-10'
               endDate: '2026-11-20'
+              parts:
+                - BACKEND
+              headcount: 4
+              contactUrl: https://open.kakao.com/o/example
               attachmentIds:
-                - 1
+                - file_9h2j5t7w3y1z
               recruitStatus: RECRUITING
       description: |-
-        작성자 본인이 분류 · 제목 · 기간 · 내용 · 첨부 · 모집 상태(Teams) 수정. 저장 시 '수정됨' 표시
+        작성자 본인이 분류 · 제목 · 기간 · 내용 · 파트 · 인원 · 연락 링크 · 첨부 · 모집 상태(Teams) 수정. 저장 시 '수정됨' 표시
 
         **API ID**: `API-BRD-004` · **사용처**: FE-BE · **권한**: 회원 · **기능 명세서**: [F-BRD-003](https://app.notion.com/p/F-BRD-003-40b9f962b8af80928391e59f3013e7ed?pvs=21), [F-BRD-007](https://app.notion.com/p/F-BRD-007-40b9f962b8af8023b3baeb0c121086f6?pvs=21), [F-BRD-002](https://app.notion.com/p/F-BRD-002-40b9f962b8af80c884ebdd7e8b4081ae?pvs=21)
 
         **상세 규칙**
 
+        - 바꾸지 않는 값도 모두 보냄. `parts` · `headcount` · `contactUrl`을 빼면 비운 것으로 저장. `recruitStatus`만 빼면 그대로.
+        - 모집 상태만 바꾼 것은 '수정됨'으로 표시하지 않음.
         - `attachmentIds`는 최종 첨부 목록 전체를 보냄. 빠진 기존 파일은 연결 해제 → OPS-005가 정리.
         - 직접 CLOSED로 바꾸면 종료일 전이라도 바로 마감, 자동 마감 재계산 대상에서 빠짐.
-        - 모집 상태는 그대로 두고 종료일만 바꾸면 모집 상태를 다시 계산.
+        - 종료일이 지나 저절로 마감된 글은 종료일을 오늘 이후로 늘리면 `recruitStatus: CLOSED`를 그대로 보내도 다시 모집 중. 직접 마감한 글은 RECRUITING을 보내야 다시 열림.
         - 로그인 시간(1시간)이 끝나 401이 나와도 FE는 입력 내용을 유지.
-        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_ERROR.
+        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       parameters:
         - name: postId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security:
         - accessToken: []
       responses:
@@ -2371,14 +2553,14 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
               example:
                 success: true
                 data:
-                  postId: 42
+                  postId: post_7f3c9k2m1x0q
         '400':
           description: |-
-            - 필수값 누락 · 종료일이 시작일보다 이전 · 제목 · 내용 길이 초과
+            - 필수값 누락 · 게시판에 없는 분류 · 종료일이 시작일보다 이전 · 길이 초과 · 잘못된 인원 · 연락 링크
             - 기간이 끝난 글을 모집중으로 변경
             - 첨부 2개 초과 · 잘못된 첨부 ID
           content:
@@ -2386,24 +2568,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: 필수값 누락 · 종료일이 시작일보다 이전
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 필수 항목입니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
                 RECRUIT_PERIOD_ENDED:
                   summary: 기간이 끝난 글을 모집중으로 변경
                   value:
                     success: false
                     code: RECRUIT_PERIOD_ENDED
-                    message: 모집 기간이 끝난 글은 종료일을 바꿔야 모집중으로 바꿀 수 있어요.
+                    message: 모집 기간이 끝난 글은 종료일을 바꿔야 모집 중으로 바꿀 수 있습니다.
                 INVALID_ATTACHMENT:
                   summary: 첨부 2개 초과 · 잘못된 첨부 ID
                   value:
                     success: false
                     code: INVALID_ATTACHMENT
-                    message: 파일은 최대 2개까지 첨부할 수 있어요.
+                    message: 첨부파일을 찾을 수 없습니다.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -2411,11 +2593,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 본인 글이 아님
@@ -2429,7 +2611,7 @@ paths:
                   value:
                     success: false
                     code: NOT_AUTHOR
-                    message: 본인이 작성한 글만 수정 · 삭제할 수 있어요.
+                    message: 본인이 작성한 글만 수정하거나 삭제할 수 있습니다.
         '404':
           description: 없는 게시글
           content:
@@ -2478,7 +2660,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security:
         - accessToken: []
       responses:
@@ -2500,6 +2682,7 @@ paths:
                     nullable: true
               example:
                 success: true
+                data: null
         '401':
           description: 토큰 없음, 만료
           content:
@@ -2507,11 +2690,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 본인 글이 아님
@@ -2525,7 +2708,7 @@ paths:
                   value:
                     success: false
                     code: NOT_AUTHOR
-                    message: 본인이 작성한 글만 수정 · 삭제할 수 있어요.
+                    message: 본인이 작성한 글만 수정하거나 삭제할 수 있습니다.
         '404':
           description: 없는 게시글
           content:
@@ -2565,6 +2748,7 @@ paths:
 
         **상세 규칙**
 
+        - **구현하지 않음**: 모집 상태를 저장하지 않고 볼 때 종료일로 정하므로(API-BRD-001), 0시에 상태를 바꾸는 작업이 필요 없음.
         - 마감 기준: 종료일 다음 날 0시(KST). 즉 `endDate < 오늘` 이고 RECRUITING인 글.
         - 작성자가 직접 마감한 글은 이미 CLOSED라 영향 없음. 삭제 상태 글은 제외.
         - 사용처 태그는 팀 기준 확인 필요 (스케줄러 → 백엔드 호출을 BE-BE로 볼지, BE-EX로 볼지).
@@ -2601,11 +2785,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 인증되지 않은 요청입니다.
   /api/v1/posts/{postId}/comments:
     get:
@@ -2620,13 +2804,14 @@ paths:
 
         **상세 규칙**
 
+        - `isPostAuthor`는 글쓴이가 단 댓글인지.
         - 한 페이지에 100개씩 작성 순서(오래된 것부터)로 반환. FE는 스크롤이 끝에 닿으면 다음 page를 요청.
       parameters:
         - name: postId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
         - name: page
           in: query
           required: false
@@ -2658,11 +2843,13 @@ paths:
                           type: object
                           properties:
                             commentId:
-                              type: integer
+                              type: string
                             content:
                               type: string
                             authorName:
                               type: string
+                            isPostAuthor:
+                              type: boolean
                             createdAt:
                               type: string
                               format: date-time
@@ -2678,9 +2865,10 @@ paths:
                 success: true
                 data:
                   comments:
-                    - commentId: 7
+                    - commentId: cmt_4b8d1n6p0s2v
                       content: 참여하고 싶어요!
                       authorName: 김철수
+                      isPostAuthor: false
                       createdAt: '2026-11-06T10:00:00+09:00'
                   page: 0
                   size: 100
@@ -2741,13 +2929,13 @@ paths:
         **상세 규칙**
 
         - 회원의 댓글 수정 · 삭제 API는 없음 (관리자만 삭제).
-        - 500byte 이하 (UTF-8 기준, 한글 약 166자). 넘으면 400 VALIDATION_ERROR.
+        - 500byte 이하 (UTF-8 기준, 한글 약 166자). 넘으면 400 VALIDATION_FAILED.
       parameters:
         - name: postId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security:
         - accessToken: []
       responses:
@@ -2769,11 +2957,11 @@ paths:
                     type: object
                     properties:
                       commentId:
-                        type: integer
+                        type: string
               example:
                 success: true
                 data:
-                  commentId: 7
+                  commentId: cmt_4b8d1n6p0s2v
         '400':
           description: 내용 없음 · 500byte 초과
           content:
@@ -2781,12 +2969,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: 내용 없음 · 500byte 초과
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 댓글 내용을 입력해 주세요.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -2794,11 +2982,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '404':
           description: 없는 게시글
@@ -2878,7 +3066,7 @@ paths:
                     type: object
                     properties:
                       fileId:
-                        type: integer
+                        type: string
                       fileName:
                         type: string
                       size:
@@ -2886,7 +3074,7 @@ paths:
               example:
                 success: true
                 data:
-                  fileId: 31
+                  fileId: file_9h2j5t7w3y1z
                   fileName: 모집안내.pdf
                   size: 204800
         '400':
@@ -2909,11 +3097,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
   /api/v1/files/{fileId}/download:
     get:
@@ -2935,7 +3123,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security: []
       responses:
         '200':
@@ -3055,7 +3243,7 @@ paths:
                           type: object
                           properties:
                             postId:
-                              type: integer
+                              type: string
                             category:
                               type: string
                             title:
@@ -3083,7 +3271,7 @@ paths:
                 success: true
                 data:
                   content:
-                    - postId: 5
+                    - postId: post_7f3c9k2m1x0q
                       category: NOTICE
                       title: 11월 정기 세션 안내
                       authorName: 운영진
@@ -3102,12 +3290,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                INVALID_REQUEST:
+                VALIDATION_FAILED:
                   summary: board 누락 · 잘못된 값
                   value:
                     success: false
-                    code: INVALID_REQUEST
-                    message: 요청 값이 올바르지 않습니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3115,11 +3303,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3152,11 +3340,11 @@ paths:
                 postIds:
                   type: array
                   items:
-                    type: integer
+                    type: string
                   description: 1개 이상
             example:
               postIds:
-                - 1
+                - post_7f3c9k2m1x0q
       description: |-
         선택한 게시글들을 삭제 상태로 변경. 댓글도 함께 숨김, 삭제한 관리자와 시각 기록
 
@@ -3201,12 +3389,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: postIds 비어 있음
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 삭제할 게시글을 선택해 주세요.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3214,11 +3402,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3276,7 +3464,7 @@ paths:
                   type: array
                   maxItems: 2
                   items:
-                    type: integer
+                    type: string
                   description: 최대 2개
             example:
               category: NOTICE
@@ -3285,7 +3473,7 @@ paths:
               startDate: '2026-11-20'
               endDate: '2026-11-20'
               attachmentIds:
-                - 1
+                - file_9h2j5t7w3y1z
       description: |-
         운영진이 Community에 공지 · 세션 · 행사 등 게시. 화면에는 '운영진'으로 표시, 실제 계정은 내부 기록
 
@@ -3297,7 +3485,7 @@ paths:
         - SESSION · EVENT 글을 등록하면 A의 일정(캘린더)을 자동 생성하고, 일정에 원본 postId를 저장.
         - NOTICE는 Community 목록 상단 고정 대상(API-BRD-001 `pinned`).
         - 게시 예약 기능 없음 (등록하면 바로 게시).
-        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_ERROR.
+        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       security:
         - accessToken: []
       responses:
@@ -3319,11 +3507,11 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
               example:
                 success: true
                 data:
-                  postId: 5
+                  postId: post_7f3c9k2m1x0q
         '400':
           description: |-
             - 필수값 누락 · 종료일이 시작일보다 이전 · 제목 · 내용 길이 초과
@@ -3334,12 +3522,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: 필수값 누락 · 종료일이 시작일보다 이전
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 필수 항목입니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
                 PERIOD_REQUIRED:
                   summary: 세션 · 행사인데 기간 없음
                   value:
@@ -3359,11 +3547,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3448,9 +3636,9 @@ paths:
                           type: object
                           properties:
                             commentId:
-                              type: integer
+                              type: string
                             postId:
-                              type: integer
+                              type: string
                             postTitle:
                               type: string
                             content:
@@ -3472,8 +3660,8 @@ paths:
                 success: true
                 data:
                   content:
-                    - commentId: 7
-                      postId: 42
+                    - commentId: cmt_4b8d1n6p0s2v
+                      postId: post_7f3c9k2m1x0q
                       postTitle: 알고리즘 스터디 모집
                       content: 참여하고 싶어요!
                       authorName: 김철수
@@ -3489,12 +3677,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                INVALID_REQUEST:
+                VALIDATION_FAILED:
                   summary: board 누락 · 잘못된 값
                   value:
                     success: false
-                    code: INVALID_REQUEST
-                    message: 요청 값이 올바르지 않습니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3502,11 +3690,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3539,11 +3727,11 @@ paths:
                 commentIds:
                   type: array
                   items:
-                    type: integer
+                    type: string
                   description: 1개 이상
             example:
               commentIds:
-                - 1
+                - cmt_4b8d1n6p0s2v
       description: |-
         선택한 댓글들을 삭제 상태로 변경, 삭제한 관리자와 시각 기록
 
@@ -3586,12 +3774,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: commentIds 비어 있음
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 삭제할 댓글을 선택해 주세요.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3599,11 +3787,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3638,7 +3826,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security:
         - accessToken: []
       responses:
@@ -3660,7 +3848,7 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
                       category:
                         type: string
                       title:
@@ -3679,7 +3867,7 @@ paths:
                           type: object
                           properties:
                             fileId:
-                              type: integer
+                              type: string
                             fileName:
                               type: string
                             size:
@@ -3697,14 +3885,14 @@ paths:
               example:
                 success: true
                 data:
-                  postId: 5
+                  postId: post_7f3c9k2m1x0q
                   category: SESSION
                   title: 11월 정기 세션
                   content: '장소: ...'
                   startDate: '2026-11-12'
                   endDate: '2026-11-12'
                   attachments:
-                    - fileId: 31
+                    - fileId: file_9h2j5t7w3y1z
                       fileName: 모집안내.pdf
                       size: 204800
                   createdAt: '2026-11-01T10:00:00+09:00'
@@ -3718,11 +3906,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
@@ -3792,7 +3980,7 @@ paths:
                   type: array
                   maxItems: 2
                   items:
-                    type: integer
+                    type: string
                   description: 최대 2개
             example:
               category: NOTICE
@@ -3801,7 +3989,7 @@ paths:
               startDate: '2026-11-20'
               endDate: '2026-11-20'
               attachmentIds:
-                - 1
+                - file_9h2j5t7w3y1z
       description: |-
         관리자 글의 분류 · 제목 · 기간 · 내용 · 첨부 수정. 저장 즉시 반영, '수정됨' 표시, 수정한 계정과 시각 기록
 
@@ -3812,13 +4000,13 @@ paths:
         - 회원 글은 이 API로 수정 불가 (관리자는 회원 글을 삭제만 함).
         - `attachmentIds`는 최종 첨부 목록 전체.
         - 기간 · 분류를 바꾸면 연결된 일정도 함께 변경. SESSION · EVENT가 아닌 분류로 바꾸면 일정 제거, 반대면 생성.
-        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_ERROR.
+        - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       parameters:
         - name: postId
           in: path
           required: true
           schema:
-            type: integer
+            type: string
       security:
         - accessToken: []
       responses:
@@ -3840,11 +4028,11 @@ paths:
                     type: object
                     properties:
                       postId:
-                        type: integer
+                        type: string
               example:
                 success: true
                 data:
-                  postId: 5
+                  postId: post_7f3c9k2m1x0q
         '400':
           description: |-
             - 필수값 누락 · 종료일이 시작일보다 이전 · 제목 · 내용 길이 초과
@@ -3855,12 +4043,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                VALIDATION_ERROR:
+                VALIDATION_FAILED:
                   summary: 필수값 누락 · 종료일이 시작일보다 이전
                   value:
                     success: false
-                    code: VALIDATION_ERROR
-                    message: 필수 항목입니다.
+                    code: VALIDATION_FAILED
+                    message: 입력 값을 확인해주세요.
                 PERIOD_REQUIRED:
                   summary: 세션 · 행사인데 기간 없음
                   value:
@@ -3880,11 +4068,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
-                UNAUTHORIZED:
+                AUTH_REQUIRED:
                   summary: 토큰 없음, 만료
                   value:
                     success: false
-                    code: UNAUTHORIZED
+                    code: AUTH_REQUIRED
                     message: 로그인이 필요합니다.
         '403':
           description: 실패
