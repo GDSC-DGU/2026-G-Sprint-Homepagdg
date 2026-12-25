@@ -4,6 +4,7 @@ import type { Stage } from '../recruit/applications'
 import { isFinished, koreanTime, loadProgress, ready, type RoundProgress, type StageSnapshot } from '../recruit/progress'
 import type { RecruitRepository } from '../recruit/repository'
 import { publishBlock, type Recruitment, type RoundCriteria, type RoundForm } from '../recruit/rounds'
+import { everyUser } from '../users/linkFilter'
 import type { UsersRepository } from '../users/repository'
 
 /**
@@ -109,8 +110,8 @@ export function roundTodos(round: Recruitment, p: RoundProgress, now: number): A
 
 /** 할 일 목록: 결과를 기다리는 회차 → 준비 중인 회차 → 초대. 맨 앞이 가장 급한 일이다 */
 export async function loadTodos(repos: { recruit: RecruitRepository; users: UsersRepository }, now: number): Promise<AdminTodo[]> {
-  const [rounds, users] = await Promise.all([repos.recruit.listRecruitments(), ready(repos.users.list({ page: 1, pageSize: 1 }))])
+  const [rounds, waiting] = await Promise.all([repos.recruit.listRecruitments(), ready(everyUser(repos.users, 'pending', {}))])
   const order = [...rounds.items].sort((a, b) => Number(isFinished(b)) - Number(isFinished(a)) || a.cohort - b.cohort)
   const lists = await Promise.all(order.map(async (r) => roundTodos(r, await loadProgress(repos.recruit, r), now)))
-  return [...lists.flat(), linkTodo(users?.pendingLinks ?? 0)].filter((x) => x !== null)
+  return [...lists.flat(), linkTodo(waiting?.length ?? 0)].filter((x) => x !== null)
 }

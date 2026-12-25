@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
-import { useAdminActor } from '../auth/authContext'
+import { useMyUserId } from '../auth/authContext'
 import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useSelection } from '../boards/listHooks'
 import { BOARD_PAGE_SIZE } from '../boards/pageSize'
 import { useAction } from '../boards/useAction'
@@ -38,7 +38,7 @@ const userKey = (u: UserRow) => u.userId
  */
 export function UsersPage() {
   const repos = useAdminRepos()
-  const actor = useAdminActor()
+  const myId = useMyUserId()
   const toast = useToast()
   const confirm = useConfirm()
   const lp = useListParams()
@@ -51,6 +51,7 @@ export function UsersPage() {
   const filter: UserListQuery = { role: role === 'all' ? undefined : role, keyword: q || undefined }
   const query: UserListQuery = { ...filter, page, pageSize: pageSizeOf(lp.num('size'), BOARD_PAGE_SIZE) }
   const list = useQuery({ queryKey: adminKeys.section('users', 'list', link, query), queryFn: () => listUsers(repos.users, linkFilter, query), placeholderData: keepPrevious })
+  const counts = useQuery({ queryKey: adminKeys.section('users', 'counts', q), queryFn: () => repos.users.counts(q || undefined), placeholderData: keepPrevious })
   const data = list.data
   const items = data?.items
   useClampPage('page', page, list.isPlaceholderData ? undefined : data?.page, lp.set)
@@ -89,7 +90,7 @@ export function UsersPage() {
   // ── 고른 사람 한꺼번에 (API-AUTH-012) ──
   const setActive = useAction((ids: string[], isActive: boolean) => repos.users.setActive(ids, isActive))
   const selectAll = useAction(() => everyUser(repos.users, linkFilter, filter))
-  const plan = selection.rows.length ? bulkPlan(selection.rows, actor.id) : null
+  const plan = selection.rows.length ? bulkPlan(selection.rows, myId) : null
   const changeStatus = async (users: UserRow[], isActive: boolean) => {
     if (!(await confirm(statusConfirm(users, isActive)))) return
     try {
@@ -109,7 +110,7 @@ export function UsersPage() {
     }
   }
 
-  const name = (u: UserRow) => `${u.name}${u.userId === actor.id ? ' (내 계정)' : ''}`
+  const name = (u: UserRow) => `${u.name}${u.userId === myId ? ' (내 계정)' : ''}`
   const edit = (u: UserRow) => setPanel({ user: u })
   /** 아직 연결하지 않은 사람에게 할 일. 보낸 지 1분이 안 됐으면 '발송 완료' */
   const mailAction = (u: UserRow) => {
@@ -279,7 +280,7 @@ export function UsersPage() {
     </>
   )
 
-  const tab = (value: RoleTab, label: string) => ({ value, label, count: data?.counts[value], panel: table })
+  const tab = (value: RoleTab, label: string) => ({ value, label, count: counts.data?.[value], panel: table })
   return (
     <>
       <PageHeader

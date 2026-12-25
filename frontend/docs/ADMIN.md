@@ -99,7 +99,7 @@ src/features/admin/
 - 화면 글자는 '유형'(운영진 · 일반 회원)과 'Google 연결'로 짧게 씁니다. 코드와 명세의 '관리 유형' · 'Google 계정 연결'과 같은 뜻입니다.
 - 목록: 유형 탭(전체 · 운영진 · 일반 회원, 인원 수) · Google 연결 상태 칩(전체 · 연결됨 · 연결 대기) · 검색(이름 · 학번 · 이메일 · Google 이메일) · 10명씩(20 · 50으로 늘리기). 거르기와 쪽은 주소에 둡니다. 학번은 가려서, 수정 판에서만 전체.
 - 연결 상태로 거르는 조건이 AUTH-008 에 없어, 칩을 고르면 나머지 조건에 맞는 사람을 100명씩 모두 받아 화면에서 거릅니다 (`data/users/linkFilter.ts`). 서버에 조건이 생기면 이 파일을 지웁니다.
-- 사용자 추가: 활성 · Google 연결 대기로 만들고 초대 메일(72시간 · 1회용 링크)을 보냅니다. 저장하면 판이 결과(보낸 주소 · 메일 내용)로 바뀝니다. 메일이 실패해도 등록은 그대로입니다. 같은 학번은 409 '이미 등록된 학번입니다.'
+- 사용자 추가: 활성 · Google 연결 대기로 만들고 초대 메일(72시간 · 1회용 링크)을 보냅니다. 저장하면 판이 결과(보낸 주소 · 메일 내용)로 바뀝니다. 메일이 실패해도 등록은 그대로입니다. 같은 학번이나 이메일은 409 이고, 그 칸 아래에 '이미 등록된 학번입니다.'처럼 보입니다.
 - 행마다: [수정] · 연결 대기면 [초대 메일 재발송](이전 링크 무효). 보내면 1분 동안 '발송 완료', 실패하면 '발송 실패'와 [이메일 수정하기]로 바뀝니다. 이 두 표시는 이 화면에서 보낸 메일만 압니다 (`users/hooks.ts` `useMailState`, 목록 API 가 알려 주지 않음).
 - 수정 판(`users/UserPanel.tsx`): 바꾼 칸만 보냅니다. 비활성화 · 다시 활성화 · Google 연결 해제(로그아웃 + 연결 대기 + 새 초대 메일)도 여기서 하고, 확인을 받아 바로 처리한 뒤 결과를 판 위에 적습니다. 내 유형과 내 활성 상태는 바꿀 수 없습니다.
 - 골라서 한꺼번에 비활성화 · 다시 활성화: 하나라도 안 되면 전체를 처리하지 않습니다. 활성과 비활성을 섞어 골랐거나 내 계정이 있으면 이유를 적습니다. 나를 바꿀 수 없어 활성 운영진은 늘 한 명 이상 남고, 두 사람이 동시에 바꾸는 때는 저장소(서버)가 막습니다 ('활성 상태인 운영진이 한 명 이상 있어야 합니다.').
@@ -155,10 +155,10 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 ## 3. 나중에 API 붙이는 법
 
 1. `data/<구역>/repository.ts` 의 인터페이스가 명세 API 와 한 줄씩 맞습니다 (주석에 API ID · 주소). 같은 모양으로 `data/<구역>/httpRepository.ts` 를 만듭니다.
-   - `fetch('/api/admin/…', { credentials: 'include' })` → 응답을 화면 모양으로 바꿈(공개 사이트 `data/http/adapters.ts` 처럼 한 줄씩 읽기)
-   - 상태 코드 → `AdminRepoError`: 400 `VALIDATION`(fields) · 401 `UNAUTHORIZED` · 403 `FORBIDDEN` · 404 `NOT_FOUND` · 409 `CONFLICT` · 423 `LOCKED` · 429 `RATE_LIMITED` · 502 `MAIL_FAILED`
-2. `data/repositories.ts` 에 `createHttpAdminRepositories(base)` 를 만들고, `data/AdminDataProvider.tsx` 에서 `import.meta.env.VITE_DATA_SOURCE === 'http'` 이면 그것을 씁니다 (공개 사이트 `RepositoryProvider` 와 같은 방식).
-3. http 에서는 store 변경 알림이 없으니 mutation 의 `onSuccess` 에서 `queryClient.invalidateQueries({ queryKey: adminKeys.section('<구역>') })`.
+   - 서버를 부르는 것은 `data/common/http.ts` 의 `createAdminCall` 로 합니다: access token 붙이기, `data` 만 꺼내기, 실패를 `AdminRepoError` 로 바꾸기
+   - 상태 코드 → `AdminRepoError`: 400 `VALIDATION`(fields) · 401 `UNAUTHORIZED` · 403 `FORBIDDEN` · 404 `NOT_FOUND` · 409 `CONFLICT` · 423 `LOCKED` · 429 `RATE_LIMITED` · 502 `MAIL_FAILED`. 서버의 오류 코드는 `serverCodeOf`
+2. 구역마다 환경변수(`VITE_ADMIN_<구역>=live`)를 두고, `data/AdminDataProvider.tsx` 에서 켜졌으면 그 구역만 바꿔 끼웁니다. 왼쪽 메뉴 안내에도 나오게 `sample.ts` 의 `LIVE_PARTS` 에 이름을 더합니다.
+3. http 에서는 store 변경 알림이 없으니, 저장이 성공하면 저장소의 `onChange` 가 `adminKeys.section('<구역>')` 쿼리를 다시 부르게 합니다.
 4. '예시 화면 · 예시 데이터' 표시 · 예시 계정 버튼 · '예시 데이터 초기화'는 http 일 때 숨깁니다 (`SampleData`, `LoginPage`).
 5. 권한은 서버가 최종 판단합니다. 화면의 `permissions.ts` 는 버튼 · 메뉴를 미리 막는 용도로 그대로 둡니다.
 
@@ -168,7 +168,15 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 - 인증은 쿠키가 아니라 공개 사이트 로그인의 access token(`Authorization: Bearer`, `useAuth().getAccessToken`)입니다. 운영진으로 Google 로그인해야 합니다.
 - `AdminDataProvider` 가 예시 저장소 묶음에서 `recruit` 만 바꿔 끼웁니다. 저장 · 변경이 성공하면 저장소가 `adminKeys.section('recruit')` 쿼리를 다시 부릅니다 (위 3번을 화면마다 하지 않게).
 - 서버 응답에 없는 화면용 값은 저장소가 채웁니다: 009 · 012 의 404(아직 저장 전) → 빈 폼 · 빈 기준(version 0), 회차의 `closedManually` 는 `applyState`, `created` · `updated` 는 null. 006 목록에는 `tracks` · `noticeMarkdown` 이 없어 008 로 받은 값을 쓰고, 없으면 빈 값입니다 (서버에 006 응답 추가 요청 필요). 그동안 회차 수정 창은 비어 보이는 이유를 알리고, 건드리지 않은 파트 · 안내문은 보내지 않습니다 (`roundDetailsHidden`).
-- 왼쪽 메뉴의 예시 안내는 '모집 회차, 지원서 질문, 평가 기준만 실제 서버에 저장됩니다'로 바뀝니다 (`SampleData`): 예시인 줄 알고 실제 모집을 바꾸지 않게.
+- 왼쪽 메뉴의 예시 안내는 '모집 회차, 지원서 질문, 평가 기준만 실제 서버에 저장됩니다'로 바뀝니다 (`SampleData`, 켠 구역은 `sample.ts` 의 `LIVE_PARTS`): 예시인 줄 알고 실제 모집을 바꾸지 않게.
+
+**미리 만들어 둔 구역: 사용자** (`VITE_ADMIN_USERS=live`, 2026-12-25. 백엔드에 AUTH-006~013 이 모두 배포되면 켭니다)
+
+- `data/users/httpRepository.ts`: 사용자 목록 · 상세 · 추가 · 수정 · 상태 · 재발송 · 연결 해제 · 변경 이력. 서버를 부르는 부분은 모집과 같이 `data/common/http.ts` 를 씁니다. 새 구역도 이것을 쓰세요.
+- 서버의 실패 문장은 '이미 등록된 학번'처럼 짧은 말이라 아는 오류 코드는 화면 문장으로 바꿉니다 (`KNOWN`). 학번 · 이메일 중복은 그 칸 아래에 보입니다.
+- 탭 인원 수를 주는 API 가 없어 목록을 1명씩만 받아 전체 개수를 읽습니다 (`counts`, 요청 두 번). 연결 상태로 거르기와 대시보드의 '연결하지 않은 사용자'는 100명씩 모두 받아 셉니다.
+- '내 계정'은 로그인한 사람 그대로입니다 (`auth/authContext.ts` `useMyUserId`). 나머지 구역은 예시 데이터라 그 안의 운영진A 입니다. 내 Google 연결을 해제하면 서버가 내 로그인도 끝내므로 로그아웃하고 홈으로 보냅니다.
+- 초대 메일 내용 보기(`data/users/mail.ts`)는 백엔드 `InvitationMailService` 의 문구와 같게 둡니다.
 
 ## 4. 구역 폴더 약속 (2단계)
 

@@ -1,4 +1,5 @@
-import { AdminRepoError, notReady, type AdminErrorCode } from '../common/errors'
+import { AdminRepoError, notReady } from '../common/errors'
+import { createAdminCall, seg, type AdminHttpOptions } from '../common/http'
 import type { RecruitRepository } from './repository'
 import type { ScoringStatus } from './applications'
 import { normalizeQuestions, type FormStatus, type Recruitment, type RecruitmentStatus, type RoundCriteria, type RoundCriteriaItem, type RoundForm, type RoundQuestion } from './rounds'
@@ -8,15 +9,10 @@ import type { ApplyState } from '@/features/apply/data/types'
  * 모집 관리 저장소의 실제 서버 구현 (VITE_ADMIN_RECRUIT=live). 명세: docs/api/openapi.yaml.
  * 서버에 있는 API 만 부른다: 회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013 · 재채점 014.
  * 아직 서버에 없는 API(015~034: 지원서 · 결과 · 메일 · 합격자 등록)는 NOT_READY 로 알린다.
- * 주소: {baseUrl}/v1/admin/... (baseUrl 기본 '/api'). 로그인한 운영진의 access token 을 Authorization: Bearer 로 붙인다.
- * 응답 { success: true, data } 는 data 만, { success: false, code, message } 는 AdminRepoError(상태 코드 → code, 서버 문장 그대로)로 던진다.
+ * 부르는 방법(주소 · 로그인 · 실패 알리기)은 common/http.ts.
  * 서버 응답에 없는 화면용 값은 여기서 채운다 (아래 to… 함수 주석).
  */
-export interface HttpRecruitOptions {
-  baseUrl?: string
-  fetcher?: typeof fetch
-  /** Authorization: Bearer 에 붙일 값 (로그인 전이면 null). 부를 때마다 읽는다 */
-  getAccessToken: () => string | null
+export interface HttpRecruitOptions extends AdminHttpOptions {
   /** 저장 · 변경이 성공한 뒤 (화면이 목록 · 폼을 다시 받게) */
   onChange?: () => void
 }
@@ -45,51 +41,13 @@ interface FormDto {
   updatedAt: string | null
 }
 
-const STATUS_CODE: Record<number, AdminErrorCode> = {
-  400: 'VALIDATION',
-  401: 'UNAUTHORIZED',
-  403: 'FORBIDDEN',
-  404: 'NOT_FOUND',
-  409: 'CONFLICT',
-  423: 'LOCKED',
-  429: 'RATE_LIMITED',
-  502: 'MAIL_FAILED',
-}
-const UNREADABLE = '서버 응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
-
 /** 아직 한 번도 저장하지 않은 회차의 지원폼 (화면의 '아직 저장한 버전이 없습니다') */
 export const EMPTY_ROUND_FORM: RoundForm = { version: 0, status: 'DRAFT', publishedVersion: null, questions: [], updatedBy: null, updatedAt: null }
 /** 아직 저장하지 않은 평가 기준 */
 export const EMPTY_ROUND_CRITERIA: RoundCriteria = { version: 0, items: [], updated: null }
 
-export function createHttpRecruitRepository({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken, onChange }: HttpRecruitOptions): RecruitRepository {
-  const call = async <T>(method: 'GET' | 'POST' | 'PUT' | 'PATCH', path: string, body?: unknown): Promise<T> => {
-    const token = getAccessToken()
-    let res: Response
-    try {
-      res = await fetcher(`${baseUrl}/v1/admin${path}`, {
-        method,
-        headers: {
-          Accept: 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      })
-    } catch {
-      throw new AdminRepoError('NETWORK', '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.')
-    }
-    let json: unknown = null
-    try {
-      json = await res.json()
-    } catch {
-      // 본문 없음 · JSON 아님 → 아래에서 상태 코드로
-    }
-    if (res.ok && isSuccess<T>(json)) return json.data
-    const code = res.ok ? 'NETWORK' : (STATUS_CODE[res.status] ?? 'NETWORK')
-    if (isFailure(json)) throw new AdminRepoError(code, json.message || UNREADABLE, { detail: { code: json.code, status: res.status } })
-    throw new AdminRepoError(code, UNREADABLE, { detail: { status: res.status } })
-  }
+export function createHttpRecruitRepository({ onChange, ...options }: HttpRecruitOptions): RecruitRepository {
+  const call = createAdminCall(options)
   /** 저장 · 변경: 성공하면 onChange */
   const change = async <T>(run: Promise<T>): Promise<T> => {
     const v = await run
@@ -108,7 +66,6 @@ export function createHttpRecruitRepository({ baseUrl = '/api', fetcher = (...ar
       throw e
     }
   }
-  const seg = (id: string) => encodeURIComponent(id)
 
   /** 회차별로 마지막에 받은 값: 006 · 008 이 서로 없는 칸(tracks · noticeMarkdown · applicationCount)을 메운다 */
   const known = new Map<string, Recruitment>()
@@ -197,7 +154,3 @@ const toRoundForm = (d: FormDto): RoundForm => ({ ...d, questions: normalizeQues
 
 /** 012 → 화면 평가 기준. 마지막 수정 기록은 서버가 주지 않는다 */
 const toRoundCriteria = (d: { version: number; items: RoundCriteriaItem[] }): RoundCriteria => ({ version: d.version, items: d.items, updated: null })
-
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isSuccess = <T>(v: unknown): v is { success: true; data: T } => isObject(v) && v.success === true && 'data' in v
-const isFailure = (v: unknown): v is { success: false; code: string; message: string } => isObject(v) && v.success === false && typeof v.code === 'string'

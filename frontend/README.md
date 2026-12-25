@@ -99,6 +99,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
 | 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. 켜면 홈 · 지원 안내의 모집 상태도 서버의 현재 모집(API-RCT-001)을 따르고 `recruiting.json` 의 날짜 · `applyUrl` 은 쓰지 않음 |
+| 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만. 지원자 · 메일 화면은 서버 API가 생기면, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
 | 개인정보 처리방침 고치기 | `src/content/privacy.ts` (시행일도 새로, [CONTENT.md](docs/CONTENT.md)) |
