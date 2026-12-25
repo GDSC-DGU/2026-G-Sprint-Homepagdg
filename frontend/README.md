@@ -109,7 +109,8 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 프로젝트를 실제 서버로 | 환경변수 `VITE_PROJECTS=live`. 관리자 화면이 서버에 저장하고, 거기서 공개한 것이 아카이브에 더해진다. 백엔드에 API-PRJ-001~009 가 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절의 확인할 것 먼저). 운영진 Google 로그인 필요 |
 | 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
-| 관리자 지원자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_APPLICANTS=live` (목록 · 심사 · 면접 일정 · 합격자 등록). `VITE_ADMIN_RECRUIT` · `VITE_ADMIN_USERS` 도 `live` 여야 켜진다. 백엔드에 API-RCT-015 · 016 · 018~021 · 027 · 032 · 033 이 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절의 표 먼저). 결과 메일은 아직 연결 전 |
+| 관리자 지원자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_APPLICANTS=live` (목록 · 심사 · 면접 일정 · 합격자 등록). `VITE_ADMIN_RECRUIT` · `VITE_ADMIN_USERS` 도 `live` 여야 켜진다. 백엔드에 API-RCT-015 · 016 · 018~021 · 027 · 032 · 033 이 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절의 표 먼저) |
+| 메일 문구와 결과 메일을 실제 서버로 | 환경변수 `VITE_ADMIN_MAILS=live`. `VITE_ADMIN_APPLICANTS` 도 켜져 있어야 한다. 백엔드에 API-RCT-022~026 · 029 · 034 가 배포된 뒤에. **켜면 지원자에게 진짜 메일이 간다** ([ADMIN.md](docs/ADMIN.md) 3절) |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
 | 개인정보 처리방침 고치기 | `src/content/privacy.ts` (시행일도 새로, [CONTENT.md](docs/CONTENT.md)) |
 | 화면 문구 | `src/content/` 의 그 화면 파일 (`home.ts`, `about.ts`, `recruits.ts` …) |
