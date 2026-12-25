@@ -1,8 +1,9 @@
 import { createBrowserRouter, createHashRouter, createMemoryRouter, type RouteObject } from 'react-router-dom'
+import { NEWS_LIVE } from '@/config/site'
 import { HomePage } from '@/features/home/HomePage'
 import { AppLayout } from '@/features/layout/AppLayout'
 import { ErrorPage } from '@/features/pages/ErrorPage'
-import { AdminApp, ApplyPage, ArchivePage, CommunityPage, InvitePage, LoginPage, MovedTo, NotFoundPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
+import { AdminApp, ApplyPage, ArchivePage, CommunityPage, InvitePage, LoginPage, MovedTo, NewsPage, NewsPostPage, NotFoundPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
 import { enableViewTransitions } from './viewTransitions'
 
 /** 공개 페이지. 새 페이지를 만들면 여기에 한 줄 더한다 */
@@ -23,6 +24,13 @@ const PAGE_ROUTES: RouteObject[] = [
   { path: 'teams/write', element: <TeamsWritePage mode="create" /> },
   { path: 'teams/:postId', element: <TeamsPostPage /> },
   { path: 'teams/:postId/edit', element: <TeamsWritePage mode="edit" /> },
+  // 소식: 운영진이 관리자 페이지에서 쓴 공지, 세션, 행사. 게시판 API 를 켜기 전에는 없는 주소다
+  ...(NEWS_LIVE
+    ? [
+        { path: 'news', element: <NewsPage /> },
+        { path: 'news/:postId', element: <NewsPostPage /> },
+      ]
+    : []),
   // 검색: 머리말 돋보기 · Ctrl/⌘ + K. 검색어는 ?q= (예전에는 창이었다)
   { path: 'search', element: <SearchPage /> },
   // 로그인 (P-COM-010): 회원 · 운영진 모두 Google 로그인. ?next= 로 보던 페이지로 돌아간다 (features/auth)

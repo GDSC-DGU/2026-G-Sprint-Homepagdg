@@ -1,20 +1,16 @@
-import { TEAMS_ERRORS } from '@/content/teams'
-import { TeamsError, type TeamsRepository } from './repository'
-import { TEAM_PARTS, type Attachment, type ListPage, type ListQuery, type PostInput, type TeamPartId, type TeamPost, type TeamsCategory, type Viewer } from './types'
+import { createBoardCall, fileUrlOf, KNOWN, seg, toFile, type ApiFile, type ApiPage, type BoardApiOptions } from './boardApi'
+import type { TeamsRepository } from './repository'
+import { TEAM_PARTS, type ListPage, type ListQuery, type PostInput, type TeamPartId, type TeamPost, type TeamsCategory, type Viewer } from './types'
 
 /**
  * 실제 서버의 팀원 찾기 게시판 (docs/api/openapi.yaml API-BRD-001~005 · 007~010, board 는 늘 TEAMS). VITE_TEAMS=live 일 때 쓴다.
- * 주소: {baseUrl}/v1/posts ... (baseUrl 기본 '/api'). 글 하나 읽기와 쓰기에는 로그인한 회원의 access token 을 Authorization: Bearer 로 붙인다.
+ * 부르는 방법은 boardApi.ts. 글 하나 읽기와 쓰기에는 로그인한 회원의 access token 을 Authorization: Bearer 로 붙인다.
  * 쪽 번호는 화면은 1부터, API 는 0부터 센다. 분류 · 파트 · 모집 상태는 화면 글자와 API 값을 여기서 바꾼다.
  *
  * 첨부파일(API-BRD-009 · 010)은 files 를 켰을 때만 새로 올린다 (끄면 글쓰기에 첨부 칸이 보이지 않는다). 이미 붙은 파일은 늘 보인다.
  * 작성자 기수, 목록의 첨부 표시, 이전 · 다음 글은 API 가 주지 않는다.
  */
-export interface TeamsHttpOptions {
-  baseUrl?: string
-  fetcher?: typeof fetch
-  /** 부를 때마다 읽는다 (로그인 전이면 null) */
-  getAccessToken: () => string | null
+export interface TeamsHttpOptions extends BoardApiOptions {
   /** 첨부파일을 올릴 수 있는지 (VITE_BOARD_FILES=live). 기본 false */
   files?: boolean
 }
@@ -41,52 +37,11 @@ interface ApiPost {
   commentCount: number
   isEdited: boolean
 }
-interface ApiPage {
-  totalElements: number
-  totalPages: number
-}
 type ApiList = ApiPage & { content: ApiPost[]; counts: { total: number; recruiting: number } }
 type ApiDetail = ApiPost & { board: 'TEAMS' | 'COMMUNITY'; isMine: boolean; contactUrl: string | null; attachments: ApiFile[] }
 type ApiComments = ApiPage & { comments: { commentId: string; content: string; authorName: string; isPostAuthor: boolean; createdAt: string }[] }
-interface ApiFile {
-  fileId: string
-  fileName: string
-  size: number
-}
-
-/** 서버의 오류 코드 → 화면에 보일 오류. 여기 없는 것(서버 오류 · 연결 끊김)은 화면이 하던 일에 맞는 문장을 쓴다 (errorText 의 fallback) */
-const KNOWN: Record<string, () => TeamsError> = {
-  AUTH_REQUIRED: () => new TeamsError('UNAUTHORIZED', TEAMS_ERRORS.signedOut),
-  NOT_AUTHOR: () => new TeamsError('NOT_AUTHOR', TEAMS_ERRORS.notAuthor),
-  NOT_FOUND: () => new TeamsError('NOT_FOUND', TEAMS_ERRORS.notFound),
-  POST_DELETED: () => new TeamsError('DELETED', TEAMS_ERRORS.deleted),
-  VALIDATION_FAILED: () => new TeamsError('INVALID', TEAMS_ERRORS.invalid),
-  RECRUIT_PERIOD_ENDED: () => new TeamsError('INVALID', TEAMS_ERRORS.reopen, { fields: { endDate: TEAMS_ERRORS.reopen } }),
-  INVALID_ATTACHMENT: () => new TeamsError('INVALID', TEAMS_ERRORS.reattach, { fields: { attachmentIds: TEAMS_ERRORS.reattach } }),
-  INVALID_FILE: () => new TeamsError('INVALID', TEAMS_ERRORS.fileRejected),
-  FILE_NOT_FOUND: () => new TeamsError('NOT_FOUND', TEAMS_ERRORS.fileGone),
-}
-
-export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken, files = false }: TeamsHttpOptions): TeamsRepository {
-  /** as: 'member' 면 로그인 토큰을 붙인다. body 가 FormData 면 파일 올리기 */
-  const call = async <T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, { as = 'anyone', body }: { as?: 'anyone' | 'member'; body?: unknown } = {}): Promise<T> => {
-    const token = as === 'member' ? getAccessToken() : null
-    const isFile = body instanceof FormData
-    const res = await fetcher(`${baseUrl}/v1${path}`, {
-      method,
-      headers: {
-        Accept: 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        // 파일은 브라우저가 구분자까지 넣어 Content-Type 을 정한다
-        ...(body === undefined || isFile ? {} : { 'Content-Type': 'application/json' }),
-      },
-      body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
-    })
-    const json: unknown = await res.json().catch(() => null)
-    if (res.ok && isObject(json) && json.success === true) return json.data as T
-    const code = isObject(json) && typeof json.code === 'string' ? json.code : res.status === 401 ? 'AUTH_REQUIRED' : ''
-    throw (Object.hasOwn(KNOWN, code) ? KNOWN[code]() : new Error(`게시판 API ${method} ${path}: ${res.status} ${code}`))
-  }
+export function createHttpTeamsRepository({ files = false, ...options }: TeamsHttpOptions): TeamsRepository {
+  const call = createBoardCall(options)
 
   /** 로그인 확인. 끝났으면 서버에 묻지 않는다 */
   const signedIn = (me: Viewer | null) => {
@@ -112,7 +67,6 @@ export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args
     commentCount: p.commentCount,
     isMine: false,
   })
-  const toFile = (f: ApiFile): Attachment => ({ id: f.fileId, name: f.fileName, size: f.size })
 
   const list = async (q: ListQuery): Promise<ListPage> => {
     const p = new URLSearchParams({ board: 'TEAMS', page: String(q.page - 1) })
@@ -166,7 +120,7 @@ export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args
       return all.map((c) => ({ id: c.commentId, postId, author: { name: c.authorName, generation: null }, byOwner: c.isPostAuthor, content: c.content, createdAt: c.createdAt }))
     },
 
-    fileUrl: async (file) => (await call<{ downloadUrl: string }>('GET', `/files/${seg(file.id)}/download`)).downloadUrl,
+    fileUrl: (file) => fileUrlOf(call, file),
 
     upload: async (file, me) => {
       signedIn(me)
@@ -198,7 +152,3 @@ export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args
     },
   }
 }
-
-/** 주소에 끼워 넣는 id */
-const seg = (id: string) => encodeURIComponent(id)
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)

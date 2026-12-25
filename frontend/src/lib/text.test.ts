@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { WORD_JOINER, excerpt, keepHyphenated, keepParticle, splitHits, utf8Bytes } from './text'
+import { WORD_JOINER, excerpt, keepHyphenated, linkParts, keepParticle, splitHits, utf8Bytes } from './text'
 
 describe('keepHyphenated', () => {
   it('영문 하이픈 낱말의 하이픈 뒤에 낱말 이음표를 넣는다', () => {
@@ -49,5 +49,21 @@ describe('검색 결과 글', () => {
     expect(splitHits('Flutter 앱과 flutter 웹', ['flutter'])).toEqual(['', 'Flutter', ' 앱과 ', 'flutter', ' 웹'])
     expect(splitHits('C++ (입문)', ['c++', '('])).toEqual(['', 'C++', ' ', '(', '입문)'])
     expect(splitHits('그대로', [])).toEqual(['그대로'])
+  })
+})
+
+describe('linkParts: 본문의 주소를 링크로', () => {
+  const links = (text: string) => linkParts(text).filter((x) => x.link).map((x) => x.text)
+
+  it('주소 앞뒤의 글자는 그대로 두고, 이어 붙이면 원래 글이다', () => {
+    const text = '신청: https://gdg.community.dev/e/abc?x=1#top (오늘까지)\n문의는 http://example.com.'
+    expect(links(text)).toEqual(['https://gdg.community.dev/e/abc?x=1#top', 'http://example.com'])
+    expect(linkParts(text).map((x) => x.text).join('')).toBe(text)
+  })
+
+  it('붙여 쓴 조사와 문장 부호는 주소에 넣지 않고, http(s) 가 아니면 링크가 아니다', () => {
+    expect(links('(https://example.com/a), https://example.com/b에서')).toEqual(['https://example.com/a', 'https://example.com/b'])
+    expect(links('javascript:alert(1) ftp://example.com example.com https://')).toEqual([])
+    expect(linkParts('주소 없음')).toEqual([{ text: '주소 없음', link: false }])
   })
 })

@@ -164,28 +164,34 @@ export function PostRows({ posts, from, today, now, words = [], sort, brief = fa
   )
 }
 
+export interface LoadText {
+  loading: string
+  failed: { title: string; body: string; retry: string }
+  offline: { title: string; body: string }
+}
+
 /**
  * 글을 아직 못 받았을 때: 불러오는 중(0.3초 안에 끝나면 보이지 않는다) · 인터넷 끊김 · 불러오지 못함.
- * lines 는 자리만 보여 줄 줄 수
+ * lines 는 자리만 보여 줄 줄 수, text 는 문구 (소식 화면은 제 문구를 넣는다)
  */
-export function LoadState({ query: q, lines = 5 }: { query: Pick<UseQueryResult, 'isError' | 'fetchStatus' | 'refetch'>; lines?: number }) {
+export function LoadState({ query: q, lines = 5, text = TEAMS_LOAD }: { query: Pick<UseQueryResult, 'isError' | 'fetchStatus' | 'refetch'>; lines?: number; text?: LoadText }) {
   if (q.isError)
     return (
       <Failed
-        title={TEAMS_LOAD.failed.title}
-        body={TEAMS_LOAD.failed.body}
+        title={text.failed.title}
+        body={text.failed.body}
         action={
           <button type="button" className="btn-secondary" onClick={() => void q.refetch()}>
-            {TEAMS_LOAD.failed.retry}
+            {text.failed.retry}
           </button>
         }
       />
     )
-  if (q.fetchStatus === 'paused') return <Failed title={TEAMS_LOAD.offline.title} body={TEAMS_LOAD.offline.body} />
+  if (q.fetchStatus === 'paused') return <Failed title={text.offline.title} body={text.offline.body} />
   return (
     <div className={s.loading}>
       <p className="visually-hidden" role="status">
-        {TEAMS_LOAD.loading}
+        {text.loading}
       </p>
       {Array.from({ length: lines }, (_, i) => (
         <div key={i} aria-hidden="true">

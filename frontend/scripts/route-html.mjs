@@ -29,6 +29,9 @@ export function projectRoutes(projects) {
     .map((p) => ({ path: `/archive/${p.id}`, title: `${p.name} · GDGoC DGU`, description: p.summary ?? p.tagline ?? '' }))
 }
 
+/** 이 빌드에 있는 주소만: live 가 적힌 주소는 그 환경변수가 live 일 때만 화면이 있다 */
+export const shownRoutes = (routes, env) => routes.filter((r) => !r.live || env[r.live] === 'live')
+
 /** 주소의 절대 주소 (canonical · og:url) */
 export function routeUrl(origin, path) {
   return `${origin.replace(/\/+$/, '')}${path}`
@@ -69,10 +72,11 @@ function main() {
   const template = readFileSync(join(dist, 'index.html'), 'utf8')
   // 바탕(index.html)을 덮어쓰기 전에 모두 만든다
   const details = projectRoutes(JSON.parse(readFileSync(join(root, 'src/content/projects.json'), 'utf8')).projects)
-  const files = [...seo.routes, ...details].map((r) => [routeFile(r.path), routeHtml(template, r, seo.origin, seo.routes)])
+  const routes = shownRoutes(seo.routes, process.env)
+  const files = [...routes, ...details].map((r) => [routeFile(r.path), routeHtml(template, r, seo.origin, routes)])
   mkdirSync(join(dist, 'archive'), { recursive: true })
   for (const [file, html] of files) writeFileSync(join(dist, file), html)
-  console.log(`route-html: ${seo.routes.map((r) => routeFile(r.path)).join(', ')}, 프로젝트 상세 ${details.length}개`)
+  console.log(`route-html: ${routes.map((r) => routeFile(r.path)).join(', ')}, 프로젝트 상세 ${details.length}개`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main()

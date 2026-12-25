@@ -50,6 +50,29 @@ export function excerpt(text: string, words: readonly string[], room: number): s
   return `… ${text.slice(space >= 0 && space < hit.at ? space + 1 : from)}`
 }
 
+const isUrl = (text: string) => {
+  try {
+    return Boolean(new URL(text).hostname)
+  } catch {
+    return false
+  }
+}
+
+/** 글에서 http(s) 주소만 골라 나눈다. 주소 뒤에 붙은 마침표, 쉼표, 닫는 괄호와 한글은 주소에 넣지 않는다 */
+export function linkParts(text: string): { text: string; link: boolean }[] {
+  const out: { text: string; link: boolean }[] = []
+  let at = 0
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"'가-힣ㄱ-ㅎㅏ-ㅣ]+/g)) {
+    const url = m[0].replace(/[.,;:!?)\]}]+$/, '')
+    if (!isUrl(url)) continue
+    if (m.index > at) out.push({ text: text.slice(at, m.index), link: false })
+    out.push({ text: url, link: true })
+    at = m.index + url.length
+  }
+  if (at < text.length) out.push({ text: text.slice(at), link: false })
+  return out
+}
+
 /** 찾은 말을 기준으로 글을 나눈다. 홀수 번째가 찾은 말 */
 export function splitHits(text: string, words: readonly string[]): string[] {
   const re = words.filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))

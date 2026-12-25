@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { SITE } from '@/config/site'
+import { NEWS_LIVE, SITE } from '@/config/site'
 import { CHAPTER } from '@/content'
 import s from './layout.module.css'
 
@@ -32,6 +32,13 @@ export function SiteFooter() {
       <div className="container">
         <div className={s.footerInner}>
           <ul className={s.footerLinks}>
+            {NEWS_LIVE && (
+              <li>
+                <Link className={s.footerLink} to="/news">
+                  소식
+                </Link>
+              </li>
+            )}
             {CHANNELS.map((c) => (
               <li key={c.id}>
                 <a className={s.footerLink} href={c.href} {...(c.external ? { target: '_blank', rel: 'noreferrer' } : {})}>

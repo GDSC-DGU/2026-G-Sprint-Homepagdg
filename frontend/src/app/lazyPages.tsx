@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, INVITE_PAGE, LOGIN_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
+import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, INVITE_PAGE, LOGIN_PAGE, NEWS_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
 
 /**
  * 첫 화면(홈)만 처음 받는 파일에 넣고, 나머지 페이지는 들어갈 때 받는다.
@@ -36,6 +36,8 @@ const Apply = lazyPage(APPLY_PAGE, (m) => m.ApplyPage)
 const TeamsList = lazyPage(TEAMS_PAGE, (m) => m.TeamsListPage)
 const TeamsPost = lazyPage(TEAMS_PAGE, (m) => m.TeamsPostPage)
 const TeamsWrite = lazyPage(TEAMS_PAGE, (m) => m.TeamsWritePage)
+const NewsList = lazyPage(NEWS_PAGE, (m) => m.NewsListPage)
+const NewsPost = lazyPage(NEWS_PAGE, (m) => m.NewsPostPage)
 const Search = lazyPage(SEARCH_PAGE, (m) => m.SearchPage)
 const NotFound = lazyPage(NOT_FOUND_PAGE, (m) => m.NotFoundPage)
 const Admin = lazyPage(ADMIN_APP, (m) => m.AdminRoot)
@@ -81,6 +83,14 @@ export function TeamsPostPage() {
 /** 모집 글 쓰기 (/teams/write) · 고치기 (/teams/:postId/edit) */
 export function TeamsWritePage({ mode }: { mode: 'create' | 'edit' }) {
   return <TeamsWrite mode={mode} />
+}
+/** 소식 (/news) */
+export function NewsPage() {
+  return <NewsList />
+}
+/** 소식 글 (/news/:postId) */
+export function NewsPostPage() {
+  return <NewsPost />
 }
 /** 검색 (/search?q=…) */
 export function SearchPage() {
