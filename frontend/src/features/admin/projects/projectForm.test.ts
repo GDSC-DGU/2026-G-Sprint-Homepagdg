@@ -6,7 +6,6 @@ import { GENERATION_OPTIONS, draftChanged, draftFromProject, emptyProjectDraft, 
 
 const project: AdminProject = {
   id: 'p1',
-  no: 1,
   thumbnail: { imageId: 'img-cover', imageUrl: '/project-images/agriguard.webp' },
   title: '예시 프로젝트',
   summary: '예시 설명',
@@ -19,10 +18,8 @@ const project: AdminProject = {
   members: ['예시 멤버 01', '예시 멤버 02'],
   links: [{ label: 'GitHub', url: 'https://github.com/example/repo' }],
   isPublic: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
   created: { by: { kind: 'system', name: '시스템' }, at: '2026-01-01T00:00:00.000Z' },
   updated: null,
-  deleted: null,
 }
 
 describe('프로젝트 등록 · 수정 폼 (P-APJ-02, F-PRJ-003)', () => {

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useFocusAfterRefetch } from '../boards/listHooks'
 import { useListParams } from '../boards/useListParams'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
-import type { AdminProject, ProjectVisibility } from '../data/projects/types'
+import type { ProjectRow, ProjectVisibility } from '../data/projects/types'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { adminPath, screenById } from '../screens'
@@ -30,8 +30,8 @@ import { PROJECT_PAGE_SIZE } from './projectForm'
 import s from './projects.module.css'
 
 /** 등록일: 옮겨 온 기록에 날짜가 없으면 '-' */
-const createdText = (p: AdminProject) => (p.createdAtUnknown ? '-' : formatDate(p.createdAt))
-const cohortText = (p: AdminProject) => (p.cohort ? `${p.cohort}기` : '-')
+const createdText = (p: ProjectRow) => (p.createdAt ? formatDate(p.createdAt) : '-')
+const cohortText = (p: ProjectRow) => (p.cohort ? `${p.cohort}기` : '-')
 
 /** 수정 화면에서 목록으로 돌아올 때 쓰는 기억 (검색어 · 공개 여부 · 쪽) */
 export interface ProjectListReturn {
@@ -80,8 +80,8 @@ export function ProjectListPage() {
   const back: ProjectListReturn = { listSearch: location.search }
   const compact = useCompactTable(1120)
 
-  const toggle = async (p: AdminProject) => {
-    if (!p.isPublic && !p.thumbnail) {
+  const toggle = async (p: ProjectRow) => {
+    if (!p.isPublic && !p.thumbnailUrl) {
       toast.info('대표 이미지를 추가해야 공개할 수 있습니다.', { label: '이미지 추가하기', onClick: () => navigate(adminPath.projectWrite(p.id), { state: back }) })
       return
     }
@@ -96,7 +96,7 @@ export function ProjectListPage() {
     }
   }
 
-  const askDelete = async (p: AdminProject) => {
+  const askDelete = async (p: ProjectRow) => {
     const ok = await confirm({
       title: `'${p.title}' 프로젝트를 삭제할까요?`,
       body: `삭제하면 되돌릴 수 없습니다.${p.isPublic ? ' 잠시 숨기려면 비공개로 바꿔 주세요.' : ''}`,
@@ -119,9 +119,9 @@ export function ProjectListPage() {
     }
   }
 
-  const thumb = (p: AdminProject) => <span className={s.thumb}>{p.thumbnail ? <AdminImage src={p.thumbnail.imageUrl} alt="" /> : <span className={s.noThumb}>사진 필요</span>}</span>
-  const publicSwitch = (p: AdminProject) => <Switch checked={p.isPublic} label={`${p.title} 공개`} onText="공개" offText="비공개" busy={busy === p.id} onChange={() => void toggle(p)} />
-  const actions = (p: AdminProject) => (
+  const thumb = (p: ProjectRow) => <span className={s.thumb}>{p.thumbnailUrl ? <AdminImage src={p.thumbnailUrl} alt="" /> : <span className={s.noThumb}>사진 필요</span>}</span>
+  const publicSwitch = (p: ProjectRow) => <Switch checked={p.isPublic} label={`${p.title} 공개`} onText="공개" offText="비공개" busy={busy === p.id} onChange={() => void toggle(p)} />
+  const actions = (p: ProjectRow) => (
     <>
       <ButtonLink variant="secondary" size="xs" to={adminPath.projectWrite(p.id)} state={back} aria-label={`${p.title} 수정`}>
         수정
@@ -132,7 +132,7 @@ export function ProjectListPage() {
     </>
   )
 
-  const columns: Column<AdminProject>[] = [
+  const columns: Column<ProjectRow>[] = [
     { key: 'thumb', header: '대표 이미지', width: '120px', cell: thumb },
     {
       key: 'title',
@@ -156,10 +156,10 @@ export function ProjectListPage() {
             key: 'createdAt',
             header: '등록일',
             width: '126px',
-            cell: (p: AdminProject) => (
+            cell: (p: ProjectRow) => (
               <>
                 <span className={s.when}>{createdText(p)}</span>
-                {p.updated && <span className={s.edited}>{formatDate(p.updated.at)} 수정</span>}
+                {p.updatedAt && <span className={s.edited}>{formatDate(p.updatedAt)} 수정</span>}
               </>
             ),
           },

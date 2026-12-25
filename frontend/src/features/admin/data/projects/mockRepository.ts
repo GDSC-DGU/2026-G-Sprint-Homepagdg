@@ -4,7 +4,7 @@ import { byNewest, matchesQuery, newId, paginate } from '../common/list'
 import { isHttpUrl } from '../common/mask'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
 import type { ProjectsRepository } from './repository'
-import type { AdminProject, ProjectImage, ProjectInput } from './types'
+import type { AdminProject, ProjectImage, ProjectInput, ProjectRow, StoredProject } from './types'
 
 /** 한 줄 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
 export const PROJECT_SUMMARY_MAX = 60
@@ -47,6 +47,18 @@ export function normalizeProjectInput(input: ProjectInput): ProjectInput {
   }
 }
 
+const toRow = (p: StoredProject): ProjectRow => ({
+  id: p.id,
+  title: p.title,
+  summary: p.summary,
+  cohort: p.cohort,
+  thumbnailUrl: p.thumbnail?.imageUrl ?? null,
+  isPublic: p.isPublic,
+  createdAt: p.createdAtUnknown ? null : p.createdAt,
+  updatedAt: p.updated?.at ?? null,
+})
+const toProject = ({ no: _no, createdAt: _at, createdAtUnknown, deleted: _deleted, ...p }: StoredProject): AdminProject => ({ ...p, created: createdAtUnknown ? null : p.created })
+
 /** 프로젝트 예시 저장소 (store 의 projects 칸). 주인: 2단계 프로젝트 담당 */
 export function createMockProjectsRepository(ctx: MockContext): ProjectsRepository {
   const all = () => ctx.store.get('projects').projects
@@ -71,25 +83,26 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
     const { thumbnailImageId, imageIds, ...rest } = clean
     return { ...rest, thumbnail: image(thumbnailImageId, 'thumbnail'), images: imageIds.map((id) => image(id, 'images')) }
   }
-  const touch = (id: string, fields: Partial<AdminProject>) => {
+  const touch = (id: string, fields: Partial<StoredProject>) => {
     const updated = { by: requireActor(ctx), at: isoNow(ctx) }
     ctx.store.set('projects', (s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, ...fields, updated } : p)) }))
   }
 
   return {
     list: ({ keyword, visibility = 'ALL', ...page }) =>
-      respond(() =>
-        paginate(
+      respond(() => {
+        const found = paginate(
           all()
             .filter((p) => !p.deleted && matchesQuery(keyword, [p.title, p.summary]))
             .filter((p) => visibility === 'ALL' || p.isPublic === (visibility === 'PUBLIC'))
             // 최신 등록순 (같은 시각이면 나중 번호가 위)
-            .sort((a, b) => byNewest<AdminProject>((p) => p.createdAt)(a, b) || b.no - a.no),
+            .sort((a, b) => byNewest<StoredProject>((p) => p.createdAt)(a, b) || b.no - a.no),
           { pageSize: PROJECT_PAGE_SIZE, ...page },
-        ),
-      ),
+        )
+        return { ...found, items: found.items.map(toRow) }
+      }),
 
-    get: (id) => respond(() => find(id)),
+    get: (id) => respond(() => toProject(find(id))),
 
     uploadImage: (file) =>
       respond(() => {
@@ -107,7 +120,7 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
         const actor = requireActor(ctx)
         const fields = check(input)
         const at = isoNow(ctx)
-        const project: AdminProject = {
+        const project: StoredProject = {
           ...fields,
           id: newId('project'),
           no: Math.max(0, ...all().map((p) => p.no)) + 1,
