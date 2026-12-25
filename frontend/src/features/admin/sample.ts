@@ -27,4 +27,4 @@ export const ADMIN_BOARDS_LIVE = import.meta.env.VITE_ADMIN_BOARDS === 'live'
 export const ADMIN_BOARD_FILES = !ADMIN_BOARDS_LIVE || BOARD_FILES_LIVE
 
 /** 실제 서버를 쓰는 구역 이름 (왼쪽 메뉴의 예시 안내). 없으면 모두 예시 데이터 */
-export const LIVE_PARTS: readonly string[] = [...(ADMIN_BOARDS_LIVE ? ['팀원 찾기', '소식'] : []), ...(ADMIN_PROJECTS_LIVE ? ['프로젝트'] : []), ...(ADMIN_RECRUIT_LIVE ? ['모집 회차', '지원서 질문', '평가 기준'] : []), ...(ADMIN_APPLICANTS_LIVE ? ['지원자'] : []), ...(ADMIN_MAILS_LIVE ? ['메일 문구'] : []), ...(ADMIN_USERS_LIVE ? ['사용자'] : [])]
+export const LIVE_PARTS: readonly string[] = [...(ADMIN_BOARDS_LIVE ? ['커뮤니티', '소식'] : []), ...(ADMIN_PROJECTS_LIVE ? ['프로젝트'] : []), ...(ADMIN_RECRUIT_LIVE ? ['모집 회차', '지원서 질문', '평가 기준'] : []), ...(ADMIN_APPLICANTS_LIVE ? ['지원자'] : []), ...(ADMIN_MAILS_LIVE ? ['메일 문구'] : []), ...(ADMIN_USERS_LIVE ? ['사용자'] : [])]

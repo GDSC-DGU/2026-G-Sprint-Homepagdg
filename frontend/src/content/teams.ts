@@ -1,11 +1,11 @@
 /**
- * 팀원 찾기(/teams) 문구: 목록 · 글 보기 · 글쓰기와 수정 (2026-12-23 새 디자인).
+ * 커뮤니티(/teams) 문구: 목록 · 글 보기 · 글쓰기와 수정 (2026-12-23 새 디자인).
  * {n} = 개수, {total} = 전체 글, {open} = 모집 중인 글, {name} = 로그인한 사람, {next} = 다음 모집 기수, {max} = 제한, {file} = 파일 이름.
  * 문구 규칙은 content.test.ts 가 잡는다 (docs/CONTENT.md 1장). 오류는 '무엇을 어떻게'로 쓴다.
  */
 
 export const TEAMS_TOP = {
-  title: '팀원 찾기',
+  title: '커뮤니티',
   lead: '프로젝트, 스터디, 공모전을 함께할 멤버를 찾아보세요.',
   write: '모집 글 쓰기',
   loginWrite: '로그인하고 모집 글 쓰기',
@@ -69,11 +69,11 @@ export const TEAMS_LOAD = {
   comments: { loading: '댓글을 불러오는 중입니다.', failed: '댓글을 불러오지 못했습니다.' },
   /** 지웠거나 없는 글 */
   gone: { title: ['글을 찾을', '수 없습니다'], body: ['삭제되었거나 주소가 바뀐 글입니다.'] },
-  back: '팀원 찾기로 돌아가기',
+  back: '커뮤니티로 돌아가기',
 } as const
 
 export const TEAMS_POST = {
-  back: '팀원 찾기',
+  back: '커뮤니티',
   edited: '수정됨',
   edit: '수정',
   remove: '삭제',

@@ -24,7 +24,7 @@ export const HOME_PHOTOS: readonly PhotoCrop[] = [
   { photo: '2023-12-22-closing-group', pos: '50% 95%' },
 ]
 
-/** 첫 화면. 로그인한 회원에게는 지원 안내 대신 팀원 찾기 */
+/** 첫 화면. 로그인한 회원에게는 지원 안내 대신 커뮤니티 */
 export const HOME_HERO = {
   /** 이름 아래 한 문장 (4기 Organizer 문구 2026-11-05). 넓은 화면은 한 줄, 폰은 두 줄 */
   pitch: ['학생과 현업자 사이를 잇는', '동국대학교 개발자 커뮤니티입니다.'],
@@ -33,7 +33,7 @@ export const HOME_HERO = {
   play: '사진 자동 넘김 켜기',
   apply: '{next}기 지원 안내',
   applyOpen: '{next}기 지원하기',
-  member: '팀원 찾기 둘러보기',
+  member: '커뮤니티 둘러보기',
 } as const
 
 /** 활동을 골랐을 때 옆(폰은 위)에 보이는 것: 사진 · 서비스 표지 모음 · 큰 글자 */

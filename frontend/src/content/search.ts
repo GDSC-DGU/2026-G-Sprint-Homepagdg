@@ -38,9 +38,9 @@ export interface SearchPage {
 }
 
 const PAGES: readonly SearchPage[] = [
-  { id: 'page-about', title: '소개', summary: '동아리 소개와 4기 일정', keywords: '동아리 커뮤니티 일정 행사 기록 연혁 멤버', to: '/about', quick: true },
+  { id: 'page-about', title: '소개', summary: '동아리 소개와 4기 일정', keywords: '동아리 일정 행사 기록 연혁 멤버', to: '/about', quick: true },
   { id: 'page-archive', title: '아카이브', summary: '지난 프로젝트와 세미나 발표', keywords: '프로젝트 세미나 발표 자료', to: '/archive', quick: true },
-  { id: 'page-teams', title: '팀원 찾기', summary: '프로젝트와 스터디 팀원 모집 글', keywords: '스터디 공모전 프로젝트 팀 모집 게시판', to: '/teams', quick: true },
+  { id: 'page-teams', title: '커뮤니티', summary: '프로젝트와 스터디 팀원 모집 글', keywords: '팀원 찾기 스터디 공모전 프로젝트 팀 모집 게시판', to: '/teams', quick: true },
   { id: 'page-recruits', title: '지원하기', summary: '지원 대상, 활동 내용, 자주 묻는 질문', keywords: '모집 지원 지원서 5기 자격 질문 faq 파트 리크루팅', to: '/recruits', quick: true },
   { id: 'page-news', title: '소식', summary: '공지와 세션, 행사 소식', keywords: '공지 안내 세션 행사 정보', to: '/news', quick: true },
   { id: 'page-login', title: '로그인', summary: '멤버 로그인', keywords: '로그인 계정 회원', to: '/login' },
