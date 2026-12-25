@@ -31,7 +31,7 @@
       "path": "/teams",
       "place": "teams",
       "productionLive": "VITE_TEAMS",
-      "title": "팀원 찾기 · GDGoC DGU",
+      "title": "커뮤니티 · GDGoC DGU",
       "description": "멤버끼리 스터디, 프로젝트, 공모전 팀원을 찾는 게시판입니다. 동아리 지원은 지원하기 페이지에서 합니다."
     },
     {

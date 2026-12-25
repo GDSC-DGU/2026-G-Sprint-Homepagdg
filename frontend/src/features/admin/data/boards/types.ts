@@ -20,7 +20,7 @@ export type TeamsCategory = (typeof TEAMS_CATEGORIES)[number]
 export type CommunityCategory = (typeof COMMUNITY_CATEGORIES)[number]
 export type PostCategory = TeamsCategory | CommunityCategory
 
-export const BOARD_LABEL: Record<BoardId, string> = { teams: '팀원 찾기', community: '소식' }
+export const BOARD_LABEL: Record<BoardId, string> = { teams: '커뮤니티', community: '소식' }
 
 export interface AdminPost {
   id: string

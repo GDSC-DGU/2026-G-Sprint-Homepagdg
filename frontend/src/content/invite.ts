@@ -33,7 +33,7 @@ export const INVITE_STATES = {
     login: '이미 연결했다면 로그인하기',
   },
   /** title 의 {name} 은 연결한 사람 이름 */
-  done: { title: ['{name}님,', '환영합니다'], lead: ['Google 계정을 연결하고 로그인했습니다.', '다음부터는 같은 계정으로 로그인해 주세요.'], home: '홈으로 가기', teams: '팀원 찾기 둘러보기', account: '연결한 계정' },
+  done: { title: ['{name}님,', '환영합니다'], lead: ['Google 계정을 연결하고 로그인했습니다.', '다음부터는 같은 계정으로 로그인해 주세요.'], home: '홈으로 가기', teams: '커뮤니티 둘러보기', account: '연결한 계정' },
 } as const
 
 /** 이메일 버튼 아래. 가운데에 주소가 들어간다 */

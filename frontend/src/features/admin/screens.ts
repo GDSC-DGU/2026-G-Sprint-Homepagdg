@@ -36,7 +36,7 @@ export const ADMIN_SCREENS = [
   {
     id: 'P-ABD-01',
     path: '/admin/boards/teams',
-    title: '팀원 찾기',
+    title: '커뮤니티',
     summary: '부적절한 글과 댓글을 삭제할 수 있습니다.',
     figma: '07-1',
     functions: 'F-BRD-009',

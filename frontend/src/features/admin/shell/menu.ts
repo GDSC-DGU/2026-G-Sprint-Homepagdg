@@ -29,7 +29,7 @@ export const ADMIN_MENU: readonly MenuItem[] = [
   {
     label: '게시판',
     children: [
-      { label: '팀원 찾기', to: adminPath.teams, area: 'boards' },
+      { label: '커뮤니티', to: adminPath.teams, area: 'boards' },
       { label: '소식', to: adminPath.community, area: 'boards' },
     ],
   },
