@@ -27,6 +27,15 @@ export const ROLES: readonly Role[] = ['ADMIN', 'GENERAL']
 
 /** 학번 중복 안내 (F-AUTH-008 예외 1) */
 export const DUPLICATE_STUDENT_ID = '이미 등록된 학번입니다.'
+/** 등록 이메일 중복 안내 (API-AUTH-010 · 011 409) */
+export const DUPLICATE_EMAIL = '이미 등록된 이메일입니다.'
+/** 재발송 간격 안내 (F-AUTH-003 5). 남은 초를 알면 뒤에 덧붙인다 */
+export const RESEND_TOO_SOON = '초대 메일은 1분에 한 번만 보낼 수 있습니다.'
+export const MAIL_NOT_SENT = '초대 메일을 보내지 못했습니다. 이메일 주소를 확인해 주세요.'
+export const SELF_DEACTIVATION = '내 계정은 비활성화할 수 없습니다.'
+export const USER_NOT_FOUND = '사용자를 찾을 수 없습니다.'
+export const ADMIN_ONLY = '운영진만 사용할 수 있습니다.'
+export const CHECK_INPUT = '입력한 내용을 확인해 주세요.'
 
 /** 'YYYY-MM-DD' 한국 날짜 (daysAgo 만큼 전) */
 export function kstYmd(now: number, daysAgo = 0): string {

@@ -99,10 +99,13 @@ export function canChangeRole(target: PermissionTarget, next: Role, activeAdminC
   return ok
 }
 
+export const INACTIVE_NO_MAIL = '비활성 사용자에게는 초대 메일을 보낼 수 없습니다.'
+export const ALREADY_LINKED = '이미 Google 계정을 연결한 사용자입니다. 계정을 바꾸려면 먼저 연결을 해제해 주세요.'
+
 /** 초대 메일 재발송 (API-AUTH-006): 활성이고 Google 계정이 아직 연결되지 않은 사용자만 */
 export function canResendInvitation(target: PermissionTarget): Decision {
-  if (!target.isActive) return no('비활성 사용자에게는 초대 메일을 보낼 수 없습니다.')
-  if (target.googleEmail) return no('이미 Google 계정을 연결한 사용자입니다. 계정을 바꾸려면 먼저 연결을 해제해 주세요.')
+  if (!target.isActive) return no(INACTIVE_NO_MAIL)
+  if (target.googleEmail) return no(ALREADY_LINKED)
   return ok
 }
 

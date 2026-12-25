@@ -13,3 +13,8 @@ export const sampleOnly = (text: string): string => (ADMIN_SAMPLE ? text : '')
 
 /** 모집 화면(회차 · 지원폼 · 평가 기준)이 실제 서버에 저장하는지 (VITE_ADMIN_RECRUIT=live). 켜면 '이 탭에서만 바뀐다'는 예시 안내가 모집에는 맞지 않다 */
 export const ADMIN_RECRUIT_LIVE = import.meta.env.VITE_ADMIN_RECRUIT === 'live'
+/** 사용자 화면(사용자 · 변경 이력)이 실제 서버를 쓰는지 (VITE_ADMIN_USERS=live) */
+export const ADMIN_USERS_LIVE = import.meta.env.VITE_ADMIN_USERS === 'live'
+
+/** 실제 서버를 쓰는 구역 이름 (왼쪽 메뉴의 예시 안내). 없으면 모두 예시 데이터 */
+export const LIVE_PARTS: readonly string[] = [...(ADMIN_RECRUIT_LIVE ? ['모집 회차', '지원서 질문', '평가 기준'] : []), ...(ADMIN_USERS_LIVE ? ['사용자'] : [])]

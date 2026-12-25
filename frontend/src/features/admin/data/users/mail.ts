@@ -1,6 +1,6 @@
 import { sampleOnly } from '../../sample'
 import { INVITATION_HOURS } from './rules'
-import type { AdminUser, InvitationState } from './types'
+import type { InvitationState } from './types'
 
 /**
  * 초대 메일 흉내 (F-AUTH-003). 실제로 보내지 않는다. 결과만 정해서 돌려준다:
@@ -25,14 +25,14 @@ export interface InvitationMailContent {
   lines: string[]
 }
 
-/** 초대 메일 내용 (추가한 뒤 '메일 내용 보기'). 메일은 서버가 쓰므로 서버에 붙일 때 그 문구와 맞춘다 */
-export function invitationMailContent(user: Pick<AdminUser, 'name'>): InvitationMailContent {
+/** 초대 메일 내용 (추가한 뒤 '메일 내용 보기'). 메일은 서버가 쓴다: 백엔드 InvitationMailService 의 문구와 같게 둔다 */
+export function invitationMailContent(): InvitationMailContent {
   return {
-    subject: `[GDGoC DGU] Google 계정을 연결해 주세요${sampleOnly(' (예시 메일)')}`,
+    subject: `[GDGoC DGU] Google 계정 연결 안내${sampleOnly(' (예시 메일)')}`,
     lines: [
-      `${user.name}님, 안녕하세요.`,
-      'GDGoC DGU 홈페이지에 로그인할 때 사용할 Google 계정을 연결해 주세요.',
-      `링크는 ${INVITATION_HOURS}시간 동안 한 번만 사용할 수 있습니다. 학교 계정이 아니어도 연결할 수 있습니다.`,
+      '안녕하세요, GDGoC DGU입니다.',
+      '아래 초대 링크에서 Google 계정을 연결해 주세요.',
+      `이 링크는 발송 후 ${INVITATION_HOURS}시간 동안 한 번 사용할 수 있습니다.`,
     ],
   }
 }

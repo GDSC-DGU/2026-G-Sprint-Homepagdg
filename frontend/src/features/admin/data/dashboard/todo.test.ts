@@ -91,7 +91,8 @@ describe('지금 할 일: 심사', () => {
 describe('지금 할 일: 불러오기', () => {
   const list = <T,>(items: T[]) => Promise.resolve({ items, total: items.length, page: 1, pageSize: 100, totalPages: 1 })
   const recruit = (x: Partial<RecruitRepository>) => x as RecruitRepository
-  const users = (pendingLinks: number) => ({ list: () => Promise.resolve({ pendingLinks }) }) as unknown as UsersRepository
+  /** 연결을 기다리는 사람 waiting 명 + 연결한 사람 한 명 */
+  const users = (waiting: number) => ({ list: () => list([{ isActive: true, googleConnected: true }, ...Array.from({ length: waiting }, () => ({ isActive: true, googleConnected: false }))]) }) as unknown as UsersRepository
 
   it('지원서 API 가 아직 없는 서버(NOT_READY)에서도 나머지 할 일은 보인다. 다른 실패는 알린다', async () => {
     const closed = round({ rid: 'rct_4', cohort: 4, status: 'CLOSED', applyState: 'ENDED', applicationCount: 3 })

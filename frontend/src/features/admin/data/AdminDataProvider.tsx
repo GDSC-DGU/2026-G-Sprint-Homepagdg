@@ -1,19 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { AuthContext } from '@/features/auth/authContext'
-import { ADMIN_RECRUIT_LIVE } from '../sample'
+import { ADMIN_RECRUIT_LIVE, ADMIN_USERS_LIVE } from '../sample'
 import { AdminDataContext, type AdminDataValue } from './adminDataContext'
 import { createSessionStore } from './auth/session'
 import { adminKeys, adminMeKey } from './queryKeys'
 import { createHttpRecruitRepository } from './recruit/httpRepository'
 import { createMockAdminRepositories } from './repositories'
 import { browserSessionStorage, createAdminStore } from './store'
+import { createHttpUsersRepository } from './users/httpRepository'
 
 /**
  * 관리자 화면의 데이터 연결 (의존성 주입, 공개 사이트 RepositoryProvider 와 같은 생각).
  * - 지금은 예시 저장소: 메모리 + sessionStorage store 위의 mock repos
  * - store 가 바뀌면 ['admin'] 쿼리를 모두 다시 부른다 → 저장 · 삭제 뒤 목록 · 대시보드가 저절로 새로 그려진다
- * - 서버가 생긴 구역은 여기서 http 저장소로 바꿔 끼운다 (docs/ADMIN.md 3절). 지금은 모집(VITE_ADMIN_RECRUIT=live)
+ * - 서버가 생긴 구역은 여기서 http 저장소로 바꿔 끼운다 (docs/ADMIN.md 3절). 지금은 모집(VITE_ADMIN_RECRUIT=live)과 사용자(VITE_ADMIN_USERS=live)
  * 테스트 · 미리보기는 value 로 직접 넣을 수 있다.
  */
 export function AdminDataProvider({ value, children }: { value?: AdminDataValue; children: ReactNode }) {
@@ -29,13 +30,11 @@ export function AdminDataProvider({ value, children }: { value?: AdminDataValue;
     const store = createAdminStore({ storage })
     const session = createSessionStore(storage)
     const repos = createMockAdminRepositories({ store, session })
-    if (!ADMIN_RECRUIT_LIVE) return { store, repos }
-    const recruit = createHttpRecruitRepository({
-      baseUrl: import.meta.env.VITE_API_BASE ?? '/api',
-      getAccessToken: () => getAccessToken?.() ?? null,
-      onChange: () => void queryClient.invalidateQueries({ queryKey: adminKeys.section('recruit') }),
-    })
-    return { store, repos: { ...repos, recruit } }
+    const http = { baseUrl: import.meta.env.VITE_API_BASE ?? '/api', getAccessToken: () => getAccessToken?.() ?? null }
+    const refresh = (section: 'recruit' | 'users') => () => void queryClient.invalidateQueries({ queryKey: adminKeys.section(section) })
+    if (ADMIN_RECRUIT_LIVE) repos.recruit = createHttpRecruitRepository({ ...http, onChange: refresh('recruit') })
+    if (ADMIN_USERS_LIVE) repos.users = createHttpUsersRepository({ ...http, onChange: refresh('users') })
+    return { store, repos }
   })
   const store = value?.store ?? own.store
   const repos = value?.repos ?? own.repos

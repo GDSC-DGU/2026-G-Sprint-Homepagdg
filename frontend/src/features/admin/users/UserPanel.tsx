@@ -1,12 +1,14 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useRef, useState } from 'react'
-import { useAdminActor } from '../auth/authContext'
+import { useAuth } from '@/features/auth/authContext'
+import { useMyUserId } from '../auth/authContext'
 import { leaveConfirm } from '../boards/useLeaveGuard'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { maskStudentId } from '../data/common/mask'
 import { ROLE_LABEL, type Role } from '../data/common/types'
 import { adminKeys, adminMeKey } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
+import { ADMIN_USERS_LIVE } from '../sample'
 import { invitationMailContent } from '../data/users/mail'
 import { COHORTS } from '../data/users/rules'
 import type { UserRow } from '../data/users/types'
@@ -43,7 +45,8 @@ interface Props {
  */
 export function UserPanel({ user, mail, onMail, onClose, onSaved }: Props) {
   const repos = useAdminRepos()
-  const actor = useAdminActor()
+  const myId = useMyUserId()
+  const site = useAuth()
   const confirm = useConfirm()
   const queryClient = useQueryClient()
   const uid = useId()
@@ -51,7 +54,7 @@ export function UserPanel({ user, mail, onMail, onClose, onSaved }: Props) {
   // 목록 한 줄로 바로 그리고, 학번 전체와 바뀐 상태는 받는 대로 바꾼다 (API-AUTH-009)
   const detail = useQuery({ queryKey: adminKeys.section('users', 'detail', user?.userId), queryFn: () => repos.users.get(user!.userId), enabled: !!user }).data
   const now = user && { ...user, ...detail }
-  const isMe = user?.userId === actor.id
+  const isMe = user?.userId === myId
   const editing = !!user
 
   const [initial] = useState<UserFormValues>(() => (user ? fromUserRow(user) : emptyUserForm()))
@@ -171,6 +174,12 @@ export function UserPanel({ user, mail, onMail, onClose, onSaved }: Props) {
     if (!(await confirm(unlinkConfirm(u, isMe)))) return
     await act('unlink', async () => {
       const r = await repos.users.unlinkGoogle(u.userId)
+      // 실제 서버에서는 내 로그인도 그 자리에서 끝난다: 끝난 로그인으로 화면을 더 부르지 않게 홈으로
+      if (isMe && ADMIN_USERS_LIVE) {
+        await site.logout()
+        site.notify(`Google 연결을 해제해 로그아웃되었습니다. ${r.invitationEmailSent ? '초대 메일의 링크로 다시 연결해 주세요.' : '초대 메일은 보내지 못했습니다. 다른 운영진에게 재발송을 요청해 주세요.'}`)
+        return ''
+      }
       onMail(u.userId, r.invitationEmailSent ? 'sent' : 'failed')
       return `${u.name}의 Google 연결을 해제${r.invitationEmailSent ? '하고 초대 메일을 보냈습니다.' : '했습니다. 초대 메일은 보내지 못했습니다. 이메일 주소를 확인해 주세요.'}`
     })
@@ -324,7 +333,7 @@ const linkText = (isActive: boolean, mail?: MailState) => (!isActive ? '연결 �
 /** 추가한 뒤: 등록한 값 · 메일을 보냈는지 · 보낸 메일 내용 */
 function Added({ values: v, sent }: { values: UserFormValues; sent: boolean }) {
   const [open, setOpen] = useState(false)
-  const mail = invitationMailContent({ name: v.name.trim() })
+  const mail = invitationMailContent()
   return (
     <>
       <Facts
