@@ -4,10 +4,11 @@ import { SITE } from '@/config/site'
 import { CHAPTER, PROJECTS } from '@/content'
 import type { PlaceId } from '@/domain/types'
 import { pageTitle, SITE_TITLE } from '@/hooks/usePageTitle'
-import { projectRoutes, routeFile, routeHtml, routeUrl, type SeoRoute } from '../../scripts/route-html.mjs'
+import { projectRoutes, routeFile, routeHtml, routeUrl, shownRoutes, type SeoRoute } from '../../scripts/route-html.mjs'
 import INDEX from '../../index.html?raw'
 import ROBOTS from '../../public/robots.txt?raw'
 import SITEMAP from '../../public/sitemap.xml?raw'
+import { NEWS_TOP } from './news'
 import seo from './seo.json'
 
 const ROUTES = seo.routes as SeoRoute[]
@@ -22,13 +23,15 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
     expect(routeUrl('https://x.dev/', '/about')).toBe('https://x.dev/about')
   })
 
-  it('다섯 주소: 홈 · 소개 · 아카이브 · 지원하기 · 팀원 찾기', () => {
-    expect(ROUTES.map((r) => r.path)).toEqual(['/', '/about', '/archive', '/recruits', '/teams'])
+  it('다섯 주소: 홈 · 소개 · 아카이브 · 지원하기 · 팀원 찾기. 소식은 게시판 API 를 켠 빌드에만', () => {
+    const paths = (env: Record<string, string>) => shownRoutes(ROUTES, env).map((r) => r.path)
+    expect(paths({})).toEqual(['/', '/about', '/archive', '/recruits', '/teams'])
+    expect(paths({ VITE_TEAMS: 'live' })).toEqual([...paths({}), '/news'])
   })
 
   it('제목은 화면이 탭에 다는 제목(usePageTitle)과 같다', () => {
     for (const r of ROUTES) {
-      const expected = r.path === '/' ? SITE_TITLE : pageTitle(PLACE_BY_ID[r.place as PlaceId].label)
+      const expected = r.path === '/' ? SITE_TITLE : pageTitle(r.path === '/news' ? NEWS_TOP.title : PLACE_BY_ID[r.place as PlaceId].label)
       expect(r.title, r.path).toBe(expected)
     }
   })
@@ -76,9 +79,9 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
 })
 
 describe('사이트맵 · robots · 구조화 데이터', () => {
-  it('sitemap.xml 의 주소는 seo.json 의 주소와 같다', () => {
+  it('sitemap.xml 의 주소는 seo.json 의 주소와 같다 (아직 켜지 않은 주소는 빼고)', () => {
     const locs = [...SITEMAP.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual(ROUTES.map((r) => routeUrl(seo.origin, r.path)))
+    expect(locs).toEqual(shownRoutes(ROUTES, {}).map((r) => routeUrl(seo.origin, r.path)))
   })
 
   it('robots.txt 가 사이트맵을 알린다', () => {

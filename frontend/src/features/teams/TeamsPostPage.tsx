@@ -3,18 +3,18 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { TEAMS_ERRORS, TEAMS_LIST, TEAMS_LOAD, TEAMS_POST, TEAMS_REMOVE, TEAMS_TOP } from '@/content/teams'
 import { Dialog } from '@/features/common/Dialog'
-import { ErrorText } from '@/features/form/fields'
 import { fill } from '@/features/home/homeData'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useToday } from '@/hooks/useToday'
-import { startDownload } from '@/lib/download'
 import { Comments } from './Comments'
 import { ContactArea } from './ContactArea'
+import { Files } from './Files'
+import { PostBody } from './PostBody'
 import { TeamsError, errorText } from './data/repository'
-import { authorLabel, bodyBlocks, dayOf, partsLabel, periodLabel, sizeLabel, timeAgo } from './data/rules'
+import { authorLabel, dayOf, partsLabel, periodLabel, timeAgo } from './data/rules'
 import { teamsKeys, useAdjacent, useRemovePost, useTeamComments, useTeamPost, useTeamsList, useTeamsRepo } from './data/teamsRepo'
-import type { Attachment, PostBrief, TeamPost } from './data/types'
-import { BackLink, DueTag, EndNotice, Icon, LoadState, PostRows, PostTop, type FromList } from './parts'
+import type { PostBrief, TeamPost } from './data/types'
+import { BackLink, DueTag, EndNotice, LoadState, PostRows, PostTop, type FromList } from './parts'
 import s from './teams.module.css'
 
 /**
@@ -82,6 +82,7 @@ function useViewCount(postId: string, ready: boolean) {
 }
 
 function PostView({ post, from, onRemoved }: { post: TeamPost; from: string; onRemoved: (comments: number) => void }) {
+  const repo = useTeamsRepo()
   const remove = useRemovePost()
   const comments = useTeamComments(post.id).data?.length ?? post.commentCount
   const today = useToday()
@@ -139,23 +140,9 @@ function PostView({ post, from, onRemoved }: { post: TeamPost; from: string; onR
         <Fact name={TEAMS_POST.author}>{authorLabel(post.author)}</Fact>
       </dl>
 
-      <div className={s.body}>
-        {bodyBlocks(post.content).map((b, i) =>
-          b.kind === 'ul' ? (
-            <ul key={i} data-gap={b.gap || undefined}>
-              {b.lines.map((line, j) => (
-                <li key={j}>{line}</li>
-              ))}
-            </ul>
-          ) : (
-            <p key={i} data-gap={b.gap || undefined}>
-              {b.lines.join('\n')}
-            </p>
-          ),
-        )}
-      </div>
+      <PostBody content={post.content} />
 
-      {post.attachments.length > 0 && <Files files={post.attachments} />}
+      {post.attachments.length > 0 && <Files files={post.attachments} urlOf={(file) => repo.fileUrl(file)} />}
 
       <ContactArea post={post} from={from} today={today} />
       <Comments post={post} now={now} />
@@ -180,43 +167,6 @@ function Fact({ name, children }: { name: string; children: string }) {
       <dt>{name}</dt>
       <dd>{children}</dd>
     </div>
-  )
-}
-
-/** 첨부파일. 받을 주소는 누를 때 저장소에 묻는다 (서버 주소는 5분만 쓸 수 있다) */
-function Files({ files }: { files: readonly Attachment[] }) {
-  const repo = useTeamsRepo()
-  const [failed, setFailed] = useState('')
-  const [busy, setBusy] = useState(false)
-  const download = async (file: Attachment) => {
-    if (busy) return
-    setBusy(true)
-    setFailed('')
-    try {
-      startDownload(await repo.fileUrl(file), file.name)
-    } catch (e) {
-      setFailed(errorText(e, fill(TEAMS_ERRORS.downloadFailed, { file: file.name })))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <section className={s.files} aria-labelledby="files-title">
-      <h2 id="files-title">{TEAMS_POST.files}</h2>
-      <ul className={s.fileList}>
-        {files.map((f) => (
-          <li key={f.id}>
-            <Icon name="doc" size={22} />
-            <b>{f.name}</b>
-            <span>{sizeLabel(f.size)}</span>
-            <button type="button" className="btn-plain" aria-label={`${f.name} ${TEAMS_POST.download}`} aria-disabled={busy || undefined} onClick={() => void download(f)}>
-              {TEAMS_POST.download}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p role="alert">{failed && <ErrorText>{failed}</ErrorText>}</p>
-    </section>
   )
 }
 

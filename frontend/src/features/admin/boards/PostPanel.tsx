@@ -8,7 +8,7 @@ import type { FileRef } from '../data/common/types'
 import { useAdminRepos } from '../data/useAdminData'
 import { adminPath } from '../screens'
 import { Button, ButtonLink, Dialog, Facts, FileList, StatusBadge, formatDateTime, formatDaySpan, formatNumber, useToast } from '../ui'
-import { ADMIN_SAMPLE } from '../sample'
+import { ADMIN_BOARDS_LIVE, ADMIN_SAMPLE } from '../sample'
 import { POST_NOUN, authorText } from './display'
 import { useAction } from './useAction'
 import s from './boards.module.css'
@@ -86,6 +86,7 @@ export function PostPanel({ post, onClose, onDelete, deleting }: { post: PostRow
           [teams ? '작성일' : '게시일', formatDateTime(p.createdAt)],
           p.edited && ['마지막 수정', `${formatDateTime(p.edited.at)}, ${p.edited.name}`],
           (teams || ADMIN_SAMPLE) && ['조회, 댓글', `조회 ${formatNumber(p.views)}, 댓글 ${formatNumber(p.commentCount)}`],
+          !teams && !ADMIN_SAMPLE && ADMIN_BOARDS_LIVE && ['조회', `${formatNumber(p.views)}회`],
         ]}
       />
       {/* 내용은 초점을 받는다: 길어서 판이 스크롤될 때 키보드로도 넘겨 읽게 */}

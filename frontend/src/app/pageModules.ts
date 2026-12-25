@@ -33,6 +33,8 @@ export const NOT_FOUND_PAGE = pageModule(() => import('@/features/pages/NotFound
 export const APPLY_PAGE = pageModule(() => import('@/features/apply'))
 /** 팀원 찾기: 목록 · 글 · 쓰기 한 덩어리 */
 export const TEAMS_PAGE = pageModule(() => import('@/features/teams'))
+/** 소식: 목록 · 글 한 덩어리 */
+export const NEWS_PAGE = pageModule(() => import('@/features/news'))
 /** 검색 (/search) */
 export const SEARCH_PAGE = pageModule(() => import('@/features/search'))
 /** 개인정보 처리방침 (/privacy, P-COM-008) */

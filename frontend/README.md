@@ -36,6 +36,8 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/teams` | 팀원 찾기 목록: 분류 칩, 검색(치는 대로), 모집 중만 보기, 파트, 정렬 → '마감 임박'과 '최신 글' → 쪽 번호. 고른 것은 모두 주소에 남아 뒤로 오면 그대로다. `VITE_TEAMS=live` 를 켜기 전에는 예시 글이고(탭 메모리, 새로고침하면 처음으로), 화면마다 '예시 화면입니다'가 붙는다(`teams/data/teamsRepo.ts` 의 `TEAMS_SAMPLE`) |
 | `/teams/<id>` | 모집 글: 모집 조건, 본문, 첨부, 할 일 하나(남의 글은 연락하기, 내 글은 모집 마감하기 · 다시 모집하기), 댓글, 이전 · 다음 글, 모집 중인 다른 글. 수정 · 삭제 · 마감은 로그인한 작성자에게만 보인다 (F-AUTH-002) |
 | `/teams/write` · `/teams/<id>/edit` | 모집 글 쓰기 · 수정. 로그인한 회원만(로그인 전에 오면 로그인했다가 돌아옴, F-BRD-003). 길이는 제목 100자 · 내용 1,000자 · 댓글 160자로, API 명세의 바이트 제한(300 · 3000 · 500)을 늘 지키는 값이다. 첨부 2개. 쓰다가 나가면 한 번 묻는다. 문구는 `content/teams.ts` |
+| `/news` | 소식: 가장 가까운 일정 하나 → 분류 칩(`?cat=`) → 공지, 다가오는 세션과 행사, 다른 소식, 지난 세션과 행사(달마다). 운영진이 관리자 페이지에서 쓴 글이다. 묶는 규칙은 `news/data/rules.ts`, 문구는 `content/news.ts`. 예시 글이 없어 `VITE_TEAMS=live` 를 켠 빌드에만 있다(그 전에는 404 이고 꼬리말, 검색, 404 목록에도 나오지 않는다. `config/site.ts` 의 `NEWS_LIVE`) |
+| `/news/<id>` | 소식 글: 분류, 제목, 게시일, 일시, 본문(https:// 주소는 링크), 첨부, 다음 소식과 이전 소식. 조각은 팀원 찾기와 같이 쓴다(`teams/PostBody` · `Files` · `parts`) |
 | `/search?q=…` | 검색: 추천 검색어와 바로 가기, 종류별 결과(페이지, 프로젝트, 세미나, 행사, 자주 묻는 질문). 머리말 돋보기나 `⌘K` / `Ctrl+K` 로 온다. 문구와 추천 검색어는 `content/search.ts`, 같은 뜻 낱말은 `services/search/synonyms.ts` |
 | `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아간다. 상황에 따라 제목과 안내가 바뀐다(`auth/session.ts` 의 `loginView`): 1시간이 지남, 연결 안 된 계정, 비활성화된 계정, 새 탭에서 로그인함, 앱 안 브라우저. 문구는 `content/login.ts`. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼. 개발 화면에서는 왼쪽 아래 '개발' 상자로 상황을 바꿔 본다 |
 | `/invite#invitationToken=…` | 초대 링크로 Google 계정 연결 (P-COM-006 · 007, F-AUTH-003): 초대 메일의 링크로만 들어온다. 링크 확인(API-AUTH-004) → 이름과 가려진 학번 → Google 계정 고르기 → 연결하고 로그인(API-AUTH-005). 토큰은 메모리에만 두고 주소창에서 바로 지운다(앱 안 브라우저 제외). 두 API 는 백엔드가 만드는 중이고, 예시 로그인에서는 `/invite#invitationToken=example` 로 볼 수 있다. 문구는 `content/invite.ts`, 상황 계산은 `auth/invite.ts` |
@@ -70,6 +72,7 @@ src/
     form/        입력 화면이 같이 쓰는 조각 (입력칸 · 선택지 · 고르는 칸 · 나가기 전 확인): 지원서, 모집 글 쓰기
     search/      검색 화면
     teams/       팀원 찾기 (목록 · 글 · 글쓰기)
+    news/        소식 (목록 · 글)
     auth/        로그인 화면 · 로그인 상태 · 알림
     apply/       지원서 (세 단계 · 제출 완료)
     admin/       관리자 화면 (docs/ADMIN.md)
@@ -99,7 +102,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
 | 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. 켜면 홈 · 지원 안내의 모집 상태도 서버의 현재 모집(API-RCT-001)을 따르고 `recruiting.json` 의 날짜 · `applyUrl` 은 쓰지 않음 |
-| 팀원 찾기를 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007 · 008 이 배포된 뒤에. 켜면 '예시 화면' 안내가 사라진다. 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 글쓰기는 Google 로그인 필요 |
+| 팀원 찾기와 소식을 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007 · 008 이 배포된 뒤에. 켜면 '예시 화면' 안내가 사라진다. 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 글쓰기는 Google 로그인 필요 |
 | 관리자 게시판 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_BOARDS=live` (팀원 찾기 · 소식과 대시보드의 최근 글 · 댓글). 백엔드에 API-BRD-011~017 이 배포된 뒤에 `VITE_TEAMS=live` 와 함께 ([ADMIN.md](docs/ADMIN.md) 3절). 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 운영진 Google 로그인 필요 |
 | 실제 게시판에 첨부파일을 켤 때 | 환경변수 `VITE_BOARD_FILES=live`. 백엔드에 API-BRD-009 · 010 이 배포되고 버킷이 준비된 뒤에 (`backend/docs/brd-data-model.md` 6절) |
 | 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |

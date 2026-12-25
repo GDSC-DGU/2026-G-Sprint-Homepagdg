@@ -3,6 +3,7 @@
  * {n} = 결과 수, {q} = 검색어, {kind} = 묶음 이름.
  * 문구 규칙은 content.test.ts 가 잡는다 (docs/CONTENT.md 1장).
  */
+import { NEWS_LIVE } from '@/config/site'
 
 export const SEARCH = {
   title: '검색',
@@ -35,11 +36,15 @@ export interface SearchPage {
   quick?: boolean
 }
 
-export const SEARCH_PAGES: readonly SearchPage[] = [
+const PAGES: readonly SearchPage[] = [
   { id: 'page-about', title: '소개', summary: '동아리 소개와 4기 일정', keywords: '동아리 커뮤니티 일정 행사 기록 연혁 멤버', to: '/about', quick: true },
   { id: 'page-archive', title: '아카이브', summary: '지난 프로젝트와 세미나 발표', keywords: '프로젝트 세미나 발표 자료', to: '/archive', quick: true },
   { id: 'page-recruits', title: '지원하기', summary: '지원 대상, 활동 내용, 자주 묻는 질문', keywords: '모집 지원 지원서 5기 자격 질문 faq 파트 리크루팅', to: '/recruits', quick: true },
   { id: 'page-teams', title: '팀원 찾기', summary: '프로젝트와 스터디 팀원 모집 글', keywords: '스터디 공모전 프로젝트 팀 모집 게시판', to: '/teams', quick: true },
+  { id: 'page-news', title: '소식', summary: '공지와 세션, 행사 소식', keywords: '공지 안내 세션 행사 정보', to: '/news', quick: true },
   { id: 'page-login', title: '로그인', summary: '멤버 로그인', keywords: '로그인 계정 회원', to: '/login' },
   { id: 'page-privacy', title: '개인정보 처리방침', summary: '개인정보 수집, 이용, 보관 안내', keywords: '개인정보 privacy', to: '/privacy' },
 ]
+
+/** 없는 페이지로 보내지 않게, 소식은 게시판 API 를 켰을 때만 싣는다 */
+export const SEARCH_PAGES: readonly SearchPage[] = PAGES.filter((p) => p.id !== 'page-news' || NEWS_LIVE)

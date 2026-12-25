@@ -158,7 +158,7 @@ export function PostsSection({ board }: { board: BoardId }) {
     : [
         { key: 'title', header: '제목', rowHeader: true, cell: title },
         ...(compact ? [] : [categoryColumn]),
-        // 공개 사이트에는 소식 글 화면이 없어 조회수 대신 일정(세션 · 행사 기간)을 보여 준다
+        // 소식은 조회수보다 언제 열리는지가 중요해 일정(세션 · 행사 기간)을 보여 준다
         { key: 'period', header: '일정', width: '148px', nowrap: true, cell: (p) => <span className={s.soft}>{p.startDate ? formatPeriod(p.startDate, p.endDate) : '-'}</span> },
         ...(compact ? [] : [{ key: 'createdAt', header: '게시일', width: '114px', nowrap: true, cell: (p: PostRow) => <span className={s.soft}>{formatDate(p.createdAt)}</span> }]),
         {
