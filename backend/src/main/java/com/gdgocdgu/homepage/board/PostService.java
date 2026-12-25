@@ -16,7 +16,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PostService {
 
-    static final int PAGE_SIZE = 10;
+    static final int DEFAULT_SIZE = 10;
+    static final int MAX_SIZE = 100;
     static final int PINNED_MAX = 3;
 
     private static final Logger log = LoggerFactory.getLogger(PostService.class);
@@ -35,10 +36,12 @@ public class PostService {
         this.clock = clock;
     }
 
-    /** API-BRD-001. page는 0부터, 한 페이지 10개. 마지막 페이지를 넘으면 빈 content. */
+    /** API-BRD-001. page는 0부터, 한 페이지는 size개(기본 10, 최대 100). 마지막 페이지를 넘으면 빈 content. */
     public PostPageResponse list(PostQuery query) {
         int page = query.page() == null ? 0 : query.page();
-        if (page < 0 || (query.category() != null && !query.category().belongsTo(query.board()))) {
+        int size = query.size() == null ? DEFAULT_SIZE : query.size();
+        if (page < 0 || size < 1 || size > MAX_SIZE
+                || (query.category() != null && !query.category().belongsTo(query.board()))) {
             throw PostContent.invalid();
         }
         LocalDate today = LocalDate.now(clock);
@@ -53,7 +56,7 @@ public class PostService {
                 .sorted(order(query.sort(), today))
                 .toList();
         long recruiting = all.stream().filter(post -> post.recruitStatus(today) == RecruitStatus.RECRUITING).count();
-        return PostPageResponse.of(pinned, matched, page, PAGE_SIZE, all.size(), recruiting, today);
+        return PostPageResponse.of(pinned, matched, page, size, all.size(), recruiting, today);
     }
 
     /** 소식의 전체 탭에서만 최신 공지 3개까지 위에 고정한다. 고정한 글은 아래 목록에서 뺀다. */

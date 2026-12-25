@@ -53,6 +53,11 @@ class PostServiceTest {
         assertThat(second.totalPages()).isEqualTo(2);
         assertThat(second.counts()).isEqualTo(new PostPageResponse.Counts(13, 12));
         assertThat(service(repository).list(query().page(9).build()).content()).isEmpty();
+
+        PostPageResponse all = service(repository).list(query().size(100).build());
+        assertThat(all.content()).hasSize(13);
+        assertThat(all.size()).isEqualTo(100);
+        assertThat(all.totalPages()).isEqualTo(1);
     }
 
     @Test
@@ -106,7 +111,7 @@ class PostServiceTest {
         repository.create(community("post_info", 9, PostCategory.INFO));
         PostService service = service(repository);
 
-        PostPageResponse all = service.list(new PostQuery(Board.COMMUNITY, null, null, null, "", null, null));
+        PostPageResponse all = service.list(new PostQuery(Board.COMMUNITY, null, null, null, "", null, null, null));
         assertThat(all.pinned()).extracting(PostSummaryResponse::postId)
                 .containsExactly("post_notice4", "post_notice3", "post_notice2");
         assertThat(ids(all)).containsExactly("post_info", "post_notice1");
@@ -114,17 +119,19 @@ class PostServiceTest {
         assertThat(all.counts()).isEqualTo(new PostPageResponse.Counts(5, 0));
 
         PostPageResponse notices =
-                service.list(new PostQuery(Board.COMMUNITY, PostCategory.NOTICE, null, null, null, null, null));
+                service.list(new PostQuery(Board.COMMUNITY, PostCategory.NOTICE, null, null, null, null, null, null));
         assertThat(notices.pinned()).isEmpty();
         assertThat(notices.content()).hasSize(4);
     }
 
     @Test
-    void 다른_게시판의_분류나_음수_페이지는_400이다() {
+    void 다른_게시판의_분류나_범위를_벗어난_쪽과_개수는_400이다() {
         PostService service = service(new InMemoryPostRepository());
 
         assertCode(CommonErrorCode.VALIDATION_FAILED, () -> service.list(query().category(PostCategory.NOTICE).build()));
         assertCode(CommonErrorCode.VALIDATION_FAILED, () -> service.list(query().page(-1).build()));
+        assertCode(CommonErrorCode.VALIDATION_FAILED, () -> service.list(query().size(0).build()));
+        assertCode(CommonErrorCode.VALIDATION_FAILED, () -> service.list(query().size(101).build()));
     }
 
     // ── 조회 ──
@@ -373,6 +380,7 @@ class PostServiceTest {
         private String keyword;
         private PostSort sort;
         private Integer page;
+        private Integer size;
 
         QueryBuilder category(PostCategory value) {
             category = value;
@@ -399,13 +407,18 @@ class PostServiceTest {
             return this;
         }
 
+        QueryBuilder size(int value) {
+            size = value;
+            return this;
+        }
+
         QueryBuilder page(int value) {
             page = value;
             return this;
         }
 
         PostQuery build() {
-            return new PostQuery(Board.TEAMS, category, status, part, keyword, sort, page);
+            return new PostQuery(Board.TEAMS, category, status, part, keyword, sort, page, size);
         }
     }
 
