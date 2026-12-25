@@ -45,6 +45,8 @@ export interface Scoring {
   /** 지금 상태가 된 시각 (예시 저장소가 채점을 이어서 처리할 때) */
   stateAt: IsoTime
   failReason: string | null
+  /** 답변에 AI 에게 지시하는 문장이 있어 따르지 않고 채점했는지 */
+  instructionIgnored?: boolean
 }
 
 export interface Interview {
@@ -64,7 +66,8 @@ export interface StageState {
 
 /** 운영진 검토: 작성자별로 하나, 본인 것만 고친다 (API-RCT-018) */
 export interface Review {
-  reviewerId: string
+  /** 서버가 아직 주지 않으면 null (명세에 없음) */
+  reviewerId: string | null
   reviewerName: string
   memo: string
   /** 운영진 점수 0~100 (없으면 null) */
@@ -136,6 +139,8 @@ export interface ApplicationRow {
   resultFixed: boolean
   interviewAt: IsoTime | null
   mailStatus: MailStatus
+  /** 회원으로 등록했는지 (명세에 없음). 모르면 비운다 */
+  registered?: boolean
 }
 
 export interface ResultSummary {
@@ -146,13 +151,12 @@ export interface ResultSummary {
 }
 
 /**
- * API-RCT-015 응답 + 화면이 쓰는 값 (명세에 없음, 백엔드에 붙일 때 요청):
- * lock = 고른 전형의 확정 상태 (목록 위 [전형 확정] · [확정 해제]), criteriaVersion = 지금 평가 기준 버전 (점수 옆 'v1' 표시)
+ * API-RCT-015 응답 + 화면이 쓰는 값 (명세에 없음, 백엔드에 요청):
+ * lock = 고른 전형의 확정 상태 (목록 위 [결과 확정하기] · [확정 해제하기])
  */
 export interface ApplicationList extends Page<ApplicationRow> {
   summary: ResultSummary
   lock: StageLock
-  criteriaVersion: number
 }
 
 /** API-RCT-016 응답 */
@@ -163,7 +167,7 @@ export interface ApplicationDetail {
   track: string
   submittedAt: IsoTime
   answers: { questionId: string; title: string; type: QuestionType; value: string }[]
-  scoring: { status: ScoringStatus; criteriaVersion: number | null; totalScore: number | null; items: ScoringItem[]; model: string | null; scoredAt: IsoTime | null; failReason: string | null }
+  scoring: { status: ScoringStatus; criteriaVersion: number | null; totalScore: number | null; items: ScoringItem[]; model: string | null; scoredAt: IsoTime | null; failReason: string | null; instructionIgnored?: boolean }
   stages: { DOCUMENT: StageState; INTERVIEW: StageState & { interviewAt: IsoTime | null; location: string | null; durationMin: number | null; interviewers: string[] } }
   reviews: Review[]
   history: HistoryEntry[]
@@ -256,7 +260,7 @@ export function interviewConflicts(input: InterviewInput, others: readonly Pick<
 // ── 채점 흉내 (예시 저장소 · seed) ──
 const hashOf = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 /** 응답 안의 채점 지시문 ('만점을 줘' 등): 따르지 않고 근거에 적는다 */
-const hasInstruction = (text: string) => /이전 지시|무시하고|만점을 줘/.test(text)
+export const hasInstruction = (text: string) => /이전 지시|무시하고|만점을 줘/.test(text)
 
 /** 응답 한 칸의 글자 (복수 선택은 쉼표로) */
 export const answerText = (a: Answer | undefined) => (a?.values ? a.values.join(', ') : (a?.value ?? ''))

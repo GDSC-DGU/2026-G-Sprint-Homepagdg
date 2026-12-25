@@ -1,20 +1,22 @@
 import { AdminRepoError, notReady } from '../common/errors'
 import { createAdminCall, seg, type AdminHttpOptions } from '../common/http'
+import { applicationsNotReady, createHttpApplicationMethods } from './httpApplications'
 import type { RecruitRepository } from './repository'
-import type { ScoringStatus } from './applications'
 import { normalizeQuestions, type FormStatus, type Recruitment, type RecruitmentStatus, type RoundCriteria, type RoundCriteriaItem, type RoundForm, type RoundQuestion } from './rounds'
 import type { ApplyState } from '@/features/apply/data/types'
 
 /**
  * 모집 관리 저장소의 실제 서버 구현 (VITE_ADMIN_RECRUIT=live). 명세: docs/api/openapi.yaml.
- * 서버에 있는 API 만 부른다: 회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013 · 재채점 014.
- * 아직 서버에 없는 API(015~034: 지원서 · 결과 · 메일 · 합격자 등록)는 NOT_READY 로 알린다.
+ * 회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013. 지원자 심사(014~021 · 027 · 032 · 033)는 httpApplications.ts 이고, 그 API 가 배포된 뒤 따로 켠다 (applicants).
+ * 결과 메일(022~026 · 034)은 아직 연결하지 않아 NOT_READY 로 알린다.
  * 부르는 방법(주소 · 로그인 · 실패 알리기)은 common/http.ts.
  * 서버 응답에 없는 화면용 값은 여기서 채운다 (아래 to… 함수 주석).
  */
 export interface HttpRecruitOptions extends AdminHttpOptions {
   /** 저장 · 변경이 성공한 뒤 (화면이 목록 · 폼을 다시 받게) */
   onChange?: () => void
+  /** 지원자 심사도 실제 서버로 (VITE_ADMIN_APPLICANTS=live). 끄면 NOT_READY 라 화면은 '준비하고 있습니다'로 보인다 */
+  applicants?: boolean
 }
 
 /** API-RCT-006 목록 한 줄 · 008 응답. 006 에는 tracks · noticeMarkdown 이 없고, 008 에는 applicationCount 가 없다 */
@@ -46,7 +48,7 @@ export const EMPTY_ROUND_FORM: RoundForm = { version: 0, status: 'DRAFT', publis
 /** 아직 저장하지 않은 평가 기준 */
 export const EMPTY_ROUND_CRITERIA: RoundCriteria = { version: 0, items: [], updated: null }
 
-export function createHttpRecruitRepository({ onChange, ...options }: HttpRecruitOptions): RecruitRepository {
+export function createHttpRecruitRepository({ onChange, applicants = false, ...options }: HttpRecruitOptions): RecruitRepository {
   const call = createAdminCall(options)
   /** 저장 · 변경: 성공하면 onChange */
   const change = async <T>(run: Promise<T>): Promise<T> => {
@@ -76,6 +78,8 @@ export function createHttpRecruitRepository({ onChange, ...options }: HttpRecrui
     return r
   }
 
+  const getRoundCriteria: RecruitRepository['getRoundCriteria'] = (rid) => orEmpty(call<{ version: number; items: RoundCriteriaItem[] }>('GET', `/recruitments/${seg(rid)}/criteria`).then(toRoundCriteria), EMPTY_ROUND_CRITERIA)
+
   return {
     // ── 모집 회차 (006~008) ──
     listRecruitments: async () => {
@@ -91,7 +95,7 @@ export function createHttpRecruitRepository({ onChange, ...options }: HttpRecrui
     publishRoundForm: (rid, version) => change(call<{ publishedVersion: number }>('POST', `/recruitments/${seg(rid)}/form/publish`, { version })),
 
     // ── 평가 기준 (012 · 013) ──
-    getRoundCriteria: (rid) => orEmpty(call<{ version: number; items: RoundCriteriaItem[] }>('GET', `/recruitments/${seg(rid)}/criteria`).then(toRoundCriteria), EMPTY_ROUND_CRITERIA),
+    getRoundCriteria,
     saveRoundCriteria: (rid, items) =>
       change(
         call<{ version: number; needsRescore: number | null }>('PUT', `/recruitments/${seg(rid)}/criteria`, { items }).then((r) => ({
@@ -101,18 +105,10 @@ export function createHttpRecruitRepository({ onChange, ...options }: HttpRecrui
         })),
       ),
 
-    // ── 지원서 (014만 서버에 있음) ──
-    rescoreApplication: (aid) => change(call<{ aid: string; scoringStatus: ScoringStatus; criteriaVersion: number }>('POST', `/applications/${seg(aid)}/rescore`)),
-    listApplications: async () => notReady('API-RCT-015'),
-    getApplication: async () => notReady('API-RCT-016'),
-    deleteApplication: async () => notReady('API-RCT-033'),
-    saveReview: async () => notReady('API-RCT-018'),
-    changeResults: async () => notReady('API-RCT-019'),
-    setStageLock: async () => notReady('API-RCT-020'),
-    setInterview: async () => notReady('API-RCT-021'),
-    updateApplicantEmail: async () => notReady('API-RCT-032'),
+    // ── 지원자 심사 (014~021 · 027 · 032 · 033) ──
+    ...(applicants ? createHttpApplicationMethods(call, { change, criteriaVersion: async (rid) => (await getRoundCriteria(rid)).version }) : applicationsNotReady),
 
-    // ── 결과 메일 · 합격자 등록 (서버에 아직 없음) ──
+    // ── 결과 메일 (아직 연결하지 않음) ──
     listMailTemplates: async () => notReady('API-RCT-022'),
     saveMailTemplate: async () => notReady('API-RCT-023'),
     sendMailTemplateTest: async () => notReady('API-RCT-034'),
@@ -120,7 +116,6 @@ export function createHttpRecruitRepository({ onChange, ...options }: HttpRecrui
     sendResultMails: async () => notReady('API-RCT-024'),
     getMailJob: async () => notReady('API-RCT-025'),
     resendMailJob: async () => notReady('API-RCT-026'),
-    registerMembers: async () => notReady('API-RCT-027'),
   }
 }
 

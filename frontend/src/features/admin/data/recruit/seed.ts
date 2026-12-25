@@ -8,7 +8,7 @@ import { MAIL_FAILURE, type MailError, type MailTemplateKey, type ResultMailTemp
 import type { RecruitState } from './types'
 
 /** seed 모양을 바꾸면 1 올린다 (5: 모집 회차 rounds, 6: 새 명세 지원서 applications, 8: 결과 메일, 9: 예전 명세(ARC) 칸 지움) */
-export const RECRUIT_SEED_VERSION = 11
+export const RECRUIT_SEED_VERSION = 12
 
 /** 평가 가이드 끝의 예시 표시 (예시 화면에서만) */
 const SAMPLE_GUIDE_MARK = ' (예시 기준)'
@@ -218,7 +218,7 @@ function applicationsSeed(rounds: readonly RoundRecord[]): Application[] {
           stateAt: submittedAt,
           failReason: plan.scoreFailed === 'timeout' ? 'AI가 시간 안에 응답하지 않았습니다.' : 'AI의 응답을 읽지 못했습니다.',
         }
-      : { status: 'DONE', criteriaVersion: round.criteria.version, totalScore: totalOf(items), items, model: SCORING_MODEL, scoredAt, stateAt: scoredAt, failReason: null }
+      : { status: 'DONE', criteriaVersion: round.criteria.version, totalScore: totalOf(items), items, model: SCORING_MODEL, scoredAt, stateAt: scoredAt, failReason: null, instructionIgnored: no === INJECTION_NO }
     const interview =
       plan.slot && plan.doc === 'PASS'
         ? { startAt: kst(interviewDay(plan.slot[0]), plan.slot[1]), durationMin: 30, location: '신공학관 회의실 (예시)', interviewers: plan.slot[2].map((w) => (w === 'B' ? B.id : C.id)) }

@@ -163,11 +163,30 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 
 **지금 붙인 구역: 모집** (`VITE_ADMIN_RECRUIT=live`, 2026-12-22)
 
-- `data/recruit/httpRepository.ts`: 서버에 있는 API 만 부릅니다 (회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013 · 재채점 014). 나머지(지원서 · 결과 메일 · 합격자 등록)는 `NOT_READY`.
+- `data/recruit/httpRepository.ts`: 서버에 있는 API 만 부릅니다 (회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013). 지원자는 아래처럼 따로 켜고, 결과 메일(022~026 · 034)은 `NOT_READY`.
 - 인증은 쿠키가 아니라 공개 사이트 로그인의 access token(`Authorization: Bearer`, `useAuth().getAccessToken`)입니다. 운영진으로 Google 로그인해야 합니다.
 - `AdminDataProvider` 가 예시 저장소 묶음에서 `recruit` 만 바꿔 끼웁니다. 저장 · 변경이 성공하면 저장소가 `adminKeys.section('recruit')` 쿼리를 다시 부릅니다 (위 3번을 화면마다 하지 않게).
 - 서버 응답에 없는 화면용 값은 저장소가 채웁니다: 009 · 012 의 404(아직 저장 전) → 빈 폼 · 빈 기준(version 0), 회차의 `closedManually` 는 `applyState`, `created` · `updated` 는 null. 006 목록에는 `tracks` · `noticeMarkdown` 이 없어 008 로 받은 값을 쓰고, 없으면 빈 값입니다 (서버에 006 응답 추가 요청 필요). 그동안 회차 수정 창은 비어 보이는 이유를 알리고, 건드리지 않은 파트 · 안내문은 보내지 않습니다 (`roundDetailsHidden`).
 - 왼쪽 메뉴의 예시 안내는 '모집 회차, 지원서 질문, 평가 기준만 실제 서버에 저장됩니다'로 바뀝니다 (`SampleData`, 켠 구역은 `sample.ts` 의 `LIVE_PARTS`): 예시인 줄 알고 실제 모집을 바꾸지 않게.
+
+**미리 만들어 둔 구역: 지원자** (`VITE_ADMIN_APPLICANTS=live`, 2026-12-25. 백엔드에 RCT-015 · 016 · 018~021 · 027 · 032 · 033 이 배포되면 켭니다)
+
+- `data/recruit/httpApplications.ts`: 목록 · 상세 · 재채점 · 의견 · 결과 · 확정 · 면접 일정 · 이메일 · 삭제 · 합격자 등록. 모집 저장소가 섞어 씁니다.
+- 회차는 모집에서, 면접관과 '내 의견'은 사용자에서 오므로 `VITE_ADMIN_RECRUIT` · `VITE_ADMIN_USERS` 도 켜야 켜집니다 (`ADMIN_APPLICANTS_LIVE`). 끄면 지원자 화면은 '준비하고 있습니다'로 보입니다.
+- 화면에 필요한데 명세의 응답에 없는 값입니다. 백엔드에 요청합니다. 대부분 `backend/docs/rct-data-model.md` 에 이미 저장하기로 한 값입니다.
+
+| API | 값 | 없으면 |
+|---|---|---|
+| 016 | `rid` | 상세를 열 수 없음 (꼭 필요) |
+| 015 | `lock` `{ locked, lockedAt, lockedBy }` (고른 전형, 020 응답과 같은 모양) | 확정했는지 몰라 확정 전으로 보임 |
+| 016 | `locks` `{ DOCUMENT, INTERVIEW }` (같은 모양) | 위와 같음. 바꾸려 하면 서버의 409 로 막힘 |
+| 015 · 016 | `registered` (회원으로 등록했는지) | 늘 등록 전으로 보임. 다시 등록해도 안전함 (027) |
+| 016 | `reviews[].reviewerId` | 내 의견을 이름으로 찾음 |
+| 016 | `stages.INTERVIEW` 의 `mailStatus` · `durationMin` · `interviewers`(userId) | 면접관과 소요 시간이 빈 채로 보임 |
+| 016 | `scoring.error` · `scoring.instructionIgnored` | 채점 실패 사유와 'AI에게 점수를 요구하는 문장' 안내가 안 보임 |
+
+- 015 의 `stage` 는 '그 전형의 결과로 본 목록'으로 씁니다. `DOCUMENT` 는 합격한 사람까지 지원자 모두, `INTERVIEW` 는 서류 합격자만입니다. `summary` 도 그 전형의 수입니다 (명세 예시와 같음).
+- 결과 메일을 연결하기 전에는 심사를 끝까지 마칠 수 없습니다. 서류 결과 메일을 보내야 면접 결과를 확정할 수 있습니다.
 
 **미리 만들어 둔 구역: 게시판** (`VITE_ADMIN_BOARDS=live`, 2026-12-25. 백엔드에 BRD-011~017 이 배포되면 공개 `VITE_TEAMS=live` 와 함께 켭니다)
 

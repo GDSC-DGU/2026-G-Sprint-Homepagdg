@@ -157,9 +157,10 @@ function StageView({ round, now, refresh, stage, doc, interview }: RoundView & {
   const [open, setOpen] = useState<Open>(null)
 
   // ── 순서와 다음 할 일 ──
+  const finals = interview.rows.filter((r) => r.result === 'PASS')
   const members = useQuery({
-    queryKey: adminKeys.section('recruit', 'membersRegistered', rid),
-    queryFn: () => membersRegistered(repos.recruit, rid),
+    queryKey: adminKeys.section('recruit', 'membersRegistered', rid, finals.map((r) => r.registered)),
+    queryFn: () => membersRegistered(repos.recruit, rid, finals),
     enabled: !isDoc && interview.locked && interview.summary.pass > 0,
     retry: false,
   })
@@ -508,7 +509,7 @@ function StageView({ round, now, refresh, stage, doc, interview }: RoundView & {
           }
         />
       )}
-      {open?.kind === 'register' && <RegisterDialog rid={rid} cohort={round.cohort} people={interview.rows.filter((r) => r.result === 'PASS')} onClose={() => setOpen(null)} onMail={() => setOpen({ kind: 'mail' })} onSaved={() => Promise.all([refresh(), members.refetch()])} />}
+      {open?.kind === 'register' && <RegisterDialog rid={rid} cohort={round.cohort} people={finals} onClose={() => setOpen(null)} onMail={() => setOpen({ kind: 'mail' })} onSaved={() => Promise.all([refresh(), members.refetch()])} />}
       {open?.kind === 'unlock' && (
         <ReasonDialog
           title={`${name} 결과 확정을 해제할까요?`}

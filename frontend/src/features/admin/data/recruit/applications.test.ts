@@ -66,7 +66,7 @@ describe('지원서 예시 저장소', () => {
   it('예시 화면: 4기 회차에 예시 지원자 25명, 기본 제출일 최신순 10명, 학번은 가림', async () => {
     const { recruit } = await signedIn()
     const list = await recruit.listApplications('rct_4', {})
-    expect(list).toMatchObject({ total: 25, pageSize: 10, criteriaVersion: 1, lock: { locked: true, lockedBy: '운영진A' } })
+    expect(list).toMatchObject({ total: 25, pageSize: 10, lock: { locked: true, lockedBy: '운영진A' } })
     expect(list.items[0].name).toMatch(/^예시 지원자 \d\d$/)
     expect(list.items[0].maskedStudentId).toMatch(/\*/)
     const times = list.items.map((r) => r.submittedAt)
