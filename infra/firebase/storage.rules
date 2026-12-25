@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// 브라우저가 Cloud Storage에 직접 접근하지 않습니다. 파일은 backend(서비스 계정)만 읽고 씁니다.
+// 내려받기는 backend가 발급한 서명 URL로 하며, 이 규칙을 거치지 않습니다.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -28,7 +28,9 @@ class PostServiceTest {
     private static final AuthenticatedMember OTHER = new AuthenticatedMember("usr_b", "예시 회원", "GENERAL");
 
     private static PostService service(PostRepository repository) {
-        return new PostService(repository, Clock.fixed(NOW, KstTime.ZONE));
+        Clock clock = Clock.fixed(NOW, KstTime.ZONE);
+        InMemoryPostFiles files = new InMemoryPostFiles();
+        return new PostService(repository, new PostFileService(files, files, clock), clock);
     }
 
     // ── 목록 ──
@@ -188,7 +190,7 @@ class PostServiceTest {
         String postId = service.create(request().board(Board.COMMUNITY).category(PostCategory.INFO)
                 .parts(TeamPart.AI).headcount(3).build(), WRITER).postId();
         assertThat(repository.posts.get(postId).content())
-                .isEqualTo(new PostContent(PostCategory.INFO, "제목", "내용", null, null, List.of(), null, null));
+                .isEqualTo(new PostContent(PostCategory.INFO, "제목", "내용", null, null, List.of(), null, null, List.of()));
 
         assertCode(BoardErrorCode.ADMIN_ONLY_CATEGORY, () -> service.create(
                 request().board(Board.COMMUNITY).category(PostCategory.NOTICE).build(), WRITER));
@@ -217,7 +219,7 @@ class PostServiceTest {
             assertCode(CommonErrorCode.VALIDATION_FAILED, () -> service.create(wrong.build(), WRITER));
         }
         assertCode(BoardErrorCode.INVALID_ATTACHMENT,
-                () -> service.create(request().attachments("file_1").build(), WRITER));
+                () -> service.create(request().attachments("file_1", "file_2", "file_3").build(), WRITER));
     }
 
     @ParameterizedTest
@@ -286,7 +288,7 @@ class PostServiceTest {
     }
 
     private static Post community(String id, int hour, PostCategory category) {
-        return new Post(id, Board.COMMUNITY, new PostContent(category, "제목", "내용", null, null, null, null, null),
+        return new Post(id, Board.COMMUNITY, new PostContent(category, "제목", "내용", null, null, null, null, null, null),
                 "usr_admin", "운영진", new Post.AdminLog("예시 운영진", null, null), false, 0, 0, false, false,
                 NOW.plusSeconds(hour * 3600L));
     }
@@ -353,7 +355,8 @@ class PostServiceTest {
         }
 
         Post build() {
-            PostContent content = new PostContent(category, title, body, LocalDate.parse("2026-10-01"), end, parts, null, null);
+            PostContent content = new PostContent(category, title, body, LocalDate.parse("2026-10-01"), end, parts, null,
+                    null, null);
             return new Post(id, Board.TEAMS, content, WRITER.userId(), WRITER.name(), null, closed, views, 0, false, deleted,
                     createdAt);
         }

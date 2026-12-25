@@ -26,10 +26,12 @@ public class PostService {
             Comparator.comparing(Post::createdAt, Comparator.reverseOrder()).thenComparing(Post::postId);
 
     private final PostRepository postRepository;
+    private final PostFileService fileService;
     private final Clock clock;
 
-    public PostService(PostRepository postRepository, Clock clock) {
+    public PostService(PostRepository postRepository, PostFileService fileService, Clock clock) {
         this.postRepository = postRepository;
+        this.fileService = fileService;
         this.clock = clock;
     }
 
@@ -90,7 +92,8 @@ public class PostService {
             // 조회수를 못 올려도 글은 보여 준다
             log.warn("조회수를 올리지 못함: postId={}", postId, e);
         }
-        return PostDetailResponse.of(post, viewCount, viewerId, LocalDate.now(clock));
+        return PostDetailResponse.of(post, fileService.attachmentsOf(post), viewCount, viewerId,
+                LocalDate.now(clock));
     }
 
     /** API-BRD-003. 작성자는 로그인한 사람이다. */
@@ -99,7 +102,6 @@ public class PostService {
             throw PostContent.invalid();
         }
         PostContent content = PostContent.fromMember(request.board(), request);
-        requireNoAttachments(request.attachmentIds());
         Post post = new Post(BoardIds.post(), request.board(), content, author.userId(), author.name(),
                 null, false, 0, 0, false, false, clock.instant());
         postRepository.create(post);
@@ -111,7 +113,6 @@ public class PostService {
         LocalDate today = LocalDate.now(clock);
         change(postId, member, post -> {
             PostContent content = PostContent.fromMember(post.board(), request);
-            requireNoAttachments(request.attachmentIds());
             return post.rewrite(content, closedByAuthor(post, content, request.recruitStatus(), today));
         });
         return new PostIdResponse(postId);
@@ -146,13 +147,6 @@ public class PostService {
             return false;
         }
         return post.closedByAuthor() || post.recruitStatus(today) == RecruitStatus.RECRUITING;
-    }
-
-    /** 첨부 업로드(BRD-009)가 생기기 전이라 어떤 첨부 ID도 있을 수 없다. */
-    static void requireNoAttachments(List<String> attachmentIds) {
-        if (attachmentIds != null && !attachmentIds.isEmpty()) {
-            throw new ApiException(BoardErrorCode.INVALID_ATTACHMENT);
-        }
     }
 
     /** 볼 수 있는 글이면 그대로 돌려준다. 없으면 404, 삭제됐으면 410. */

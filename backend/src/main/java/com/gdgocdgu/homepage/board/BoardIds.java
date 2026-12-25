@@ -22,6 +22,10 @@ final class BoardIds {
         return next("cmt_");
     }
 
+    static String file() {
+        return next("file_");
+    }
+
     /**
      * 문서 ID로 쓸 수 있는 글자인지. 주소나 본문으로 받은 ID를 Firestore에 넘기기 전에 본다
      * (빗금이 든 ID나 __이름__은 Firestore가 예외를 던져 500이 된다). 우리가 만든 ID는 항상 맞는다.

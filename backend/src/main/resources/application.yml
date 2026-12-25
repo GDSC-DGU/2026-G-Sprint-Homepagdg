@@ -6,6 +6,11 @@ spring:
   web:
     resources:
       add-mappings: false   # 없는 주소가 기본 정적 처리기가 아닌 GlobalExceptionHandler로 가게 함
+  servlet:
+    multipart:   # 게시글 첨부 (API-BRD-009)
+      max-file-size: 10MB
+      max-request-size: 11MB
+      resolve-lazily: true   # 로그인을 확인한 뒤에 파일을 받는다
   lifecycle:
     timeout-per-shutdown-phase: 20s
 

@@ -13,7 +13,9 @@ public enum BoardErrorCode implements ErrorCode {
     MEMBER_POST(HttpStatus.FORBIDDEN, "회원이 쓴 글은 삭제만 할 수 있습니다."),
     PERIOD_REQUIRED(HttpStatus.BAD_REQUEST, "세션과 행사는 기간을 입력해 주세요."),
     RECRUIT_PERIOD_ENDED(HttpStatus.BAD_REQUEST, "모집 기간이 끝난 글은 종료일을 바꿔야 모집 중으로 바꿀 수 있습니다."),
-    INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부파일을 찾을 수 없습니다.");
+    INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부파일을 찾을 수 없습니다."),
+    INVALID_FILE(HttpStatus.BAD_REQUEST, "PDF, JPG, PNG 파일만 10MB까지 올릴 수 있습니다."),
+    FILE_NOT_FOUND(HttpStatus.NOT_FOUND, "파일을 찾을 수 없습니다.");
 
     private final HttpStatus status;
     private final String defaultMessage;
