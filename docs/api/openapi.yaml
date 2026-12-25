@@ -3182,8 +3182,9 @@ paths:
         **상세 규칙**
 
         - 삭제 상태 글은 제외 (복구 기능 없음).
-        - 제목 클릭 시 FE가 사용자 조회 화면(API-BRD-002)을 새 탭으로 엶.
-        - 페이지당 10개.
+        - 최신순. 공지를 위에 고정하지 않음(고정은 API-BRD-001만).
+        - 한 줄이 API-BRD-016의 응답과 같아, 목록에서 연 자세히 화면은 다시 부르지 않음.
+        - 마지막 페이지를 넘는 `page`는 오류가 아니라 빈 `content`.
       parameters:
         - name: board
           in: query
@@ -3196,7 +3197,7 @@ paths:
         - name: category
           in: query
           required: false
-          description: Community 탭
+          description: 없으면 전체. API-BRD-001의 category와 같음
           schema:
             type: string
         - name: keyword
@@ -3214,7 +3215,7 @@ paths:
         - name: size
           in: query
           required: false
-          description: 기본 10
+          description: 기본 10, 최대 100
           schema:
             type: integer
       security:
@@ -3240,25 +3241,7 @@ paths:
                       content:
                         type: array
                         items:
-                          type: object
-                          properties:
-                            postId:
-                              type: string
-                            category:
-                              type: string
-                            title:
-                              type: string
-                            authorName:
-                              type: string
-                            isAdminPost:
-                              type: boolean
-                            viewCount:
-                              type: integer
-                            commentCount:
-                              type: integer
-                            createdAt:
-                              type: string
-                              format: date-time
+                          $ref: '#/components/schemas/AdminPost'
                       page:
                         type: integer
                       size:
@@ -3272,13 +3255,26 @@ paths:
                 data:
                   content:
                     - postId: post_7f3c9k2m1x0q
-                      category: NOTICE
-                      title: 11월 정기 세션 안내
+                      board: COMMUNITY
+                      category: SESSION
+                      title: 11월 정기 세션
+                      content: '장소: ...'
                       authorName: 운영진
                       isAdminPost: true
+                      recruitStatus: null
+                      startDate: '2026-11-12'
+                      endDate: '2026-11-12'
+                      parts: []
+                      headcount: null
+                      contactUrl: null
                       viewCount: 120
                       commentCount: 2
+                      isEdited: true
                       createdAt: '2026-11-01T10:00:00+09:00'
+                      createdBy: 홍길동
+                      updatedAt: '2026-11-02T09:00:00+09:00'
+                      updatedBy: 김철수
+                      attachments: []
                   page: 0
                   size: 10
                   totalElements: 57
@@ -3341,7 +3337,7 @@ paths:
                   type: array
                   items:
                     type: string
-                  description: 1개 이상
+                  description: 1개 이상 100개 이하
             example:
               postIds:
                 - post_7f3c9k2m1x0q
@@ -3354,7 +3350,6 @@ paths:
 
         - 행별 삭제도 같은 API에 1개만 담아 보냄.
         - 없거나 이미 삭제된 ID는 건너뛰고 실제 삭제된 개수만 `deletedCount`로 반환.
-        - 삭제한 글이 SESSION · EVENT면 연결된 일정도 함께 제거
         - 삭제한 글은 복구할 수 없음 (복구 API 없음).
       security:
         - accessToken: []
@@ -3383,14 +3378,14 @@ paths:
                 data:
                   deletedCount: 3
         '400':
-          description: postIds 비어 있음
+          description: postIds 비어 있음 · 100개 초과
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 VALIDATION_FAILED:
-                  summary: postIds 비어 있음
+                  summary: postIds 비어 있음 · 100개 초과
                   value:
                     success: false
                     code: VALIDATION_FAILED
@@ -3455,7 +3450,7 @@ paths:
                 startDate:
                   type: string
                   format: date
-                  description: SESSION · EVENT 필수, 나머지 선택
+                  description: SESSION · EVENT 필수. 다른 분류에 보내면 저장하지 않음
                 endDate:
                   type: string
                   format: date
@@ -3467,13 +3462,12 @@ paths:
                     type: string
                   description: 최대 2개
             example:
-              category: NOTICE
-              title: string
-              content: string
-              startDate: '2026-11-20'
-              endDate: '2026-11-20'
-              attachmentIds:
-                - file_9h2j5t7w3y1z
+              category: SESSION
+              title: 11월 정기 세션
+              content: '장소: ...'
+              startDate: '2026-11-12'
+              endDate: '2026-11-12'
+              attachmentIds: []
       description: |-
         운영진이 Community에 공지 · 세션 · 행사 등 게시. 화면에는 '운영진'으로 표시, 실제 계정은 내부 기록
 
@@ -3482,8 +3476,9 @@ paths:
         **상세 규칙**
 
         - board는 항상 COMMUNITY라 받지 않음.
-        - SESSION · EVENT 글을 등록하면 A의 일정(캘린더)을 자동 생성하고, 일정에 원본 postId를 저장.
+        - 일정(캘린더) API가 생기면 SESSION · EVENT 글의 제목 · 기간을 원본으로 읽음. 일정을 따로 만들거나 지우지 않으므로 글을 고치거나 삭제하면 그대로 반영됨. 아직 연결 전.
         - NOTICE는 Community 목록 상단 고정 대상(API-BRD-001 `pinned`).
+        - 첨부 업로드(API-BRD-009)가 구현되기 전에는 `attachmentIds`를 비워 보냄. 값이 있으면 400 INVALID_ATTACHMENT.
         - 게시 예약 기능 없음 (등록하면 바로 게시).
         - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       security:
@@ -3533,13 +3528,13 @@ paths:
                   value:
                     success: false
                     code: PERIOD_REQUIRED
-                    message: 세션 · 행사는 기간을 입력해 주세요.
+                    message: 세션과 행사는 기간을 입력해 주세요.
                 INVALID_ATTACHMENT:
                   summary: 첨부 2개 초과 · 잘못된 첨부 ID
                   value:
                     success: false
                     code: INVALID_ATTACHMENT
-                    message: 파일은 최대 2개까지 첨부할 수 있어요.
+                    message: 첨부파일을 찾을 수 없습니다.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3581,8 +3576,7 @@ paths:
         **상세 규칙**
 
         - 삭제 상태 댓글과 삭제된 글의 댓글은 제외.
-        - 게시글 제목 클릭 시 FE가 해당 글을 새 탭으로 엶.
-        - 페이지당 10개.
+        - 최신순. 원문은 `postId`로 API-BRD-016을 불러 보여 줌.
       parameters:
         - name: board
           in: query
@@ -3607,7 +3601,7 @@ paths:
         - name: size
           in: query
           required: false
-          description: 기본 10
+          description: 기본 10, 최대 100
           schema:
             type: integer
       security:
@@ -3728,7 +3722,7 @@ paths:
                   type: array
                   items:
                     type: string
-                  description: 1개 이상
+                  description: 1개 이상 100개 이하
             example:
               commentIds:
                 - cmt_4b8d1n6p0s2v
@@ -3739,7 +3733,7 @@ paths:
 
         **상세 규칙**
 
-        - 없거나 이미 삭제된 ID는 건너뜀.
+        - 없거나 이미 삭제된 ID는 건너뛰고 실제 삭제된 개수만 `deletedCount`로 반환. 글의 `commentCount`도 그만큼 줄어듦.
         - 삭제한 댓글은 복구할 수 없음 (복구 API 없음).
       security:
         - accessToken: []
@@ -3768,14 +3762,14 @@ paths:
                 data:
                   deletedCount: 2
         '400':
-          description: commentIds 비어 있음
+          description: commentIds 비어 있음 · 100개 초과
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
               examples:
                 VALIDATION_FAILED:
-                  summary: commentIds 비어 있음
+                  summary: commentIds 비어 있음 · 100개 초과
                   value:
                     success: false
                     code: VALIDATION_FAILED
@@ -3809,18 +3803,19 @@ paths:
     get:
       tags:
         - BRD · 게시판
-      summary: '[API-BRD-016] 관리자 게시글 단건 조회 (수정 화면용)'
+      summary: '[API-BRD-016] 관리자 게시글 단건 조회'
       operationId: brd016
       x-roles:
         - 운영진
       description: |-
-        관리자 글 수정 모드에 채울 데이터 반환. 조회수는 올리지 않음
+        관리자 글 수정 화면과 댓글의 원문 보기에 쓸 글 하나를 반환. 조회수는 올리지 않음
 
         **API ID**: `API-BRD-016` · **사용처**: FE-BE · **권한**: 운영진 · **기능 명세서**: [F-BRD-010](https://app.notion.com/p/F-BRD-010-40b9f962b8af802ca4f2ec0119a1ea9a?pvs=21)
 
         **상세 규칙**
 
-        - 자동 생성된 일정은 캘린더에서 직접 수정 · 삭제하지 않고, 이 원본 글에서 수정
+        - 회원 글도 반환(`isAdminPost: false`). 수정은 관리자 글만 가능(API-BRD-017).
+        - `createdBy` · `updatedBy`는 게시 · 수정한 운영진의 그때 이름. 관리자 글만, 회원 글은 null.
       parameters:
         - name: postId
           in: path
@@ -3845,60 +3840,31 @@ paths:
                     enum:
                       - true
                   data:
-                    type: object
-                    properties:
-                      postId:
-                        type: string
-                      category:
-                        type: string
-                      title:
-                        type: string
-                      content:
-                        type: string
-                      startDate:
-                        type: string
-                        format: date
-                      endDate:
-                        type: string
-                        format: date
-                      attachments:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            fileId:
-                              type: string
-                            fileName:
-                              type: string
-                            size:
-                              type: integer
-                      createdAt:
-                        type: string
-                        format: date-time
-                      createdBy:
-                        type: string
-                      updatedAt:
-                        type: string
-                        format: date-time
-                      updatedBy:
-                        type: string
+                    $ref: '#/components/schemas/AdminPost'
               example:
                 success: true
                 data:
                   postId: post_7f3c9k2m1x0q
+                  board: COMMUNITY
                   category: SESSION
                   title: 11월 정기 세션
                   content: '장소: ...'
+                  authorName: 운영진
+                  isAdminPost: true
+                  recruitStatus: null
                   startDate: '2026-11-12'
                   endDate: '2026-11-12'
-                  attachments:
-                    - fileId: file_9h2j5t7w3y1z
-                      fileName: 모집안내.pdf
-                      size: 204800
+                  parts: []
+                  headcount: null
+                  contactUrl: null
+                  viewCount: 120
+                  commentCount: 2
+                  isEdited: true
                   createdAt: '2026-11-01T10:00:00+09:00'
-                  createdBy: lead_bae
+                  createdBy: 홍길동
                   updatedAt: '2026-11-02T09:00:00+09:00'
-                  updatedBy: core_kim
+                  updatedBy: 김철수
+                  attachments: []
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3936,6 +3902,18 @@ paths:
                     success: false
                     code: NOT_FOUND
                     message: 게시글을 찾을 수 없습니다.
+        '410':
+          description: 삭제된 게시글
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                POST_DELETED:
+                  value:
+                    success: false
+                    code: POST_DELETED
+                    message: 삭제된 게시글입니다.
     put:
       tags:
         - BRD · 게시판
@@ -3971,7 +3949,7 @@ paths:
                 startDate:
                   type: string
                   format: date
-                  description: SESSION · EVENT 필수, 나머지 선택
+                  description: SESSION · EVENT 필수. 다른 분류에 보내면 저장하지 않음
                 endDate:
                   type: string
                   format: date
@@ -3983,13 +3961,12 @@ paths:
                     type: string
                   description: 최대 2개
             example:
-              category: NOTICE
-              title: string
-              content: string
-              startDate: '2026-11-20'
-              endDate: '2026-11-20'
-              attachmentIds:
-                - file_9h2j5t7w3y1z
+              category: SESSION
+              title: 11월 정기 세션
+              content: '장소: ...'
+              startDate: '2026-11-12'
+              endDate: '2026-11-12'
+              attachmentIds: []
       description: |-
         관리자 글의 분류 · 제목 · 기간 · 내용 · 첨부 수정. 저장 즉시 반영, '수정됨' 표시, 수정한 계정과 시각 기록
 
@@ -3997,9 +3974,10 @@ paths:
 
         **상세 규칙**
 
-        - 회원 글은 이 API로 수정 불가 (관리자는 회원 글을 삭제만 함).
+        - 회원 글은 이 API로 수정 불가 (관리자는 회원 글을 삭제만 함). 403 MEMBER_POST.
+        - 어느 운영진이든 고칠 수 있음. 바뀐 것이 없으면 '수정됨'으로 표시하지 않고 수정한 사람과 시각도 그대로.
         - `attachmentIds`는 최종 첨부 목록 전체.
-        - 기간 · 분류를 바꾸면 연결된 일정도 함께 변경. SESSION · EVENT가 아닌 분류로 바꾸면 일정 제거, 반대면 생성.
+        - 일정(캘린더) API가 생기면 SESSION · EVENT 글의 제목 · 기간을 원본으로 읽음. 일정을 따로 만들거나 지우지 않으므로 글을 고치거나 삭제하면 그대로 반영됨. 아직 연결 전.
         - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       parameters:
         - name: postId
@@ -4054,13 +4032,13 @@ paths:
                   value:
                     success: false
                     code: PERIOD_REQUIRED
-                    message: 세션 · 행사는 기간을 입력해 주세요.
+                    message: 세션과 행사는 기간을 입력해 주세요.
                 INVALID_ATTACHMENT:
                   summary: 첨부 2개 초과 · 잘못된 첨부 ID
                   value:
                     success: false
                     code: INVALID_ATTACHMENT
-                    message: 파일은 최대 2개까지 첨부할 수 있어요.
+                    message: 첨부파일을 찾을 수 없습니다.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -4086,6 +4064,11 @@ paths:
                     success: false
                     code: FORBIDDEN
                     message: 접근 권한이 없습니다.
+                MEMBER_POST:
+                  value:
+                    success: false
+                    code: MEMBER_POST
+                    message: 회원이 쓴 글은 삭제만 할 수 있습니다.
         '404':
           description: 실패
           content:
@@ -4098,6 +4081,18 @@ paths:
                     success: false
                     code: NOT_FOUND
                     message: 게시글을 찾을 수 없습니다.
+        '410':
+          description: 삭제된 게시글
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                POST_DELETED:
+                  value:
+                    success: false
+                    code: POST_DELETED
+                    message: 삭제된 게시글입니다.
   /api/v1/projects:
     get:
       tags:
@@ -11142,6 +11137,89 @@ components:
         Google 서비스 계정 OIDC 토큰(audience = backend URL)으로 인증합니다.
         허용 계정이 아니면 403, 토큰이 없거나 잘못되면 401. 사용자 JWT로는 호출할 수 없습니다.
   schemas:
+    AdminPost:
+      type: object
+      description: 관리자 화면의 게시글 하나 (API-BRD-011 목록의 한 줄, API-BRD-016)
+      properties:
+        postId:
+          type: string
+        board:
+          type: string
+          enum:
+            - TEAMS
+            - COMMUNITY
+        category:
+          type: string
+          description: API-BRD-001의 category와 같음
+        title:
+          type: string
+        content:
+          type: string
+        authorName:
+          type: string
+          description: 화면에 보이는 이름. 관리자 글은 '운영진'
+        isAdminPost:
+          type: boolean
+        recruitStatus:
+          type: string
+          nullable: true
+          description: RECRUITING · CLOSED. Community는 null
+        startDate:
+          type: string
+          format: date
+          nullable: true
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        parts:
+          type: array
+          items:
+            type: string
+            enum:
+              - FRONTEND
+              - BACKEND
+              - AI
+              - DESIGN
+        headcount:
+          type: integer
+          nullable: true
+        contactUrl:
+          type: string
+          nullable: true
+        viewCount:
+          type: integer
+        commentCount:
+          type: integer
+        isEdited:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          nullable: true
+          description: 게시한 운영진의 이름. 관리자 글만
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 마지막 수정 시각. 관리자 글을 고친 적이 있을 때만
+        updatedBy:
+          type: string
+          nullable: true
+          description: 마지막으로 수정한 운영진의 이름. 관리자 글을 고친 적이 있을 때만
+        attachments:
+          type: array
+          items:
+            type: object
+            properties:
+              fileId:
+                type: string
+              fileName:
+                type: string
+              size:
+                type: integer
     ErrorResponse:
       type: object
       description: 모든 실패 응답의 공통 형태. `data`는 넣지 않습니다.

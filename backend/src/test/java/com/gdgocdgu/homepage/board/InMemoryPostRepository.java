@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.board;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,11 @@ class InMemoryPostRepository implements PostRepository {
     @Override
     public Optional<Post> update(String postId, UnaryOperator<Post> change, String actorId, Instant now) {
         return Optional.ofNullable(posts.computeIfPresent(postId, (id, post) -> change.apply(post)));
+    }
+
+    @Override
+    public int deleteAll(Collection<String> postIds, String actorId, Instant now) {
+        throw new UnsupportedOperationException("일괄 삭제는 AdminBoardControllerTest가 에뮬레이터로 확인한다");
     }
 
     @Override

@@ -28,7 +28,13 @@ public enum PostCategory {
         return boards.contains(board);
     }
 
+    /** 공지 · 세션 · 행사. 회원은 쓸 수 없다. */
     public boolean adminOnly() {
         return this == NOTICE || this == SESSION || this == EVENT;
+    }
+
+    /** 운영진이 쓸 때 기간이 필요한 분류인지. */
+    public boolean needsPeriod() {
+        return this == SESSION || this == EVENT;
     }
 }

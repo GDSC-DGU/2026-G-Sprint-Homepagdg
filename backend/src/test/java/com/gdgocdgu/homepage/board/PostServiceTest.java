@@ -130,7 +130,7 @@ class PostServiceTest {
     @Test
     void 작성자에게만_isMine이고_운영진_글은_항상_아니다() {
         Post admin = new Post("post_admin", Board.COMMUNITY, community("x", 1, PostCategory.NOTICE).content(),
-                WRITER.userId(), "운영진", true, false, 0, 0, false, false, NOW);
+                WRITER.userId(), "운영진", new Post.AdminLog("예시 운영진", null, null), false, 0, 0, false, false, NOW);
         PostService service = service(new InMemoryPostRepository(teams("post_1", 1).views(7).build(), admin));
 
         assertThat(service.get("post_1", WRITER.userId()).isMine()).isTrue();
@@ -287,7 +287,8 @@ class PostServiceTest {
 
     private static Post community(String id, int hour, PostCategory category) {
         return new Post(id, Board.COMMUNITY, new PostContent(category, "제목", "내용", null, null, null, null, null),
-                "usr_admin", "운영진", true, false, 0, 0, false, false, NOW.plusSeconds(hour * 3600L));
+                "usr_admin", "운영진", new Post.AdminLog("예시 운영진", null, null), false, 0, 0, false, false,
+                NOW.plusSeconds(hour * 3600L));
     }
 
     private static PostBuilder teams(String id, int hour) {
@@ -353,7 +354,7 @@ class PostServiceTest {
 
         Post build() {
             PostContent content = new PostContent(category, title, body, LocalDate.parse("2026-10-01"), end, parts, null, null);
-            return new Post(id, Board.TEAMS, content, WRITER.userId(), WRITER.name(), false, closed, views, 0, false, deleted,
+            return new Post(id, Board.TEAMS, content, WRITER.userId(), WRITER.name(), null, closed, views, 0, false, deleted,
                     createdAt);
         }
     }

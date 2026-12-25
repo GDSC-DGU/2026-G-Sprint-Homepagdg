@@ -6,12 +6,15 @@ import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.FieldValue;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.Transaction;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Repository;
 
@@ -41,6 +44,9 @@ class FirestorePostRepository implements PostRepository {
 
     @Override
     public Optional<Post> findById(String postId) {
+        if (!BoardIds.isValid(postId)) {
+            return Optional.empty();
+        }
         DocumentSnapshot doc = FirestoreFutures.await(ref(postId).get());
         return doc.exists() ? Optional.of(toPost(doc)) : Optional.empty();
     }
@@ -53,6 +59,7 @@ class FirestorePostRepository implements PostRepository {
         doc.put("authorId", post.authorId());
         doc.put("authorName", post.authorName());
         doc.put("byAdmin", post.byAdmin());
+        doc.put("createdByName", post.byAdmin() ? post.adminLog().createdByName() : null);
         doc.put("viewCount", post.viewCount());
         doc.put("commentCount", post.commentCount());
         doc.put("createdAt", now);
@@ -65,6 +72,9 @@ class FirestorePostRepository implements PostRepository {
 
     @Override
     public Optional<Post> update(String postId, UnaryOperator<Post> change, String actorId, Instant now) {
+        if (!BoardIds.isValid(postId)) {
+            return Optional.empty();
+        }
         return FirestoreFutures.runTransaction(firestore, tx -> {
             DocumentSnapshot doc = tx.get(ref(postId)).get();
             if (!doc.exists()) {
@@ -72,6 +82,9 @@ class FirestorePostRepository implements PostRepository {
             }
             Post current = toPost(doc);
             Post changed = change.apply(current);
+            if (changed.equals(current)) {
+                return Optional.of(current); // 바뀐 것이 없으면 수정 시각과 수정한 사람도 그대로 둔다
+            }
             Map<String, Object> fields = changeableFields(changed);
             fields.put("updatedAt", timestamp(now));
             fields.put("updatedBy", actorId);
@@ -87,6 +100,35 @@ class FirestorePostRepository implements PostRepository {
     @Override
     public void increaseViewCount(String postId) {
         FirestoreFutures.await(ref(postId).update("viewCount", FieldValue.increment(1)));
+    }
+
+    @Override
+    public int deleteAll(Collection<String> postIds, String actorId, Instant now) {
+        return softDelete(firestore, COLLECTION, postIds, actorId, now, (tx, deleted) -> { });
+    }
+
+    /**
+     * 글과 댓글이 함께 쓰는 일괄 삭제. 삭제할 문서를 모두 읽은 뒤 한 트랜잭션에서 바꾼다.
+     *
+     * @param after 이번에 삭제하는 문서들로 같은 트랜잭션에서 더 할 일
+     */
+    static int softDelete(Firestore firestore, String collection, Collection<String> ids, String actorId, Instant now,
+            BiConsumer<Transaction, List<DocumentSnapshot>> after) {
+        DocumentReference[] refs = ids.stream().filter(BoardIds::isValid).distinct()
+                .map(firestore.collection(collection)::document).toArray(DocumentReference[]::new);
+        if (refs.length == 0) {
+            return 0;
+        }
+        return FirestoreFutures.runTransaction(firestore, tx -> {
+            List<DocumentSnapshot> targets = tx.getAll(refs).get().stream()
+                    .filter(doc -> doc.exists() && !Boolean.TRUE.equals(doc.getBoolean("deleted")))
+                    .toList();
+            for (DocumentSnapshot doc : targets) {
+                tx.update(doc.getReference(), "deleted", true, "deletedAt", timestamp(now), "deletedBy", actorId);
+            }
+            after.accept(tx, targets);
+            return targets.size();
+        });
     }
 
     private DocumentReference ref(String postId) {
@@ -108,6 +150,7 @@ class FirestorePostRepository implements PostRepository {
         fields.put("closedByAuthor", post.closedByAuthor());
         fields.put("edited", post.edited());
         fields.put("deleted", post.deleted());
+        fields.put("updatedByName", post.byAdmin() ? post.adminLog().updatedByName() : null);
         return fields;
     }
 
@@ -128,13 +171,22 @@ class FirestorePostRepository implements PostRepository {
                 content,
                 doc.getString("authorId"),
                 doc.getString("authorName"),
-                Boolean.TRUE.equals(doc.getBoolean("byAdmin")),
+                adminLog(doc),
                 Boolean.TRUE.equals(doc.getBoolean("closedByAuthor")),
                 count(doc.getLong("viewCount")),
                 count(doc.getLong("commentCount")),
                 Boolean.TRUE.equals(doc.getBoolean("edited")),
                 Boolean.TRUE.equals(doc.getBoolean("deleted")),
                 instant(doc.getTimestamp("createdAt")));
+    }
+
+    private static Post.AdminLog adminLog(DocumentSnapshot doc) {
+        if (!Boolean.TRUE.equals(doc.getBoolean("byAdmin"))) {
+            return null;
+        }
+        boolean edited = Boolean.TRUE.equals(doc.getBoolean("edited"));
+        return new Post.AdminLog(doc.getString("createdByName"), doc.getString("updatedByName"),
+                edited ? instant(doc.getTimestamp("updatedAt")) : null);
     }
 
     private static LocalDate date(String value) {

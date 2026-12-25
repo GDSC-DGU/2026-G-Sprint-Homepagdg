@@ -9,6 +9,9 @@ public enum BoardErrorCode implements ErrorCode {
     POST_DELETED(HttpStatus.GONE, "삭제된 게시글입니다."),
     NOT_AUTHOR(HttpStatus.FORBIDDEN, "본인이 작성한 글만 수정하거나 삭제할 수 있습니다."),
     ADMIN_ONLY_CATEGORY(HttpStatus.FORBIDDEN, "공지, 세션, 행사는 관리자 페이지에서만 작성할 수 있습니다."),
+    /** 운영진이 회원 글을 고치려 함(BRD-017). */
+    MEMBER_POST(HttpStatus.FORBIDDEN, "회원이 쓴 글은 삭제만 할 수 있습니다."),
+    PERIOD_REQUIRED(HttpStatus.BAD_REQUEST, "세션과 행사는 기간을 입력해 주세요."),
     RECRUIT_PERIOD_ENDED(HttpStatus.BAD_REQUEST, "모집 기간이 끝난 글은 종료일을 바꿔야 모집 중으로 바꿀 수 있습니다."),
     INVALID_ATTACHMENT(HttpStatus.BAD_REQUEST, "첨부파일을 찾을 수 없습니다.");
 

@@ -10,10 +10,10 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * 게시글에서 작성자가 쓰는 칸. 등록(BRD-003)과 수정(BRD-004)이 같은 검사를 쓴다.
+ * 게시글에서 작성자가 쓰는 칸. 등록과 수정이 같은 검사를 쓴다(회원 BRD-003 · 004, 운영진 BRD-015 · 017).
  * 길이는 화면에 맞춰 UTF-8 바이트로 센다(한글 한 글자 3byte).
  *
- * @param startDate  모집 기간. TEAMS는 필수
+ * @param startDate  TEAMS는 모집 기간(필수), COMMUNITY는 운영진이 쓴 세션 · 행사의 기간. 그 밖에는 null
  * @param parts      구하는 파트(TEAMS). 비면 모든 파트
  * @param headcount  모집 인원(TEAMS). 정하지 않았으면 null
  * @param contactUrl 연락 링크(TEAMS). 없으면 null
@@ -61,6 +61,29 @@ public record PostContent(
         }
         return new PostContent(category, title, body, start, end, request.parts(), headcount,
                 contactUrl(request.contactUrl()));
+    }
+
+    /** 운영진이 소식에 보낸 값을 검사해 만든다. 기간은 세션 · 행사에만 저장한다. */
+    static PostContent fromAdmin(AdminPostRequest request) {
+        PostCategory category = request.category();
+        if (category == null || !category.belongsTo(Board.COMMUNITY)) {
+            throw invalid();
+        }
+        String title = text(request.title(), TITLE_MAX_BYTES);
+        String body = text(request.content(), BODY_MAX_BYTES);
+        if (!category.needsPeriod()) {
+            return new PostContent(category, title, body, null, null, List.of(), null, null);
+        }
+
+        LocalDate start = request.startDate();
+        LocalDate end = request.endDate();
+        if (start == null || end == null) {
+            throw new ApiException(BoardErrorCode.PERIOD_REQUIRED);
+        }
+        if (end.isBefore(start)) {
+            throw invalid();
+        }
+        return new PostContent(category, title, body, start, end, List.of(), null, null);
     }
 
     /** 앞뒤 빈칸을 뗀 글. 비었거나 maxBytes를 넘으면 VALIDATION_FAILED. */

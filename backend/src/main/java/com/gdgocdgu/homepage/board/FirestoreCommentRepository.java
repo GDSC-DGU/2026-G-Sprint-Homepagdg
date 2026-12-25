@@ -5,10 +5,13 @@ import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.FieldValue;
 import com.google.cloud.firestore.Firestore;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Repository;
 
 /** postComments 컬렉션. 필드 설명은 backend/docs/brd-data-model.md. */
@@ -35,8 +38,23 @@ class FirestoreCommentRepository implements CommentRepository {
                 .toList();
     }
 
+    /** 같음 조건 두 개만 쓰므로 복합 색인 없이 동작한다. */
+    @Override
+    public List<Comment> findAllNotDeleted(Board board) {
+        return FirestoreFutures.await(firestore.collection(COLLECTION)
+                        .whereEqualTo("board", board.name())
+                        .whereEqualTo("deleted", false)
+                        .get())
+                .getDocuments().stream()
+                .map(FirestoreCommentRepository::toComment)
+                .toList();
+    }
+
     @Override
     public Comment create(String postId, Function<Post, Comment> write) {
+        if (!BoardIds.isValid(postId)) {
+            return write.apply(null);
+        }
         DocumentReference postRef = firestore.collection(FirestorePostRepository.COLLECTION).document(postId);
         return FirestoreFutures.runTransaction(firestore, tx -> {
             DocumentSnapshot post = tx.get(postRef).get();
@@ -45,6 +63,16 @@ class FirestoreCommentRepository implements CommentRepository {
             tx.update(postRef, "commentCount", FieldValue.increment(1));
             return comment;
         });
+    }
+
+    @Override
+    public int deleteAll(Collection<String> commentIds, String actorId, Instant now) {
+        return FirestorePostRepository.softDelete(firestore, COLLECTION, commentIds, actorId, now, (tx, deleted) ->
+                deleted.stream()
+                        .collect(Collectors.groupingBy(doc -> doc.getString("postId"), Collectors.counting()))
+                        .forEach((postId, count) -> tx.update(
+                                firestore.collection(FirestorePostRepository.COLLECTION).document(postId),
+                                "commentCount", FieldValue.increment(-count))));
     }
 
     private static Map<String, Object> toDoc(Comment comment) {

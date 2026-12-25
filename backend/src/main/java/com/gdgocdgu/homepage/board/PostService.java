@@ -22,7 +22,7 @@ public class PostService {
     private static final Logger log = LoggerFactory.getLogger(PostService.class);
 
     /** 최신순. 같은 시각이면 ID 순으로 고정해 페이지 사이 순서가 바뀌지 않게 한다. */
-    private static final Comparator<Post> NEWEST_FIRST =
+    static final Comparator<Post> NEWEST_FIRST =
             Comparator.comparing(Post::createdAt, Comparator.reverseOrder()).thenComparing(Post::postId);
 
     private final PostRepository postRepository;
@@ -99,9 +99,9 @@ public class PostService {
             throw PostContent.invalid();
         }
         PostContent content = PostContent.fromMember(request.board(), request);
-        requireNoAttachments(request);
+        requireNoAttachments(request.attachmentIds());
         Post post = new Post(BoardIds.post(), request.board(), content, author.userId(), author.name(),
-                false, false, 0, 0, false, false, clock.instant());
+                null, false, 0, 0, false, false, clock.instant());
         postRepository.create(post);
         return new PostIdResponse(post.postId());
     }
@@ -111,7 +111,7 @@ public class PostService {
         LocalDate today = LocalDate.now(clock);
         change(postId, member, post -> {
             PostContent content = PostContent.fromMember(post.board(), request);
-            requireNoAttachments(request);
+            requireNoAttachments(request.attachmentIds());
             return post.rewrite(content, closedByAuthor(post, content, request.recruitStatus(), today));
         });
         return new PostIdResponse(postId);
@@ -149,8 +149,8 @@ public class PostService {
     }
 
     /** 첨부 업로드(BRD-009)가 생기기 전이라 어떤 첨부 ID도 있을 수 없다. */
-    private static void requireNoAttachments(PostRequest request) {
-        if (request.attachmentIds() != null && !request.attachmentIds().isEmpty()) {
+    static void requireNoAttachments(List<String> attachmentIds) {
+        if (attachmentIds != null && !attachmentIds.isEmpty()) {
             throw new ApiException(BoardErrorCode.INVALID_ATTACHMENT);
         }
     }
@@ -166,7 +166,7 @@ public class PostService {
         return post;
     }
 
-    private static ApiException notFound() {
+    static ApiException notFound() {
         return new ApiException(CommonErrorCode.NOT_FOUND, "게시글을 찾을 수 없습니다.");
     }
 }
