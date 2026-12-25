@@ -18,7 +18,7 @@ const PAGE_ROUTES: RouteObject[] = [
   { path: 'recruits', element: <RecruitsPage /> },
   // 지원서 (P-RCT-03): 지원하기 첫 화면의 '지원하기'로 온다. 백엔드 전에는 예시 지원서 (features/apply/data/applyRepo.ts 의 APPLY_SAMPLE)
   { path: 'recruits/apply', element: <ApplyPage /> },
-  // 팀원 찾기: 백엔드 전에는 예시 게시판 (features/teams/data/teamsRepo.ts 의 TEAMS_SAMPLE)
+  // 팀원 찾기: VITE_TEAMS=live 전에는 예시 게시판 (features/teams/data/teamsRepo.ts)
   { path: 'teams', element: <TeamsPage /> },
   { path: 'teams/write', element: <TeamsWritePage mode="create" /> },
   { path: 'teams/:postId', element: <TeamsPostPage /> },

@@ -25,7 +25,6 @@ export function Comments({ post, now }: { post: TeamPost; now: number }) {
   const canWrite = auth.status === 'member' || auth.status === 'expired'
   const { pathname } = useLocation()
   const list = comments.data ?? []
-  const owner = authorLabel(post.author)
   return (
     <section className={s.comments} aria-labelledby="comments-title">
       <h2 id="comments-title">
@@ -50,7 +49,7 @@ export function Comments({ post, now }: { post: TeamPost; now: number }) {
               <div>
                 <p className={s.commentBy}>
                   <b>{authorLabel(c.author)}</b>
-                  {authorLabel(c.author) === owner && <span className={s.tag}>{TEAMS_COMMENT.owner}</span>}
+                  {c.byOwner && <span className={s.tag}>{TEAMS_COMMENT.owner}</span>}
                   <time dateTime={c.createdAt} title={dayOf(c.createdAt)}>
                     {timeAgo(c.createdAt, now)}
                   </time>

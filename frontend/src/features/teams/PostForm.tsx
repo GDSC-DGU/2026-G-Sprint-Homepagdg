@@ -63,11 +63,12 @@ const STATUS_OPTIONS = [
 
 /**
  * 모집 글 양식: 글 내용(분류 · 제목 · 내용 · 첨부파일) → 모집 조건(기간 · 파트 · 인원 · 연락 링크, 수정이면 모집 상태도).
+ * - 저장소가 받지 않는 칸(can.terms: 파트 · 인원 · 연락 링크)은 보이지 않는다
  * - 게시할 때 한꺼번에 검사하고, 틀린 첫 칸으로 간다. 고치면 그 칸의 오류가 바로 사라진다
  * - 저장하지 않는 화면이라, 쓰던 내용이 있으면 나가기 전에 묻는다 (사이트 안 이동은 팝업, 탭 닫기는 브라우저)
  * - 쓰는 중에 로그인 1시간이 끝나도 쓴 내용은 그대로 둔다 (F-AUTH-001 규칙 6). 새 탭에서 다시 로그인하면 이어서 저장할 수 있다
  */
-export function PostForm({ post, back, onDone }: { post?: TeamPost; back: string; onDone: (p: TeamPost) => void }) {
+export function PostForm({ post, back, onDone }: { post?: TeamPost; back: string; onDone: (p: { id: string }) => void }) {
   const today = useToday()
   const repo = useTeamsRepo()
   const me = useTeamsMe()
@@ -116,7 +117,7 @@ export function PostForm({ post, back, onDone }: { post?: TeamPost; back: string
     }
     setErrors(found)
     if (Object.values(found).some(Boolean)) return goToFirstError()
-    const onSuccess = (p: TeamPost) => {
+    const onSuccess = (p: { id: string }) => {
       saved.current = true
       onDone(p)
     }
@@ -202,33 +203,37 @@ export function PostForm({ post, back, onDone }: { post?: TeamPost; back: string
               <DateField id="endDate" label={TEAMS_WRITE.end} value={form.endDate} error={errors.endDate} min={post ? form.startDate : form.startDate > today ? form.startDate : today} onChange={(v) => set('endDate', v)} />
             </div>
           </Field>
-          <Field label={TEAMS_WRITE.parts} optional group="parts" help={TEAMS_WRITE.partsHelp}>
-            <div className={s.two}>
-              <Choices
-                id="parts"
-                labelId="parts-label"
-                multi
-                required={false}
-                value={form.parts}
-                error={errors.parts}
-                options={TEAM_PARTS.map((p) => ({ value: p.id, label: p.short }))}
-                onChange={(id) => set('parts', TEAM_PARTS.map((p) => p.id).filter((x) => (x === id ? !form.parts.includes(x) : form.parts.includes(x))))}
-              />
-            </div>
-          </Field>
-          <Field label={TEAMS_WRITE.people} optional id="headcount" error={errors.headcount}>
-            <Select id="headcount" className={s.people} value={form.headcount} {...fieldAria('headcount', errors.headcount)} onChange={(e) => set('headcount', e.target.value)}>
-              <option value="">{TEAMS_WRITE.peopleAny}</option>
-              {Array.from({ length: HEADCOUNT_MAX }, (_, i) => i + 1).map((n) => (
-                <option key={n} value={n}>
-                  {fill(TEAMS_WRITE.peopleN, { n })}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={TEAMS_WRITE.contact} optional id="contactUrl" error={errors.contactUrl} help={TEAMS_WRITE.contactHelp}>
-            <input id="contactUrl" type="url" inputMode="url" autoComplete="off" className={f.input} value={form.contactUrl} placeholder={TEAMS_WRITE.contactPlaceholder} {...fieldAria('contactUrl', errors.contactUrl, true)} onChange={(e) => set('contactUrl', e.target.value)} />
-          </Field>
+          {repo.can.terms && (
+            <>
+              <Field label={TEAMS_WRITE.parts} optional group="parts" help={TEAMS_WRITE.partsHelp}>
+                <div className={s.two}>
+                  <Choices
+                    id="parts"
+                    labelId="parts-label"
+                    multi
+                    required={false}
+                    value={form.parts}
+                    error={errors.parts}
+                    options={TEAM_PARTS.map((p) => ({ value: p.id, label: p.short }))}
+                    onChange={(id) => set('parts', TEAM_PARTS.map((p) => p.id).filter((x) => (x === id ? !form.parts.includes(x) : form.parts.includes(x))))}
+                  />
+                </div>
+              </Field>
+              <Field label={TEAMS_WRITE.people} optional id="headcount" error={errors.headcount}>
+                <Select id="headcount" className={s.people} value={form.headcount} {...fieldAria('headcount', errors.headcount)} onChange={(e) => set('headcount', e.target.value)}>
+                  <option value="">{TEAMS_WRITE.peopleAny}</option>
+                  {Array.from({ length: HEADCOUNT_MAX }, (_, i) => i + 1).map((n) => (
+                    <option key={n} value={n}>
+                      {fill(TEAMS_WRITE.peopleN, { n })}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={TEAMS_WRITE.contact} optional id="contactUrl" error={errors.contactUrl} help={TEAMS_WRITE.contactHelp}>
+                <input id="contactUrl" type="url" inputMode="url" autoComplete="off" className={f.input} value={form.contactUrl} placeholder={TEAMS_WRITE.contactPlaceholder} {...fieldAria('contactUrl', errors.contactUrl, true)} onChange={(e) => set('contactUrl', e.target.value)} />
+              </Field>
+            </>
+          )}
           {post && (
             <Field label={TEAMS_WRITE.status} group="status" help={TEAMS_WRITE.statusHelp}>
               <div className={s.two} data-keep="">

@@ -2,8 +2,8 @@ import { kstToday } from '@/lib/date'
 import { TEAMS_ERRORS } from '@/content/teams'
 import { TeamsError, type TeamsRepository } from './repository'
 import { commentError, FILE_MAX, PAGE_SIZE, fileError, guessType, reopenError, statusOf, validatePost } from './rules'
-import { SAMPLE_ACCOUNTS, createSampleSeed, type SeedComment, type SeedPost } from './sampleSeed'
-import type { Attachment, Author, PostBrief, PostInput, TeamComment, TeamPost, Viewer } from './types'
+import { SAMPLE_ACCOUNTS, createSampleSeed, type SampleFile, type SeedComment, type SeedPost } from './sampleSeed'
+import type { Author, PostBrief, PostInput, TeamComment, TeamPost, Viewer } from './types'
 
 /**
  * 예시 구현: 브라우저 메모리에만 둔다 (새로고침하면 처음 예시로 돌아간다. 다른 사람에게 보이지 않는다).
@@ -26,8 +26,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   const comments: SeedComment[] = seed.comments
   /** 작성자 userId → 이름 · 기수. 새로 쓴 사람은 로그인 이름으로 더한다 (기수는 모름) */
   const people = new Map<string, Author>(SAMPLE_ACCOUNTS.map((a) => [a.userId, { name: a.name, generation: a.generation }]))
-  /** 올렸지만 아직 글에 붙지 않은 파일 */
-  const uploads = new Map<string, Attachment>()
+  /** 올린 파일 (글에 붙기 전 · 붙은 뒤) */
+  const uploads = new Map<string, SampleFile>()
   let seq = 0
 
   const respond = <T>(fn: () => T): Promise<T> =>
@@ -47,13 +47,12 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
 
   const view = (p: SeedPost, me: Viewer | null = null): TeamPost => ({
     id: p.id,
-    no: posts.filter((x) => x.createdAt <= p.createdAt).length,
     category: p.category,
     title: p.title,
     content: p.content,
     author: authorOf(p.authorId),
     createdAt: p.createdAt,
-    editedAt: p.editedAt,
+    edited: p.editedAt !== null,
     views: p.views,
     startDate: p.startDate,
     endDate: p.endDate,
@@ -61,7 +60,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
     parts: p.parts,
     headcount: p.headcount,
     contactUrl: p.contactUrl,
-    attachments: p.attachments,
+    attachments: p.attachments.map(({ id, name, size }) => ({ id, name, size })),
     commentCount: comments.filter((c) => c.postId === p.id).length,
     isMine: me !== null && p.authorId === me.userId,
   })
@@ -79,8 +78,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
 
   const find = (id: string): SeedPost => {
     const p = posts.find((x) => x.id === id)
-    if (!p) throw new TeamsError('NOT_FOUND', '없는 글입니다.')
-    if (p.deleted) throw new TeamsError('DELETED', '삭제된 글입니다.')
+    if (!p) throw new TeamsError('NOT_FOUND', TEAMS_ERRORS.notFound)
+    if (p.deleted) throw new TeamsError('DELETED', TEAMS_ERRORS.deleted)
     return p
   }
 
@@ -100,14 +99,13 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
 
   const checkInput = (input: PostInput) => {
     const fields = validatePost(input)
-    if (Object.keys(fields).length) throw new TeamsError('INVALID', '입력한 내용을 확인해 주세요.', { fields })
+    if (Object.keys(fields).length) throw new TeamsError('INVALID', TEAMS_ERRORS.invalid, { fields })
   }
 
-  const takeFiles = (ids: string[], keep: Attachment[] = []): Attachment[] =>
+  const takeFiles = (ids: string[], keep: SampleFile[] = []): SampleFile[] =>
     ids.map((id) => {
       const f = uploads.get(id) ?? keep.find((a) => a.id === id)
-      if (!f) throw new TeamsError('INVALID', '파일을 다시 첨부해 주세요.', { fields: { attachmentIds: '파일을 다시 첨부해 주세요.' } })
-      uploads.delete(id)
+      if (!f) throw new TeamsError('INVALID', TEAMS_ERRORS.reattach, { fields: { attachmentIds: TEAMS_ERRORS.reattach } })
       return f
     })
 
@@ -123,6 +121,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   })
 
   return {
+    can: { terms: true, sorts: true },
+
     list: (q) =>
       respond(() => {
         const t = today()
@@ -178,11 +178,18 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
 
     comments: (postId) =>
       respond(() => {
-        find(postId)
+        const { authorId } = find(postId)
         return comments
           .filter((c) => c.postId === postId)
           .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-          .map((c): TeamComment => ({ id: c.id, postId: c.postId, author: authorOf(c.authorId), content: c.content, createdAt: c.createdAt }))
+          .map((c): TeamComment => ({ id: c.id, postId: c.postId, author: authorOf(c.authorId), byOwner: c.authorId === authorId, content: c.content, createdAt: c.createdAt }))
+      }),
+
+    fileUrl: (file) =>
+      respond(() => {
+        const f = uploads.get(file.id) ?? posts.flatMap((p) => p.attachments).find((x) => x.id === file.id)
+        if (!f) throw new TeamsError('NOT_FOUND', TEAMS_ERRORS.fileGone)
+        return f.url
       }),
 
     upload: (file, me) =>
@@ -190,9 +197,9 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         signedIn(me)
         const err = fileError(file)
         if (err) throw new TeamsError('INVALID', err)
-        const a: Attachment = { id: `file-${Date.now().toString(36)}-${++seq}`, name: file.name, type: file.type || guessType(file.name), size: file.size, url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '' }
+        const a: SampleFile = { id: `file-${Date.now().toString(36)}-${++seq}`, name: file.name, type: file.type || guessType(file.name), size: file.size, url: typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : '' }
         uploads.set(a.id, a)
-        return a
+        return { id: a.id, name: a.name, size: a.size }
       }),
 
     create: (input, me) =>
@@ -202,7 +209,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         const at = new Date(now()).toISOString()
         const p: SeedPost = { id: `post-${String(posts.length + 1).padStart(2, '0')}`, ...clean(input), authorId: userId, createdAt: at, editedAt: null, views: 0, closedByAuthor: false, attachments: takeFiles(input.attachmentIds.slice(0, FILE_MAX)), deleted: false }
         posts.push(p)
-        return view(p, me)
+        return { id: p.id }
       }),
 
     update: (id, input, me) =>
@@ -218,7 +225,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         const after = JSON.stringify([p.category, p.title, p.content, p.startDate, p.endDate, p.parts, p.headcount, p.contactUrl, p.attachments])
         // 모집만 마감하거나 다시 연 것은 글을 고친 것이 아니다 ('수정됨'을 붙이지 않는다)
         if (before !== after) p.editedAt = new Date(now()).toISOString()
-        return view(p, me)
+        return { id }
       }),
 
     remove: (id, me) =>
@@ -233,9 +240,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
         const text = content.trim()
         const err = commentError(text)
         if (err) throw new TeamsError('INVALID', err)
-        const c: SeedComment = { id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: userId, content: text, createdAt: new Date(now()).toISOString() }
-        comments.push(c)
-        return { id: c.id, postId, author: authorOf(userId), content: text, createdAt: c.createdAt }
+        comments.push({ id: `comment-${now().toString(36)}-${++seq}`, postId, authorId: userId, content: text, createdAt: new Date(now()).toISOString() })
       }),
   }
 }

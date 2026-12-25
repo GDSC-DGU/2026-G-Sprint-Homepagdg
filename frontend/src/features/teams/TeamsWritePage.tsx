@@ -43,7 +43,7 @@ function LoginGate({ children }: { children: ReactNode }) {
 }
 
 function Create() {
-  const [posted, setPosted] = useState<TeamPost | null>(null)
+  const [posted, setPosted] = useState<{ id: string } | null>(null)
   if (posted)
     return (
       <EndNotice title={TEAMS_WRITE.done.title} body={TEAMS_WRITE.done.body}>

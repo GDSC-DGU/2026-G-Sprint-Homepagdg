@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_AUTH?: 'google' | 'example'
   /** 'live' 이면 사이트 안 지원서가 실제 API(/api/v1/recruitments/...)로 지원을 받고, 모집 상태도 서버의 현재 모집을 따른다. 그 밖에는 예시 지원서 · recruiting.json 날짜 (config/site.ts APPLY_FORM_LIVE) */
   readonly VITE_APPLY_FORM?: 'live'
+  /** 'live' 이면 팀원 찾기(/teams)가 실제 게시판 API(/api/v1/posts ...)를 부른다. 그 밖에는 예시 글 (features/teams/data/httpRepository.ts) */
+  readonly VITE_TEAMS?: 'live'
   /** 'live' 이면 관리자 모집 화면(회차 · 지원폼 · 평가 기준)이 실제 API(/api/v1/admin/...)를 부른다. 그 밖에는 예시 데이터 (data/recruit/httpRepository.ts) */
   readonly VITE_ADMIN_RECRUIT?: 'live'
   /** 'live' 이면 관리자 사용자 화면(사용자 · 변경 이력)이 실제 API(/api/v1/admin/users ...)를 부른다. 그 밖에는 예시 데이터 (data/users/httpRepository.ts) */

@@ -11,7 +11,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { closingSoon, listSearch, parseListParams } from './data/rules'
-import { useTeamsList, useTeamsSummary } from './data/teamsRepo'
+import { useTeamsList, useTeamsRepo, useTeamsSummary } from './data/teamsRepo'
 import { SORTS, TEAMS_CATEGORIES, TEAM_PARTS, type ListQuery, type TeamPartId, type TeamsCategory } from './data/types'
 import { Fit, Icon, LoadState, Pagination, PostRows, SampleLine } from './parts'
 import { SearchBox } from './SearchBox'
@@ -29,7 +29,12 @@ const CATEGORY_CHIPS = [{ value: ALL, label: TEAMS_LIST.all }, ...TEAMS_CATEGORI
 export function TeamsListPage() {
   usePageTitle(TEAMS_TOP.title)
   const [params, setParams] = useSearchParams()
-  const query = useMemo(() => parseListParams(params), [params])
+  const { can } = useTeamsRepo()
+  // 저장소가 못 하는 거르기 · 정렬은 주소에 있어도 쓰지 않는다
+  const query = useMemo(() => {
+    const { part, sort, ...q } = parseListParams(params)
+    return { ...q, ...(can.terms && part ? { part } : {}), ...(can.sorts && sort ? { sort } : {}) }
+  }, [params, can])
   const list = useTeamsList(query)
   const summary = useTeamsSummary().data
   const today = useToday()
@@ -41,7 +46,8 @@ export function TeamsListPage() {
   const [fold, setFold] = useState(false)
 
   const narrowed = Boolean(query.category || query.status || query.part || query.q)
-  const plain = !narrowed && !query.sort && query.page === 1
+  /** 위에 '마감 임박'을 따로 보이는지: 아무것도 고르지 않은 첫 쪽 (마감일 순으로 받을 수 있을 때만) */
+  const plain = can.sorts && !narrowed && !query.sort && query.page === 1
   const urgent = useTeamsList({ status: '모집중', sort: 'deadline', page: 1 }, plain)
   const data = list.data
   // 첫 쪽은 '마감 임박'까지 받은 뒤에 그린다: 글이 뒤늦게 끼어들어 목록이 밀리지 않게
@@ -88,11 +94,13 @@ export function TeamsListPage() {
             <Chips label={TEAMS_LIST.categories} scroll options={CATEGORY_CHIPS} value={query.category ?? ALL} onChange={(c) => update({ category: c === ALL ? undefined : (c as TeamsCategory) })} />
             <div className={s.find}>
               <SearchBox value={query.q ?? ''} onChange={(q) => update({ q: q || undefined }, true)} />
-              <button type="button" className={s.fold} aria-expanded={fold} aria-controls="teams-filters" onClick={() => setFold(!fold)}>
-                <Icon name="filter" />
-                {TEAMS_LIST.filter}
-                {used > 0 && ` ${used}`}
-              </button>
+              {(can.terms || can.sorts) && (
+                <button type="button" className={s.fold} aria-expanded={fold} aria-controls="teams-filters" onClick={() => setFold(!fold)}>
+                  <Icon name="filter" />
+                  {TEAMS_LIST.filter}
+                  {used > 0 && ` ${used}`}
+                </button>
+              )}
             </div>
           </div>
 
@@ -124,23 +132,29 @@ export function TeamsListPage() {
               <input type="checkbox" role="switch" checked={query.status === '모집중'} onChange={(e) => update({ status: e.target.checked ? '모집중' : undefined })} />
               <span aria-hidden="true" />
             </label>
-            <div id="teams-filters" className={s.filters} data-open={fold || undefined}>
-              <Select small aria-label={TEAMS_LIST.part} value={query.part ?? ''} onChange={(e) => update({ part: (e.target.value || undefined) as TeamPartId | undefined })}>
-                <option value="">{TEAMS_LIST.allParts}</option>
-                {TEAM_PARTS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.short}
-                  </option>
-                ))}
-              </Select>
-              <Select small aria-label={TEAMS_LIST.sort} value={query.sort ?? 'latest'} onChange={(e) => update({ sort: e.target.value === 'latest' ? undefined : (e.target.value as ListQuery['sort']) })}>
-                {SORTS.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </div>
+            {(can.terms || can.sorts) && (
+              <div id="teams-filters" className={s.filters} data-open={fold || undefined}>
+                {can.terms && (
+                  <Select small aria-label={TEAMS_LIST.part} value={query.part ?? ''} onChange={(e) => update({ part: (e.target.value || undefined) as TeamPartId | undefined })}>
+                    <option value="">{TEAMS_LIST.allParts}</option>
+                    {TEAM_PARTS.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.short}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                {can.sorts && (
+                  <Select small aria-label={TEAMS_LIST.sort} value={query.sort ?? 'latest'} onChange={(e) => update({ sort: e.target.value === 'latest' ? undefined : (e.target.value as ListQuery['sort']) })}>
+                    {SORTS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              </div>
+            )}
           </div>
 
           <div className={s.found} aria-busy={list.isFetching || undefined}>
