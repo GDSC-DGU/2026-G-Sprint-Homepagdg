@@ -40,6 +40,13 @@
   min-height: 44px;
   margin-top: 36px;
 }
+/* '다시 불러오기'를 누른 뒤 초점만 옮겨 오는 자리라 테두리는 그리지 않는다 */
+.google:focus-visible {
+  outline: none;
+}
+.google > button {
+  margin-top: 16px;
+}
 .googleSlot {
   display: grid;
   justify-content: center;

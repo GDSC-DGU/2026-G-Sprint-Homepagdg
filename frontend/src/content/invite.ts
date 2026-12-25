@@ -15,8 +15,6 @@ export const INVITE = {
   /** 이미 다른 회원에게 연결된 Google 계정을 골랐을 때. ask 는 이메일 주소의 앞뒤 */
   used: { text: ['이미 다른 멤버가 연결한 Google 계정입니다.', '다른 계정을 선택해 주세요.'], ask: ['본인 계정이 맞다면', '주소로 알려 주세요.'] },
   busy: '계정을 연결하는 중입니다.',
-  /** 새로 고침하면 초대 정보가 사라지므로 메일의 링크를 다시 누르게 한다 */
-  buttonFailed: 'Google 버튼을 불러오지 못했습니다. 초대 메일의 링크를 다시 눌러 주세요.',
 } as const
 
 export const INVITE_STATES = {

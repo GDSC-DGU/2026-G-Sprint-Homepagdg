@@ -13,6 +13,7 @@ import { usePageTitle } from '@/hooks/usePageTitle'
 import { isInAppBrowser } from '@/lib/inApp'
 import { AuthError, EXAMPLE_INVITEE } from './authApi'
 import { useAuth } from './authContext'
+import { loadGoogleIdentity } from './googleIdentity'
 import { GoogleSignIn } from './GoogleSignIn'
 import { InAppGuide } from './InAppGuide'
 import { emailOfIdToken, INVITE_PREVIEWS, inviteTokenOf, inviteUrl, inviteView, readInvitePreview, type InvitePreview } from './invite'
@@ -73,6 +74,11 @@ function Invite({ token, inApp, preview }: { token: string | null; inApp: boolea
       alive = false
     }
   }, [token, inApp, attempt, verifyInvitation])
+
+  // 초대 링크를 확인하는 동안 Google 스크립트를 미리 받는다 (처음 온 사람은 버튼이 늦게 나온다). 실패하면 버튼 자리에서 다시 받는다
+  useEffect(() => {
+    if (token && !inApp && mode === 'google') loadGoogleIdentity().catch(() => {})
+  }, [token, inApp, mode])
 
   const view = preview === 'used' ? 'ready' : (preview ?? inviteView({ token, inApp, checked: invitee !== null, checkCode, linkCode, done: done !== null }))
 
@@ -259,7 +265,7 @@ function Invite({ token, inApp, preview }: { token: string | null; inApp: boolea
           </div>
         )}
         {mode === 'google' ? (
-          <GoogleSignIn text="continue_with" busy={busy} busyText={INVITE.busy} failedText={INVITE.buttonFailed} onCredential={(credential) => void connect(credential)} />
+          <GoogleSignIn text="continue_with" busy={busy} busyText={INVITE.busy} onCredential={(credential) => void connect(credential)} />
         ) : (
           <div className={s.actions}>
             <button type="button" className={s.account} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void connect('')}>
