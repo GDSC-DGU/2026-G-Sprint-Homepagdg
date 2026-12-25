@@ -6,7 +6,7 @@ import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { FILE_RULES } from '../data/common/fileRules'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
-import { ADMIN_BOARDS_LIVE } from '../sample'
+import { ADMIN_BOARD_FILES, ADMIN_BOARDS_LIVE } from '../sample'
 import { adminPath, screenById } from '../screens'
 import { Button, ButtonLink, DateTimeField, EmptyState, FileDrop, FileList, PageHeader, RadioGroup, TextArea, TextField, focusFirstInvalid, hasErrors, useToast } from '../ui'
 import { useAction } from './useAction'
@@ -20,7 +20,7 @@ import s from './boards.module.css'
  * P-ABD-03 소식 쓰기 · 수정 (F-BRD-010).
  * - 공지 · 세션 · 행사를 '운영진' 이름으로 게시. 세션 · 행사는 기간이 꼭 있어야 한다
  * - 첨부: PDF · JPG · PNG, 파일당 10MB, 2개까지(API-BRD-015). 이미지도 파일 이름으로만 (예시 저장소는 이 브라우저 안에만 올린다)
- *   실제 서버(VITE_ADMIN_BOARDS=live)에는 첨부 API(009 · 010)와 일정 연결이 아직 없어 첨부 칸과 일정 안내를 숨긴다
+ *   실제 서버(VITE_ADMIN_BOARDS=live)에는 일정 연결이 아직 없어 일정 안내를 숨긴다. 첨부 칸은 VITE_BOARD_FILES=live 도 켜야 보인다
  * - [취소] · 메뉴 · 뒤로 가기는 쓴 내용이 있으면 '저장하지 않고 나갈까요?' (useLeaveGuard)
  * - 게시하면 소식 목록으로 돌아가 새 글을 강조한다
  * - 수정 (F-BRD-010 2 · 3, API-BRD-016 · 017): 목록의 [수정](?id=)으로 열면 저장된 값을 채운다. 운영진 글만 (회원 글은 지우기만)
@@ -187,9 +187,9 @@ function PostForm({ post }: { post?: PostRow }) {
           value={draft.content}
           onChange={(e) => update('content', e.target.value)}
           error={errors.content}
-          help={`글자만 입력할 수 있습니다.${ADMIN_BOARDS_LIVE ? '' : ' 사진은 첨부파일로 추가해 주세요.'}`}
+          help={`글자만 입력할 수 있습니다.${ADMIN_BOARD_FILES ? ' 사진은 첨부파일로 추가해 주세요.' : ''}`}
         />
-        {!ADMIN_BOARDS_LIVE && (
+        {ADMIN_BOARD_FILES && (
           <FileDrop
             label="첨부파일"
             optional

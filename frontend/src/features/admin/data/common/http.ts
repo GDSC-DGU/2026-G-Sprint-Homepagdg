@@ -2,7 +2,7 @@ import { AdminRepoError, type AdminErrorCode } from './errors'
 
 /**
  * 관리자 API 를 부르는 공통 함수 (http 저장소가 같이 쓴다. 명세: docs/api/openapi.yaml).
- * 주소: {baseUrl}/v1/admin/... (baseUrl 기본 '/api'). 로그인한 운영진의 access token 을 Authorization: Bearer 로 붙인다.
+ * 주소: {baseUrl}/v1/admin/... (baseUrl 기본 '/api', 관리자 전용이 아닌 API 는 root 로 바꾼다). body 가 FormData 면 파일 올리기. 로그인한 운영진의 access token 을 Authorization: Bearer 로 붙인다.
  * 응답 { success: true, data } 는 data 만, { success: false, code, message } 는 AdminRepoError(상태 코드 → code, 서버 문장 그대로)로 던진다.
  * 서버의 오류 코드(예: STUDENT_ID_ALREADY_EXISTS)는 detail.code 에 있다.
  */
@@ -28,19 +28,21 @@ const STATUS_CODE: Record<number, AdminErrorCode> = {
 }
 const UNREADABLE = '서버 응답을 읽지 못했습니다. 잠시 뒤 다시 시도해 주세요.'
 
-export function createAdminCall({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken }: AdminHttpOptions): AdminCall {
+export function createAdminCall({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken }: AdminHttpOptions, root = '/v1/admin'): AdminCall {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
+    const isFile = body instanceof FormData
     const token = getAccessToken()
     let res: Response
     try {
-      res = await fetcher(`${baseUrl}/v1/admin${path}`, {
+      res = await fetcher(`${baseUrl}${root}${path}`, {
         method,
         headers: {
           Accept: 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+          // 파일은 브라우저가 구분자까지 넣어 Content-Type 을 정한다
+          ...(body === undefined || isFile ? {} : { 'Content-Type': 'application/json' }),
         },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        body: body === undefined ? undefined : isFile ? body : JSON.stringify(body),
       })
     } catch {
       throw new AdminRepoError('NETWORK', '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.')

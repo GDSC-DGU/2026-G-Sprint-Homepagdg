@@ -1,11 +1,16 @@
 import { useRef, useState } from 'react'
 import { dueBadge, partsLabel } from '@/features/teams/data/rules'
 import { useToday } from '@/hooks/useToday'
+import { startDownload } from '@/lib/download'
 import { PERIOD_CATEGORIES, type CommunityCategory, type PostRow } from '../data/boards/types'
+import { errorMessage } from '../data/common/errors'
+import type { FileRef } from '../data/common/types'
+import { useAdminRepos } from '../data/useAdminData'
 import { adminPath } from '../screens'
-import { Button, ButtonLink, Dialog, Facts, FileList, StatusBadge, formatDateTime, formatDaySpan, formatNumber } from '../ui'
+import { Button, ButtonLink, Dialog, Facts, FileList, StatusBadge, formatDateTime, formatDaySpan, formatNumber, useToast } from '../ui'
 import { ADMIN_SAMPLE } from '../sample'
 import { POST_NOUN, authorText } from './display'
+import { useAction } from './useAction'
 import s from './boards.module.css'
 
 /** 모집 상태: '모집 중' + 남은 날 · '마감' */
@@ -31,6 +36,16 @@ export function PostPanel({ post, onClose, onDelete, deleting }: { post: PostRow
   const [last, setLast] = useState<PostRow | null>(post)
   if (post && post !== last) setLast(post)
   const p = post ?? last
+  const repos = useAdminRepos()
+  const toast = useToast()
+  const urlOf = useAction((file: FileRef) => repos.uploads.downloadUrl(file))
+  const download = async (file: FileRef) => {
+    try {
+      startDownload(await urlOf.run(file), file.name)
+    } catch (e) {
+      toast.error(errorMessage(e))
+    }
+  }
   if (!p) return null
   const teams = p.board === 'teams'
   const noun = POST_NOUN[p.board]
@@ -79,7 +94,7 @@ export function PostPanel({ post, onClose, onDelete, deleting }: { post: PostRow
       </section>
       {p.attachments.length > 0 && (
         <div className={s.attached}>
-          <FileList files={p.attachments} label="첨부파일" />
+          <FileList files={p.attachments} label="첨부파일" downloading={urlOf.pending} onDownload={(f) => void download(f)} />
         </div>
       )}
       {p.byAdmin && <p className={s.note}>홈페이지에는 작성자가 '운영진'으로 표시됩니다.</p>}

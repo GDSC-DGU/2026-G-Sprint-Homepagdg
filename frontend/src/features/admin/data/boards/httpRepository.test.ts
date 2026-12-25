@@ -26,6 +26,7 @@ const post = (n: number, x: object = {}) => ({
   createdBy: null,
   updatedAt: null,
   updatedBy: null,
+  attachments: [{ fileId: 'file_1', fileName: '모집안내.pdf', size: 1024 }],
   ...x,
 })
 const news = (n: number, x: object = {}) => post(n, { board: 'COMMUNITY', category: 'SESSION', authorName: '운영진', isAdminPost: true, recruitStatus: null, parts: [], headcount: null, createdBy: '운영진A', ...x })
@@ -90,7 +91,7 @@ describe('게시판 http 저장소 (VITE_ADMIN_BOARDS=live)', () => {
       headcount: 4,
       views: 7,
       commentCount: 2,
-      attachments: [],
+      attachments: [{ fileId: 'file_1', url: '', name: '모집안내.pdf', type: '', size: 1024 }],
       createdAt: '2026-12-01T10:00:00+09:00',
       posted: null,
       edited: null,
@@ -158,6 +159,7 @@ describe('게시판 http 저장소 (VITE_ADMIN_BOARDS=live)', () => {
     expect(await at(fail(410, 'POST_DELETED'))).toMatchObject({ code: 'NOT_FOUND', message: '글을 찾을 수 없습니다.' })
     expect(await at(fail(403, 'MEMBER_POST'))).toMatchObject({ code: 'FORBIDDEN', message: '운영진이 쓴 글만 수정할 수 있습니다. 회원 글은 삭제만 할 수 있습니다.' })
     expect(await at(fail(400, 'PERIOD_REQUIRED'))).toMatchObject({ code: 'VALIDATION', fields: { startDate: '시작일과 종료일을 선택해 주세요.' } })
+    expect(await at(fail(400, 'INVALID_ATTACHMENT'))).toMatchObject({ code: 'VALIDATION', fields: { attachments: '올린 첨부파일을 찾을 수 없습니다. 다시 올려 주세요.' } })
     expect(await at(fail(401, 'AUTH_REQUIRED'))).toMatchObject({ code: 'UNAUTHORIZED', message: '로그인이 끝났습니다. 다시 로그인해 주세요.' })
     // 모르는 코드는 서버 문장 그대로
     expect(await at(fail(409, 'SOMETHING_NEW'))).toMatchObject({ code: 'CONFLICT', message: '서버의 짧은 말' })

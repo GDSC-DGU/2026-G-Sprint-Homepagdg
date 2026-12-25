@@ -99,8 +99,9 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
 | 사이트 안 지원서로 실제 지원 받기 | Vercel 환경변수 `VITE_APPLY_FORM=live` (Preview 는 dev 백엔드, Production 은 운영 백엔드 배포 뒤). 로컬은 `.env.local` 에 같은 값. 켜면 홈 · 지원 안내의 모집 상태도 서버의 현재 모집(API-RCT-001)을 따르고 `recruiting.json` 의 날짜 · `applyUrl` 은 쓰지 않음 |
-| 팀원 찾기를 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007 · 008 이 배포된 뒤에. 켜면 '예시 화면' 안내가 사라진다. 첨부파일(009 · 010)은 서버에 생길 때까지 첨부 칸이 숨겨진다(`teams/data/httpRepository.ts` 의 `can.files`). 글쓰기는 Google 로그인 필요 |
-| 관리자 게시판 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_BOARDS=live` (팀원 찾기 · 소식과 대시보드의 최근 글 · 댓글). 백엔드에 API-BRD-011~017 이 배포된 뒤에 `VITE_TEAMS=live` 와 함께 ([ADMIN.md](docs/ADMIN.md) 3절). 첨부 칸은 서버에 첨부 API(009 · 010)가 생길 때까지 숨겨진다. 운영진 Google 로그인 필요 |
+| 팀원 찾기를 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007 · 008 이 배포된 뒤에. 켜면 '예시 화면' 안내가 사라진다. 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 글쓰기는 Google 로그인 필요 |
+| 관리자 게시판 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_BOARDS=live` (팀원 찾기 · 소식과 대시보드의 최근 글 · 댓글). 백엔드에 API-BRD-011~017 이 배포된 뒤에 `VITE_TEAMS=live` 와 함께 ([ADMIN.md](docs/ADMIN.md) 3절). 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 운영진 Google 로그인 필요 |
+| 실제 게시판에 첨부파일을 켤 때 | 환경변수 `VITE_BOARD_FILES=live`. 백엔드에 API-BRD-009 · 010 이 배포되고 버킷이 준비된 뒤에 (`backend/docs/brd-data-model.md` 6절) |
 | 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만. 지원자 · 메일 화면은 서버 API가 생기면, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |
