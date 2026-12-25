@@ -172,7 +172,9 @@ describe('예시 저장소', () => {
 
   it('목록 위 숫자는 전체 글과 모집 중인 글, 마감 임박(3일 안) 글이 있다', async () => {
     const r = repo()
-    expect(await r.summary()).toEqual({ total: (await r.list({ page: 1 })).total, open: (await r.list({ page: 1, status: '모집중' })).total })
+    const open = await r.list({ page: 1, status: '모집중' })
+    // 거르기와 상관없이 게시판 전체를 센다
+    expect(open.counts).toEqual({ total: (await r.list({ page: 1 })).total, open: open.total })
     const first = (await r.list({ page: 1, status: '모집중', sort: 'deadline' })).items[0]
     expect(closingSoon(first.endDate, first.status, '2026-11-03')).toBe(true)
   })
@@ -193,7 +195,9 @@ describe('예시 저장소', () => {
     const study = await r.list({ page: 1, category: '스터디', status: '모집중' })
     expect(study.items.every((p) => p.category === '스터디' && p.status === '모집중')).toBe(true)
     const fe = await r.list({ page: 1, part: 'frontend' })
-    expect(fe.items.every((p) => p.parts.includes('frontend'))).toBe(true)
+    // 파트를 고르지 않은 글(파트 무관)도 함께 나온다
+    expect(fe.items.every((p) => p.parts.includes('frontend') || p.parts.length === 0)).toBe(true)
+    expect(fe.total).toBeLessThan((await r.list({ page: 1 })).total)
     expect((await r.list({ page: 1, q: '없는검색어zz' })).total).toBe(0)
   })
 

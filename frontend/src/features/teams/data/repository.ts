@@ -1,12 +1,10 @@
-import type { Adjacent, Attachment, BoardSummary, ListPage, ListQuery, PostInput, PostUpdate, TeamComment, TeamPost, Viewer } from './types'
+import type { Adjacent, Attachment, ListPage, ListQuery, PostInput, PostUpdate, TeamComment, TeamPost, Viewer } from './types'
 import type { FieldErrors } from './rules'
 
 /** 저장소가 할 수 있는 것. 화면은 못 하는 것을 숨긴다 (받아 주지 않을 칸을 채우게 하지 않는다) */
 export interface TeamsCan {
-  /** 모집 파트 · 모집 인원 · 연락 링크 (파트로 거르기도) */
-  terms: boolean
-  /** 정렬(마감 임박순 · 조회순)과 목록 위 '마감 임박' */
-  sorts: boolean
+  /** 첨부파일 올리기 (API-BRD-009) */
+  files: boolean
 }
 
 /**
@@ -21,8 +19,6 @@ export interface TeamsRepository {
   readonly can: TeamsCan
   /** 목록 (최신순, 한 쪽 10개). 분류 · 모집 상태 · 파트 · 검색어(제목 · 내용 · 작성자)를 함께 적용 */
   list(query: ListQuery): Promise<ListPage>
-  /** 목록 위 숫자: 전체 글 · 모집 중인 글 */
-  summary(): Promise<BoardSummary>
   /** 이 글의 이전 글(더 오래된) · 다음 글(더 새로운). 모르면 null (화면에서 빠진다) */
   adjacent(id: string): Promise<Adjacent>
   /** 글 하나 (API-BRD-002). 삭제된 글은 DELETED, 없는 글은 NOT_FOUND. me 가 작성자면 isMine */

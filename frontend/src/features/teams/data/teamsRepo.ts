@@ -30,7 +30,6 @@ export const teamsKeys = {
   all: ['teams'] as const,
   lists: ['teams', 'list'] as const,
   list: (q: ListQuery) => ['teams', 'list', q] as const,
-  summary: ['teams', 'summary'] as const,
   /** 글 하나. isMine 이 보는 사람마다 달라 '나'의 id 까지 열쇠에 넣는다 (로그인 · 로그아웃하면 다시 부른다) */
   post: (id: string, viewerId?: string | null) => ['teams', 'post', id, viewerId ?? null] as const,
   /** 그 글의 모든 '나' (조회수를 바꿀 때) */
@@ -44,11 +43,6 @@ const FRESH = 30_000
 export function useTeamsList(q: ListQuery, enabled = true) {
   const repo = useTeamsRepo()
   return useQuery({ queryKey: teamsKeys.list(q), queryFn: () => repo.list(q), staleTime: FRESH, enabled, placeholderData: keepPreviousData })
-}
-
-export function useTeamsSummary() {
-  const repo = useTeamsRepo()
-  return useQuery({ queryKey: teamsKeys.summary, queryFn: () => repo.summary(), staleTime: FRESH })
 }
 
 export function useAdjacent(id: string, enabled = true) {

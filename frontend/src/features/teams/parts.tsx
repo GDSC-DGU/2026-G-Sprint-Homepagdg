@@ -7,7 +7,7 @@ import { Failed, Notice } from '@/features/common/Notice'
 import { fill } from '@/features/home/homeData'
 import { excerpt } from '@/lib/text'
 import { authorLabel, dueBadge, initials, lineOf, pageWindow, partsLabel, timeAgo } from './data/rules'
-import { TEAMS_SAMPLE, useTeamsRepo } from './data/teamsRepo'
+import { TEAMS_SAMPLE } from './data/teamsRepo'
 import type { Author, ListQuery, RecruitStatus, TeamPost, Ymd } from './data/types'
 import s from './teams.module.css'
 
@@ -115,12 +115,11 @@ interface RowProps {
  */
 export function PostRows({ posts, from, today, now, words = [], sort, brief = false }: RowProps) {
   const room = window.innerWidth < 768 ? 16 : 40
-  const { terms } = useTeamsRepo().can
   return (
     <ul className={s.rows} data-brief={brief || undefined}>
       {posts.map((p) => {
         const ago = timeAgo(p.createdAt, now)
-        const tail = sort === 'views' ? fill(TEAMS_LIST.views, { n: p.views }) : fill(TEAMS_LIST.comments, { n: p.commentCount ?? 0 })
+        const tail = sort === 'views' ? fill(TEAMS_LIST.views, { n: p.views }) : fill(TEAMS_LIST.comments, { n: p.commentCount })
         const clip = p.attachments.length > 0 && <Icon name="clip" size={18} label={TEAMS_LIST.clip} />
         return (
           <li key={p.id}>
@@ -133,14 +132,12 @@ export function PostRows({ posts, from, today, now, words = [], sort, brief = fa
                 <Highlight text={p.title} words={words} />
                 {clip && <span className={s.wide}>{clip}</span>}
               </span>
-              {p.content && (
-                <span className={s.rowLine}>
-                  <Highlight text={excerpt(lineOf(p.content, words), words, room)} words={words} />
-                </span>
-              )}
+              <span className={s.rowLine}>
+                <Highlight text={excerpt(lineOf(p.content, words), words, room)} words={words} />
+              </span>
               <span className={s.rowMeta}>
                 <span className={s.wide}>{p.category}</span>
-                {terms && <span>{partsLabel(p.parts)}</span>}
+                <span>{partsLabel(p.parts)}</span>
                 {p.headcount && <span>{fill(TEAMS_LIST.people, { n: p.headcount })}</span>}
                 <span className={s.phone}>{tail}</span>
               </span>

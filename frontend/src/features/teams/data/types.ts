@@ -1,6 +1,6 @@
 /**
  * 팀원 찾기 게시판 (명세 P-TEM-001 · 002 · 003, P-COM-03).
- * 명세에 없는 칸: 구하는 파트 · 모집 인원 · 연락 방법 링크 (4기 Organizer 결정 2026-11, 백엔드 명세에 추가 요청 필요).
+ * 화면 명세에 없는 칸: 구하는 파트 · 모집 인원 · 연락 방법 링크 (4기 Organizer 결정 2026-11, API 명세에는 2026-12-25 에 더함).
  */
 
 /** 분류 (F-TEM-002) */
@@ -42,7 +42,7 @@ export interface TeamPost {
   id: string
   category: TeamsCategory
   title: string
-  /** 일반 텍스트. 목록 API 는 본문을 주지 않아 빈 글자일 수 있다 */
+  /** 일반 텍스트 */
   content: string
   author: Author
   createdAt: string
@@ -57,9 +57,9 @@ export interface TeamPost {
   headcount: number | null
   /** 연락 방법 링크 (오픈채팅 · 디스코드 등) */
   contactUrl: string | null
+  /** 목록 API 는 첨부를 알려 주지 않아 실제 서버의 목록에서는 늘 비어 있다 */
   attachments: Attachment[]
-  /** 댓글 수. 글 하나를 받는 API(API-BRD-002)는 알려 주지 않아 null 일 수 있다 (댓글 목록에서 센다) */
-  commentCount: number | null
+  commentCount: number
   /** 지금 로그인한 사람이 쓴 글인지 (API-BRD-002 isMine). true 일 때만 [수정] · [삭제]가 보인다 (F-AUTH-002). 목록에서는 늘 false */
   isMine: boolean
 }
@@ -68,7 +68,7 @@ export interface TeamComment {
   id: string
   postId: string
   author: Author
-  /** 글쓴이가 단 댓글 ('작성자' 표시). 서버가 알려 주지 않으면 false: 이름만 같은 다른 사람일 수 있다 */
+  /** 글쓴이가 단 댓글 ('작성자' 표시). 이름만 같은 다른 사람과 헷갈리지 않게 저장소가 정한다 */
   byOwner: boolean
   content: string
   createdAt: string
@@ -97,6 +97,8 @@ export interface ListPage {
   total: number
   page: number
   pageCount: number
+  /** 거르기 전 게시판 전체의 글 수 */
+  counts: BoardSummary
 }
 
 /** 이전 · 다음 글에 쓰는 짧은 글 정보 */
