@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { SITE_MENU } from '@/config/menu'
+import { LOGIN_OPEN } from '@/config/openParts'
 import { useAuth } from '@/features/auth/authContext'
 import { loginPath } from '@/features/auth/session'
 import { useHerePath } from '@/hooks/useHerePath'
@@ -62,7 +63,7 @@ export function SitemapMenu({ open, onClose }: Props) {
               </NavLink>
             </li>
           ))}
-          <LoginRow onDone={close} />
+          {LOGIN_OPEN && <LoginRow onDone={close} />}
         </ul>
         <AccountRows onDone={close} />
       </nav>

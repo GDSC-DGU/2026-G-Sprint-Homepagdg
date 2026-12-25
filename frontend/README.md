@@ -115,8 +115,9 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 메뉴 이름 · 순서 | `src/config/places.ts` · `src/config/menu.ts` |
 | 링크 · 주소 | `src/config/site.ts` (null 이면 화면에서 숨김) |
 | Spring Boot API 붙이기 | `.env.local` 에 `VITE_DATA_SOURCE=http` → 주소는 `data/http/httpRepositories.ts`, 응답 모양 차이는 `data/http/adapters.ts` 에서 맞춤 |
+| 운영(gdgoc-dgu.com)에서 로그인 · 팀원 찾기 · 관리자 열기 | Vercel **Production** 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID`(로그인 · 초대 · 관리자), `VITE_TEAMS=live`(팀원 찾기 · 소식). 운영 백엔드가 배포된 뒤에 함께 켠다. 그 전에는 예시 화면이라 메뉴, 검색, 사이트맵에서 빠지고 주소는 404 (`config/openParts.ts`). 로컬에서 운영처럼 보려면 `VERCEL_ENV=production npm run build` |
 | 로그인만 실제로 켜기 | Vercel 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID` (공개 데이터는 예시 그대로). 배포본의 `/api` 는 `vercel.json` 이 Cloud Run 으로 넘긴다: gdgoc-dgu.com → prod `backend`, 그 밖(dev.gdgoc-dgu.com · PR 미리보기) → dev `backend` |
-| 새 페이지 만들기 | `features/pages/` 에 페이지 → `app/pageModules.ts` · `app/lazyPages.tsx` · `app/router.tsx` 에 한 줄씩 → 메뉴에 넣으려면 `config/places.ts` · `config/menu.ts` → `content/seo.json` · `public/sitemap.xml` |
+| 새 페이지 만들기 | `features/pages/` 에 페이지 → `app/pageModules.ts` · `app/lazyPages.tsx` · `app/router.tsx` 에 한 줄씩 → 메뉴에 넣으려면 `config/places.ts` · `config/menu.ts` → `content/seo.json` |
 
 ## 실제 정보가 필요한 것
 

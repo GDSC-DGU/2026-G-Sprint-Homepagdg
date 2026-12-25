@@ -108,6 +108,12 @@
 .nav + .iconBtn {
   margin-inline: calc(clamp(16px, 2.5vw, 36px) - 13px);
 }
+/* 로그인 자리가 없으면(운영에서 로그인을 열기 전, config/openParts.ts) 돋보기가 맨 끝: 그림을 본문 오른쪽 끝에 맞춘다 */
+@media (min-width: 768px) {
+  .nav + .iconBtn:has(+ .menuBtn) {
+    margin-right: -13px;
+  }
+}
 .menuBtn {
   display: none;
 }

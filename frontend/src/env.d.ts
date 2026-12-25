@@ -25,6 +25,8 @@ interface ImportMetaEnv {
   readonly VITE_ROUTER?: 'browser' | 'hash'
   /** 'true' 이면 지원하기 '개발' 버튼(모집 중 ↔ 모집 기간 아님)을 보인다. Vercel PR 미리보기는 자동으로 'true' (vite.config.ts) */
   readonly VITE_DEV_SWITCH?: string
+  /** 'production' 이면 운영 빌드. vite.config.ts 가 Vercel 의 VERCEL_ENV 로 넣으므로 직접 적지 않는다 (config/openParts.ts) */
+  readonly VITE_DEPLOY?: 'production' | ''
 }
 
 interface ImportMeta {

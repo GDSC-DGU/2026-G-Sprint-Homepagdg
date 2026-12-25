@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { LOGIN_OPEN } from '@/config/openParts'
 import { SESSION_ENDED, SESSION_NOTICE, SIGNED_OUT } from '@/content/session'
 import { Dialog } from '@/features/common/Dialog'
 import { AuthError, createAuthApi, isSignedOutError, type AuthApi } from './authApi'
@@ -35,7 +36,7 @@ interface Props {
 export function AuthProvider({ children, api: given, navigate, currentPath, toHref }: Props) {
   const api = useMemo(() => given ?? createAuthApi(), [given])
   const [session, setSession] = useState<AuthSession | null>(null)
-  const [status, setStatusState] = useState<AuthValue['status']>('loading')
+  const [status, setStatusState] = useState<AuthValue['status']>(LOGIN_OPEN ? 'loading' : 'guest')
   const [notice, setNotice] = useState<Notice | null>(null)
   /** 작성 중에 로그아웃됐을 때 뜨는 팝업의 첫 줄 (로그아웃된 이유). 없으면 닫힘 */
   const [ended, setEnded] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function AuthProvider({ children, api: given, navigate, currentPath, toHr
   const [expiredUser, setExpiredUser] = useState<AuthSession['user'] | null>(null)
   const sessionRef = useRef<AuthSession | null>(null)
   // 렌더를 기다리지 않고 바로 읽는 상태 (작성 중 표시를 풀 때 · 타이머 안에서)
-  const statusRef = useRef<AuthValue['status']>('loading')
+  const statusRef = useRef<AuthValue['status']>(LOGIN_OPEN ? 'loading' : 'guest')
   const setStatus = useCallback((st: AuthValue['status']) => {
     statusRef.current = st
     setStatusState(st)
@@ -111,6 +112,8 @@ export function AuthProvider({ children, api: given, navigate, currentPath, toHr
 
   // 처음: 다른 탭에 묻고, 답이 없으면 refresh token 으로 되찾기. 다른 탭의 로그인 · 로그아웃 받기
   useEffect(() => {
+    // 로그인이 없는 운영 배포: 예전에 남은 예시 로그인을 되찾지 않는다
+    if (!LOGIN_OPEN) return
     const sync = createTabSync()
     syncRef.current = sync
     let settled = false
@@ -261,16 +264,18 @@ export function AuthProvider({ children, api: given, navigate, currentPath, toHr
     <AuthContext.Provider value={value}>
       {children}
       <AuthNotice notice={notice} onClose={closeNotice} />
-      <Dialog open={ended !== null} onClose={() => setEnded(null)} title={SESSION_ENDED.title} body={[ended ?? '', SESSION_ENDED.keep]}>
-        <button type="button" className="btn-plain" onClick={() => setEnded(null)}>
-          {SESSION_ENDED.close}
-        </button>
-        {/* 새 탭에서 로그인하면 이 탭도 로그인되고 팝업이 저절로 닫힌다 */}
-        <a className="btn-primary" data-autofocus="" href={toHref(loginPath('/', { done: 'tab' }))} target="_blank" rel="noopener">
-          {SESSION_ENDED.login}
-          <span className="visually-hidden"> (새 탭)</span>
-        </a>
-      </Dialog>
+      {LOGIN_OPEN && (
+        <Dialog open={ended !== null} onClose={() => setEnded(null)} title={SESSION_ENDED.title} body={[ended ?? '', SESSION_ENDED.keep]}>
+          <button type="button" className="btn-plain" onClick={() => setEnded(null)}>
+            {SESSION_ENDED.close}
+          </button>
+          {/* 새 탭에서 로그인하면 이 탭도 로그인되고 팝업이 저절로 닫힌다 */}
+          <a className="btn-primary" data-autofocus="" href={toHref(loginPath('/', { done: 'tab' }))} target="_blank" rel="noopener">
+            {SESSION_ENDED.login}
+            <span className="visually-hidden"> (새 탭)</span>
+          </a>
+        </Dialog>
+      )}
     </AuthContext.Provider>
   )
 }
