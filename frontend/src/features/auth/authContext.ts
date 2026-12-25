@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
-import type { AuthSession, AuthUser, ExampleMember } from './types'
+import type { AuthSession, AuthUser, ExampleMember, Invitee } from './types'
 
 export interface AuthValue {
   /**
@@ -16,6 +16,10 @@ export interface AuthValue {
   /** 실패하면 AuthError (message 를 그대로 보여 준다) */
   loginWithGoogle: (idToken: string) => Promise<AuthSession>
   loginAsExample: (userId: string) => Promise<AuthSession>
+  /** 초대 링크 확인 (F-AUTH-003). 늘 같은 함수다 */
+  verifyInvitation: (invitationToken: string) => Promise<Invitee>
+  /** 초대 링크로 Google 계정을 연결하고 로그인. 실패하면 AuthError */
+  acceptInvitation: (invitationToken: string, idToken: string) => Promise<AuthSession>
   /** 로그아웃하고 홈으로 (F-COM-001 동작 6) */
   logout: () => Promise<void>
   /** API 를 부를 때 Authorization: Bearer 에 붙일 값 (로그인 전이면 null). 저장하지 말고 부를 때마다 읽는다 */

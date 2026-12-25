@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, LOGIN_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
+import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, INVITE_PAGE, LOGIN_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
 
 /**
  * 첫 화면(홈)만 처음 받는 파일에 넣고, 나머지 페이지는 들어갈 때 받는다.
@@ -40,6 +40,7 @@ const Search = lazyPage(SEARCH_PAGE, (m) => m.SearchPage)
 const NotFound = lazyPage(NOT_FOUND_PAGE, (m) => m.NotFoundPage)
 const Admin = lazyPage(ADMIN_APP, (m) => m.AdminRoot)
 const Login = lazyPage(LOGIN_PAGE, (m) => m.LoginPage)
+const Invite = lazyPage(INVITE_PAGE, (m) => m.InvitePage)
 const Privacy = lazyPage(PRIVACY_PAGE, (m) => m.PrivacyPage)
 
 /**
@@ -91,6 +92,10 @@ export function NotFoundPage() {
 /** 로그인 (/login): 회원 · 운영진 모두 Google 로그인 */
 export function LoginPage() {
   return <Login />
+}
+/** 초대 링크로 계정 연결 (/invite) */
+export function InvitePage() {
+  return <Invite />
 }
 /** 개인정보 처리방침 (/privacy) */
 export function PrivacyPage() {

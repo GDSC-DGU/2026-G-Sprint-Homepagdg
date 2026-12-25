@@ -35,6 +35,10 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },
     {
+      "source": "/invite",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    },
+    {
       "source": "/teams/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     },

@@ -39,6 +39,8 @@ export const SEARCH_PAGE = pageModule(() => import('@/features/search'))
 export const PRIVACY_PAGE = pageModule(() => import('@/features/pages/PrivacyPage'))
 /** 로그인 (/login, P-COM-010): Google 로그인 스크립트는 이 페이지에서만 받는다 */
 export const LOGIN_PAGE = pageModule(() => import('@/features/auth/LoginPage'))
+/** 초대 링크로 Google 계정 연결 (/invite, P-COM-006): 초대 메일의 링크로만 들어온다 */
+export const INVITE_PAGE = pageModule(() => import('@/features/auth/InvitePage'))
 /** 관리자 화면 (/admin/*): 틀 · 대시보드 · 공통 부품 · 구역 화면 한 덩어리. 미리 받지 않는다 (방문자는 거의 들어가지 않음) */
 export const ADMIN_APP = pageModule(() => import('@/features/admin/AdminRoot'))
 

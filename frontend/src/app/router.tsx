@@ -2,7 +2,7 @@ import { createBrowserRouter, createHashRouter, createMemoryRouter, type RouteOb
 import { HomePage } from '@/features/home/HomePage'
 import { AppLayout } from '@/features/layout/AppLayout'
 import { ErrorPage } from '@/features/pages/ErrorPage'
-import { AdminApp, ApplyPage, ArchivePage, CommunityPage, LoginPage, MovedTo, NotFoundPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
+import { AdminApp, ApplyPage, ArchivePage, CommunityPage, InvitePage, LoginPage, MovedTo, NotFoundPage, PrivacyPage, ProjectPage, RecruitsPage, SearchPage, TeamsPage, TeamsPostPage, TeamsWritePage } from './lazyPages'
 import { enableViewTransitions } from './viewTransitions'
 
 /** 공개 페이지. 새 페이지를 만들면 여기에 한 줄 더한다 */
@@ -27,6 +27,8 @@ const PAGE_ROUTES: RouteObject[] = [
   { path: 'search', element: <SearchPage /> },
   // 로그인 (P-COM-010): 회원 · 운영진 모두 Google 로그인. ?next= 로 보던 페이지로 돌아간다 (features/auth)
   { path: 'login', element: <LoginPage /> },
+  // 초대 메일의 링크 /invite#invitationToken=… 로 들어와 Google 계정을 연결한다 (P-COM-006 · 007, F-AUTH-003)
+  { path: 'invite', element: <InvitePage /> },
   // 개인정보 처리방침 (P-COM-008): Google 로그인 동의 화면에 등록하는 주소. 내용은 src/content/privacy.ts
   { path: 'privacy', element: <PrivacyPage /> },
 ]
