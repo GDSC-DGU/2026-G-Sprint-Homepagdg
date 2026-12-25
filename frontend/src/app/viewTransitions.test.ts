@@ -12,8 +12,8 @@ describe('페이지 전환 (메뉴 순서대로 좌우 밀기)', () => {
     expect(transitionKind('/about', '/archive')).toBe('forward')
     expect(transitionKind('/archive', '/about')).toBe('back')
     expect(transitionKind('/about', '/recruits')).toBe('forward')
-    expect(transitionKind('/recruits', '/teams')).toBe('forward')
-    expect(transitionKind('/teams', '/recruits')).toBe('back')
+    expect(transitionKind('/teams', '/recruits')).toBe('forward')
+    expect(transitionKind('/recruits', '/teams')).toBe('back')
     expect(transitionKind('/about/', '/')).toBe('back')
   })
   it('홈 ↔ 장소도 다른 메뉴와 같은 규칙', () => {
