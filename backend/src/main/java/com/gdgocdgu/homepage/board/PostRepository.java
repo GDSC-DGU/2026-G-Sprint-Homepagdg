@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.board;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
@@ -29,4 +30,11 @@ public interface PostRepository {
     Optional<Post> update(String postId, UnaryOperator<Post> change, String actorId, Instant now);
 
     void increaseViewCount(String postId);
+
+    /**
+     * 글들을 한꺼번에 삭제 상태로 바꾼다(한 트랜잭션). 없거나 이미 삭제된 ID는 건너뛴다.
+     *
+     * @return 이번에 삭제한 글 수
+     */
+    int deleteAll(Collection<String> postIds, String actorId, Instant now);
 }

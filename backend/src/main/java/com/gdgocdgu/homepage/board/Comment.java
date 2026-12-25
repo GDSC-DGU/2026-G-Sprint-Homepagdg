@@ -17,4 +17,9 @@ public record Comment(
         String authorId,
         String authorName,
         Instant createdAt) {
+
+    /** 띄어 쓴 단어가 모두 내용 · 작성자 이름에 있는지. 빈 검색어는 전부 일치. */
+    public boolean matches(String keyword) {
+        return Post.containsWords(keyword, content + "\n" + authorName);
+    }
 }
