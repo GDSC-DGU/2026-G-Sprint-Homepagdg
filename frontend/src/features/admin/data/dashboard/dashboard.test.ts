@@ -5,7 +5,8 @@ import { isNew } from '@/features/teams/data/rules'
 import { createSampleSeed } from '@/features/teams/data/sampleSeed'
 import { createSessionStore } from '../auth/session'
 import { createBoardsSeed } from '../boards/seed'
-import type { BoardsState } from '../boards/types'
+import type { BoardsRepository } from '../boards/repository'
+import type { BoardsState, CommentRow, PostRow } from '../boards/types'
 import { setMockOptions } from '../common/mockContext'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
@@ -106,5 +107,32 @@ describe('대시보드 예시 저장소 = 게시판 store 를 같이 읽는다',
     const after = await repos.dashboard.get()
     expect(after.recentPosts.some((p) => p.postId === target.postId)).toBe(false)
     expect(store.get('boards').posts.find((p) => p.id === target.postId)?.deleted?.by).toMatchObject({ kind: 'admin', name: '운영진A' })
+  })
+
+  it('게시판을 실제 서버에 붙이면 예시 글 대신 서버의 최신 글과 댓글을 읽는다. 오래된 글의 새 댓글도 센다', async () => {
+    const storage = memoryStorage()
+    const store = createAdminStore({ storage, now: () => NOW })
+    const session = createSessionStore(storage)
+    const at = new Date(NOW - 3_600_000).toISOString()
+    const page = <T>(items: T[]) => Promise.resolve({ items, total: items.length, page: 1, pageSize: 50, totalPages: 1 })
+    const row = { id: 'post_1', board: 'teams', category: '스터디', title: '서버의 글', content: '', authorName: '예시 멤버 01', byAdmin: false, createdAt: at, views: 0, recruitStatus: null, startDate: null, endDate: null, attachments: [], commentCount: 0, posted: null, edited: null } satisfies PostRow
+    const note = { id: 'comment_1', board: 'community', postId: 'post_old', postTitle: '오래된 글', authorName: '예시 멤버 02', content: '서버의 댓글', createdAt: at } satisfies CommentRow
+    const unused = () => Promise.reject(new Error('부르지 않는다'))
+    const live: BoardsRepository = {
+      listPosts: (board) => page(board === 'teams' ? [row] : []),
+      listComments: (board) => page(board === 'community' ? [note] : []),
+      getPost: unused,
+      createPost: unused,
+      updatePost: unused,
+      deletePosts: unused,
+      deleteComments: unused,
+    }
+    const repos = createMockAdminRepositories({ store, session, now: () => NOW, boards: live })
+    expect(repos.boards).toBe(live)
+    expect(await repos.dashboard.get()).toMatchObject({
+      stats: { newPostCount: 1, newCommentCount24h: 1 },
+      recentPosts: [{ postId: 'post_1', board: 'TEAMS', title: '서버의 글' }],
+      recentComments: [{ commentId: 'comment_1', postId: 'post_old', board: 'COMMUNITY' }],
+    })
   })
 })

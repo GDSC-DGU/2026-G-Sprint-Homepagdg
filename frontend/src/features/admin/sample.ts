@@ -15,6 +15,8 @@ export const sampleOnly = (text: string): string => (ADMIN_SAMPLE ? text : '')
 export const ADMIN_RECRUIT_LIVE = import.meta.env.VITE_ADMIN_RECRUIT === 'live'
 /** 사용자 화면(사용자 · 변경 이력)이 실제 서버를 쓰는지 (VITE_ADMIN_USERS=live) */
 export const ADMIN_USERS_LIVE = import.meta.env.VITE_ADMIN_USERS === 'live'
+/** 게시판 화면(팀원 찾기 · 소식)과 대시보드의 최근 글 · 댓글이 실제 서버를 쓰는지 (VITE_ADMIN_BOARDS=live) */
+export const ADMIN_BOARDS_LIVE = import.meta.env.VITE_ADMIN_BOARDS === 'live'
 
 /** 실제 서버를 쓰는 구역 이름 (왼쪽 메뉴의 예시 안내). 없으면 모두 예시 데이터 */
-export const LIVE_PARTS: readonly string[] = [...(ADMIN_RECRUIT_LIVE ? ['모집 회차', '지원서 질문', '평가 기준'] : []), ...(ADMIN_USERS_LIVE ? ['사용자'] : [])]
+export const LIVE_PARTS: readonly string[] = [...(ADMIN_BOARDS_LIVE ? ['팀원 찾기', '소식'] : []), ...(ADMIN_RECRUIT_LIVE ? ['모집 회차', '지원서 질문', '평가 기준'] : []), ...(ADMIN_USERS_LIVE ? ['사용자'] : [])]

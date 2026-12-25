@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { ATTACHMENT_MAX, CONTENT_MAX, TITLE_MAX, type AdminPostDetail, type CommunityCategory } from '../data/boards/types'
+import { ATTACHMENT_MAX, CONTENT_MAX, MEMBER_POST, TITLE_MAX, type CommunityCategory, type PostRow } from '../data/boards/types'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { FILE_RULES } from '../data/common/fileRules'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
+import { ADMIN_BOARDS_LIVE } from '../sample'
 import { adminPath, screenById } from '../screens'
 import { Button, ButtonLink, DateTimeField, EmptyState, FileDrop, FileList, PageHeader, RadioGroup, TextArea, TextField, focusFirstInvalid, hasErrors, useToast } from '../ui'
 import { useAction } from './useAction'
@@ -19,6 +20,7 @@ import s from './boards.module.css'
  * P-ABD-03 소식 쓰기 · 수정 (F-BRD-010).
  * - 공지 · 세션 · 행사를 '운영진' 이름으로 게시. 세션 · 행사는 기간이 꼭 있어야 한다
  * - 첨부: PDF · JPG · PNG, 파일당 10MB, 2개까지(API-BRD-015). 이미지도 파일 이름으로만 (예시 저장소는 이 브라우저 안에만 올린다)
+ *   실제 서버(VITE_ADMIN_BOARDS=live)에는 첨부 API(009 · 010)와 일정 연결이 아직 없어 첨부 칸과 일정 안내를 숨긴다
  * - [취소] · 메뉴 · 뒤로 가기는 쓴 내용이 있으면 '저장하지 않고 나갈까요?' (useLeaveGuard)
  * - 게시하면 소식 목록으로 돌아가 새 글을 강조한다
  * - 수정 (F-BRD-010 2 · 3, API-BRD-016 · 017): 목록의 [수정](?id=)으로 열면 저장된 값을 채운다. 운영진 글만 (회원 글은 지우기만)
@@ -43,13 +45,13 @@ function EditPost({ id }: { id: string }) {
         </p>
       </div>
     )
-  if (post.isError || !post.data)
+  if (post.isError || !post.data.byAdmin)
     return (
       <div className={s.narrow}>
         {head}
         <EmptyState
-          title={errorMessage(post.error)}
-          description="이미 삭제되었을 수 있습니다. 목록에서 다시 선택해 주세요."
+          title={post.isError ? errorMessage(post.error) : MEMBER_POST}
+          description={post.isError ? '이미 삭제되었을 수 있습니다. 목록에서 다시 선택해 주세요.' : undefined}
           action={
             <ButtonLink variant="secondary" to={adminPath.community}>
               소식 목록으로 가기
@@ -61,7 +63,7 @@ function EditPost({ id }: { id: string }) {
   return <PostForm key={id} post={post.data} />
 }
 
-function PostForm({ post }: { post?: AdminPostDetail }) {
+function PostForm({ post }: { post?: PostRow }) {
   const repos = useAdminRepos()
   const toast = useToast()
   const navigate = useNavigate()
@@ -159,7 +161,7 @@ function PostForm({ post }: { post?: AdminPostDetail }) {
           options={(boardCategories('community') as CommunityCategory[]).map((c) => ({ value: c, label: c }))}
           value={draft.category}
           onChange={(v) => update('category', v)}
-          help={`최신 공지 ${PINNED_MAX}개까지 목록 맨 위에 고정됩니다. 세션과 행사는 소개 페이지 일정에도 표시됩니다.`}
+          help={`최신 공지 ${PINNED_MAX}개까지 목록 맨 위에 고정됩니다.${ADMIN_BOARDS_LIVE ? '' : ' 세션과 행사는 소개 페이지 일정에도 표시됩니다.'}`}
           error={errors.category}
         />
         <TextField label="제목" required limit={TITLE_MAX} value={draft.title} onChange={(e) => update('title', e.target.value)} error={errors.title} autoComplete="off" />
@@ -185,31 +187,33 @@ function PostForm({ post }: { post?: AdminPostDetail }) {
           value={draft.content}
           onChange={(e) => update('content', e.target.value)}
           error={errors.content}
-          help="글자만 입력할 수 있습니다. 사진은 첨부파일로 추가해 주세요."
+          help={`글자만 입력할 수 있습니다.${ADMIN_BOARDS_LIVE ? '' : ' 사진은 첨부파일로 추가해 주세요.'}`}
         />
-        <FileDrop
-          label="첨부파일"
-          optional
-          headRef={attachHeadRef}
-          rule={FILE_RULES.postAttachment}
-          value={null}
-          full={draft.attachments.length + (uploading ? 1 : 0) >= ATTACHMENT_MAX}
-          busy={!!uploading}
-          onSelect={(f) => void upload(f)}
-          error={uploadError ?? errors.attachments}
-          help={`PDF, JPG, PNG 파일을 최대 ${ATTACHMENT_MAX}개, 개당 10MB까지 첨부할 수 있습니다.`}
-          before={
-            <FileList
-              files={draft.attachments}
-              label="첨부한 파일"
-              uploading={uploading}
-              onRemove={removeAttachment}
-              removeRef={(i, el) => {
-                removeRefs.current[i] = el
-              }}
-            />
-          }
-        />
+        {!ADMIN_BOARDS_LIVE && (
+          <FileDrop
+            label="첨부파일"
+            optional
+            headRef={attachHeadRef}
+            rule={FILE_RULES.postAttachment}
+            value={null}
+            full={draft.attachments.length + (uploading ? 1 : 0) >= ATTACHMENT_MAX}
+            busy={!!uploading}
+            onSelect={(f) => void upload(f)}
+            error={uploadError ?? errors.attachments}
+            help={`PDF, JPG, PNG 파일을 최대 ${ATTACHMENT_MAX}개, 개당 10MB까지 첨부할 수 있습니다.`}
+            before={
+              <FileList
+                files={draft.attachments}
+                label="첨부한 파일"
+                uploading={uploading}
+                onRemove={removeAttachment}
+                removeRef={(i, el) => {
+                  removeRefs.current[i] = el
+                }}
+              />
+            }
+          />
+        )}
         <div className={s.formFoot}>
           {formError || problems > 0 ? (
             <p className={s.formError} role="alert">

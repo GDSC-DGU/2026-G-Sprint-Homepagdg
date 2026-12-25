@@ -1,10 +1,12 @@
 import { statusOf } from '@/features/teams/data/rules'
 import { kstToday } from '@/lib/date'
+import { actorLabel } from '../common/accounts'
 import { AdminRepoError } from '../common/errors'
 import { byNewest, matchesQuery, newId, paginate } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
+import type { AuditStamp } from '../common/types'
 import type { BoardsRepository } from './repository'
-import { ATTACHMENT_MAX, COMMUNITY_CATEGORIES, CONTENT_MAX, PERIOD_CATEGORIES, TITLE_MAX, type AdminComment, type AdminPost, type AdminPostDetail, type BoardsState, type CommentRow, type CommunityPostInput, type PostRow } from './types'
+import { ATTACHMENT_MAX, COMMUNITY_CATEGORIES, CONTENT_MAX, MEMBER_POST, PERIOD_CATEGORIES, POST_NOT_FOUND, TITLE_MAX, type AdminComment, type AdminPost, type BoardsState, type CommentRow, type CommunityPostInput, type PostRow } from './types'
 
 /** 'YYYY-MM-DD' 인지 (날짜 칸은 브라우저가 이 모양으로 준다) */
 const isYmd = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -41,13 +43,19 @@ export function createMockBoardsRepository(ctx: MockContext): BoardsRepository {
   const commentCount = (s: BoardsState, postId: string) => s.comments.filter((c) => c.postId === postId && live(c)).length
   /** Teams 모집 상태는 볼 때마다 다시 정한다 (종료일 다음 날 0시에 자동 마감: 공개 /teams 와 같은 규칙) */
   const recruitStatusOf = (p: AdminPost) => (p.board === 'teams' && p.endDate ? statusOf(p.endDate, !!p.closedByAuthor, kstToday(new Date(ctx.now()))) : p.recruitStatus)
-  const toRow = (s: BoardsState, p: AdminPost): PostRow => ({ ...p, recruitStatus: recruitStatusOf(p), commentCount: commentCount(s, p.id) })
+  const named = (x: AuditStamp | null) => x && { name: actorLabel(x.by), at: x.at }
+  const toRow = (s: BoardsState, p: AdminPost): PostRow => ({ ...p, recruitStatus: recruitStatusOf(p), commentCount: commentCount(s, p.id), posted: named(p.posted), edited: named(p.edited) })
 
-  /** 수정할 관리자 글 (없거나 지운 글 404, 회원 글 403: 관리자는 회원 글을 지우기만 한다) */
-  const adminPost = (postId: string): AdminPost => {
+  /** 읽을 글 (없거나 지운 글 404) */
+  const readable = (postId: string): AdminPost => {
     const p = state().posts.find((x) => x.id === postId && live(x))
-    if (!p) throw new AdminRepoError('NOT_FOUND', '글을 찾을 수 없습니다.')
-    if (!p.byAdmin) throw new AdminRepoError('FORBIDDEN', '운영진이 쓴 글만 수정할 수 있습니다. 회원 글은 삭제만 할 수 있습니다.')
+    if (!p) throw new AdminRepoError('NOT_FOUND', POST_NOT_FOUND)
+    return p
+  }
+  /** 수정할 관리자 글 (회원 글 403: 관리자는 회원 글을 지우기만 한다) */
+  const adminPost = (postId: string): AdminPost => {
+    const p = readable(postId)
+    if (!p.byAdmin) throw new AdminRepoError('FORBIDDEN', MEMBER_POST)
     return p
   }
   /** 칸 확인 + 올린 첨부 찾기 (수정이면 이미 붙어 있던 첨부도) */
@@ -161,11 +169,7 @@ export function createMockBoardsRepository(ctx: MockContext): BoardsRepository {
         return { postId: post.id }
       }),
 
-    getPost: (postId) =>
-      respond((): AdminPostDetail => {
-        const p = adminPost(postId)
-        return { id: p.id, category: p.category as AdminPostDetail['category'], title: p.title, content: p.content, startDate: p.startDate, endDate: p.endDate, attachments: p.attachments, posted: p.posted, edited: p.edited }
-      }),
+    getPost: (postId) => respond(() => toRow(state(), readable(postId))),
 
     updatePost: (postId, input) =>
       respond(() => {

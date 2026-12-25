@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { BOARD_LABEL, type BoardId, type CommentListQuery, type CommentRow, type PostRow } from '../data/boards/types'
-import { errorMessage } from '../data/common/errors'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { BulkBar, Button, DataTable, EmptyState, PhoneRow, RowTitle, SearchBox, TablePager, Toolbar, deleteConfirm, doneMessage, formatNumber, formatWhen, useConfirm, useToast, type Column } from '../ui'
@@ -86,16 +86,14 @@ export function CommentsSection({ board }: { board: BoardId }) {
     }
   }
 
-  /** 댓글 목록에는 글 제목만 있어, 그 제목으로 찾아 연다 (글 하나만 읽는 관리자 API 가 없다) */
-  const findPost = useAction((c: CommentRow) => repos.boards.listPosts(board, { keyword: c.postTitle, pageSize: 50 }))
+  const readPost = useAction((c: CommentRow) => repos.boards.getPost(c.postId))
   const openPost = async (c: CommentRow) => {
     try {
-      const found = (await findPost.run(c)).items.find((p) => p.id === c.postId)
-      if (!found) return toast.error('원문을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.')
+      const found = await readPost.run(c)
       setOpen(null)
       setPost(found)
     } catch (e) {
-      toast.error(errorMessage(e))
+      toast.error(isAdminRepoError(e) && e.code === 'NOT_FOUND' ? '원문을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.' : errorMessage(e))
     }
   }
 
@@ -215,7 +213,7 @@ export function CommentsSection({ board }: { board: BoardId }) {
       />
       <CommentPanel
         comment={open}
-        busy={remove.pending || findPost.pending}
+        busy={remove.pending || readPost.pending}
         onClose={() => setOpen(null)}
         onOpenPost={(c) => void openPost(c)}
         onDelete={async (c) => {

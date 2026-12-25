@@ -36,8 +36,11 @@ export interface AdminRepositories {
   uploads: UploadRepository
 }
 
-/** 예시 저장소 묶음. 지금 로그인한 관리자(actor)는 session + users 칸에서 읽는다 (서버가 쿠키로 아는 것처럼) */
-export function createMockAdminRepositories({ store, session, now = Date.now }: { store: AdminStore; session: SessionStore; now?: () => number }): AdminRepositories {
+/**
+ * 예시 저장소 묶음. boards 를 주면 게시판은 그것(실제 서버)을 쓰고, 대시보드의 최근 글 · 댓글도 거기서 읽는다.
+ * 지금 로그인한 관리자(actor)는 session + users 칸에서 읽는다 (서버가 쿠키로 아는 것처럼)
+ */
+export function createMockAdminRepositories({ store, session, now = Date.now, boards }: { store: AdminStore; session: SessionStore; now?: () => number; boards?: BoardsRepository }): AdminRepositories {
   const ctx: MockContext = {
     store,
     now,
@@ -50,8 +53,8 @@ export function createMockAdminRepositories({ store, session, now = Date.now }: 
   }
   return {
     auth: createMockAuthRepository(ctx, session),
-    dashboard: createMockDashboardRepository(ctx),
-    boards: createMockBoardsRepository(ctx),
+    dashboard: createMockDashboardRepository(ctx, boards),
+    boards: boards ?? createMockBoardsRepository(ctx),
     projects: createMockProjectsRepository(ctx),
     contents: createMockContentsRepository(ctx),
     users: createMockUsersRepository(ctx),

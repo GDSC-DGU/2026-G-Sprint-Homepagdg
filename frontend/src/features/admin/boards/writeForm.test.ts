@@ -31,7 +31,7 @@ describe('소식 쓰기 폼 (P-ABD-03)', () => {
     expect(isDirty({ ...emptyDraft(), title: ' ' })).toBe(false)
     expect(isDirty({ ...emptyDraft(), category: '기타' })).toBe(true)
     expect(isDirty({ ...emptyDraft(), attachments: [file] })).toBe(true)
-    const saved = draftOf({ id: 'cp-1', category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file], posted: null, edited: null })
+    const saved = draftOf({ category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file] })
     expect(saved).toEqual({ category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file] })
     expect(isDirty(saved, saved)).toBe(false)
     expect(isDirty({ ...saved, title: '예시 세션 ' }, saved)).toBe(false)

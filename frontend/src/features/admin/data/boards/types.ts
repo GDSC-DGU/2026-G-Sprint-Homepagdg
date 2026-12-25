@@ -77,12 +77,19 @@ export interface BoardsState {
   comments: AdminComment[]
 }
 
-/**
- * 목록 한 줄 (API-BRD-011 응답 postId · category · title · authorName · isAdminPost(byAdmin) · viewCount(views) · commentCount · createdAt
- * + 화면의 내용 보기 · Teams 모집 열이 쓰는 값. http 로 붙일 때 내용 보기는 공개 글 조회(API-BRD-002)로 채운다)
- */
-export interface PostRow extends AdminPost {
+/** 누가(이름) · 언제. 화면이 쓰는 기록 */
+export interface NameStamp {
+  name: string
+  at: IsoTime
+}
+
+/** 화면이 쓰는 글 하나: 목록 한 줄(API-BRD-011)과 단건(API-BRD-016)이 같다. 저장소 안에서만 쓰는 칸(번호 · 삭제 기록 …)은 뺀다 */
+export interface PostRow extends Omit<AdminPost, 'no' | 'closedByAuthor' | 'posted' | 'edited' | 'deleted'> {
   commentCount: number
+  /** 게시한 운영진 (운영진 글만) */
+  posted: NameStamp | null
+  /** 마지막으로 수정한 운영진 (운영진 글을 고친 적이 있을 때만) */
+  edited: NameStamp | null
 }
 
 /** 기간이 필수이고 홈 캘린더 · 대시보드 행사 일정에 나오는 분류 (F-BRD-010 1) */
@@ -97,8 +104,8 @@ export const ATTACHMENT_MAX = 2
  */
 export { CONTENT_MAX, TITLE_MAX } from '@/features/teams/data/rules'
 
-/** 댓글 목록 한 줄 (API-BRD-012 응답 commentId · postId · postTitle · authorName · createdAt + 내용) */
-export interface CommentRow extends AdminComment {
+/** 댓글 목록 한 줄 (API-BRD-012) */
+export interface CommentRow extends Omit<AdminComment, 'deleted'> {
   postTitle: string
 }
 
@@ -126,21 +133,9 @@ export interface CommunityPostInput {
   attachmentIds: string[]
 }
 
-/**
- * API-BRD-016 응답 (관리자 글 수정 화면용, 조회수는 올리지 않는다) + content.
- * 명세 응답에 content 가 빠져 있다: 수정 화면에 내용을 채우려면 필요해 백엔드에 더해 달라고 한다.
- */
-export interface AdminPostDetail {
-  id: string
-  category: CommunityCategory
-  title: string
-  content: string
-  startDate: Ymd | null
-  endDate: Ymd | null
-  attachments: FileRef[]
-  posted: AuditStamp | null
-  edited: AuditStamp | null
-}
-
 export type PostPage = Page<PostRow>
 export type CommentPage = Page<CommentRow>
+
+export const POST_NOT_FOUND = '글을 찾을 수 없습니다.'
+/** 관리자는 회원 글을 고치지 않는다 (수정 화면 · 저장소가 같이 쓴다) */
+export const MEMBER_POST = '운영진이 쓴 글만 수정할 수 있습니다. 회원 글은 삭제만 할 수 있습니다.'

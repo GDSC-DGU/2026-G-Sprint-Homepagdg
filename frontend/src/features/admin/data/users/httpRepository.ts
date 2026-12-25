@@ -1,8 +1,7 @@
-import { AdminRepoError } from '../common/errors'
-import { createAdminCall, seg, serverCodeOf, type AdminHttpOptions } from '../common/http'
+import { COMMON_ERRORS, createAdminCall, inOurWords, seg, type AdminHttpOptions, type KnownErrors } from '../common/http'
 import type { Page } from '../common/types'
 import { ALREADY_LINKED, INACTIVE_NO_MAIL, LAST_ACTIVE_ADMIN } from '../permissions'
-import { ADMIN_ONLY, CHECK_INPUT, DUPLICATE_EMAIL, DUPLICATE_STUDENT_ID, MAIL_NOT_SENT, RESEND_TOO_SOON, SELF_DEACTIVATION, USER_NOT_FOUND, USERS_PAGE_SIZE } from './rules'
+import { CHECK_INPUT, DUPLICATE_EMAIL, DUPLICATE_STUDENT_ID, MAIL_NOT_SENT, RESEND_TOO_SOON, SELF_DEACTIVATION, USER_NOT_FOUND, USERS_PAGE_SIZE } from './rules'
 import type { UsersRepository } from './repository'
 import type { InvitationResult, UserDetail, UserHistoryEntry, UserRow } from './types'
 
@@ -24,10 +23,8 @@ interface PaginationDto {
   totalPages: number
 }
 
-/** 서버 오류 코드 → 화면 문장. fields 가 있으면 그 칸 아래에 보인다 */
-const KNOWN: Record<string, { message: string; field?: 'studentId' | 'email' }> = {
-  AUTH_REQUIRED: { message: '로그인이 끝났습니다. 다시 로그인해 주세요.' },
-  FORBIDDEN: { message: ADMIN_ONLY },
+const KNOWN: KnownErrors = {
+  ...COMMON_ERRORS,
   VALIDATION_FAILED: { message: CHECK_INPUT },
   USER_NOT_FOUND: { message: USER_NOT_FOUND },
   STUDENT_ID_ALREADY_EXISTS: { message: DUPLICATE_STUDENT_ID, field: 'studentId' },
@@ -40,12 +37,6 @@ const KNOWN: Record<string, { message: string; field?: 'studentId' | 'email' }> 
   MAIL_SEND_FAILED: { message: MAIL_NOT_SENT },
 }
 
-function inOurWords(e: unknown): unknown {
-  if (!(e instanceof AdminRepoError)) return e
-  const known = KNOWN[serverCodeOf(e) ?? '']
-  return known ? new AdminRepoError(e.code, known.message, { detail: e.detail, ...(known.field && { fields: { [known.field]: known.message } }) }) : e
-}
-
 /** 이력 내용 속 관리 유형 코드를 화면 말로 ('GENERAL에서 ADMIN으로 변경' → '일반 회원에서 운영진으로 변경') */
 export const readableContent = (content: string) =>
   content
@@ -55,14 +46,7 @@ export const readableContent = (content: string) =>
     .replaceAll('ADMIN', '운영진')
 
 export function createHttpUsersRepository({ onChange, ...options }: HttpUsersOptions): UsersRepository {
-  const raw = createAdminCall(options)
-  const call: typeof raw = async (method, path, body) => {
-    try {
-      return await raw(method, path, body)
-    } catch (e) {
-      throw inOurWords(e)
-    }
-  }
+  const call = inOurWords(createAdminCall(options), KNOWN)
   const change = async <T>(run: Promise<T>): Promise<T> => {
     const v = await run
     onChange?.()

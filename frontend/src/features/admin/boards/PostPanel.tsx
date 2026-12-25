@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 import { dueBadge, partsLabel } from '@/features/teams/data/rules'
 import { useToday } from '@/hooks/useToday'
-import { actorLabel } from '../data/common/accounts'
 import { PERIOD_CATEGORIES, type CommunityCategory, type PostRow } from '../data/boards/types'
 import { adminPath } from '../screens'
 import { Button, ButtonLink, Dialog, Facts, FileList, StatusBadge, formatDateTime, formatDaySpan, formatNumber } from '../ui'
@@ -68,9 +67,9 @@ export function PostPanel({ post, onClose, onDelete, deleting }: { post: PostRow
           teams && ['모집 인원', p.headcount ? `${p.headcount}명` : '제한 없음'],
           ['분류', p.category],
           !teams && ['일정', hasPeriod ? formatDaySpan(p.startDate!, p.endDate) : null],
-          ['작성자', p.posted ? actorLabel(p.posted.by) : authorText(p)],
+          ['작성자', p.posted?.name ?? authorText(p)],
           [teams ? '작성일' : '게시일', formatDateTime(p.createdAt)],
-          p.edited && ['마지막 수정', `${formatDateTime(p.edited.at)}, ${actorLabel(p.edited.by)}`],
+          p.edited && ['마지막 수정', `${formatDateTime(p.edited.at)}, ${p.edited.name}`],
           (teams || ADMIN_SAMPLE) && ['조회, 댓글', `조회 ${formatNumber(p.views)}, 댓글 ${formatNumber(p.commentCount)}`],
         ]}
       />

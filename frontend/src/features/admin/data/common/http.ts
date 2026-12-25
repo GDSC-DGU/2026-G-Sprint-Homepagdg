@@ -21,6 +21,7 @@ const STATUS_CODE: Record<number, AdminErrorCode> = {
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
   409: 'CONFLICT',
+  410: 'NOT_FOUND',
   423: 'LOCKED',
   429: 'RATE_LIMITED',
   502: 'MAIL_FAILED',
@@ -54,6 +55,29 @@ export function createAdminCall({ baseUrl = '/api', fetcher = (...args) => fetch
     const code = res.ok ? 'NETWORK' : (STATUS_CODE[res.status] ?? 'NETWORK')
     if (isFailure(json)) throw new AdminRepoError(code, json.message || UNREADABLE, { detail: { code: json.code, status: res.status } })
     throw new AdminRepoError(code, UNREADABLE, { detail: { status: res.status } })
+  }
+}
+
+/** 서버의 오류 코드 → 화면 문장. field 가 있으면 그 입력칸 아래에 보인다 */
+export type KnownErrors = Readonly<Record<string, { message: string; field?: string }>>
+
+/** 어느 구역이나 같은 실패 */
+export const COMMON_ERRORS = {
+  AUTH_REQUIRED: { message: '로그인이 끝났습니다. 다시 로그인해 주세요.' },
+  FORBIDDEN: { message: '운영진만 사용할 수 있습니다.' },
+} as const satisfies KnownErrors
+
+/** 서버의 실패 문장은 짧은 말이라, 아는 오류 코드는 화면 문장으로 바꾼다. 모르는 코드는 서버 문장 그대로 */
+export function inOurWords(call: AdminCall, known: KnownErrors): AdminCall {
+  return async (method, path, body) => {
+    try {
+      return await call(method, path, body)
+    } catch (e) {
+      const code = e instanceof AdminRepoError ? serverCodeOf(e) : null
+      if (!(e instanceof AdminRepoError) || !code || !Object.hasOwn(known, code)) throw e
+      const { message, field } = known[code]
+      throw new AdminRepoError(e.code, message, { detail: e.detail, ...(field && { fields: { [field]: message } }) })
+    }
   }
 }
 
