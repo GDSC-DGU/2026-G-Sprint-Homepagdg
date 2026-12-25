@@ -1,4 +1,4 @@
-import type { AuthSession, AuthUser, MemberRole } from './types'
+import type { AuthSession, AuthUser, Invitee, MemberRole } from './types'
 
 /** 로그인 끝나기 이만큼 전에 '5분 뒤 자동으로 로그아웃됩니다.'를 띄운다 (F-AUTH-001 규칙 5: 55분) */
 export const WARN_BEFORE_MS = 5 * 60_000
@@ -31,6 +31,13 @@ export function parseSession(body: unknown, now: number): AuthSession | null {
   return { accessToken, accessExpiresAt: Math.min(now + expiresIn * 1000, end), sessionExpiresAt: end, user: u }
 }
 
+/** 초대 링크 확인 응답 → Invitee. 모양이 다르면 null */
+export function parseInvitee(body: unknown): Invitee | null {
+  if (!isRecord(body) || body.success !== true || !isRecord(body.data)) return null
+  const { name, maskedStudentId } = body.data
+  return typeof name === 'string' && name && typeof maskedStudentId === 'string' ? { name, maskedStudentId } : null
+}
+
 /**
  * 지금부터 몇 밀리초 뒤에 무엇을 할지.
  * - refreshIn: access token 을 새로 받을 때 (로그인 끝까지 지금 token 으로 버티면 null)
@@ -50,11 +57,12 @@ export const newerSession = (a: AuthSession | null, b: AuthSession): AuthSession
 
 /**
  * 로그인 뒤 돌아갈 주소: 이 사이트 안의 주소만 (바깥 주소 · //host · 로그인 화면 자신은 홈으로).
+ * 초대 화면(/invite)도 홈으로: 주소 뒤의 초대 토큰이 ?next= 에 옮겨 적히지 않게.
  * 관리자 주소(/admin…)도 된다: 로그인하고 관리자 화면으로 돌아간다.
  */
 export function safeNextPath(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/'
-  if (/^\/login(\/|\?|#|$)/.test(raw)) return '/'
+  if (/^\/(login|invite)(\/|\?|#|$)/.test(raw)) return '/'
   return raw
 }
 

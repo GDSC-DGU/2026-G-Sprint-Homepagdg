@@ -1,4 +1,4 @@
-/* 로그인 (/login): 한 단 440, 모두 가운데. 2026-12-23 새 디자인 */
+/* 로그인 (/login)과 계정 연결 (/invite): 한 단 440, 모두 가운데. 2026-12-23 새 디자인 */
 .page {
   max-width: var(--w-login);
   margin-inline: auto;
@@ -69,6 +69,13 @@
 }
 .google .problem {
   margin-top: 0;
+}
+/* 문장이 둘이면 한 줄에 하나씩 */
+.problem span > span > span {
+  display: block;
+}
+.problem .askUsed {
+  text-align: center;
 }
 
 /* 예시 계정 (백엔드 없이 보는 화면) */
@@ -184,6 +191,49 @@
   border-radius: 50%;
   background: var(--field-line);
   font: 700 15px/1 var(--font-num);
+}
+
+/* 계정 연결: 누구의 초대인지 */
+.who {
+  margin: 36px 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.who > div {
+  display: flex;
+  gap: 20px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font: 500 17px/26px var(--font-kr);
+}
+.who dt {
+  flex: none;
+  width: 52px;
+  color: var(--ink-500);
+}
+.who dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* 안내 화면(Notice)의 버튼 아래 두 줄 */
+.below {
+  max-width: 100%;
+  margin-top: 40px;
+  font: 500 15px/24px var(--font-kr);
+  color: var(--ink-500);
+  overflow-wrap: anywhere;
+}
+.below > b,
+.below > span {
+  display: block;
+  color: var(--ink-700);
+}
+.below a,
+.problem a {
+  color: var(--ink-900);
+  text-underline-offset: 3px;
 }
 
 @media (hover: hover) {

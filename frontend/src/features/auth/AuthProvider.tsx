@@ -221,6 +221,7 @@ export function AuthProvider({ children, api: given, navigate, currentPath, toHr
     await api.logout(cur?.accessToken ?? null)
     nav.current.navigate('/')
   }, [api, clear])
+  const verifyInvitation = useCallback((token: string) => api.verifyInvitation(token), [api])
   const notify = useCallback((text: string) => show({ text }), [show])
   const getAccessToken = useCallback(() => sessionRef.current?.accessToken ?? null, [])
 
@@ -246,12 +247,14 @@ export function AuthProvider({ children, api: given, navigate, currentPath, toHr
       examples: api.examples,
       loginWithGoogle: async (idToken) => signedIn(await api.loginWithGoogle(idToken)),
       loginAsExample: async (userId) => signedIn(await api.loginAsExample(userId)),
+      verifyInvitation,
+      acceptInvitation: async (token, idToken) => signedIn(await api.acceptInvitation(token, idToken)),
       logout,
       getAccessToken,
       notify,
       holdOnExpiry,
     }),
-    [status, session, expiredUser, api, signedIn, logout, getAccessToken, notify, holdOnExpiry],
+    [status, session, expiredUser, api, signedIn, verifyInvitation, logout, getAccessToken, notify, holdOnExpiry],
   )
 
   return (
