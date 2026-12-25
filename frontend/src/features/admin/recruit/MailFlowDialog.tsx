@@ -2,13 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useAction } from '../boards/useAction'
 import { useNow } from '../dashboard/useNow'
-import { errorMessage } from '../data/common/errors'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
 import type { ApplicationRow, Stage } from '../data/recruit/applications'
 import { EXCLUDE_LABEL, MAIL_FAILURE, MAIL_STAGE, STAGE_MAIL_LABEL, TEMPLATE_LABEL, mailErrorOf, type MailJob, type MailPreview, type MailTemplateKey } from '../data/recruit/mail'
 import { toWhom } from '../data/recruit/review'
 import { useAdminRepos } from '../data/useAdminData'
-import { sampleOnly } from '../sample'
+import { ADMIN_MAILS_LIVE, sampleOnly } from '../sample'
 import { adminPath } from '../screens'
 import { Button, ButtonLink, Callout, Dialog, formatNumber } from '../ui'
 import { MailBox } from './MailBox'
@@ -16,7 +16,14 @@ import { nameList } from './display'
 import s from './applicants.module.css'
 
 /** 진행 상황을 다시 묻는 간격 (밀리초) */
-const POLL_MS = 500
+const POLL_MS = ADMIN_MAILS_LIVE ? 2000 : 500
+
+/**
+ * 결과를 아직 보지 못한 발송 작업. 보내는 중에 창을 닫았다 다시 열면 처음부터 묻지 않고 이어서 보여 준다 (같은 사람에게 두 번 보내지 않게).
+ * 새로고침하면 잊는다. 그때는 이미 받은 사람을 서버가 뺀다.
+ */
+const unseen = new Map<string, string>()
+const isGone = (e: unknown) => isAdminRepoError(e) && e.code === 'NOT_FOUND'
 
 type Person = Pick<ApplicationRow, 'aid' | 'name' | 'result' | 'interviewAt'>
 
@@ -44,24 +51,35 @@ export interface MailFlowProps {
 export function MailFlowDialog({ rid, stage, people, targets, list, onClose, onInterview, onEmail }: MailFlowProps) {
   const repos = useAdminRepos()
   const client = useQueryClient()
-  const [jobId, setJobId] = useState<string | null>(null)
+  const sameMail = JSON.stringify([rid, stage, targets])
+  const [jobId, setJobId] = useState<string | null>(() => unseen.get(sameMail) ?? null)
   const [error, setError] = useState<string | null>(null)
   const body = { stage: MAIL_STAGE[stage], targets }
-  const preview = useQuery({ queryKey: adminKeys.section('recruit', 'mailPreview', rid, body), queryFn: () => repos.recruit.previewResultMails(rid, body), retry: false, enabled: !jobId })
   const jobKey = adminKeys.section('recruit', 'mailJob', jobId)
-  const job = useQuery({ queryKey: jobKey, queryFn: () => repos.recruit.getMailJob(jobId!), enabled: !!jobId, refetchInterval: (q) => (q.state.data?.status === 'DONE' ? false : POLL_MS) })
+  const job = useQuery({ queryKey: jobKey, queryFn: () => repos.recruit.getMailJob(jobId!), enabled: !!jobId, refetchInterval: (q) => (q.state.data?.status === 'DONE' || isGone(q.state.error) ? false : POLL_MS) })
+  // 이어서 볼 작업이 사라졌으면(예시 데이터 초기화 등) 처음부터 묻는다
+  const asking = !jobId || isGone(job.error)
+  const preview = useQuery({ queryKey: adminKeys.section('recruit', 'mailPreview', rid, body), queryFn: () => repos.recruit.previewResultMails(rid, body), retry: false, enabled: asking })
 
   const send = useAction(() => repos.recruit.sendResultMails(rid, body))
   const resend = useAction((aids: string[]) => repos.recruit.resendMailJob(jobId!, aids))
-  const phase = !jobId ? 'ask' : job.data?.status === 'DONE' ? 'done' : 'sending'
+  const phase = asking ? 'ask' : job.data?.status === 'DONE' ? 'done' : 'sending'
 
   // 단계가 바뀌면 누른 버튼이 사라지므로 [닫기]로 초점을 옮기고, 끝나면 지원자 목록도 새로 받는다
   const closeRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (phase === 'ask') return
     closeRef.current?.focus()
-    if (phase === 'done') void client.invalidateQueries({ queryKey: adminKeys.section('recruit') })
-  }, [phase, client])
+    if (phase !== 'done') return
+    unseen.delete(sameMail)
+    void client.invalidateQueries({ queryKey: adminKeys.section('recruit') })
+  }, [phase, client, sameMail])
+
+  /** 보내는 중에 닫으면 지금까지 받은 사람이 목록에 보이게 */
+  const close = () => {
+    if (phase === 'sending') void client.invalidateQueries({ queryKey: adminKeys.section('recruit') })
+    onClose()
+  }
 
   const attempt = async (run: () => Promise<void>) => {
     setError(null)
@@ -71,10 +89,23 @@ export function MailFlowDialog({ rid, stage, people, targets, list, onClose, onI
       setError(errorMessage(e))
     }
   }
-  const start = () => attempt(async () => setJobId((await send.run()).jobId))
+  const start = () =>
+    attempt(async () => {
+      try {
+        const { jobId: started } = await send.run()
+        unseen.set(sameMail, started)
+        setJobId(started)
+      } catch (e) {
+        // 응답을 받지 못했으면 이미 보내기 시작했을 수도 있다. 다시 누르기 전에 확인하게 한다
+        if (!isAdminRepoError(e) || e.code !== 'NETWORK') throw e
+        void client.invalidateQueries({ queryKey: adminKeys.section('recruit') })
+        setError('메일을 보내기 시작했는지 확인하지 못했습니다. 창을 닫고 지원자 목록의 결과 메일 칸을 확인한 뒤 다시 보내 주세요.')
+      }
+    })
   const again = (aids: string[]) =>
     attempt(async () => {
       await resend.run(aids)
+      unseen.set(sameMail, jobId!)
       await client.invalidateQueries({ queryKey: jobKey })
     })
 
@@ -88,8 +119,8 @@ export function MailFlowDialog({ rid, stage, people, targets, list, onClose, onI
   const title =
     phase === 'ask' ? `${name}을 보낼까요?` : phase === 'sending' ? `${name}을 보내고 있습니다` : j!.sent ? `${formatNumber(j!.sent)}명에게 보냈습니다` : `${name}을 보내지 못했습니다`
 
-  const close = (
-    <Button ref={closeRef} variant={phase === 'sending' ? 'secondary' : 'ghost'} disabled={send.pending} onClick={onClose}>
+  const closeButton = (
+    <Button ref={closeRef} variant={phase === 'sending' ? 'secondary' : 'ghost'} disabled={send.pending} onClick={close}>
       닫기
     </Button>
   )
@@ -119,14 +150,14 @@ export function MailFlowDialog({ rid, stage, people, targets, list, onClose, onI
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={close}
       size="md"
       title={title}
-      description={phase === 'ask' ? `보낸 메일은 취소할 수 없고, 받은 지원자의 결과도 바꿀 수 없습니다.${sampleOnly(' 예시 화면이라 실제로 보내지는 않습니다.')}` : undefined}
+      description={phase === 'ask' ? `보낸 메일은 취소할 수 없고, 받은 지원자의 결과도 바꿀 수 없습니다.${ADMIN_MAILS_LIVE ? '' : sampleOnly(' 예시 화면이라 실제로 보내지는 않습니다.')}` : undefined}
       initialFocus={closeRef}
       footer={
         <>
-          {close}
+          {closeButton}
           {main}
         </>
       }
@@ -179,14 +210,15 @@ function Ask({ p, total, stage, people, targets }: { p: MailPreview; total: numb
             ),
         )}
         {reasons.map((r) => {
-          const names = p.excluded.filter((x) => x.reason === r).map((x) => x.name || '삭제한 지원자')
+          const rows = p.excluded.filter((x) => x.reason === r)
+          const names = rows.flatMap((x) => people.find((y) => y.aid === x.aid)?.name ?? [])
           return (
             <li key={r}>
               <span>
-                보내지 않음, {EXCLUDE_LABEL[r]}
-                <span className={s.pairNote}>{nameList(names)}</span>
+                보내지 않음, {EXCLUDE_LABEL[r] ?? '그 밖의 이유'}
+                {names.length > 0 && <span className={s.pairNote}>{nameList(names)}</span>}
               </span>
-              <b>{formatNumber(names.length)}명</b>
+              <b>{formatNumber(rows.length)}명</b>
             </li>
           )
         })}
@@ -197,7 +229,7 @@ function Ask({ p, total, stage, people, targets }: { p: MailPreview; total: numb
         <section aria-labelledby="mail-shown">
           <div className={s.previewHead}>
             <h3 id="mail-shown">
-              미리보기 <span>{shown.sampleName}에게 보낼 메일</span>
+              미리보기 <span>{shown.sampleName ? `${shown.sampleName}에게 보낼 메일` : '한 명에게 보낼 메일'}</span>
             </h3>
             {p.previews.length > 1 && (
               <div className={s.previewPick} role="group" aria-label="미리 볼 메일">

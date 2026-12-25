@@ -154,7 +154,7 @@ describe('지원자 http 저장소 (VITE_ADMIN_APPLICANTS=live)', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('지원자를 켜도 결과 메일은 아직 NOT_READY', async () => {
+  it('메일은 따로 켠다: 지원자만 켜면 NOT_READY', async () => {
     const { repo, calls } = fakeServer({})
     await expect(repo.previewResultMails('rct_5', { stage: 'DOCUMENT', targets: 'ALL' })).rejects.toMatchObject({ code: 'NOT_READY' })
     expect(calls).toHaveLength(0)

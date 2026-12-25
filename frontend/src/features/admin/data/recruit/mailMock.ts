@@ -1,7 +1,7 @@
 import { AdminRepoError } from '../common/errors'
 import { newId } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
-import type { RecruitRepository } from './repository'
+import type { MailMethods } from './repository'
 import { kstDateTime, kstDay } from './rules'
 import type { Application, HistoryEntry, Stage } from './applications'
 import {
@@ -29,8 +29,6 @@ import type { RecruitState } from './types'
 
 /** 발송 흉내의 빠르기 (밀리초): 한 사람 보내는 데 걸리는 시간 */
 export const MAIL_SIM_MS = 150
-
-type MailMethods = Pick<RecruitRepository, 'listMailTemplates' | 'saveMailTemplate' | 'sendMailTemplateTest' | 'previewResultMails' | 'sendResultMails' | 'getMailJob' | 'resendMailJob'>
 
 /**
  * 결과 메일 예시 저장소 (API-RCT-022~026 · 034). 실제로 메일을 보내지 않는다.
@@ -84,9 +82,9 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
     const send: { a: Application; key: MailTemplateKey }[] = []
     const excluded: MailPreview['excluded'] = []
     picked.forEach((a, i) => {
-      if (!a) return excluded.push({ aid: (targets as string[])[i], reason: 'DELETED', name: '' })
+      if (!a) return excluded.push({ aid: (targets as string[])[i], reason: 'DELETED' })
       const reason = mailExclusion(a, stage)
-      if (reason) return excluded.push({ aid: a.aid, reason, name: a.applicant.name })
+      if (reason) return excluded.push({ aid: a.aid, reason })
       send.push({ a, key: templateFor(stage, a.stages[stage].result)! })
     })
     // 최종 합격 메일은 회원 등록을 마친 사람에게만 (API-RCT-024 · 027)
