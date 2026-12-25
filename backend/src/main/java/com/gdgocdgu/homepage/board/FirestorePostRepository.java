@@ -67,7 +67,12 @@ class FirestorePostRepository implements PostRepository {
         doc.put("updatedBy", post.authorId());
         doc.put("deletedAt", null);
         doc.put("deletedBy", null);
-        FirestoreFutures.await(ref(post.postId()).create(doc));
+        FirestoreFutures.runTransaction(firestore, tx -> {
+            FirestorePostFileRepository.relink(tx, firestore, post.postId(), List.of(), post.content().attachmentIds(),
+                    post.authorId(), post.createdAt());
+            tx.create(ref(post.postId()), doc);
+            return null;
+        });
     }
 
     @Override
@@ -92,6 +97,7 @@ class FirestorePostRepository implements PostRepository {
                 fields.put("deletedAt", timestamp(now));
                 fields.put("deletedBy", actorId);
             }
+            FirestorePostFileRepository.relink(tx, firestore, postId, attached(current), attached(changed), actorId, now);
             tx.update(ref(postId), fields);
             return Optional.of(changed);
         });
@@ -104,7 +110,8 @@ class FirestorePostRepository implements PostRepository {
 
     @Override
     public int deleteAll(Collection<String> postIds, String actorId, Instant now) {
-        return softDelete(firestore, COLLECTION, postIds, actorId, now, (tx, deleted) -> { });
+        return softDelete(firestore, COLLECTION, postIds, actorId, now, (tx, deleted) -> FirestorePostFileRepository.unlink(
+                tx, firestore, deleted.stream().flatMap(doc -> strings(doc.get("attachmentIds")).stream()).toList(), now));
     }
 
     /**
@@ -147,6 +154,7 @@ class FirestorePostRepository implements PostRepository {
         fields.put("parts", content.parts().stream().map(Enum::name).toList());
         fields.put("headcount", content.headcount());
         fields.put("contactUrl", content.contactUrl());
+        fields.put("attachmentIds", content.attachmentIds());
         fields.put("closedByAuthor", post.closedByAuthor());
         fields.put("edited", post.edited());
         fields.put("deleted", post.deleted());
@@ -164,7 +172,8 @@ class FirestorePostRepository implements PostRepository {
                 date(doc.getString("endDate")),
                 parts(doc.get("parts")),
                 headcount == null ? null : headcount.intValue(),
-                doc.getString("contactUrl"));
+                doc.getString("contactUrl"),
+                strings(doc.get("attachmentIds")));
         return new Post(
                 doc.getId(),
                 Board.valueOf(doc.getString("board")),
@@ -194,9 +203,17 @@ class FirestorePostRepository implements PostRepository {
     }
 
     private static List<TeamPart> parts(Object value) {
-        return value instanceof List<?> list
-                ? list.stream().map(part -> TeamPart.valueOf(String.valueOf(part))).toList()
-                : List.of();
+        return strings(value).stream().map(TeamPart::valueOf).toList();
+    }
+
+    /** 배열 필드. 없으면 빈 목록(첨부가 생기기 전에 저장한 글에는 attachmentIds가 없다). */
+    private static List<String> strings(Object value) {
+        return value instanceof List<?> list ? list.stream().map(String::valueOf).toList() : List.of();
+    }
+
+    /** 지금 이 글이 붙들고 있어야 하는 파일. 삭제한 글은 없다. */
+    private static List<String> attached(Post post) {
+        return post.deleted() ? List.of() : post.content().attachmentIds();
     }
 
     private static long count(Long value) {

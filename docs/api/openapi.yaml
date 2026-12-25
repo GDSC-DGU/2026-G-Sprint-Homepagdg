@@ -2180,7 +2180,7 @@ paths:
         **상세 규칙**
 
         - Community에는 기간 · 파트 · 인원 · 연락 링크를 보내도 저장하지 않음.
-        - 첨부 업로드(API-BRD-009)가 구현되기 전에는 `attachmentIds`를 비워 보냄. 값이 있으면 400 INVALID_ATTACHMENT.
+        - `attachmentIds`는 본인이 API-BRD-009로 올렸고 아직 어느 글에도 없는 파일만. 하나라도 아니면 400 INVALID_ATTACHMENT이고 글도 저장하지 않음.
         - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준, 한글 1자는 보통 3byte). 넘으면 400 VALIDATION_FAILED.
       security:
         - accessToken: []
@@ -2211,7 +2211,7 @@ paths:
         '400':
           description: |-
             - 필수값 누락 · 게시판에 없는 분류 · 종료일이 시작일보다 이전 · 길이 초과 · 잘못된 인원 · 연락 링크
-            - 첨부 2개 초과 · 없거나 이미 연결된 첨부 ID
+            - 첨부 2개 초과 · 없거나 남이 올렸거나 이미 연결된 첨부 ID
           content:
             application/json:
               schema:
@@ -2224,7 +2224,7 @@ paths:
                     code: VALIDATION_FAILED
                     message: 입력 값을 확인해주세요.
                 INVALID_ATTACHMENT:
-                  summary: 첨부 2개 초과 · 없거나 이미 연결된 첨부 ID
+                  summary: 첨부 2개 초과 · 없거나 남이 올렸거나 이미 연결된 첨부 ID
                   value:
                     success: false
                     code: INVALID_ATTACHMENT
@@ -2521,7 +2521,7 @@ paths:
 
         - 바꾸지 않는 값도 모두 보냄. `parts` · `headcount` · `contactUrl`을 빼면 비운 것으로 저장. `recruitStatus`만 빼면 그대로.
         - 모집 상태만 바꾼 것은 '수정됨'으로 표시하지 않음.
-        - `attachmentIds`는 최종 첨부 목록 전체를 보냄. 빠진 기존 파일은 연결 해제 → OPS-005가 정리.
+        - `attachmentIds`는 최종 첨부 목록 전체를 보냄. 빠진 기존 파일은 연결 해제되어 바로 내려받을 수 없고, 24시간 뒤 API-OPS-013의 정리 대상.
         - 직접 CLOSED로 바꾸면 종료일 전이라도 바로 마감, 자동 마감 재계산 대상에서 빠짐.
         - 종료일이 지나 저절로 마감된 글은 종료일을 오늘 이후로 늘리면 `recruitStatus: CLOSED`를 그대로 보내도 다시 모집 중. 직접 마감한 글은 RECRUITING을 보내야 다시 열림.
         - 로그인 시간(1시간)이 끝나 401이 나와도 FE는 입력 내용을 유지.
@@ -3044,7 +3044,9 @@ paths:
 
         - 업로드 직후에는 미연결 상태. 24시간 안에 게시글에 연결 안 되면 F-OPS-005 배치가 삭제.
         - 게시글당 최대 2개 제한은 업로드가 아니라 작성 · 수정 API에서 검사.
-        - 회원 토큰, 관리자 토큰 둘 다 받음 (관리자 게시글). 권한 옵션에 '회원'이 없으면 팀 노션에 추가 필요.
+        - 회원과 운영진 모두 사용 (운영진은 관리자 게시글의 첨부).
+        - 형식은 파일 이름의 확장자와 본문의 첫 바이트가 모두 맞아야 함. 요청의 Content-Type은 보지 않음.
+        - `fileName`은 저장한 이름. 경로와 보이지 않는 글자를 빼고 200자로 줄이므로 보낸 이름과 다를 수 있음.
       security:
         - accessToken: []
       responses:
@@ -3089,7 +3091,7 @@ paths:
                   value:
                     success: false
                     code: INVALID_FILE
-                    message: PDF · JPG · PNG 파일만, 10MB 이하로 올릴 수 있어요.
+                    message: PDF, JPG, PNG 파일만 10MB까지 올릴 수 있습니다.
         '401':
           description: 토큰 없음, 만료
           content:
@@ -3117,7 +3119,7 @@ paths:
         **상세 규칙**
 
         - 주소는 발급 후 5분 동안 유효. FE는 받은 `downloadUrl`로 바로 이동하고, 5분이 지나면 다시 발급받음.
-        - 파일 저장소(GCS · S3 등) 서명 URL을 쓰면 저장소 호출 부분은 BE-EX 성격.
+        - `downloadUrl`은 Cloud Storage 서명 URL. 열면 브라우저에서 보이지 않고 올린 이름으로 내려받아짐.
       parameters:
         - name: fileId
           in: path
@@ -3151,7 +3153,7 @@ paths:
               example:
                 success: true
                 data:
-                  downloadUrl: https://storage.example.com/files/31?signature=...
+                  downloadUrl: https://storage.googleapis.com/example-files/posts/file_9h2j5t7w3y1z?X-Goog-Signature=...
                   expiresAt: '2026-11-08T18:35:00+09:00'
         '404':
           description: 없는 파일 · 게시글에 연결 안 된 파일 · 삭제된 글의 파일
@@ -3478,7 +3480,7 @@ paths:
         - board는 항상 COMMUNITY라 받지 않음.
         - 일정(캘린더) API가 생기면 SESSION · EVENT 글의 제목 · 기간을 원본으로 읽음. 일정을 따로 만들거나 지우지 않으므로 글을 고치거나 삭제하면 그대로 반영됨. 아직 연결 전.
         - NOTICE는 Community 목록 상단 고정 대상(API-BRD-001 `pinned`).
-        - 첨부 업로드(API-BRD-009)가 구현되기 전에는 `attachmentIds`를 비워 보냄. 값이 있으면 400 INVALID_ATTACHMENT.
+        - `attachmentIds`는 본인이 API-BRD-009로 올렸고 아직 어느 글에도 없는 파일만. 하나라도 아니면 400 INVALID_ATTACHMENT이고 글도 저장하지 않음.
         - 게시 예약 기능 없음 (등록하면 바로 게시).
         - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       security:
@@ -3976,7 +3978,7 @@ paths:
 
         - 회원 글은 이 API로 수정 불가 (관리자는 회원 글을 삭제만 함). 403 MEMBER_POST.
         - 어느 운영진이든 고칠 수 있음. 바뀐 것이 없으면 '수정됨'으로 표시하지 않고 수정한 사람과 시각도 그대로.
-        - `attachmentIds`는 최종 첨부 목록 전체.
+        - `attachmentIds`는 최종 첨부 목록 전체. 이미 있던 파일은 다른 운영진이 올린 것이어도 그대로 둘 수 있음.
         - 일정(캘린더) API가 생기면 SESSION · EVENT 글의 제목 · 기간을 원본으로 읽음. 일정을 따로 만들거나 지우지 않으므로 글을 고치거나 삭제하면 그대로 반영됨. 아직 연결 전.
         - 제목 300byte · 내용 3000byte 이하 (UTF-8 기준). 넘으면 400 VALIDATION_FAILED.
       parameters:

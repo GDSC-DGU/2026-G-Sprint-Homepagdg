@@ -70,6 +70,18 @@ npx firebase-tools@15.36.0 emulators:start --only firestore --project demo-gdgoc
 
 dev · prod 프로필은 Cloud Run 서비스 계정(ADC)으로 각 GCP 프로젝트(dev: `dev-gdgoc-dgu-homepage`, prod: `gdgoc-dgu-homepage`)의 Firestore에 연결합니다. 서비스 계정 키 파일은 쓰지 않습니다.
 
+### Cloud Storage (게시글 첨부)
+
+local 프로필은 Storage 에뮬레이터(`localhost:9199`)에 연결합니다. 첨부파일(API-BRD-009 · 010)을 로컬에서 써 볼 때만 필요하고, 켜지 않아도 나머지 API는 그대로 동작합니다. `infra/firebase/` 폴더에서 함께 켭니다.
+
+```bash
+npx firebase-tools@15.36.0 emulators:start --only firestore,storage --project demo-gdgoc
+```
+
+- 다른 주소의 에뮬레이터를 쓰려면 환경변수 `FIREBASE_STORAGE_EMULATOR_HOST`(예: `localhost:9199`)를 지정합니다.
+- 테스트는 파일 본문을 메모리에 두므로 Storage 에뮬레이터가 없어도 됩니다.
+- dev · prod의 버킷과 권한: [BRD 데이터 모델 6절](./docs/brd-data-model.md)
+
 ### AI 채점 (API-RCT-028)
 
 - `POST /internal/scoring`은 Cloud Tasks가 호출하는 내부 API입니다. dev · prod에서는 `tasks-invoker` 서비스 계정의 OIDC 토큰만 통과하고(`app.internal-auth`), local에서는 인증을 끕니다.

@@ -31,11 +31,14 @@ public class BoardAdminService {
 
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
+    private final PostFileService fileService;
     private final Clock clock;
 
-    public BoardAdminService(PostRepository postRepository, CommentRepository commentRepository, Clock clock) {
+    public BoardAdminService(PostRepository postRepository, CommentRepository commentRepository,
+            PostFileService fileService, Clock clock) {
         this.postRepository = postRepository;
         this.commentRepository = commentRepository;
+        this.fileService = fileService;
         this.clock = clock;
     }
 
@@ -51,7 +54,10 @@ public class BoardAdminService {
                 .filter(post -> post.matches(keyword))
                 .sorted(PostService.NEWEST_FIRST)
                 .toList();
-        return AdminPageResponse.of(matched, page(page), size(size), post -> AdminPostResponse.of(post, today));
+        return AdminPageResponse.of(matched, page(page), size(size), posts -> {
+            Map<String, List<AttachmentResponse>> attachments = fileService.attachmentsOf(posts);
+            return posts.stream().map(post -> AdminPostResponse.of(post, attachments.get(post.postId()), today)).toList();
+        });
     }
 
     /** API-BRD-012. 최신순. 삭제된 글에 달린 댓글은 뺀다. 검색은 내용 · 작성자 이름. */
@@ -64,7 +70,8 @@ public class BoardAdminService {
                 .sorted(NEWEST_FIRST)
                 .toList();
         return AdminPageResponse.of(matched, page(page), size(size),
-                comment -> AdminCommentResponse.of(comment, posts.get(comment.postId())));
+                comments -> comments.stream()
+                        .map(comment -> AdminCommentResponse.of(comment, posts.get(comment.postId()))).toList());
     }
 
     /** API-BRD-013. 달린 댓글은 글과 함께 보이지 않게 된다. */
@@ -82,7 +89,6 @@ public class BoardAdminService {
     /** API-BRD-015. 소식에 '운영진' 이름으로 게시한다. 누가 게시했는지는 관리자 화면에서만 보인다. */
     public PostIdResponse createPost(AdminPostRequest request, AuthenticatedMember admin) {
         PostContent content = PostContent.fromAdmin(request);
-        PostService.requireNoAttachments(request.attachmentIds());
         Post post = new Post(BoardIds.post(), Board.COMMUNITY, content, admin.userId(), ADMIN_AUTHOR_NAME,
                 new Post.AdminLog(admin.name(), null, null), false, 0, 0, false, false, clock.instant());
         postRepository.create(post);
@@ -91,8 +97,8 @@ public class BoardAdminService {
 
     /** API-BRD-016. 회원 글도 읽을 수 있다(댓글에서 원문 보기). 조회수는 올리지 않는다. */
     public AdminPostResponse getPost(String postId) {
-        return AdminPostResponse.of(PostService.readable(postRepository.findById(postId).orElse(null)),
-                LocalDate.now(clock));
+        Post post = PostService.readable(postRepository.findById(postId).orElse(null));
+        return AdminPostResponse.of(post, fileService.attachmentsOf(post), LocalDate.now(clock));
     }
 
     /** API-BRD-017. 운영진 글은 어느 운영진이든 고칠 수 있다. 회원 글은 고칠 수 없다. */
@@ -103,7 +109,6 @@ public class BoardAdminService {
                 throw new ApiException(BoardErrorCode.MEMBER_POST);
             }
             PostContent content = PostContent.fromAdmin(request);
-            PostService.requireNoAttachments(request.attachmentIds());
             return post.rewriteByAdmin(content, admin.name(), now);
         }, admin.userId(), now).orElseThrow(PostService::notFound);
         return new PostIdResponse(postId);
