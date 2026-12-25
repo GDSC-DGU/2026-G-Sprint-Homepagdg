@@ -6,7 +6,7 @@ import { useLeaveGuard } from '../boards/useLeaveGuard'
 import { actorLabel } from '../data/common/accounts'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { FILE_RULES } from '../data/common/fileRules'
-import type { AdminProject, ProjectImage, ProjectLink } from '../data/projects/types'
+import type { AdminProject, ProjectImage, ProjectLink, ProjectStamp } from '../data/projects/types'
 import { adminKeys } from '../data/queryKeys'
 import { useAdminRepos } from '../data/useAdminData'
 import { adminPath } from '../screens'
@@ -49,7 +49,8 @@ export function ProjectWritePage() {
 function EditProject({ id }: { id: string }) {
   const repos = useAdminRepos()
   const listPath = useListPath()
-  const project = useQuery({ queryKey: adminKeys.section('projects', 'detail', id), queryFn: () => repos.projects.get(id), staleTime: Infinity })
+  // 열 때마다 새로 받아(gcTime 0) 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
+  const project = useQuery({ queryKey: adminKeys.section('projects', 'detail', id), queryFn: () => repos.projects.get(id), staleTime: Infinity, gcTime: 0 })
 
   if (project.isPending)
     return (
@@ -75,7 +76,6 @@ function EditProject({ id }: { id: string }) {
         />
       </>
     )
-  // 저장된 값으로 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
   return <ProjectForm key={id} project={project.data} />
 }
 
@@ -177,14 +177,10 @@ function ProjectForm({ project }: { project?: AdminProject }) {
   const problems = Object.values(errors).filter(Boolean).length
   const cohort = GENERATION_OPTIONS.find((o) => o.value === draft.cohort)?.label
   // 등록한 계정 · 시각, 수정한 계정 · 시각 (F-PRJ-003 5). 예전 기록을 옮겨 온 것은 원래 날짜만 있고, 날짜도 없으면 적지 않는다
+  const stamp = ({ by, at }: ProjectStamp) => (by?.kind === 'system' ? formatDate(at) : `${formatDateTime(at)}${by ? ` ${actorLabel(by)}` : ''}`)
   const meta =
     project &&
-    [
-      project.created.by.kind !== 'system' ? `등록 ${formatDateTime(project.created.at)} ${actorLabel(project.created.by)}` : !project.createdAtUnknown && `등록 ${formatDate(project.created.at)}`,
-      project.updated && `마지막 수정 ${formatDateTime(project.updated.at)} ${actorLabel(project.updated.by)}`,
-    ]
-      .filter(Boolean)
-      .join(', ')
+    [project.created && `등록 ${stamp(project.created)}`, project.updated && `마지막 수정 ${stamp(project.updated)}`].filter(Boolean).join(', ')
 
   return (
     <>

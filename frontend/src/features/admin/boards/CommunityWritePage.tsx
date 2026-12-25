@@ -33,8 +33,8 @@ export function CommunityWritePage() {
 
 function EditPost({ id }: { id: string }) {
   const repos = useAdminRepos()
-  // 저장된 값으로 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
-  const post = useQuery({ queryKey: adminKeys.section('boards', 'detail', id), queryFn: () => repos.boards.getPost(id), staleTime: Infinity, retry: false })
+  // 열 때마다 새로 받아(gcTime 0) 한 번만 채운다 (뒤에서 다시 불러와도 쓰던 칸을 덮지 않게: staleTime Infinity + key)
+  const post = useQuery({ queryKey: adminKeys.section('boards', 'detail', id), queryFn: () => repos.boards.getPost(id), staleTime: Infinity, gcTime: 0, retry: false })
   const head = <PageHeader back={{ to: adminPath.community, label: '소식' }} title="소식 수정" />
   if (post.isPending)
     return (

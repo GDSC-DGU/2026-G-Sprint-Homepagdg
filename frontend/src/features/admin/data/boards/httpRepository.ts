@@ -1,6 +1,7 @@
 import { TEAM_PARTS, type TeamPartId } from '@/features/teams/data/types'
 import { COMMON_ERRORS, createAdminCall, inOurWords, seg, type AdminHttpOptions, type KnownErrors } from '../common/http'
-import type { Page, PageQuery } from '../common/types'
+import { getPage, MAX_AT_ONCE } from '../common/httpPages'
+import type { PageQuery } from '../common/types'
 import type { BoardsRepository } from './repository'
 import { COMMUNITY_CATEGORY_CODE, MEMBER_POST, POST_NOT_FOUND, type BoardId, type CommentRow, type CommunityPostInput, type PostCategory, type PostRow, type TeamsCategory } from './types'
 
@@ -14,15 +15,8 @@ export interface HttpBoardsOptions extends AdminHttpOptions {
   onChange?: () => void
 }
 
-const MAX_AT_ONCE = 100
 const DEFAULT_SIZE = 10
 
-interface PageDto<T> {
-  content: T[]
-  page: number
-  totalElements: number
-  totalPages: number
-}
 interface PostDto {
   postId: string
   board: 'TEAMS' | 'COMMUNITY'
@@ -104,30 +98,7 @@ export function createHttpBoardsRepository({ onChange, ...options }: HttpBoardsO
     return v
   }
 
-  const paged = async <D, T>(path: string, params: Record<string, string | undefined>, { page = 1, pageSize = DEFAULT_SIZE }: PageQuery, toItem: (d: D) => T): Promise<Page<T>> => {
-    const at = (n: number, size: number) => {
-      const q = new URLSearchParams()
-      for (const [k, v] of Object.entries(params)) if (v) q.set(k, v)
-      q.set('page', String(n - 1))
-      q.set('size', String(size))
-      return call<PageDto<D>>('GET', `${path}?${q}`)
-    }
-    if (pageSize > MAX_AT_ONCE) {
-      // 처음부터 pageSize 개 (전부 선택)
-      const items: D[] = []
-      let total = 0
-      for (let n = 1, pages = 1; n <= pages && items.length < pageSize; n++) {
-        const d = await at(n, MAX_AT_ONCE)
-        items.push(...d.content)
-        ;[pages, total] = [d.totalPages, d.totalElements]
-      }
-      return { items: items.slice(0, pageSize).map(toItem), total, page: 1, pageSize, totalPages: Math.max(1, Math.ceil(total / pageSize)) }
-    }
-    let d = await at(page, pageSize)
-    // 줄어든 목록의 뒤쪽을 열면(빈 쪽) 마지막 쪽을 다시 받는다
-    if (page > d.totalPages && d.totalElements > 0) d = await at(d.totalPages, pageSize)
-    return { items: d.content.map(toItem), total: d.totalElements, page: d.totalElements > 0 ? d.page + 1 : 1, pageSize, totalPages: Math.max(1, d.totalPages) }
-  }
+  const paged = <D, T>(path: string, params: Record<string, string | undefined>, { page, pageSize = DEFAULT_SIZE }: PageQuery, toItem: (d: D) => T) => getPage(call, path, params, { page, pageSize }, toItem)
 
   /** 100개씩 나눠 지운다. 도중에 실패해도 그때까지 지운 것이 목록에 반영되게 한다 */
   const removeAll = async (path: string, key: 'postIds' | 'commentIds', ids: string[]) => {

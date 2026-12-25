@@ -1,4 +1,4 @@
-import type { AuditStamp, IsoTime, Page, PageQuery } from '../common/types'
+import type { ActorRef, AuditStamp, IsoTime, Page, PageQuery } from '../common/types'
 
 /**
  * 프로젝트 관리 (P-APJ-01 · 02, F-PRJ-003, API-PRJ-003~009).
@@ -18,10 +18,29 @@ export interface ProjectLink {
   url: string
 }
 
+/** 언제 누가. 누구인지 모르면 by 는 null (서버가 이름을 주지 않는다) */
+export interface ProjectStamp {
+  by: ActorRef | null
+  at: IsoTime
+}
+
+/** 목록 한 줄 (API-PRJ-003) */
+export interface ProjectRow {
+  id: string
+  title: string
+  /** 한 줄 설명. 서버의 목록 응답에는 아직 없어 빈 글자일 수 있다 */
+  summary: string
+  cohort: string | null
+  thumbnailUrl: string | null
+  isPublic: boolean
+  /** 모르면 null ('-') */
+  createdAt: IsoTime | null
+  updatedAt: IsoTime | null
+}
+
+/** 프로젝트 하나 (API-PRJ-004, 수정 화면) */
 export interface AdminProject {
   id: string
-  /** 목록 번호 (등록 순서, 화면용) */
-  no: number
   /** 썸네일 (필수). 예전 기록을 옮겨 온 프로젝트는 없을 수 있다 → 화면이 글자 표지 */
   thumbnail: ProjectImage | null
   title: string
@@ -36,17 +55,25 @@ export interface AdminProject {
   members: string[]
   links: ProjectLink[]
   isPublic: boolean
+  /** 등록. 날짜를 모르면 null */
+  created: ProjectStamp | null
+  /** 마지막 수정 (내용 수정 · 공개 전환) */
+  updated: ProjectStamp | null
+}
+
+/** 예시 저장소에 두는 모양 */
+export interface StoredProject extends Omit<AdminProject, 'created'> {
+  /** 등록 순서 */
+  no: number
   createdAt: IsoTime
   /** 예전 기록을 옮겨 올 때 날짜가 없던 프로젝트 (createdAt 은 정렬용으로만 쓰고 화면에는 '-') */
   createdAtUnknown?: boolean
   created: AuditStamp
-  /** 마지막 수정 (내용 수정 · 공개 전환) */
-  updated: AuditStamp | null
   deleted: AuditStamp | null
 }
 
 export interface ProjectsState {
-  projects: AdminProject[]
+  projects: StoredProject[]
 }
 
 export type ProjectVisibility = 'ALL' | 'PUBLIC' | 'PRIVATE'
@@ -73,4 +100,4 @@ export interface ProjectInput {
   isPublic: boolean
 }
 
-export type ProjectPage = Page<AdminProject>
+export type ProjectPage = Page<ProjectRow>
