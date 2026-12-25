@@ -7,6 +7,7 @@ import { ErrorText } from '@/features/form/fields'
 import { fill } from '@/features/home/homeData'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { useToday } from '@/hooks/useToday'
+import { startDownload } from '@/lib/download'
 import { Comments } from './Comments'
 import { ContactArea } from './ContactArea'
 import { TeamsError, errorText } from './data/repository'
@@ -192,10 +193,7 @@ function Files({ files }: { files: readonly Attachment[] }) {
     setBusy(true)
     setFailed('')
     try {
-      const a = document.createElement('a')
-      a.href = await repo.fileUrl(file)
-      a.download = file.name
-      a.click()
+      startDownload(await repo.fileUrl(file), file.name)
     } catch (e) {
       setFailed(errorText(e, fill(TEAMS_ERRORS.downloadFailed, { file: file.name })))
     } finally {

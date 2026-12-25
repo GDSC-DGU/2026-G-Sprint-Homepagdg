@@ -7,7 +7,7 @@ import { TEAM_PARTS, type Attachment, type ListPage, type ListQuery, type PostIn
  * 주소: {baseUrl}/v1/posts ... (baseUrl 기본 '/api'). 글 하나 읽기와 쓰기에는 로그인한 회원의 access token 을 Authorization: Bearer 로 붙인다.
  * 쪽 번호는 화면은 1부터, API 는 0부터 센다. 분류 · 파트 · 모집 상태는 화면 글자와 API 값을 여기서 바꾼다.
  *
- * 첨부파일(API-BRD-009 · 010)은 서버에 아직 없어 can.files 가 false 다 (글쓰기에 첨부 칸이 보이지 않는다). 생기면 true 로 바꾼다.
+ * 첨부파일(API-BRD-009 · 010)은 files 를 켰을 때만 새로 올린다 (끄면 글쓰기에 첨부 칸이 보이지 않는다). 이미 붙은 파일은 늘 보인다.
  * 작성자 기수, 목록의 첨부 표시, 이전 · 다음 글은 API 가 주지 않는다.
  */
 export interface TeamsHttpOptions {
@@ -15,6 +15,8 @@ export interface TeamsHttpOptions {
   fetcher?: typeof fetch
   /** 부를 때마다 읽는다 (로그인 전이면 null) */
   getAccessToken: () => string | null
+  /** 첨부파일을 올릴 수 있는지 (VITE_BOARD_FILES=live). 기본 false */
+  files?: boolean
 }
 
 const CATEGORY_CODE = { 프로젝트: 'PROJECT', 스터디: 'STUDY', 소모임: 'GROUP', 공모전: 'CONTEST', 기타: 'ETC' } as const satisfies Record<TeamsCategory, string>
@@ -65,7 +67,7 @@ const KNOWN: Record<string, () => TeamsError> = {
   FILE_NOT_FOUND: () => new TeamsError('NOT_FOUND', TEAMS_ERRORS.fileGone),
 }
 
-export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken }: TeamsHttpOptions): TeamsRepository {
+export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args) => fetch(...args), getAccessToken, files = false }: TeamsHttpOptions): TeamsRepository {
   /** as: 'member' 면 로그인 토큰을 붙인다. body 가 FormData 면 파일 올리기 */
   const call = async <T>(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, { as = 'anyone', body }: { as?: 'anyone' | 'member'; body?: unknown } = {}): Promise<T> => {
     const token = as === 'member' ? getAccessToken() : null
@@ -140,7 +142,7 @@ export function createHttpTeamsRepository({ baseUrl = '/api', fetcher = (...args
   })
 
   return {
-    can: { files: false },
+    can: { files },
 
     list,
 

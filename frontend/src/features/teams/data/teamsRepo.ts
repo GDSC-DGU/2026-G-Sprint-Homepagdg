@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData, type QueryKey } from '@tanstack/react-query'
-import { TEAMS_LIVE } from '@/config/site'
+import { BOARD_FILES_LIVE, TEAMS_LIVE } from '@/config/site'
 import { useAuth } from '@/features/auth/authContext'
 import { createHttpTeamsRepository } from './httpRepository'
 import type { TeamsRepository } from './repository'
@@ -23,7 +23,7 @@ export function useTeamsRepo(): TeamsRepository {
   const given = useContext(TeamsRepoContext)
   // getAccessToken 은 바뀌지 않는 함수라 한 번만 만든다 (저장소는 아무것도 기억하지 않아 여러 개여도 된다)
   const { getAccessToken } = useAuth()
-  return useMemo(() => given ?? createHttpTeamsRepository({ baseUrl: import.meta.env.VITE_API_BASE ?? '/api', getAccessToken }), [given, getAccessToken])
+  return useMemo(() => given ?? createHttpTeamsRepository({ baseUrl: import.meta.env.VITE_API_BASE ?? '/api', getAccessToken, files: BOARD_FILES_LIVE }), [given, getAccessToken])
 }
 
 export const teamsKeys = {

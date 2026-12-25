@@ -27,7 +27,24 @@ export interface FileDropValue {
 }
 
 /** 올린 파일 이름 목록. onRemove 가 있으면 줄마다 [삭제] */
-export function FileList({ files, label, uploading, onRemove, removeRef }: { files: readonly FileRef[]; label: string; uploading?: string | null; onRemove?: (index: number) => void; removeRef?: (index: number, el: HTMLButtonElement | null) => void }) {
+export function FileList({
+  files,
+  label,
+  uploading,
+  onRemove,
+  removeRef,
+  onDownload,
+  downloading,
+}: {
+  files: readonly FileRef[]
+  label: string
+  uploading?: string | null
+  onRemove?: (index: number) => void
+  removeRef?: (index: number, el: HTMLButtonElement | null) => void
+  onDownload?: (file: FileRef) => void
+  /** 내려받을 주소를 묻는 동안 */
+  downloading?: boolean
+}) {
   if (!files.length && !uploading) return null
   return (
     <ul className={s.files} aria-label={label} data-plain={onRemove ? undefined : true}>
@@ -36,6 +53,11 @@ export function FileList({ files, label, uploading, onRemove, removeRef }: { fil
           <IconClip />
           <span className={s.fileName}>{f.name}</span>
           <span className={s.fileMeta}>{fileSizeLabel(f.size)}</span>
+          {onDownload && (
+            <Button variant="secondary" size="xs" aria-label={`${f.name} 다운로드`} aria-disabled={downloading || undefined} onClick={() => !downloading && onDownload(f)}>
+              다운로드
+            </Button>
+          )}
           {onRemove && (
             <Button ref={(el) => removeRef?.(i, el)} variant="ghost" size="xs" aria-label={`${f.name} 삭제`} onClick={() => onRemove(i)}>
               삭제

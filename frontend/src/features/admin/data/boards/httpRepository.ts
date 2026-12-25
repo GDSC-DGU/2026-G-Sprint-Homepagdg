@@ -42,6 +42,7 @@ interface PostDto {
   createdBy: string | null
   updatedAt: string | null
   updatedBy: string | null
+  attachments: { fileId: string; fileName: string; size: number }[]
 }
 interface CommentDto {
   commentId: string
@@ -64,6 +65,7 @@ const KNOWN: KnownErrors = {
   NOT_FOUND: { message: POST_NOT_FOUND },
   POST_DELETED: { message: POST_NOT_FOUND },
   MEMBER_POST: { message: MEMBER_POST },
+  INVALID_ATTACHMENT: { message: '올린 첨부파일을 찾을 수 없습니다. 다시 올려 주세요.', field: 'attachments' },
   PERIOD_REQUIRED: { message: '시작일과 종료일을 선택해 주세요.', field: 'startDate' },
 }
 
@@ -84,8 +86,8 @@ const toPost = (p: PostDto): PostRow => {
     recruitStatus: p.recruitStatus && (p.recruitStatus === 'CLOSED' ? '마감' : '모집중'),
     parts: TEAM_PARTS.map((x) => x.id).filter((id) => p.parts.includes(PART_CODE[id])),
     headcount: p.headcount,
-    // 첨부파일(API-BRD-009 · 010)은 서버에 아직 없다
-    attachments: [],
+    // 주소와 형식은 주지 않는다. 내려받을 주소는 누를 때 묻는다 (common/httpUploads.ts)
+    attachments: p.attachments.map((f) => ({ fileId: f.fileId, url: '', name: f.fileName, type: '', size: f.size })),
     commentCount: p.commentCount,
     posted: p.createdBy === null ? null : { name: p.createdBy, at: p.createdAt },
     edited: p.updatedBy === null || p.updatedAt === null ? null : { name: p.updatedBy, at: p.updatedAt },

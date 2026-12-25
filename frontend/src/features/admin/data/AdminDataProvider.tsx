@@ -5,6 +5,7 @@ import { ADMIN_BOARDS_LIVE, ADMIN_RECRUIT_LIVE, ADMIN_USERS_LIVE } from '../samp
 import { AdminDataContext, type AdminDataValue } from './adminDataContext'
 import { createSessionStore } from './auth/session'
 import { createHttpBoardsRepository } from './boards/httpRepository'
+import { createHttpUploadRepository } from './common/httpUploads'
 import { adminKeys, adminMeKey } from './queryKeys'
 import { createHttpRecruitRepository } from './recruit/httpRepository'
 import { createMockAdminRepositories } from './repositories'
@@ -38,6 +39,7 @@ export function AdminDataProvider({ value, children }: { value?: AdminDataValue;
       }
     const boards = ADMIN_BOARDS_LIVE ? createHttpBoardsRepository({ ...http, onChange: refresh('boards', 'dashboard') }) : undefined
     const repos = createMockAdminRepositories({ store, session, boards })
+    if (ADMIN_BOARDS_LIVE) repos.uploads = createHttpUploadRepository(http, repos.uploads)
     if (ADMIN_RECRUIT_LIVE) repos.recruit = createHttpRecruitRepository({ ...http, onChange: refresh('recruit') })
     if (ADMIN_USERS_LIVE) repos.users = createHttpUsersRepository({ ...http, onChange: refresh('users') })
     return { store, repos }
