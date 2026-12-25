@@ -84,6 +84,14 @@ export function Dialog({ open, onClose, title, description, children, footer, fo
     }
   }, [open, initialFocus])
 
+  // 글만 길게 넘치는 본문은 누를 것이 없어 키보드로 내릴 수 없다. 그때만 본문이 초점을 받게 한다
+  useEffect(() => {
+    const body = bodyRef.current
+    if (!body) return
+    if (body.scrollHeight > body.clientHeight && !body.querySelector(FOCUSABLE)) body.tabIndex = 0
+    else body.removeAttribute('tabindex')
+  })
+
   // 열린 채로 화면을 떠나 팝업이 사라질 때도 초점을 돌려준다.
   // 문서에서 빠졌을 때만 (개발 모드 StrictMode 의 '가짜 언마운트'에서는 그대로 둔다: 돌려줄 곳을 잃지 않게)
   useEffect(() => {
