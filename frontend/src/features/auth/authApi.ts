@@ -1,3 +1,4 @@
+import { authModeFrom } from '@/config/openParts'
 import { TEMPORARY_ERROR } from '@/content/session'
 import { parseInvitee, parseSession } from './session'
 import type { AuthSession, ExampleMember, Invitee } from './types'
@@ -217,17 +218,6 @@ export function createExampleAuthApi(storage: StorageLike | null = safeLocalStor
       write(null)
     },
   }
-}
-
-/**
- * 로그인 방식 정하기. 로그인만 실제 서버로 돌리고 공개 사이트 데이터는 예시로 둘 수 있게 VITE_DATA_SOURCE 와 따로 둔다.
- * - VITE_AUTH=google : 실제 Google 로그인 (백엔드 /api/v1/auth)
- * - VITE_AUTH=example : 예시 계정 로그인
- * - 비어 있으면 VITE_DATA_SOURCE 를 따른다 (http → google, 그 밖 → example)
- */
-export function authModeFrom(env: { VITE_AUTH?: string; VITE_DATA_SOURCE?: string }): AuthApi['mode'] {
-  if (env.VITE_AUTH === 'google' || env.VITE_AUTH === 'example') return env.VITE_AUTH
-  return env.VITE_DATA_SOURCE === 'http' ? 'google' : 'example'
 }
 
 export function createAuthApi(): AuthApi {

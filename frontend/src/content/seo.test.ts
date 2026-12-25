@@ -4,10 +4,9 @@ import { SITE } from '@/config/site'
 import { CHAPTER, PROJECTS } from '@/content'
 import type { PlaceId } from '@/domain/types'
 import { pageTitle, SITE_TITLE } from '@/hooks/usePageTitle'
-import { projectRoutes, routeFile, routeHtml, routeUrl, shownRoutes, type SeoRoute } from '../../scripts/route-html.mjs'
+import { projectRoutes, routeFile, routeHtml, routeUrl, shownRoutes, sitemapXml, type SeoRoute } from '../../scripts/route-html.mjs'
 import INDEX from '../../index.html?raw'
 import ROBOTS from '../../public/robots.txt?raw'
-import SITEMAP from '../../public/sitemap.xml?raw'
 import { NEWS_TOP } from './news'
 import seo from './seo.json'
 
@@ -27,6 +26,9 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
     const paths = (env: Record<string, string>) => shownRoutes(ROUTES, env).map((r) => r.path)
     expect(paths({})).toEqual(['/', '/about', '/archive', '/recruits', '/teams'])
     expect(paths({ VITE_TEAMS: 'live' })).toEqual([...paths({}), '/news'])
+    // 운영에서는 실제 게시판을 켜기 전까지 팀원 찾기도 없다 (config/openParts.ts)
+    expect(paths({ VERCEL_ENV: 'production' })).toEqual(['/', '/about', '/archive', '/recruits'])
+    expect(paths({ VERCEL_ENV: 'production', VITE_TEAMS: 'live' })).toEqual(paths({ VITE_TEAMS: 'live' }))
   })
 
   it('제목은 화면이 탭에 다는 제목(usePageTitle)과 같다', () => {
@@ -79,9 +81,11 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
 })
 
 describe('사이트맵 · robots · 구조화 데이터', () => {
-  it('sitemap.xml 의 주소는 seo.json 의 주소와 같다 (아직 켜지 않은 주소는 빼고)', () => {
-    const locs = [...SITEMAP.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual(shownRoutes(ROUTES, {}).map((r) => routeUrl(seo.origin, r.path)))
+  it('sitemap.xml 은 이 빌드에 있는 주소를 모두 싣는다', () => {
+    const shown = shownRoutes(ROUTES, { VERCEL_ENV: 'production' })
+    const xml = sitemapXml(shown, seo.origin)
+    expect([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual(['/', '/about', '/archive', '/recruits'].map((p) => `https://gdgoc-dgu.com${p}`))
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
   })
 
   it('robots.txt 가 사이트맵을 알린다', () => {

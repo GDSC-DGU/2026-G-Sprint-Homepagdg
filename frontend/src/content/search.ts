@@ -3,6 +3,7 @@
  * {n} = 결과 수, {q} = 검색어, {kind} = 묶음 이름.
  * 문구 규칙은 content.test.ts 가 잡는다 (docs/CONTENT.md 1장).
  */
+import { LOGIN_OPEN, TEAMS_OPEN } from '@/config/openParts'
 import { NEWS_LIVE } from '@/config/site'
 
 export const SEARCH = {
@@ -46,5 +47,6 @@ const PAGES: readonly SearchPage[] = [
   { id: 'page-privacy', title: '개인정보 처리방침', summary: '개인정보 수집, 이용, 보관 안내', keywords: '개인정보 privacy', to: '/privacy' },
 ]
 
-/** 없는 페이지로 보내지 않게, 소식은 게시판 API 를 켰을 때만 싣는다 */
-export const SEARCH_PAGES: readonly SearchPage[] = PAGES.filter((p) => p.id !== 'page-news' || NEWS_LIVE)
+/** 없는 페이지로 보내지 않게, 소식은 게시판 API 를 켰을 때만, 팀원 찾기와 로그인은 열려 있을 때만 싣는다 */
+const OPEN: Record<string, boolean> = { 'page-news': NEWS_LIVE, 'page-teams': TEAMS_OPEN, 'page-login': LOGIN_OPEN }
+export const SEARCH_PAGES: readonly SearchPage[] = PAGES.filter((p) => OPEN[p.id] ?? true)

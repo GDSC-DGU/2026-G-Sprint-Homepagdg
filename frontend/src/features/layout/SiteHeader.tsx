@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { SITE_MENU } from '@/config/menu'
+import { LOGIN_OPEN } from '@/config/openParts'
 import { AccountTools } from './AccountTools'
 import { BrandLink } from './BrandLink'
 import { SitemapMenu } from './SitemapMenu'
@@ -156,9 +157,11 @@ export function SiteHeader() {
             </svg>
             <span className="visually-hidden">검색</span>
           </Link>
-          <div className={s.accountSlot}>
-            <AccountTools />
-          </div>
+          {LOGIN_OPEN && (
+            <div className={s.accountSlot}>
+              <AccountTools />
+            </div>
+          )}
           <button type="button" className={`${s.iconBtn} ${s.menuBtn}`} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuAt(here)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 8h16M4 16h16" />

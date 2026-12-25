@@ -1,4 +1,5 @@
 import { createBrowserRouter, createHashRouter, createMemoryRouter, type RouteObject } from 'react-router-dom'
+import { LOGIN_OPEN, TEAMS_OPEN } from '@/config/openParts'
 import { NEWS_LIVE } from '@/config/site'
 import { HomePage } from '@/features/home/HomePage'
 import { AppLayout } from '@/features/layout/AppLayout'
@@ -19,11 +20,15 @@ const PAGE_ROUTES: RouteObject[] = [
   { path: 'recruits', element: <RecruitsPage /> },
   // 지원서 (P-RCT-03): 지원하기 첫 화면의 '지원하기'로 온다. 백엔드 전에는 예시 지원서 (features/apply/data/applyRepo.ts 의 APPLY_SAMPLE)
   { path: 'recruits/apply', element: <ApplyPage /> },
-  // 팀원 찾기: VITE_TEAMS=live 전에는 예시 게시판 (features/teams/data/teamsRepo.ts)
-  { path: 'teams', element: <TeamsPage /> },
-  { path: 'teams/write', element: <TeamsWritePage mode="create" /> },
-  { path: 'teams/:postId', element: <TeamsPostPage /> },
-  { path: 'teams/:postId/edit', element: <TeamsWritePage mode="edit" /> },
+  // 팀원 찾기: VITE_TEAMS=live 전에는 예시 게시판이라 운영에서는 없는 주소다 (config/openParts.ts, features/teams/data/teamsRepo.ts)
+  ...(TEAMS_OPEN
+    ? [
+        { path: 'teams', element: <TeamsPage /> },
+        { path: 'teams/write', element: <TeamsWritePage mode="create" /> },
+        { path: 'teams/:postId', element: <TeamsPostPage /> },
+        { path: 'teams/:postId/edit', element: <TeamsWritePage mode="edit" /> },
+      ]
+    : []),
   // 소식: 운영진이 관리자 페이지에서 쓴 공지, 세션, 행사. 게시판 API 를 켜기 전에는 없는 주소다
   ...(NEWS_LIVE
     ? [
@@ -33,10 +38,15 @@ const PAGE_ROUTES: RouteObject[] = [
     : []),
   // 검색: 머리말 돋보기 · Ctrl/⌘ + K. 검색어는 ?q= (예전에는 창이었다)
   { path: 'search', element: <SearchPage /> },
-  // 로그인 (P-COM-010): 회원 · 운영진 모두 Google 로그인. ?next= 로 보던 페이지로 돌아간다 (features/auth)
-  { path: 'login', element: <LoginPage /> },
-  // 초대 메일의 링크 /invite#invitationToken=… 로 들어와 Google 계정을 연결한다 (P-COM-006 · 007, F-AUTH-003)
-  { path: 'invite', element: <InvitePage /> },
+  // 로그인 · 초대 · 관리자는 운영에서 실제 로그인을 켠 뒤에만 있는 주소다 (config/openParts.ts)
+  ...(LOGIN_OPEN
+    ? [
+        // 로그인 (P-COM-010): 회원 · 운영진 모두 Google 로그인. ?next= 로 보던 페이지로 돌아간다 (features/auth)
+        { path: 'login', element: <LoginPage /> },
+        // 초대 메일의 링크 /invite#invitationToken=… 로 들어와 Google 계정을 연결한다 (P-COM-006 · 007, F-AUTH-003)
+        { path: 'invite', element: <InvitePage /> },
+      ]
+    : []),
   // 개인정보 처리방침 (P-COM-008): Google 로그인 동의 화면에 등록하는 주소. 내용은 src/content/privacy.ts
   { path: 'privacy', element: <PrivacyPage /> },
 ]
@@ -52,7 +62,7 @@ const routes: RouteObject[] = [
    * 관리자 화면 (/admin, /admin/boards/teams …. 예전 /admin/login 은 /login 으로 넘긴다): 공개 사이트 틀(머리말 · 꼬리말 · 페이지 전환) 밖의 관리자 전용 틀.
    * 코드는 들어올 때 받는다 (공개 페이지 첫 JS 에 넣지 않음). 하위 주소는 features/admin/routes.tsx, 화면 목록은 features/admin/screens.ts.
    */
-  { path: 'admin/*', element: <AdminApp />, errorElement: <ErrorPage /> },
+  ...(LOGIN_OPEN ? [{ path: 'admin/*', element: <AdminApp />, errorElement: <ErrorPage /> }] : []),
 ]
 
 /**

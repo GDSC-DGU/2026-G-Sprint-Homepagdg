@@ -1,3 +1,5 @@
+import { TEAMS_OPEN } from '@/config/openParts'
+
 /**
  * 들어갈 때 받는 페이지 파일(모듈). 한 번 받은 모듈은 기억해 두고(loaded), 같은 요청은 한 번만 보낸다.
  * 실패하면 기억하지 않아 다음에 다시 받는다.
@@ -54,5 +56,5 @@ export const ADMIN_APP = pageModule(() => import('@/features/admin/AdminRoot'))
 export function preloadPages() {
   const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
   if (saveData) return
-  for (const page of [PROJECTS_PAGE, COMMUNITY_PAGE, RECRUITS_PAGE, TEAMS_PAGE, SEARCH_PAGE]) page.load().catch(() => {})
+  for (const page of [PROJECTS_PAGE, COMMUNITY_PAGE, RECRUITS_PAGE, ...(TEAMS_OPEN ? [TEAMS_PAGE] : []), SEARCH_PAGE]) page.load().catch(() => {})
 }

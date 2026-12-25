@@ -30,7 +30,7 @@ export interface Invitee {
   maskedStudentId: string
 }
 
-/** 로그인 방식이 example 일 때 Google 대신 고르는 예시 계정 (authModeFrom) */
+/** 로그인 방식이 example 일 때 Google 대신 고르는 예시 계정 (config/openParts.ts 의 authModeFrom) */
 export interface ExampleMember extends AuthUser {
   /** 로그인 화면 버튼 글자 */
   button: string

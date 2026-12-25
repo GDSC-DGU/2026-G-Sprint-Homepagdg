@@ -6,6 +6,7 @@
  *   /          → dist/index.html (덮어쓴다)
  *   /about     → dist/about.html  (vercel.json cleanUrls 가 /about 으로 내보낸다)
  * 프로젝트 상세(/archive/<id>)는 src/content/projects.json 의 완성 프로젝트마다 하나씩 만든다 (링크를 공유하면 그 프로젝트 이름과 설명이 보이게).
+ * 사이트맵(dist/sitemap.xml)도 이 빌드에 있는 주소로 만든다.
  * 자바스크립트가 꺼져 있으면 보이는 <noscript> 안내도 넣는다 (페이지 이름 · 설명 · 다른 주소 링크).
  *
  * 함수는 src/content/seo.test.ts 가 가져다 확인한다 (타입은 route-html.d.mts).
@@ -29,8 +30,19 @@ export function projectRoutes(projects) {
     .map((p) => ({ path: `/archive/${p.id}`, title: `${p.name} · GDGoC DGU`, description: p.summary ?? p.tagline ?? '' }))
 }
 
-/** 이 빌드에 있는 주소만: live 가 적힌 주소는 그 환경변수가 live 일 때만 화면이 있다 */
-export const shownRoutes = (routes, env) => routes.filter((r) => !r.live || env[r.live] === 'live')
+/**
+ * 이 빌드에 있는 주소만. live 가 적힌 주소는 그 환경변수가 live 일 때만 화면이 있다.
+ * productionLive 는 운영(VERCEL_ENV=production)에서만 그렇고, 그 밖에서는 늘 있다 (src/config/openParts.ts 와 같은 규칙)
+ */
+export const shownRoutes = (routes, env) =>
+  routes.filter((r) => (!r.live || env[r.live] === 'live') && (!r.productionLive || env.VERCEL_ENV !== 'production' || env[r.productionLive] === 'live'))
+
+/** 검색 로봇용 주소 목록 (dist/sitemap.xml). 이 빌드에 있는 주소만 싣는다 */
+export const sitemapXml = (routes, origin) => `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${routes.map((r) => `  <url><loc>${esc(routeUrl(origin, r.path))}</loc></url>`).join('\n')}
+</urlset>
+`
 
 /** 주소의 절대 주소 (canonical · og:url) */
 export function routeUrl(origin, path) {
@@ -76,6 +88,7 @@ function main() {
   const files = [...routes, ...details].map((r) => [routeFile(r.path), routeHtml(template, r, seo.origin, routes)])
   mkdirSync(join(dist, 'archive'), { recursive: true })
   for (const [file, html] of files) writeFileSync(join(dist, file), html)
+  writeFileSync(join(dist, 'sitemap.xml'), sitemapXml(routes, seo.origin))
   console.log(`route-html: ${routes.map((r) => routeFile(r.path)).join(', ')}, 프로젝트 상세 ${details.length}개`)
 }
 

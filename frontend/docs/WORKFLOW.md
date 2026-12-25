@@ -91,4 +91,4 @@ node <hallmark>/skills/hallmark/scripts/sloplint.mjs src --tier floor
   서버가 생겨 `VITE_API_BASE` 를 다른 주소로 두면 `connect-src` 에 그 주소를 더합니다.
   Google 로그인(로그인 화면만)은 `script-src` 의 `https://accounts.google.com/gsi/client`, `style-src` 의 `…/gsi/style`, `connect-src` · `frame-src` 의 `…/gsi/` 가 있어야 버튼이 뜹니다.
 - 라이브러리가 `<style>` 을 끼워 넣으면 CSP 가 막습니다.
-- 주소를 더하면 `src/content/seo.json` · `public/sitemap.xml` 를 함께 고칩니다 (seo.test.ts 가 맞춰 본다).
+- 주소를 더하면 `src/content/seo.json` 에 한 줄 더합니다. 주소별 HTML 과 사이트맵은 빌드할 때 거기서 만듭니다 (`scripts/route-html.mjs`).
