@@ -121,7 +121,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
   })
 
   return {
-    can: { terms: true, sorts: true },
+    can: { files: true },
 
     list: (q) =>
       respond(() => {
@@ -131,7 +131,8 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
           .filter((p) => !p.deleted)
           .filter((p) => !q.category || p.category === q.category)
           .filter((p) => !q.status || statusOf(p.endDate, p.closedByAuthor, t) === q.status)
-          .filter((p) => !q.part || p.parts.includes(q.part))
+          // 파트를 고르지 않은 글은 모든 파트를 구하는 글이다
+          .filter((p) => !q.part || !p.parts.length || p.parts.includes(q.part))
           .filter((p) => {
             if (!words.length) return true
             const hay = `${p.title} ${p.content} ${authorOf(p.authorId).name}`.toLowerCase()
@@ -150,13 +151,7 @@ export function createSampleTeamsRepository({ now = () => Date.now(), delay = 25
           })
         const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
         const page = Math.min(q.page, pageCount)
-        return { items: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => view(p)), total: rows.length, page, pageCount }
-      }),
-
-    summary: () =>
-      respond(() => {
-        const t = today()
-        return { open: live().filter((p) => statusOf(p.endDate, p.closedByAuthor, t) === '모집중').length, total: live().length }
+        return { items: rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => view(p)), total: rows.length, page, pageCount, counts: { open: live().filter((p) => statusOf(p.endDate, p.closedByAuthor, t) === '모집중').length, total: live().length } }
       }),
 
     adjacent: (id) =>

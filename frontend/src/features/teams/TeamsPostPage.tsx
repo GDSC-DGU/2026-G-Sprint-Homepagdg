@@ -82,8 +82,7 @@ function useViewCount(postId: string, ready: boolean) {
 
 function PostView({ post, from, onRemoved }: { post: TeamPost; from: string; onRemoved: (comments: number) => void }) {
   const remove = useRemovePost()
-  const { terms } = useTeamsRepo().can
-  const comments = useTeamComments(post.id).data?.length ?? post.commentCount ?? 0
+  const comments = useTeamComments(post.id).data?.length ?? post.commentCount
   const today = useToday()
   const [now] = useState(() => Date.now())
   const flash = (useLocation().state as FromList | null)?.flash
@@ -134,8 +133,8 @@ function PostView({ post, from, onRemoved }: { post: TeamPost; from: string; onR
 
       <dl className={s.facts}>
         <Fact name={TEAMS_POST.period}>{periodLabel(post.startDate, post.endDate, today)}</Fact>
-        {terms && <Fact name={TEAMS_POST.parts}>{partsLabel(post.parts)}</Fact>}
-        {terms && <Fact name={TEAMS_POST.people}>{post.headcount ? fill(TEAMS_POST.peopleN, { n: post.headcount }) : TEAMS_POST.peopleAny}</Fact>}
+        <Fact name={TEAMS_POST.parts}>{partsLabel(post.parts)}</Fact>
+        <Fact name={TEAMS_POST.people}>{post.headcount ? fill(TEAMS_POST.peopleN, { n: post.headcount }) : TEAMS_POST.peopleAny}</Fact>
         <Fact name={TEAMS_POST.author}>{authorLabel(post.author)}</Fact>
       </dl>
 
