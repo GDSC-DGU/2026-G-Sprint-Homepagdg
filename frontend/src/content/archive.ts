@@ -35,7 +35,13 @@ export const ARCHIVE_SPRINT = {
 export const PROJECT_PAGE = {
   back: '아카이브',
   facts: { members: '만든 사람', stack: '사용 기술', contest: '참가 대회', program: '프로젝트', generation: '기수' },
-  links: { live: '서비스 사용해 보기', demo: '시연 영상 보기', demoN: '시연 영상 {n} 보기', repo: 'GitHub에서 코드 보기' },
+  links: { live: '서비스 사용해 보기', demo: '시연 영상 보기', demoN: '시연 영상 {n} 보기', repo: 'GitHub에서 코드 보기', other: '{name} 보기' },
+  images: '프로젝트 이미지',
+  load: {
+    loading: '프로젝트를 불러오는 중입니다.',
+    failed: { title: '프로젝트를 불러오지 못했습니다', body: '잠시 후 다시 시도해 주세요.', retry: '다시 불러오기' },
+    offline: { title: '인터넷 연결을 확인해 주세요', body: '연결되면 자동으로 다시 불러옵니다.' },
+  },
   others: '{gen}기의 다른 프로젝트',
   othersAny: '다른 프로젝트',
   missing: ['프로젝트를 찾을 수 없습니다', '주소가 바뀌었거나 없는 프로젝트입니다.', '아카이브로 이동'],

@@ -1,9 +1,12 @@
 import { Link, useParams } from 'react-router-dom'
+import { PLACE_BY_ID } from '@/config/places'
+import { PROJECTS_LIVE } from '@/config/site'
 import { PROJECTS } from '@/content'
 import { PROJECT_PAGE } from '@/content/archive'
-import { useProjects } from '@/data/queries'
+import { useProject, useProjects } from '@/data/queries'
 import type { Project } from '@/domain/types'
 import { fill } from '@/features/home/homeData'
+import { LoadState } from '@/features/teams/parts'
 import { usePageTitle } from '@/hooks/usePageTitle'
 import { assetUrl, coverPosition, projectCover } from './exhibit'
 import { GEN_PARAM, generationTabs, tabOfProject } from './generations'
@@ -20,8 +23,43 @@ export function ProjectPage() {
   const { data } = useProjects()
   const done = (data ?? PROJECTS).filter((p) => p.status === 'done')
   const project = done.find((p) => p.id === projectId)
-  usePageTitle(project?.name ?? PROJECT_PAGE.missing[0])
-  return project ? <Detail key={project.id} p={project} done={done} /> : <Missing />
+  if (PROJECTS_LIVE && (!project || project.registered)) return <Registered key={projectId} id={projectId} card={project} done={done} />
+  return <Found p={project} done={done} />
+}
+
+/** 관리자에서 등록한 프로젝트: 목록에는 이름과 한 줄만 있어 자세한 것을 따로 받는다. 목록에서 왔으면 그동안 아는 것(card)부터 보여 준다 */
+function Registered({ id, card, done }: { id: string; card?: Project; done: readonly Project[] }) {
+  const project = useProject(id, card)
+  return project.data === undefined ? <Waiting query={project} /> : <Found p={project.data ?? undefined} done={done} />
+}
+
+function Waiting({ query }: { query: ReturnType<typeof useProject> }) {
+  usePageTitle(PLACE_BY_ID.projects.label)
+  return (
+    <div className={`container ${s.page}`}>
+      <Back to="/archive" />
+      <div className={s.state}>
+        <h1 className="visually-hidden">{PROJECT_PAGE.facts.program}</h1>
+        <LoadState query={query} lines={2} text={PROJECT_PAGE.load} />
+      </div>
+    </div>
+  )
+}
+
+function Found({ p, done }: { p?: Project; done: readonly Project[] }) {
+  usePageTitle(p?.name ?? PROJECT_PAGE.missing[0])
+  return p ? <Detail key={p.id} p={p} done={done} /> : <Missing />
+}
+
+function Back({ to }: { to: string }) {
+  return (
+    <Link className={s.back} to={to}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+      {PROJECT_PAGE.back}
+    </Link>
+  )
 }
 
 function Detail({ p, done }: { p: Project; done: readonly Project[] }) {
@@ -39,17 +77,12 @@ function Detail({ p, done }: { p: Project; done: readonly Project[] }) {
     // 이름과 기술 이름이 줄 끝에서 갈라지지 않게
     { label: facts.members, value: p.members?.map(unbroken) },
     { label: facts.stack, value: p.stack?.map(unbroken) },
-    { label: /Challenge/.test(p.program) ? facts.contest : facts.program, value: [p.program] },
+    { label: /Challenge/.test(p.program) ? facts.contest : facts.program, value: p.program ? [p.program] : undefined },
     { label: facts.generation, value: p.generation ? [`${p.generation}기`] : undefined },
   ].filter((r) => r.value && r.value.length > 0)
   return (
     <article className={`container ${s.page}`}>
-      <Link className={s.back} to={tab ? `/archive?${GEN_PARAM}=${tab.key}` : '/archive'}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" />
-        </svg>
-        {PROJECT_PAGE.back}
-      </Link>
+      <Back to={tab ? `/archive?${GEN_PARAM}=${tab.key}` : '/archive'} />
       <h1 className={s.title}>
         {p.name.replace(/\s*\(.*\)$/, '')}
         {p.tagline && <span>{p.tagline.replace(/\.$/, '')}</span>}
@@ -80,6 +113,15 @@ function Detail({ p, done }: { p: Project; done: readonly Project[] }) {
           </dl>
         </div>
       </div>
+      {p.registered && p.images && (
+        <ul className={s.images} aria-label={PROJECT_PAGE.images}>
+          {p.images.map((x) => (
+            <li key={x.src}>
+              <img src={assetUrl(x.src)} alt={x.alt} loading="lazy" decoding="async" />
+            </li>
+          ))}
+        </ul>
+      )}
       {others.length > 0 && (
         <section className={s.others} aria-labelledby="others-title">
           <div className="band-head">

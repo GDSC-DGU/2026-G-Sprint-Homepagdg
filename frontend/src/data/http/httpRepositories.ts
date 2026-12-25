@@ -28,9 +28,10 @@ export function createHttpRepositories(baseUrl = '/api', fetcher: typeof fetch =
     return res.json()
   }
 
+  const projects = async () => adaptList(await getJson('/projects'), toProject)
   return {
     schedule: { list: async () => adaptList(await getJson('/schedules'), toScheduleEvent) },
-    projects: { list: async () => adaptList(await getJson('/projects'), toProject) },
+    projects: { list: projects, get: async (id) => (await projects()).find((p) => p.id === id) ?? null },
     seminars: { list: async () => adaptList(await getJson('/seminars'), toSeminar) },
     stats: { list: async () => adaptList(await getJson('/stats'), toStat) },
     previews: {

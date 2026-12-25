@@ -101,6 +101,33 @@
   font: 700 17px/26px var(--font-kr);
 }
 
+/* 관리자에서 올린 추가 이미지: 잘리지 않게 16:9 회색 칸에 맞춘다 */
+.images {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 56px;
+}
+.images img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  border-radius: 28px;
+  outline: 1px solid var(--ink-a8);
+  outline-offset: -1px;
+  background: var(--field);
+}
+.images > :only-child {
+  grid-column: 1 / -1;
+}
+
+.state {
+  max-width: var(--w-form);
+  margin: 28px auto 0;
+}
+
 .others {
   margin-top: 104px;
 }
@@ -168,6 +195,14 @@
   }
   .facts dt {
     flex-basis: 84px;
+  }
+  .images {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 36px;
+  }
+  .images img {
+    border-radius: 22px;
   }
   .others {
     margin-top: 76px;

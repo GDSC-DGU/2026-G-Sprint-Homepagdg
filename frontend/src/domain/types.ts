@@ -58,7 +58,7 @@ export interface Project {
   detail?: string
   /** 한 줄 설명 (README 기준, 없으면 비움) */
   summary?: string
-  /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … */
+  /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … 관리자에서 등록한 것은 빈 글자 */
   program: string
   year: number
   generation?: number
@@ -85,8 +85,12 @@ export interface Project {
   statsAsOf?: string
   /** 표지 그림. 없으면 화면이 이름 · 연도 · 언어 비율로 글자 표지를 그린다 */
   cover?: ProjectImage
-  /** 그 밖의 그림 (화면 캡처 · 구조도 · 로고). 화면에는 로고만 쓴다 */
+  /** 그 밖의 그림 (화면 캡처 · 구조도 · 로고). 화면에는 로고만 쓰고, 관리자에서 등록한 것은 상세 화면에 모두 보인다 */
   images?: ProjectImage[]
+  /** 운영진이 관리자 페이지에서 등록해 공개한 프로젝트 (data/server/projects.ts) */
+  registered?: boolean
+  /** 관리자에서 적은 링크 (registered 만) */
+  links?: { label: string; url: string }[]
 }
 
 /**
@@ -133,7 +137,7 @@ export type ProjectImageKind = 'screen' | 'mobile' | 'promo' | 'diagram' | 'logo
 
 /** 프로젝트 그림 한 장: 팀 저장소(README · 파일)의 그림을 줄여 public/project-images 에 둔 것 */
 export interface ProjectImage {
-  /** public/ 기준 경로, 앞에 / 없이: 'project-images/yakjosim.webp' */
+  /** public/ 기준 경로, 앞에 / 없이: 'project-images/yakjosim.webp'. 관리자에서 올린 그림은 https 주소 */
   src: string
   /** 화면 읽기 프로그램용 설명 */
   alt: string

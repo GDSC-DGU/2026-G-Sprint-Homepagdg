@@ -97,7 +97,8 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 하고 싶은 것 | 고칠 곳 |
 |---|---|
 | 행사 추가 · 수정 | `npm run sync:events` 또는 `src/content/events.json` (출처 주소 필수, [CONTENT.md](docs/CONTENT.md)) |
-| 프로젝트 추가 | `src/content/projects.json` (GitHub GDSC-DGU 저장소 기준) |
+| 지난 프로젝트 고치기 | `src/content/projects.json` (1~3기는 코드에 둔다. GitHub GDSC-DGU 저장소 기준) |
+| 새 프로젝트 추가 | 관리자 페이지의 프로젝트에서 등록하고 공개 (`VITE_PROJECTS=live` 를 켠 뒤). 켜기 전에는 `src/content/projects.json` |
 | 프로젝트 그림 추가 | 팀 저장소 그림을 webp 로 줄여 `public/project-images/` 에 두고 `projects.json` 의 `cover` · `images` 에 적기 ([CONTENT.md](docs/CONTENT.md)) |
 | 팀이 확인한 그림만 보이게 | `src/features/pages/projects/exhibit.ts` 의 `SHOW_UNCLEARED_IMAGES` 를 `false` 로 |
 | 5기 모집 일정이 정해지면 | `src/content/recruiting.json` 의 `current` |
@@ -105,7 +106,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 팀원 찾기와 소식을 실제 서버로 | 환경변수 `VITE_TEAMS=live`. 백엔드에 API-BRD-001~005 · 007 · 008 이 배포된 뒤에. 켜면 '예시 화면' 안내가 사라진다. 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 글쓰기는 Google 로그인 필요 |
 | 관리자 게시판 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_BOARDS=live` (팀원 찾기 · 소식과 대시보드의 최근 글 · 댓글). 백엔드에 API-BRD-011~017 이 배포된 뒤에 `VITE_TEAMS=live` 와 함께 ([ADMIN.md](docs/ADMIN.md) 3절). 첨부 칸은 `VITE_BOARD_FILES=live` 도 켜야 보인다. 운영진 Google 로그인 필요 |
 | 실제 게시판에 첨부파일을 켤 때 | 환경변수 `VITE_BOARD_FILES=live`. 백엔드에 API-BRD-009 · 010 이 배포되고 버킷이 준비된 뒤에 (`backend/docs/brd-data-model.md` 6절) |
-| 관리자 프로젝트 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_PROJECTS=live`. 백엔드에 API-PRJ-003~009 가 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절의 확인할 것 먼저). 운영진 Google 로그인 필요 |
+| 프로젝트를 실제 서버로 | 환경변수 `VITE_PROJECTS=live`. 관리자 화면이 서버에 저장하고, 거기서 공개한 것이 아카이브에 더해진다. 백엔드에 API-PRJ-001~009 가 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절의 확인할 것 먼저). 운영진 Google 로그인 필요 |
 | 관리자 사용자 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_USERS=live` (사용자 · 변경 이력). 백엔드에 API-AUTH-006~013 이 모두 배포된 뒤에 ([ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 관리자 모집 화면을 실제 서버로 | 환경변수 `VITE_ADMIN_RECRUIT=live` (회차 · 지원폼 · 평가 기준만. 지원자 · 메일 화면은 서버 API가 생기면, [ADMIN.md](docs/ADMIN.md) 3절). 운영진 Google 로그인 필요 |
 | 멤버 수 · 연락처 · 데모데이 | `src/content/chapter.json` |

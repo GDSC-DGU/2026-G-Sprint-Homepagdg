@@ -13,8 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_ADMIN_RECRUIT?: 'live'
   /** 'live' 이면 관리자 사용자 화면(사용자 · 변경 이력)이 실제 API(/api/v1/admin/users ...)를 부른다. 그 밖에는 예시 데이터 (data/users/httpRepository.ts) */
   readonly VITE_ADMIN_USERS?: 'live'
-  /** 'live' 이면 관리자 프로젝트 화면이 실제 API(/api/v1/admin/projects ...)를 부른다. 그 밖에는 예시 데이터 (data/projects/httpRepository.ts) */
-  readonly VITE_ADMIN_PROJECTS?: 'live'
+  /** 'live' 이면 관리자 프로젝트 화면이 실제 API(/api/v1/admin/projects ...)를 부르고, 거기서 공개한 프로젝트가 아카이브에 더해진다(/api/v1/projects). 그 밖에는 예시 데이터와 projects.json 만 */
+  readonly VITE_PROJECTS?: 'live'
   /** 'live' 이면 관리자 게시판 화면(팀원 찾기 · 소식)이 실제 API(/api/v1/admin/posts ...)를 부른다. 그 밖에는 예시 데이터 (data/boards/httpRepository.ts) */
   readonly VITE_ADMIN_BOARDS?: 'live'
   /** 'live' 이면 위 두 실제 게시판에 첨부파일 칸이 보인다 (/api/v1/files). 서버에 버킷이 준비된 뒤에 켠다 */

@@ -35,7 +35,7 @@ export function ArchivePage() {
   const show = (next: View) => {
     if (next !== view) setParams(next === 'seminars' ? { [VIEW_PARAM]: next } : {}, { replace: true, preventScrollReset: true })
   }
-  const gens = seminars.map((x) => x.generation)
+  const gens = [...seminars.map((x) => x.generation), ...projects.flatMap((p) => p.generation ?? [])]
   const vars = { n: projects.length, talks: seminars.length, from: Math.min(...gens), to: Math.max(...gens) }
 
   return (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNod
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, NavigationType, useNavigationType, useSearchParams } from 'react-router-dom'
 import { SEARCH, SEARCH_KINDS, SEARCH_PAGES, SEARCH_TRIES } from '@/content/search'
+import { useProjects } from '@/data/queries'
 import { useRepositories } from '@/data/useRepositories'
 import type { ArchiveDoc, SearchHit } from '@/domain/types'
 import { Failed } from '@/features/common/Notice'
@@ -36,7 +37,9 @@ export function SearchPage() {
   const q = params.get('q')?.trim() ?? ''
   const { text, type, send, clear } = useTypedSearch(q, (next) => setParams(next ? { q: next } : {}, { replace: true, preventScrollReset: true }))
   const { search } = useRepositories()
-  const found = useQuery({ queryKey: ['search', q], queryFn: () => search.search(q), enabled: q !== '', staleTime: 300_000, placeholderData: keepPreviousData })
+  // 관리자에서 등록한 프로젝트가 도착하면 다시 찾는다
+  const { dataUpdatedAt } = useProjects()
+  const found = useQuery({ queryKey: ['search', q, dataUpdatedAt], queryFn: () => search.search(q), enabled: q !== '', staleTime: 300_000, placeholderData: keepPreviousData })
   const words = useMemo(() => tokenize(q), [q])
   const groups = useMemo(() => (q && found.data ? groupHits([...rankDocs(PAGE_DOCS, q), ...found.data], q) : []), [q, found.data])
   const total = groups.reduce((n, g) => n + g.hits.length, 0)

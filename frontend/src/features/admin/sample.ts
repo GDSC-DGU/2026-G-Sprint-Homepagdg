@@ -1,4 +1,4 @@
-import { BOARD_FILES_LIVE, PROTOTYPE } from '@/config/site'
+import { BOARD_FILES_LIVE, PROJECTS_LIVE, PROTOTYPE } from '@/config/site'
 
 /**
  * '예시 화면' 표시를 붙일지.
@@ -15,8 +15,8 @@ export const sampleOnly = (text: string): string => (ADMIN_SAMPLE ? text : '')
 export const ADMIN_RECRUIT_LIVE = import.meta.env.VITE_ADMIN_RECRUIT === 'live'
 /** 사용자 화면(사용자 · 변경 이력)이 실제 서버를 쓰는지 (VITE_ADMIN_USERS=live) */
 export const ADMIN_USERS_LIVE = import.meta.env.VITE_ADMIN_USERS === 'live'
-/** 프로젝트 화면이 실제 서버를 쓰는지 (VITE_ADMIN_PROJECTS=live) */
-export const ADMIN_PROJECTS_LIVE = import.meta.env.VITE_ADMIN_PROJECTS === 'live'
+/** 프로젝트 화면이 실제 서버를 쓰는지 (VITE_PROJECTS=live. 공개 아카이브와 함께 켜진다) */
+export const ADMIN_PROJECTS_LIVE = PROJECTS_LIVE
 /** 게시판 화면(팀원 찾기 · 소식)과 대시보드의 최근 글 · 댓글이 실제 서버를 쓰는지 (VITE_ADMIN_BOARDS=live) */
 export const ADMIN_BOARDS_LIVE = import.meta.env.VITE_ADMIN_BOARDS === 'live'
 /** 소식 쓰기에 첨부 칸을 보일지. 예시 데이터에서는 늘 보이고, 실제 서버면 버킷이 준비된 뒤(VITE_BOARD_FILES=live)에 보인다 */

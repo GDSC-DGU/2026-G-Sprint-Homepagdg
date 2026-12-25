@@ -122,7 +122,7 @@ GitHub 숫자와 그림 (모두 선택. 없으면 화면이 알아서 줄입니�
 
 | 이름 | 뜻 |
 |---|---|
-| `PUBLIC_PROJECTS` | `repo` 가 `https://github.com/GDSC-DGU/` 아래인 프로젝트 (진행 중 · 개인 저장소 제외) |
+| `PUBLIC_PROJECTS` | `repo` 가 `https://github.com/GDSC-DGU/` 아래인 프로젝트 (진행 중 · 개인 저장소 제외). 화면은 여기에 관리자에서 공개한 프로젝트를 더해 셉니다 (`useProjects` + `isPublicProject`) |
 | `isPublicProject(p)` | 같은 기준의 판별 함수 (서버에서 받은 목록을 셀 때) |
 | `projectsBasis` | 숫자 옆 기준 문구 `GitHub GDSC-DGU 기준` |
 
