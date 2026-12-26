@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
 class InvitationRepositoryTest {
@@ -67,6 +68,94 @@ class InvitationRepositoryTest {
                 return ApiFutures.immediateFailedFuture(e);
             }
         });
+    }
+
+    @Test
+    void 유효한_초대는_반복_조회해도_링크를_소진하지_않는다() {
+        givenActive();
+        var expected = new InvitationRepository.InviteeDetails("테스트 회원", "2022123444");
+        assertThat(repository.findInvitee(TOKEN_HASH, NOW)).isEqualTo(expected);
+        assertThat(repository.findInvitee(TOKEN_HASH, NOW)).isEqualTo(expected);
+        verifyNoWrites();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PENDING_SEND", "USED", "REVOKED", "FAILED"})
+    void 활성_상태가_아닌_초대는_회원_정보를_조회하지_않는다(String status) {
+        givenActive();
+        when(invitation.get("status")).thenReturn(status);
+        assertUnavailable();
+        verify(transaction, never()).get(memberRef);
+    }
+
+    @Test
+    void 초대가_없거나_만료_시각과_같으면_사용할_수_없다() {
+        givenActive();
+        when(invitation.exists()).thenReturn(false);
+        assertUnavailable();
+        when(invitation.exists()).thenReturn(true);
+        when(invitation.get("expiresAt")).thenReturn(timestamp(NOW));
+        assertUnavailable();
+        verify(transaction, never()).get(memberRef);
+    }
+
+    @Test
+    void 발송_미확인_또는_사용_기록이_있는_초대는_거부한다() {
+        givenActive();
+        when(invitation.get("mailStatus")).thenReturn("UNKNOWN");
+        assertUnavailable();
+        when(invitation.get("mailStatus")).thenReturn("SENT");
+        when(invitation.get("usedAt")).thenReturn(timestamp(NOW));
+        assertUnavailable();
+    }
+
+    @Test
+    void 회원의_활성_키가_다르거나_이미_연결된_경우_초대를_거부한다() {
+        givenActive();
+        when(member.get("activeInvitationKey")).thenReturn("new-key");
+        assertUnavailable();
+        when(member.get("activeInvitationKey")).thenReturn(TOKEN_HASH);
+        when(member.get("googleSub")).thenReturn("test-sub");
+        assertUnavailable();
+    }
+
+    @Test
+    void 삭제_중이거나_없는_회원의_초대는_거부한다() {
+        givenActive();
+        when(member.get("privacyState")).thenReturn("DELETING");
+        assertUnavailable();
+        when(member.get("privacyState")).thenReturn("PRESENT");
+        when(member.exists()).thenReturn(false);
+        assertUnavailable();
+    }
+
+    @Test
+    void 유효한_초대라도_비활성_회원이면_사용자_비활성_오류를_반환한다() {
+        givenActive();
+        when(member.get("isActive")).thenReturn(false);
+        assertThatThrownBy(() -> repository.findInvitee(TOKEN_HASH, NOW))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.USER_INACTIVE);
+        verifyNoWrites();
+    }
+
+    private void givenActive() {
+        when(transaction.get(invitationRef)).thenReturn(ApiFutures.immediateFuture(invitation));
+        when(invitation.exists()).thenReturn(true);
+        when(invitation.get("userId")).thenReturn(USER_ID);
+        when(invitation.get("status")).thenReturn("ACTIVE");
+        when(invitation.get("mailStatus")).thenReturn("SENT");
+        when(invitation.get("expiresAt")).thenReturn(timestamp(NOW.plusSeconds(1)));
+        when(member.get("activeInvitationKey")).thenReturn(TOKEN_HASH);
+        when(member.getString("name")).thenReturn("테스트 회원");
+        when(member.getString("studentId")).thenReturn("2022123444");
+    }
+
+    private void assertUnavailable() {
+        assertThatThrownBy(() -> repository.findInvitee(TOKEN_HASH, NOW))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.INVITATION_UNAVAILABLE);
+        verifyNoWrites();
     }
 
     @Test

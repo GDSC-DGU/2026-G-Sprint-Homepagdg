@@ -25,6 +25,24 @@ class InvitationServiceTest {
     private final InvitationService service = new InvitationService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
+    void 초대_확인은_해시로_조회하고_학번_중간_네_자리를_가린다() {
+        String token = SecureTokens.randomToken();
+        when(repository.findInvitee(SecureTokens.hash(token), NOW))
+                .thenReturn(new InvitationRepository.InviteeDetails("테스트 회원", "2022123444"));
+
+        assertThat(service.verify(token)).isEqualTo(new InvitationService.Invitee("테스트 회원", "2022****44"));
+    }
+
+    @Test
+    void 잘못된_학번은_원문을_노출하지_않고_처리를_중단한다() {
+        String token = SecureTokens.randomToken();
+        when(repository.findInvitee(SecureTokens.hash(token), NOW))
+                .thenReturn(new InvitationRepository.InviteeDetails("테스트 회원", "1234"));
+        assertThatThrownBy(() -> service.verify(token)).isInstanceOf(IllegalStateException.class)
+                .hasMessageNotContaining("1234");
+    }
+
+    @Test
     void 초대_토큰을_발급하고_해시만_저장에_전달한다() {
         when(repository.reserveInitial(eq(USER_ID), anyString(), eq(NOW),
                 eq(NOW.plusSeconds(300)), eq(NOW.plusSeconds(60)))).thenReturn(EMAIL);

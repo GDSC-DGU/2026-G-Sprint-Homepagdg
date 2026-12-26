@@ -435,8 +435,10 @@ paths:
               properties:
                 invitationToken:
                   type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: 32바이트 초대 토큰을 패딩 없이 Base64url로 인코딩한 값
             example:
-              invitationToken: '{invitationToken}'
+              invitationToken: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
       description: |-
         초대 링크 검증 · 연결 대상 이름, 학번 조회
 
@@ -449,7 +451,12 @@ paths:
       security: []
       responses:
         '200':
-          description: 조회만으로 초대 링크를 사용 처리하지 않음
+          description: 조회만으로 초대 링크를 사용 처리하지 않음. 학번은 앞 4자리와 끝 2자리만 표시
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
           content:
             application/json:
               schema:

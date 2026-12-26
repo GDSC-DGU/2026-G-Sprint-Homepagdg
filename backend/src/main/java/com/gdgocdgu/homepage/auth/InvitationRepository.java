@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Repository;
 
-/** 초대 문서와 회원의 발송 예약을 같은 트랜잭션에서 저장한다. */
+/** 초대 문서와 회원의 초대 상태를 같은 트랜잭션에서 조회하거나 변경한다. */
 @Repository
 class InvitationRepository {
 
@@ -37,6 +37,35 @@ class InvitationRepository {
         this.usersCollection = usersCollection;
         this.googleSubjectField = googleSubjectField;
         this.activeField = activeField;
+    }
+
+    /** 초대와 회원을 같은 시점 기준으로 읽는다. 링크 사용 처리는 계정 연결 단계에서 한다. */
+    InviteeDetails findInvitee(String tokenHash, Instant now) {
+        requireSettings();
+        DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
+        Timestamp checkedAt = timestamp(now);
+        return FirestoreFutures.runTransaction(firestore, transaction -> {
+            DocumentSnapshot invitation = transaction.get(invitationRef).get();
+            if (!isActiveInvitation(invitation, checkedAt)
+                    || !(invitation.get("userId") instanceof String userId)
+                    || userId.isBlank() || userId.contains("/")) {
+                throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
+            }
+
+            DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
+            DocumentSnapshot member = transaction.get(memberRef).get();
+            if (!member.exists() || !tokenHash.equals(member.get("activeInvitationKey"))
+                    || member.get(googleSubjectField) != null || isDeletingOrDeleted(member)) {
+                throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
+            }
+            if (!Boolean.TRUE.equals(member.get(activeField))) {
+                throw new ApiException(AuthErrorCode.USER_INACTIVE);
+            }
+            return new InviteeDetails(member.getString("name"), member.getString("studentId"));
+        });
+    }
+
+    record InviteeDetails(String name, String studentId) {
     }
 
     String reserveInitial(String userId, String tokenHash, Instant now, Instant leaseUntil, Instant retryAt) {
@@ -96,9 +125,8 @@ class InvitationRepository {
             }
             // DB 기록을 재시도해도 링크와 발송 이력이 중복 생성되지 않는다.
             if (!"PENDING_SEND".equals(invitation.get("status")) || !"PENDING".equals(invitation.get("mailStatus"))) {
-                return "ACTIVE".equals(invitation.get("status")) && "SENT".equals(invitation.get("mailStatus"))
-                        && canConnect(member, recipientEmail) && tokenHash.equals(member.get("activeInvitationKey"))
-                        && invitation.get("expiresAt") instanceof Timestamp expiresAt && expiresAt.compareTo(recordedAt) > 0;
+                return isActiveInvitation(invitation, recordedAt)
+                        && canConnect(member, recipientEmail) && tokenHash.equals(member.get("activeInvitationKey"));
             }
 
             boolean ownsReservation = member.exists() && tokenHash.equals(member.get("pendingInvitationKey"));
@@ -117,8 +145,7 @@ class InvitationRepository {
                 }
                 transaction.update(memberRef, memberFields);
             }
-            if (result.status() == MailResult.Status.SENT && member.exists()
-                    && !"DELETING".equals(member.get("privacyState")) && !"DELETED".equals(member.get("privacyState"))) {
+            if (result.status() == MailResult.Status.SENT && member.exists() && !isDeletingOrDeleted(member)) {
                 transaction.create(logRef, Map.of(
                         "type", "INVITATION_SENT", "createdAt", recordedAt,
                         "actor", Map.of("type", "ADMIN", "userId", actorId),
@@ -128,9 +155,20 @@ class InvitationRepository {
         });
     }
 
+    private boolean isActiveInvitation(DocumentSnapshot invitation, Timestamp now) {
+        return invitation.exists() && "ACTIVE".equals(invitation.get("status"))
+                && "SENT".equals(invitation.get("mailStatus"))
+                && invitation.get("usedAt") == null && invitation.get("revokedAt") == null
+                && invitation.get("expiresAt") instanceof Timestamp expiresAt && expiresAt.compareTo(now) > 0;
+    }
+
+    private boolean isDeletingOrDeleted(DocumentSnapshot member) {
+        return "DELETING".equals(member.get("privacyState")) || "DELETED".equals(member.get("privacyState"));
+    }
+
     private boolean canConnect(DocumentSnapshot member, String recipientEmail) {
         return member.exists() && Boolean.TRUE.equals(member.get(activeField)) && member.get(googleSubjectField) == null
-                && !"DELETING".equals(member.get("privacyState")) && !"DELETED".equals(member.get("privacyState"))
+                && !isDeletingOrDeleted(member)
                 && member.get("email") instanceof String email && recipientEmail.equals(IdentityNormalizer.email(email));
     }
 

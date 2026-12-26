@@ -1,13 +1,14 @@
 package com.gdgocdgu.homepage.auth;
 
-import com.gdgocdgu.homepage.common.security.SecureTokens;
 import com.gdgocdgu.homepage.common.mail.MailResult;
+import com.gdgocdgu.homepage.common.security.SecureTokens;
+import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 
-/** 첫 초대 메일에 사용할 토큰을 발급하고 발송 대기로 저장한다. */
+/** 초대 토큰 발급, 발송 결과 기록 및 연결 대상 확인을 담당한다. */
 @Service
 class InvitationService {
 
@@ -20,6 +21,18 @@ class InvitationService {
     InvitationService(InvitationRepository repository, Clock clock) {
         this.repository = repository;
         this.clock = clock;
+    }
+
+    Invitee verify(String invitationToken) {
+        var member = repository.findInvitee(SecureTokens.hash(invitationToken), clock.instant());
+        String studentId = IdentityNormalizer.studentId(member.studentId());
+        if (studentId == null || member.name() == null || member.name().isBlank()) {
+            throw new IllegalStateException("초대 대상의 이름 또는 학번이 올바르지 않습니다.");
+        }
+        return new Invitee(member.name(), studentId.substring(0, 4) + "****" + studentId.substring(8));
+    }
+
+    record Invitee(String name, String maskedStudentId) {
     }
 
     PendingInvitation prepareInitial(String userId) {
