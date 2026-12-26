@@ -6253,6 +6253,12 @@ paths:
                             applyEndAt:
                               type: string
                               format: date-time
+                            tracks:
+                              type: array
+                              items:
+                                type: string
+                            noticeMarkdown:
+                              type: string
                             applyState:
                               type: string
                             applicationCount:
@@ -6278,6 +6284,12 @@ paths:
                       status: DRAFT
                       applyStartAt: '2027-02-20T00:00:00+09:00'
                       applyEndAt: '2027-03-05T23:59:59+09:00'
+                      tracks:
+                        - BE
+                        - FE
+                        - AI
+                        - Mobile
+                      noticeMarkdown: 모집 안내 본문
                       applyState: OPEN
                       applicationCount: 120
                   pagination:

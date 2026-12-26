@@ -69,9 +69,11 @@ class AdminRecruitmentControllerTest {
                 .andExpect(content().string("{\"success\":true,\"data\":{\"recruitments\":["
                         + "{\"rid\":\"rct_6\",\"cohort\":6,\"title\":\"GDGoC DGU 6기 멤버 모집\",\"status\":\"DRAFT\","
                         + "\"applyStartAt\":\"2000-01-01T09:00:00+09:00\",\"applyEndAt\":\"2999-01-01T09:00:00+09:00\","
+                        + "\"tracks\":[\"BE\",\"FE\"],\"noticeMarkdown\":\"안내\","
                         + "\"applyState\":\"NOT_PUBLISHED\",\"applicationCount\":1},"
                         + "{\"rid\":\"rct_5\",\"cohort\":5,\"title\":\"GDGoC DGU 5기 멤버 모집\",\"status\":\"OPEN\","
                         + "\"applyStartAt\":\"2000-01-01T09:00:00+09:00\",\"applyEndAt\":\"2999-01-01T09:00:00+09:00\","
+                        + "\"tracks\":[\"BE\",\"FE\"],\"noticeMarkdown\":\"안내\","
                         + "\"applyState\":\"OPEN\",\"applicationCount\":2}],"
                         + "\"pagination\":{\"page\":1,\"pageSize\":20,\"totalCount\":2,\"totalPages\":1}}}"));
     }
