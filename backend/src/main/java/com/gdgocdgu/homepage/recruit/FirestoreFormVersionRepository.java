@@ -27,7 +27,7 @@ class FirestoreFormVersionRepository implements FormVersionRepository {
         return doc.exists() ? Optional.of(toForm(doc, version)) : Optional.empty();
     }
 
-    private static ApplicationForm toForm(DocumentSnapshot doc, int version) {
+    static ApplicationForm toForm(DocumentSnapshot doc, int version) {
         if (!(doc.get("questions") instanceof List<?> questions)) {
             throw brokenDocument(doc, "questions");
         }

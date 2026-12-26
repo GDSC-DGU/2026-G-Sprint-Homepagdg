@@ -18,6 +18,8 @@ public enum RecruitErrorCode implements ErrorCode {
     FORM_NOT_PUBLISHED_FOR_SCHEDULE("FORM_NOT_PUBLISHED", HttpStatus.CONFLICT, "지원폼을 먼저 게시해주세요."),
     /** 저장된 평가 기준이 없다(RCT-011 게시 · RCT-014 재채점). */
     CRITERIA_NOT_READY(HttpStatus.CONFLICT, "평가 기준을 먼저 저장해주세요."),
+    /** 현재 평가 기준이 게시할 폼에 없는 문항을 쓴다(RCT-011). */
+    CRITERIA_QUESTION_MISMATCH(HttpStatus.CONFLICT, "평가 기준이 이 폼에 없는 문항을 참조합니다."),
     /** 현재 기준 버전으로 이미 채점 대기 · 진행 중이다(RCT-014). */
     SCORING_IN_PROGRESS(HttpStatus.CONFLICT, "채점이 진행 중입니다."),
     /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). */

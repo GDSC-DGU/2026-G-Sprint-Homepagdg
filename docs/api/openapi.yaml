@@ -5945,13 +5945,12 @@ paths:
                   formVersion: 3
                   questions:
                     - questionId: q1
-                      type: SHORT_TEXT
+                      type: LONG_TEXT
                       title: 지원 동기를 적어주세요.
                       description: 1000자 이내
                       required: true
                       maxLength: 1000
-                      options:
-                        - string
+                      options: []
                       trackOnly:
                         - BE
         '404':
@@ -6575,7 +6574,7 @@ paths:
         - name: version
           in: query
           required: false
-          description: 선택, 없으면 최신 초안
+          description: 선택, 없으면 가장 최근 버전(초안이 있으면 초안, 없으면 게시본)
           schema:
             type: integer
       security:
@@ -6607,6 +6606,8 @@ paths:
                           - PUBLISHED
                       publishedVersion:
                         type: integer
+                        nullable: true
+                        description: 지원자에게 보이는 버전. 게시 전이면 null
                       questions:
                         type: array
                         items:
@@ -6651,13 +6652,12 @@ paths:
                   publishedVersion: 3
                   questions:
                     - questionId: q1
-                      type: SHORT_TEXT
+                      type: LONG_TEXT
                       title: 지원 동기를 적어주세요.
                       description: 1000자 이내
                       required: true
                       maxLength: 1000
-                      options:
-                        - string
+                      options: []
                       trackOnly:
                         - BE
                   updatedBy: 김운영
@@ -6726,13 +6726,12 @@ paths:
             example:
               questions:
                 - questionId: q1
-                  type: SHORT_TEXT
+                  type: LONG_TEXT
                   title: 지원 동기를 적어주세요.
                   description: 1000자 이내
                   required: true
                   maxLength: 1000
-                  options:
-                    - string
+                  options: []
                   trackOnly:
                     - BE
       description: |-
@@ -6743,7 +6742,9 @@ paths:
         **상세 규칙**
 
         - 문항 타입은 `SHORT_TEXT` · `LONG_TEXT` · `SINGLE_CHOICE` · `MULTI_CHOICE` · `URL`입니다. 파일 타입은 없습니다.
-        - `maxLength` 상한: SHORT_TEXT 100, LONG_TEXT 1000, URL 2048.
+        - `maxLength` 상한: SHORT_TEXT 100, LONG_TEXT 1000, URL 2048. 보내지 않으면 이 상한을 적용하고, 조회 응답에도 `maxLength`가 없습니다.
+        - 저장할 때마다 새 버전을 만듭니다. 이전 버전의 문항은 바뀌지 않습니다.
+        - 문항은 최대 50개, 제목 200자, 설명 500자, 선택지는 서로 다른 2~10개(각 50자)입니다. `trackOnly`는 회차의 `tracks`에 있는 값만 받습니다.
       parameters:
         - name: rid
           in: path
@@ -6795,6 +6796,18 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 모집 회차 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    code: NOT_FOUND
+                    message: 모집 회차를 찾을 수 없습니다.
   /api/v1/admin/recruitments/{rid}/form/publish:
     post:
       tags:
@@ -6821,6 +6834,7 @@ paths:
 
         **상세 규칙**
 
+        - 이미 게시 중인 버전을 다시 게시하면 바뀌지 않고 200입니다.
         - 모집 중 새 버전을 게시하면 작성 중인 지원자의 제출은 `FORM_CHANGED`로 막힙니다(RCT-005).
       parameters:
         - name: rid

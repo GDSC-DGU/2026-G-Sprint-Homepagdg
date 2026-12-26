@@ -133,11 +133,7 @@ final class ApplicationValidator {
 
     /** 문항의 maxLength와 타입별 상한 중 작은 값. 글자 수는 코드 포인트로 센다(이모지 1자). */
     private static boolean tooLong(String value, FormQuestion question) {
-        int cap = switch (question.type()) {
-            case SHORT_TEXT -> 100;
-            case LONG_TEXT -> 1000;
-            default -> 2048;
-        };
+        int cap = question.type().maxLengthCap();
         int limit = question.maxLength() == null ? cap : Math.min(question.maxLength(), cap);
         return value.codePointCount(0, value.length()) > limit;
     }
