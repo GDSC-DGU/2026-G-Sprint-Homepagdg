@@ -1,0 +1,196 @@
+package com.gdgocdgu.homepage.auth;
+
+import com.gdgocdgu.homepage.common.error.ApiException;
+import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
+import com.gdgocdgu.homepage.common.mail.MailResult;
+import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
+import com.google.cloud.Timestamp;
+import com.google.cloud.firestore.DocumentReference;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.Firestore;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Repository;
+
+/** 초대 문서와 회원의 발송 예약을 같은 트랜잭션에서 저장한다. */
+@Repository
+class InvitationRepository {
+
+    private static final String COLLECTION = "authInvitations";
+    private static final Duration INVITATION_LIFETIME = Duration.ofHours(72);
+
+    private final Firestore firestore;
+    private final String usersCollection;
+    private final String googleSubjectField;
+    private final String activeField;
+
+    InvitationRepository(@Lazy Firestore firestore,
+                         @Value("${AUTH_USERS_COLLECTION:}") String usersCollection,
+                         @Value("${AUTH_GOOGLE_SUB_FIELD:}") String googleSubjectField,
+                         @Value("${AUTH_USER_ACTIVE_FIELD:}") String activeField) {
+        this.firestore = firestore;
+        this.usersCollection = usersCollection;
+        this.googleSubjectField = googleSubjectField;
+        this.activeField = activeField;
+    }
+
+    String reserveInitial(String userId, String tokenHash, Instant now, Instant leaseUntil, Instant retryAt) {
+        requireSettings();
+        DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
+        DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
+        Timestamp createdAt = timestamp(now);
+        Timestamp leaseAt = timestamp(leaseUntil);
+
+        return FirestoreFutures.runTransaction(firestore, transaction -> {
+            DocumentSnapshot member = transaction.get(memberRef).get();
+            if (!member.exists()) {
+                throw new ApiException(AuthErrorCode.USER_NOT_FOUND);
+            }
+            if (!Boolean.TRUE.equals(member.get(activeField))) {
+                throw new ApiException(AuthErrorCode.USER_INACTIVE);
+            }
+            if (member.get(googleSubjectField) != null) {
+                throw new ApiException(AuthErrorCode.USER_ALREADY_LINKED);
+            }
+            // 최초 초대에서 기존 발송 예약이나 활성 링크를 덮어쓰지 않는다.
+            if (member.get("pendingInvitationKey") != null || member.get("activeInvitationKey") != null) {
+                throw new IllegalStateException("이미 초대 링크가 발급되었거나 발송을 준비 중입니다.");
+            }
+            String recipient = IdentityNormalizer.email(member.get("email") instanceof String email ? email : null);
+            if (recipient == null) {
+                throw new IllegalStateException("회원의 초대 메일 수신 주소가 올바르지 않습니다.");
+            }
+
+            transaction.create(invitationRef, pendingFields(userId, createdAt, leaseAt));
+            transaction.update(memberRef, Map.of(
+                    "pendingInvitationKey", tokenHash,
+                    "invitationLeaseUntil", leaseAt,
+                    "invitationRetryAt", timestamp(retryAt),
+                    "updatedAt", createdAt));
+            return recipient;
+        });
+    }
+
+    /** 발송 결과를 기록하고, 유효한 최초 발송 예약의 성공만 활성 링크로 전환한다. */
+    boolean completeInitial(String userId, String tokenHash, String recipientEmail, String actorId, MailResult result, Instant now) {
+        requireSettings();
+        DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
+        DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
+        DocumentReference logRef = firestore.collection("userChangeLogs")
+                .document("log_" + UUID.randomUUID().toString().replace("-", ""));
+        Timestamp recordedAt = timestamp(now);
+
+        return FirestoreFutures.runTransaction(firestore, transaction -> {
+            DocumentSnapshot invitation = transaction.get(invitationRef).get();
+            DocumentSnapshot member = transaction.get(memberRef).get();
+            if (!invitation.exists()) {
+                return false;
+            }
+            if (!userId.equals(invitation.get("userId"))) {
+                throw new IllegalStateException("초대 대상 회원 정보가 올바르지 않습니다.");
+            }
+            // DB 기록을 재시도해도 링크와 발송 이력이 중복 생성되지 않는다.
+            if (!"PENDING_SEND".equals(invitation.get("status")) || !"PENDING".equals(invitation.get("mailStatus"))) {
+                return "ACTIVE".equals(invitation.get("status")) && "SENT".equals(invitation.get("mailStatus"))
+                        && canConnect(member, recipientEmail) && tokenHash.equals(member.get("activeInvitationKey"))
+                        && invitation.get("expiresAt") instanceof Timestamp expiresAt && expiresAt.compareTo(recordedAt) > 0;
+            }
+
+            boolean ownsReservation = member.exists() && tokenHash.equals(member.get("pendingInvitationKey"));
+            boolean activate = result.status() == MailResult.Status.SENT && ownsReservation && canConnect(member, recipientEmail)
+                    && member.get("activeInvitationKey") == null
+                    && member.get("invitationLeaseUntil") instanceof Timestamp lease && lease.compareTo(recordedAt) > 0;
+
+            transaction.update(invitationRef, resultFields(result, activate, ownsReservation, now));
+            if (ownsReservation && result.status() != MailResult.Status.UNKNOWN) {
+                Map<String, Object> memberFields = new HashMap<>();
+                memberFields.put("pendingInvitationKey", null);
+                memberFields.put("invitationLeaseUntil", null);
+                memberFields.put("updatedAt", recordedAt);
+                if (activate) {
+                    memberFields.put("activeInvitationKey", tokenHash);
+                }
+                transaction.update(memberRef, memberFields);
+            }
+            if (result.status() == MailResult.Status.SENT && member.exists()
+                    && !"DELETING".equals(member.get("privacyState")) && !"DELETED".equals(member.get("privacyState"))) {
+                transaction.create(logRef, Map.of(
+                        "type", "INVITATION_SENT", "createdAt", recordedAt,
+                        "actor", Map.of("type", "ADMIN", "userId", actorId),
+                        "target", Map.of("userId", userId), "content", "초대 링크를 발송함"));
+            }
+            return activate;
+        });
+    }
+
+    private boolean canConnect(DocumentSnapshot member, String recipientEmail) {
+        return member.exists() && Boolean.TRUE.equals(member.get(activeField)) && member.get(googleSubjectField) == null
+                && !"DELETING".equals(member.get("privacyState")) && !"DELETED".equals(member.get("privacyState"))
+                && member.get("email") instanceof String email && recipientEmail.equals(IdentityNormalizer.email(email));
+    }
+
+    private Map<String, Object> resultFields(MailResult result, boolean activate, boolean ownsReservation, Instant now) {
+        Timestamp recordedAt = timestamp(now);
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("mailStatus", result.status().name());
+        fields.put("mailErrorCode", result.errorCode());
+        fields.put("mailStatusUpdatedAt", recordedAt);
+        switch (result.status()) {
+            case SENT -> {
+                Timestamp expiresAt = timestamp(now.plus(INVITATION_LIFETIME));
+                fields.put("status", activate ? "ACTIVE" : "REVOKED");
+                fields.put("sentAt", recordedAt);
+                fields.put("expiresAt", expiresAt);
+                fields.put("deleteAfter", activate ? expiresAt : recordedAt);
+                if (!activate) {
+                    fields.put("revokedAt", recordedAt);
+                }
+            }
+            case FAILED -> {
+                fields.put("status", "FAILED");
+                fields.put("deleteAfter", recordedAt);
+            }
+            case UNKNOWN -> {
+                // 수락 여부가 불확실한 링크는 활성화하거나 자동 재발송하지 않는다.
+                fields.put("status", ownsReservation ? "PENDING_SEND" : "REVOKED");
+                fields.put("deleteAfter", null);
+                if (!ownsReservation) {
+                    fields.put("revokedAt", recordedAt);
+                }
+            }
+        }
+        return fields;
+    }
+
+    private Map<String, Object> pendingFields(String userId, Timestamp now, Timestamp leaseUntil) {
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("userId", userId);
+        fields.put("status", "PENDING_SEND");
+        fields.put("mailStatus", "PENDING");
+        fields.put("mailErrorCode", null);
+        fields.put("mailStatusUpdatedAt", now);
+        fields.put("createdAt", now);
+        // 메일 발송 성공이 확인되기 전에는 72시간 유효 기간이 시작되지 않는다.
+        fields.put("sentAt", null);
+        fields.put("expiresAt", null);
+        fields.put("usedAt", null);
+        fields.put("revokedAt", null);
+        fields.put("deleteAfter", leaseUntil);
+        return fields;
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return Timestamp.ofTimeSecondsAndNanos(instant.getEpochSecond(), instant.getNano());
+    }
+
+    private void requireSettings() {
+        if (usersCollection.isBlank() || googleSubjectField.isBlank() || activeField.isBlank()) {
+            throw new IllegalStateException("Firestore 회원 조회 설정이 비어 있습니다.");
+        }
+    }
+}

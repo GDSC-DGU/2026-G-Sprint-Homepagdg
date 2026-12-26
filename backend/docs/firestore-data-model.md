@@ -20,8 +20,8 @@
 ```mermaid
 graph TD
   U["users/{userId}<br/>회원"]
-  K["userIdentityKeys/{keyId}<br/>중복 방지 키"] -. userId .-> U
-  I["authInvitations/{tokenHash}<br/>Google 연결 초대"] -. userId .-> U
+  K["userIdentityKeys/{keyId}<br/>학번 · 이메일 · Google 중복 방지 키"] -. userId .-> U
+  I["authInvitations/{tokenHash}<br/>Google 연결 초대 · 메일 발송 상태"] -. userId .-> U
   S["authSessions/{sessionId}<br/>로그인 세션"] -. userId .-> U
   L["userChangeLogs/{logId}<br/>회원 변경 이력"] -. actor / target .-> U
   A["authState/admins<br/>활성 운영진 수"] -. 집계 .-> U
@@ -40,8 +40,8 @@ graph TD
 | 컬렉션 | 문서 하나 = | 쓰는 API |
 |---|---|---|
 | `users` | 회원 1명 | AUTH-001 ~ 012, RCT-027, OPS-011 |
-| `userIdentityKeys` | 학번 또는 Google 계정의 소유권 1개 | AUTH-005 · 007 · 010, RCT-027, OPS-011 |
-| `authInvitations` | 연결 초대 링크 1개 | AUTH-004 ~ 007 · 010, RCT-027, OPS-011 · 012 |
+| `userIdentityKeys` | 학번 · 등록 이메일 · Google 계정 중 하나의 소유권 | AUTH-005 · 007 · 010 · 011, RCT-027, OPS-011 |
+| `authInvitations` | 연결 초대 링크 1개와 해당 메일 발송 상태 | AUTH-004 ~ 007 · 010, RCT-027, OPS-011 · 012 |
 | `authSessions` | 로그인 1회로 발급된 세션 | AUTH-001 ~ 003 · 005 · 007 · 011 · 012, OPS-011 · 012 |
 | `userChangeLogs` | 사용자 변경 작업 1건 | AUTH-005 ~ 007 · 010 ~ 013, RCT-027, OPS-011 |
 | `authState` | 활성 운영진 수를 확인하는 공용 문서 | AUTH-010 ~ 012 |
@@ -61,8 +61,8 @@ graph TD
   | 대상 | 형식 | 예 | 만드는 방법 |
   |---|---|---|---|
   | 회원 | `usr_` + 무작위 문자열 | `usr_7f3c9k2m1x0q` | 신규 회원 등록 시 서버 생성. 기존 회원은 Firestore 문서 ID 유지 |
-  | 중복 방지 키 | `student_` 또는 `google_` + HMAC | `student_<digest>` | 학번 또는 Google `sub`를 종류별로 구분해 서버 비밀키로 계산 |
-  | 초대 링크 | SHA-256 해시 | `<tokenHash>` | 서버가 생성한 무작위 토큰을 해시 |
+  | 중복 방지 키 | `student_` · `email_` · `google_` + HMAC | `email_<digest>` | 학번 · 정규화한 등록 이메일 · Google `sub`를 종류별로 구분하고, `AUTH_IDENTITY_KEY_HMAC_SECRET`으로 HMAC-SHA256 계산(소문자 16진수) |
+  | 초대 링크 | SHA-256 해시(Base64url, 패딩 없음) | `<tokenHash>` | 32바이트 무작위 토큰을 Base64url로 인코딩하고 전체 원문을 해시 |
   | 세션 | UUID | `00000000-0000-4000-8000-000000000001` | 로그인 성공 시 서버 생성. 기존 형식 유지 |
   | 변경 이력 · 활동 사진 · 후기 | `log_` · `img_` · `review_` + 무작위 문자열 | `img_7f3c9k2m1x0q` | 서버 생성. 활동 사진은 `imageId`를 파일 ID로 사용 |
   | 후기 사진 · 포스터 파일 | `file_` + 무작위 문자열 | `file_7f3c9k2m1x0q` | 업로드마다 서버 생성 |
@@ -78,11 +78,11 @@ graph TD
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `name` | string | 회원 이름 |
+| `name` | string | 회원 이름. 앞뒤 공백 제거 |
 | `studentId` | string | 숫자 10자리. 등록 후 변경 불가 |
-| `email` | string | 초대 메일 수신 주소 |
+| `email` | string | 초대 메일 수신 주소. 앞뒤 공백 제거 · 소문자 정규화 후 저장(254자 이하), 회원 전체에서 중복 방지 |
 | `role` | string | `ADMIN` · `GENERAL` |
-| `cohort` | number | 기수(정수) |
+| `cohort` | number | 기수(1 이상의 정수) |
 | `googleSub` · `googleEmail` | string \| null | 연결된 Google 계정의 고유 ID와 이메일. 로그인은 `googleSub`로 식별 |
 | `isActive` | boolean | 로그인 및 보호 API 접근 가능 여부 |
 | `authVersion` | number | 회원 단위 로그인 무효화 버전(0 이상의 정수). 필드가 없는 기존 문서는 현재 코드대로 `0`으로 읽음 |
@@ -95,21 +95,26 @@ graph TD
 | `createdAt` · `updatedAt` | timestamp | 회원 등록 및 마지막 변경 시각 |
 
 - AUTH-001은 현재 `googleSub`를 조회하고 `isActive`, `name`, `role`, `authVersion`을 읽습니다. 새 필드나 중복 방지 키를 도입할 때도 기존 회원 문서로 로그인할 수 있어야 합니다.
+- AUTH-010 신규 회원 초기값: `isActive: true`, `authVersion: 0`, `privacyState: PRESENT`. Google 연결 정보, 초대 키 · 예약 정보, 비활성화 및 개인정보 삭제 관련 시각은 `null`, `createdAt`과 `updatedAt`은 등록 시각입니다. 초대 링크는 회원 등록이 완료된 후 생성합니다.
 - AUTH-004 초대 확인과 AUTH-008 회원 목록은 학번을 가린 `maskedStudentId`를 반환합니다. AUTH-009 관리자 회원 상세는 원본 `studentId`를 반환합니다.
 - AUTH-008 · 009의 `googleConnected`는 `googleSub`로 판단합니다. 미연결 회원은 `googleConnected: false`, `googleEmail: null`을 반환합니다.
-- 비활성화 중에도 회원을 식별하는 키는 유지합니다. 비활성화 시각부터 1년이 지나면 개인정보를 정리하고 상태 확인에 필요한 최소 필드만 남깁니다. 학번 재등록 기준과 이에 따른 중복 방지 키의 삭제 정책은 구현 전에 정합니다.
+- 비활성화 중에도 학번 · 이메일 · Google 계정의 식별 키는 유지합니다. 비활성화 시각부터 1년이 지나면 개인정보를 정리하고 상태 확인에 필요한 최소 필드만 남깁니다. 개인정보 정리 후 식별자 재등록 기준과 이에 따른 중복 방지 키의 삭제 정책은 구현 전에 정합니다.
 - 개인정보 정리 쿼리를 적용하기 전, 기존 회원의 `privacyState`와 근거가 확인된 비활성화 시각을 채웁니다. Firestore 조건 조회에는 해당 필드 자체가 없는 문서가 포함되지 않습니다.
 
 #### 3-2. `userIdentityKeys/{keyId}` — 회원 식별자 중복 방지
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `kind` | string | `STUDENT_ID` · `GOOGLE_SUB` |
+| `kind` | string | `STUDENT_ID` · `EMAIL` · `GOOGLE_SUB` |
 | `userId` | string | 식별자를 가진 회원 문서 ID |
 | `createdAt` | timestamp | 키를 만든 시각 |
 
-- 회원 등록 또는 Google 연결과 같은 트랜잭션에서 결정된 ID로 `create()` 합니다. 같은 학번이나 같은 Google 계정을 동시에 등록해도 하나의 문서만 해당 ID를 사용할 수 있습니다. 도입 전 기존 회원의 중복을 검사하고 유효한 값의 키를 먼저 생성합니다. [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions)
-- AUTH-010의 중복 응답은 학번 기준이고 RCT-027은 학번 또는 이메일로 명시되어 있습니다. 현재 설계의 공통 저장 제약은 학번과 Google 계정입니다. RCT-027의 이메일 판정과 두 API의 공통 등록 계약은 A와 맞춥니다.
+- AUTH-010과 RCT-027은 같은 학번 · 등록 이메일 중복 방지 규칙을 사용합니다. 학번이나 정규화한 등록 이메일 중 하나라도 기존 회원과 같으면 중복입니다. `googleEmail`은 등록 이메일과 별개이며 Google 계정 연결의 고유성은 `googleSub`로 확인합니다.
+- 회원 등록 또는 Google 연결과 같은 트랜잭션에서 결정된 ID로 `create()` 합니다. 회원 등록 시 학번 키와 이메일 키를 함께 생성하고, 하나라도 중복이면 회원 생성 전체를 취소합니다. AUTH-010은 `409 / STUDENT_ID_ALREADY_EXISTS` 또는 `409 / EMAIL_ALREADY_EXISTS`, RCT-027은 `ALREADY_MEMBER`로 처리합니다. [Firestore 트랜잭션](https://firebase.google.com/docs/firestore/manage-data/transactions)
+- AUTH-011의 등록 이메일 변경은 현재 회원의 이메일 키 해제 · 새 키 생성 · 회원 정보 수정을 같은 트랜잭션으로 처리합니다. 정규화 후 기존 이메일과 동일하면 기존 키를 유지하며, 다른 회원이 가진 이메일이면 `409 / EMAIL_ALREADY_EXISTS`입니다.
+- 도입 전 기존 회원(비활성 회원 포함)의 학번 · 등록 이메일 · Google `sub` 중복을 검사하고 충돌을 정리한 뒤 유효한 값의 키를 먼저 생성합니다. 기존 회원 ID와 Google 연결은 유지합니다. HMAC 비밀값은 환경별로 관리합니다.
+- 회원 등록 트랜잭션에서 식별 키가 존재하지 않아도 기존 `users`의 학번 · 이메일 필드만 읽어 정규화 후 비교합니다. 키가 생성되지 않은 기존 회원도 중복 검사를 통과하지 않도록 한 호환 처리입니다. 기존 회원 키 이관이 완료되어 일관성이 확인된 뒤 문서 ID 직접 조회만으로 처리할 수 있습니다.
+- 회원 식별 키의 비밀값 `AUTH_IDENTITY_KEY_HMAC_SECRET`은 Base64로 인코딩한 32바이트 이상의 별도 무작위 키를 사용합니다. 키를 변경하면 이미 등록된 식별 문서와 일치하지 않으므로 별도의 이관 절차 없이 교체하지 않습니다.
 
 #### 3-3. `authInvitations/{tokenHash}` — Google 연결 초대
 
@@ -117,12 +122,22 @@ graph TD
 |---|---|---|
 | `userId` | string | 초대받은 회원 ID |
 | `status` | string | `PENDING_SEND` · `ACTIVE` · `USED` · `REVOKED` · `FAILED` |
+| `mailStatus` | string | `PENDING`(발송 대기) · `SENT`(Gmail API 수락 확인) · `FAILED`(발송 실패 확인) · `UNKNOWN`(수락 여부 확인 불가) |
+| `mailErrorCode` | string \| null | 공통 메일 발송 기능이 반환한 오류 코드. 발송 대기 또는 수락 확인 시 `null` |
+| `mailStatusUpdatedAt` | timestamp | 발송 상태를 마지막으로 기록한 시각 |
 | `createdAt` | timestamp | 초대 작성 시각 |
 | `sentAt` · `expiresAt` | timestamp \| null | 발송이 확인된 시각과 그로부터 72시간 뒤 |
 | `usedAt` · `revokedAt` | timestamp \| null | 사용 또는 무효화 시각 |
-| `deleteAfter` | timestamp | 활성 링크는 `expiresAt`, 사용 · 무효 · 실패 링크는 처리 시각, 발송 대기 링크는 예약 만료 시각을 기준으로 설정 |
+| `deleteAfter` | timestamp \| null | 활성 링크는 `expiresAt`, 사용 · 무효 · 실패 링크는 처리 시각, 발송 대기 링크는 예약 만료 시각. 발송 결과가 `UNKNOWN`이면 복구 기준 확정 전까지 `null`로 유지 |
 
 - 연결은 `ACTIVE` 상태, 만료 전, 회원의 `activeInvitationKey` 일치 및 연결 가능 상태를 모두 확인합니다. 재발송 성공 전에는 기존 링크가 유지됩니다. 발송 결과를 DB에 기록할 때 예약이 여전히 유효한지도 확인합니다.
+- `mailStatus`는 메일 발송 결과이며 `status`는 초대 링크의 사용 가능 여부입니다. 새 초대는 `PENDING_SEND` · `PENDING`으로 저장합니다. Gmail API의 수락이 확인되면 `sentAt`과 72시간 뒤의 `expiresAt`을 설정합니다. 최초 초대의 예약이 유효하고 회원이 연결 가능한 상태이며 수신 주소가 현재 등록 이메일과 일치하면 `ACTIVE` · `SENT`로 변경하고 회원의 활성 초대 키를 설정합니다. 조건을 충족하지 못하면 `REVOKED` · `SENT`로 기록합니다. 발송 실패가 확인되면 `FAILED` · `FAILED`로 기록하고 해당 예약을 해제합니다. 수락 여부가 불확실하면 `UNKNOWN`으로 기록하고 해당 예약이 유지 중이면 `PENDING_SEND`, 다른 예약으로 대체된 경우 `REVOKED`로 기록합니다. 복구 기준을 확정하기 전까지 자동 재발송하지 않습니다.
+- 최초 초대는 회원 등록 커밋 후 생성합니다. 대상 회원이 활성 상태이며 Google 계정이 미연결이고 발송 예약 또는 활성 초대가 없는지 확인한 뒤, 해시 ID를 가진 초대 문서와 회원의 `pendingInvitationKey` · 예약 시각을 같은 트랜잭션에서 저장합니다. 원문 토큰은 발송 단계에만 전달합니다. 최초 초대 로직은 기존 링크를 덮어쓰지 않습니다.
+- 발송 예약의 내부 기본 기한은 5분으로 구현하고 `invitationRetryAt`은 발송 예약 시점부터 1분 뒤로 설정합니다. 발송이 확인되기 전에는 `sentAt`과 `expiresAt`을 `null`로 유지합니다. 5분은 발송 예약 기한이며, 메일을 받은 회원의 72시간 유효 기간과는 별개입니다. 예약 만료 이후 발송 결과 복구·재시도 규칙은 발송 상태 기록 및 재발송 API 구현 시 확정합니다.
+- AUTH-010의 `invitationEmailSent`는 발송 수락 확인과 초대 링크 활성화가 DB에 반영된 경우 `true`입니다. 초대 발급 실패, 발송 실패·확인 불가, 활성화 실패 또는 발송 결과 기록 실패는 `false`를 반환하고 회원 등록을 유지합니다. 사용자 추가 이력은 등록 트랜잭션에서, `INVITATION_SENT` 이력은 발송 확인 시 기록합니다. 결과 저장 실패 시 DB 기록만 한 번 더 시도합니다. 기존 유효 링크가 있으면 새 링크의 발송 확인 전까지 유지합니다. 수락 여부 불명 시 복구·재시도 세부 규칙은 재발송 API 구현 전에 확정합니다.
+- 초대 메일의 발송 기록은 기존 `authInvitations` 컬렉션에 저장합니다. 공통 메일 발송 기능은 동아리 Gmail 계정 · Gmail API(OAuth `gmail.send`)로 구현하고 AUTH의 초대 메일과 RCT의 모집 결과 메일에서 재사용합니다. 공통 기능은 발송 결과를 제공하고, 각 영역의 업무 상태와 변경 이력 저장은 기존 컬렉션에서 담당합니다.
+- 공통 메일 발송 인터페이스는 `common.mail.MailSender`입니다. 발송 수락이 확인되면 `SENT`, 인증·입력 오류 등 발송 실패가 확인되면 `FAILED`, 전송 중 연결 오류·시간 초과·서버 오류로 수락 여부를 확인하지 못하면 `UNKNOWN`을 반환합니다. 공통 발송 함수는 자동 재발송하지 않으며, `MAIL_AUTH_FAILED` · `INVALID_EMAIL` · `MAIL_RATE_LIMITED` · `MAIL_SEND_FAILED` · `MAIL_SEND_UNCONFIRMED` 등 오류 코드를 호출자에게 반환합니다. 각 영역의 상태 기록 및 복구 방식은 해당 영역에서 처리합니다.
+- 초대 메일 링크는 `{frontendBaseUrl}/invite#invitationToken=<초대 토큰>` 형식을 백엔드 개발 기준으로 사용합니다. 프론트엔드와 합의할 사항은 아래 [프론트엔드 협의 대기](#8-프론트엔드-협의-대기-auth-초대--회원-관리)를 참고합니다.
 
 #### 3-4. `authSessions/{sessionId}` — 로그인 세션
 
@@ -156,7 +171,7 @@ graph TD
 | `activeCount` | number | 활성 상태의 `ADMIN` 회원 수(정수) |
 | `updatedAt` | timestamp | 마지막 변경 시각 |
 
-- 기존 활성 운영진 수로 초기화합니다. 운영진 등록 · 역할 변경 · 활성 상태 변경은 회원과 이 문서를 같은 트랜잭션에서 반영해 동시에 요청해도 최소 1명이 남도록 합니다.
+- 기존 활성 운영진 수로 초기화합니다. 운영진 등록 시 집계 문서가 아직 없으면 등록 트랜잭션 내부에서 기존 활성 운영진 수를 조회해 새 운영진 1명을 더하고, 이미 존재하면 `activeCount`를 1 증가시킵니다. 운영진 등록 · 역할 변경 · 활성 상태 변경은 회원과 이 문서를 같은 트랜잭션에서 반영해 동시에 요청해도 최소 1명이 남도록 합니다.
 
 #### 3-7. `siteContent/home` — 활동 사진 순서 · 마지막 변경
 
@@ -224,10 +239,10 @@ graph TD
 | AUTH-001 Google 로그인 | 활성 회원과 인증 버전을 확인하고 세션 생성 | Google ID 토큰 검증. 세션 저장 성공 후 응답으로 access token과 refresh 쿠키 전달 |
 | AUTH-002 · 003 갱신 · 로그아웃 | 갱신 시 세션과 회원 상태 확인. 로그아웃 시 유효한 쿠키의 세션을 무효화하고 정리 가능 시각 갱신 | access token 발급 또는 쿠키 제거. 로그아웃은 세션이 없어도 성공 응답 |
 | AUTH-005 계정 연결 | 초대와 회원 상태 재확인 → Google 키 확보 · 연결 → 초대 소진 · 세션 저장 · 변경 이력 기록 | Google ID 토큰 검증, 완료 후 토큰 응답 |
-| AUTH-006 초대 재발송 | 발송 예약 후, 성공을 확인한 별도 트랜잭션에서 새 링크 활성화 · 이전 링크 무효화 · 이력 기록. 실패 시 이전 링크 유지 | 메일 발송. 메일 수락 여부가 확인되지 않으면 성공 처리로 기록하지 않고 복구 기준을 적용 |
+| AUTH-006 초대 재발송 | 발송 예약 · `mailStatus` 기록. 수락 확인 후 새 링크 활성화 · 이전 링크 무효화 · 이력 기록. 실패 또는 확인 불가 시 이전 유효 링크 유지 | 공통 메일 발송 기능 호출. 수락 여부 불명 시 `UNKNOWN` 상태 기록 |
 | AUTH-007 연결 해제 | Google 키 해제 · 연결 정보 초기화 · `authVersion` 증가 · 이전 초대 무효화 · 이력 기록 | 새 초대 발송은 커밋 후 시도. 메일 실패 시에도 연결 해제 유지 |
-| AUTH-010 · RCT-027 회원 등록 | 학번 키와 신규 회원 생성 · 운영진 수 갱신(해당 시) · 등록 이력 기록. RCT-027도 같은 회원 등록 서비스를 호출 | 회원 등록 확정 후 초대 메일 발송. 메일만 실패해도 등록 유지, AUTH-006으로 재발송 |
-| AUTH-011 · 012 역할 · 활성 상태 변경 | 본인 비활성화 제한 및 변경 후 운영진 최소 1명 확인 → 변경 · 인증 버전 갱신(역할 변경 · 비활성화) · 삭제 예약 변경 · 이력 기록. 일괄 요청은 모든 대상에 대해 성공하거나 모두 취소 | 여러 세션 문서의 물리 정리는 정리 작업에서 처리 가능. 버전이 낮은 세션은 인증 시점에 이미 거부 |
+| AUTH-010 · RCT-027 회원 등록 | 학번 · 이메일 키와 신규 회원 생성 · 운영진 수 갱신(해당 시) · 등록 이력 기록. RCT-027도 같은 회원 등록 서비스를 호출 | 회원 등록 확정 후 공통 메일 발송 기능으로 초대 메일 발송. 발송 결과 기록, 실패 또는 확인 불가 시 등록 유지, AUTH-006으로 재발송 |
+| AUTH-011 · 012 역할 · 활성 상태 변경 | 이메일 변경 시 기존 키 해제 · 새 키 확보. 본인 비활성화 제한 및 변경 후 운영진 최소 1명 확인 → 변경 · 인증 버전 갱신(역할 변경 · 비활성화) · 삭제 예약 변경 · 이력 기록. 일괄 요청은 모든 대상에 대해 성공하거나 모두 취소 | 여러 세션 문서의 물리 정리는 정리 작업에서 처리 가능. 버전이 낮은 세션은 인증 시점에 이미 거부 |
 | OPS-003 ~ 008 활동 사진 · 후기 · 포스터 변경 | 참조와 `lastModified` 변경. 교체 시 새 파일은 `ATTACHED`, 연결을 잃은 파일은 `DELETE_PENDING`. 포스터는 A의 모집 회차 원본에 연결 | 파일 업로드를 먼저 완료하고, 참조 갱신 후 이전 파일 삭제. 실패한 파일은 상태를 남겨 재시도 |
 | OPS-010 방문 집계 | 일 · 주 기간 각각의 방문자와 병합 기록을 확인하고 한 번에 갱신. 한 기간이라도 인원이 실제로 늘어난 경우 `counted: true` | 화면 경로와 서버가 확인한 방문자 식별 정보 검증 |
 | OPS-011 개인정보 정리 | 비활성 상태 · 기한을 다시 확인하고 `DELETING`으로 처리 시작. 정리 완료 후 회원의 개인정보 제거 · `DELETED` 전환 · 시스템 이력 기록 | 매일 03시(KST). 회원 세션 · 초대 · 식별 키 · 관련 이력을 정리하며 중단된 작업 재개. A와 지원서 및 관련 문서 정리. 완료된 대상만 결과에 집계 |
@@ -243,6 +258,7 @@ graph TD
 |---|---|---|
 | `users` | `googleSub` (단일) | AUTH-001의 기존 로그인 조회 |
 | `users` | `role` (단일) | AUTH-008의 운영진 · 일반 회원 필터 |
+| `userIdentityKeys` | 결정된 문서 ID 직접 조회 | AUTH-005 · 007 · 010 · 011, RCT-027 식별자 중복 방지 (복합 인덱스 불필요) |
 | `users` | `isActive ASC, privacyState ASC, privacyDeleteAfter ASC` (복합 후보) | OPS-011의 기한 도달 및 정리 재개 대상 조회 |
 | `authInvitations`, `authSessions` | `userId` · `deleteAfter` (각각 단일) | 회원별 정리 및 기한 도달 기록 조회 |
 | `userChangeLogs` | `createdAt DESC` (단일), `type ASC, createdAt DESC` (복합 후보) | AUTH-013 날짜 범위 · 최신순 · 유형 필터 |
@@ -259,12 +275,12 @@ graph TD
 
 | 상대 | 맞출 내용 |
 |---|---|
-| A(모집 · 지원 · 일정) | RCT-027이 공유할 회원 생성 · 초대 서비스의 입력과 중복 판정. 학번은 문자열, 기수는 정수, 역할은 `GENERAL`. `ALREADY_MEMBER`와 등록 후 메일만 실패한 `INVITATION_FAILED`를 구분 |
+| A(모집 · 지원 · 일정) | RCT-027이 AUTH-010의 회원 생성 · 초대 서비스를 재사용합니다. 학번은 문자열, 기수는 정수, 역할은 `GENERAL`. 학번 · 이메일 중복은 `ALREADY_MEMBER`, 회원 등록 후 메일 실패 또는 수락 여부 불명은 `INVITATION_FAILED`로 구분. 공통 메일 발송 기능은 B가 구현해 RCT-029에도 제공 |
 | A(모집 · 지원 · 일정) | OPS-008은 `recruitments/{rid}.posterFileId`에 연결. RCT-001 · OPS-001 · OPS-002가 포스터 파일 정보를 같은 방식으로 읽고, OPS-009는 `F-HOM-004`의 일정 선정 기준을 재사용 |
 | A(지원서 정리) | OPS-011이 제출 시각부터 1년을 계산. 지원서 원본과 중복 키 · 검토 메모 · 이력 · 메일 수신자 기록 중 지울 정보와 보존할 정보의 기준을 [RCT 데이터 모델](rct-data-model.md)과 맞춤 |
 | C(게시판 · 프로젝트) | OPS-009에 제공할 글 · 댓글의 실제 ID 및 조회 상태. 개인정보 삭제 이후 기존 글 · 댓글의 작성자 표시와, OPS-013에서 사용할 파일 연결 상태 · 미연결 시작 시각 · Storage 경로 확인. 삭제 중인 파일은 다시 연결하지 않도록 연동 |
-| FE | OPS-010의 브라우저 식별 정보 전달, 로그인 직후 호출, 같은 브라우저에서 계정을 바꾸는 경우의 집계 기준. 다른 API는 현재 API 명세의 필드 사용 |
-| 인프라 | OPS-011 · 013 스케줄과 서비스 계정 권한. OPS-012 정리 방식에 따른 TTL 또는 Scheduler 설정. 운영 콘텐츠 파일의 삭제 재시도 처리 |
+| FE | AUTH의 초대 · 회원 관리 변경 사항은 아래 협의 대기 목록 참고. OPS-010의 브라우저 식별 정보 전달, 로그인 직후 호출, 같은 브라우저에서 계정을 바꾸는 경우의 집계 기준. 다른 API는 현재 API 명세의 필드 사용 |
+| 인프라 | Gmail API 활성화 및 메일 발송용 OAuth 설정 확인, Secret Manager에 발송 인증 정보와 회원 식별 키 HMAC 비밀값 등록. OPS-011 · 013 스케줄과 서비스 계정 권한. OPS-012 정리 방식에 따른 TTL 또는 Scheduler 설정. 운영 콘텐츠 파일의 삭제 재시도 처리 |
 
 ### 7. 미결 사항
 
@@ -272,5 +288,20 @@ graph TD
 - **OPS-010** 자체 집계에서 브라우저 식별 정보를 발급 · 전달하는 방식과 로그인 직후 프론트가 방문 정보를 보내는 시점. 브라우저를 여러 계정이 쓰는 경우와 집계 데이터 보유 기간도 함께 확인.
 - **OPS-011** 개인정보 삭제 후 기존 글 · 댓글에 표시할 작성자 이름, A/C와 맞춰야 할 개인정보 정리 범위, 정리 시작 이후 회원 복구와 학번 재등록 기준.
 - **OPS-012** TTL 또는 예약 작업 중 정리 방식, 예약 작업 실행 시각, 정리 후 AUTH-002에서 세션을 찾지 못했을 때의 오류 코드.
-- AUTH-010과 RCT-027의 이메일 중복 판정, 메일 수락 여부가 불확실한 발송 복구 방식, 운영 콘텐츠 파일의 삭제 재시도 주체는 관련 구현 전에 확정합니다.
+- **AUTH-004 ~ 007 · 010 · RCT-027** 초대 링크 경로와 토큰 전달 방식은 백엔드 개발 기준으로 정했으며 프론트엔드 합의 대기입니다. 메일 수락 여부가 불확실한 경우의 복구 · 재시도 및 기록 정리 방식과 AUTH-011의 등록 이메일 변경 시 기존 초대 링크 · 발송 중인 요청의 처리 방식은 구현 전에 확정합니다.
+- **메일 연동 준비** Gmail API 활성화 여부, 발송용 OAuth 설정과 개발 · 운영 환경의 인증 정보 등록 여부를 GCP에서 확인합니다.
+- 운영 콘텐츠 파일의 삭제 재시도 주체는 관련 구현 전에 확정합니다.
 - 위 결정은 해당 기능을 구현하기 직전에 확인합니다.
+
+### 8. 프론트엔드 협의 대기 (AUTH 초대 · 회원 관리)
+
+백엔드 담당자가 개발을 위해 정한 기준입니다. 프론트엔드 팀원과 합의되면 이 목록에 결과를 반영합니다.
+
+| 관련 API | 백엔드 결정안 | 프론트엔드에서 맞출 내용 |
+|---|---|---|
+| AUTH-004 · 005 · 006 · 007 · 010 | `/invite#invitationToken=<초대 토큰>` 형식. 개발 · 운영 환경별 프론트엔드 주소 사용 | `/invite` 페이지 구현 및 링크 형식 지원 |
+| AUTH-004 · 005 | URL fragment에서 초대 토큰을 읽어 메모리에 보관하고 주소창에서 제거 | 초대 확인 요청의 JSON 본문에 `invitationToken`, Google 연결 요청의 JSON 본문에 `invitationToken`과 `idToken` 전달. 토큰을 영구 저장소나 로그에 남기지 않음 |
+| AUTH-010 · 011 | 정규화한 등록 이메일과 학번의 중복 방지. 이메일 중복은 `409 / EMAIL_ALREADY_EXISTS` | 사용자 추가 · 수정 화면에서 이메일 중복 오류 안내 |
+| AUTH-010 | 등록 입력 검증. 이름 앞뒤 공백 제거, 학번은 숫자 10자리 문자열, 이메일은 정규화 후 254자 이하, 기수는 1 이상의 정수 | 입력값 검사 기준 확인. 잘못된 JSON 타입은 `400 / VALIDATION_FAILED` 응답 |
+| AUTH-010 · 007 · 006 | 발송 실패나 수락 여부 확인 불가를 기록. 회원 등록 및 연결 해제 결과는 유지. AUTH-010 · 007은 `invitationEmailSent: false`, AUTH-006은 `502 / MAIL_SEND_FAILED` | 회원 등록 완료와 초대 메일 상태를 구분해서 표시하고 재발송 안내 |
+| RCT-027 · 024 | 초대 발송 미확인 시에도 회원 등록 성공이면 `INVITATION_FAILED`. 최종 결과 메일 발송 조건은 회원 등록 여부 | 모집 담당과 함께 회원 등록 결과 및 최종 메일 발송 대상 표시 기준 확인 |
