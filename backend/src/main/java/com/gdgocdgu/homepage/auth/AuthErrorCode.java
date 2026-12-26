@@ -21,6 +21,7 @@ enum AuthErrorCode implements ErrorCode {
     STUDENT_ID_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 학번"),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 이메일"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없음"),
+    USER_ALREADY_UNLINKED(HttpStatus.CONFLICT, "이미 Google 계정 연결이 해제된 회원입니다. 필요하면 초대 메일을 재발송해 주세요."),
     USER_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 Google 계정이 연결된 회원이에요. 계정을 바꾸려면 먼저 연결을 해제해 주세요.");
 
     private final HttpStatus status;

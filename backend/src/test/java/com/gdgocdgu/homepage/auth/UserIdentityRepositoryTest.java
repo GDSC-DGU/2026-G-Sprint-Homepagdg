@@ -60,6 +60,22 @@ class UserIdentityRepositoryTest {
     }
 
     @Test
+    void 기존_회원의_Google_키가_없어도_연결을_해제할_수_있다() throws Exception {
+        assertThat(repository.findOwnedGoogleKey(transaction, "test-sub", "usr_test")).isEmpty();
+    }
+
+    @Test
+    void 본인_소유의_Google_키만_삭제_대상으로_반환한다() throws Exception {
+        when(googleDoc.exists()).thenReturn(true);
+        when(googleDoc.get("userId")).thenReturn("usr_test");
+        when(googleDoc.get("kind")).thenReturn("GOOGLE_SUB");
+        assertThat(repository.findOwnedGoogleKey(transaction, "test-sub", "usr_test")).contains(googleKey);
+        assertThatThrownBy(() -> repository.findOwnedGoogleKey(transaction, "test-sub", "usr_other"))
+                .isInstanceOf(IllegalStateException.class);
+        verify(transaction, org.mockito.Mockito.never()).delete(googleKey);
+    }
+
+    @Test
     void Google_계정_식별_키가_이미_있으면_연결을_거부한다() {
         when(googleDoc.exists()).thenReturn(true);
         assertGoogleConflict();

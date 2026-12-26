@@ -61,13 +61,24 @@ class InvitationService {
     }
 
     void resend(String userId, AuthenticatedMember actor) {
+        requireAdmin(actor);
+        if (!send(userId, actor.userId(), SendType.RESEND)) {
+            throw new ApiException(AuthErrorCode.MAIL_SEND_FAILED);
+        }
+    }
+
+    boolean unlinkGoogle(String userId, AuthenticatedMember actor) {
+        requireAdmin(actor);
+        // 연결 해제 커밋에 성공한 요청만 메일을 보낸다. 메일 실패는 연결 해제를 되돌리지 않는다.
+        boolean active = repository.unlinkGoogle(userId, actor.userId());
+        return active && sendInitial(userId, actor.userId());
+    }
+
+    private void requireAdmin(AuthenticatedMember actor) {
         if (actor == null || actor.userId() == null || actor.userId().isBlank()) {
             throw new ApiException(CommonErrorCode.AUTH_REQUIRED);
         }
         authentication.requireAdmin(actor);
-        if (!send(userId, actor.userId(), SendType.RESEND)) {
-            throw new ApiException(AuthErrorCode.MAIL_SEND_FAILED);
-        }
     }
 
     private boolean send(String userId, String actorId, SendType type) {

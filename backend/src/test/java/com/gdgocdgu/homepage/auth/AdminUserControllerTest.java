@@ -6,6 +6,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -30,6 +31,7 @@ class AdminUserControllerTest {
 
     private static final String URL = "/api/v1/admin/users";
     private static final String RESEND_URL = URL + "/usr_target/invitations";
+    private static final String UNLINK_URL = URL + "/usr_target/google-account";
     private static final String BODY = """
             {"name":"테스트 회원","studentId":"2099000001","email":"member@example.com","role":"GENERAL","cohort":5}
             """;
@@ -42,6 +44,34 @@ class AdminUserControllerTest {
     UserRegistrationService service;
     @MockitoBean
     InvitationService invitations;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void 연결_해제_성공시_초대_발송_결과를_함께_반환한다(boolean sent) throws Exception {
+        when(invitations.unlinkGoogle(org.mockito.ArgumentMatchers.eq("usr_target"), any(AuthenticatedMember.class)))
+                .thenReturn(sent);
+        mockMvc.perform(delete(UNLINK_URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.invitationEmailSent").value(sent));
+    }
+
+    @Test
+    void 로그인하지_않았거나_일반_회원이면_연결을_해제할_수_없다() throws Exception {
+        mockMvc.perform(delete(UNLINK_URL)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete(UNLINK_URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "GENERAL")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(invitations);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AuthErrorCode.class, names = {"USER_NOT_FOUND", "USER_ALREADY_UNLINKED"})
+    void 연결_해제_대상이_없거나_이미_해제된_경우_오류를_반환한다(AuthErrorCode error) throws Exception {
+        when(invitations.unlinkGoogle(any(), any())).thenThrow(new ApiException(error));
+        mockMvc.perform(delete(UNLINK_URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN")))
+                .andExpect(status().is(error.status().value()))
+                .andExpect(jsonPath("$.code").value(error.code()));
+    }
 
     @Test
     void 운영진은_초대_메일을_다시_보낼_수_있다() throws Exception {

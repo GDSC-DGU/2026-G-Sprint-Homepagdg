@@ -26,6 +26,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
@@ -80,6 +81,77 @@ class InvitationRepositoryTest {
                 return ApiFutures.immediateFailedFuture(e);
             }
         });
+    }
+
+    @Test
+    void 연결_해제는_회원_인증_버전과_이전_초대_및_Google_키를_한번에_정리한다() throws Exception {
+        givenLinked();
+        DocumentReference key = mock(DocumentReference.class);
+        when(identities.findOwnedGoogleKey(transaction, "test-sub", USER_ID)).thenReturn(Optional.of(key));
+        when(member.get("authVersion")).thenReturn(7L);
+        when(member.getString("activeInvitationKey")).thenReturn("previous-key");
+        when(previous.exists()).thenReturn(true);
+        when(previous.get("userId")).thenReturn(USER_ID);
+        when(previous.get("status")).thenReturn("ACTIVE");
+        when(member.getString("pendingInvitationKey")).thenReturn(TOKEN_HASH);
+        when(invitation.get("status")).thenReturn("PENDING_SEND");
+
+        assertThat(repository.unlinkGoogle(USER_ID, "usr_admin")).isTrue();
+        var order = inOrder(transaction);
+        order.verify(transaction).get(memberRef);
+        order.verify(transaction).get(previousRef);
+        order.verify(transaction).get(invitationRef);
+        order.verify(transaction).delete(key);
+        Map<String, Object> revoked = Map.of("status", "REVOKED", "revokedAt", timestamp(NOW), "deleteAfter", timestamp(NOW));
+        verify(transaction).update(previousRef, revoked);
+        verify(transaction).update(invitationRef, revoked);
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("googleSub", null).containsEntry("googleEmail", null)
+                .containsEntry("authVersion", 8L).containsEntry("activeInvitationKey", null)
+                .containsEntry("pendingInvitationKey", null).containsEntry("invitationLeaseUntil", null)
+                .containsEntry("invitationRetryAt", null).doesNotContainKeys("email", "role", "isActive");
+        verify(transaction).create(logRef, Map.of(
+                "type", "GOOGLE_ACCOUNT_UNLINKED", "createdAt", timestamp(NOW),
+                "actor", Map.of("type", "ADMIN", "userId", "usr_admin"),
+                "target", Map.of("userId", USER_ID), "content", "Google 계정 연결을 해제함"));
+    }
+
+    @Test
+    void 기존_회원의_인증_버전이_없으면_0에서_1로_올린다() {
+        givenLinked();
+        when(member.get("isActive")).thenReturn(false);
+        assertThat(repository.unlinkGoogle(USER_ID, "usr_admin")).isFalse();
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("authVersion", 1L);
+        verify(transaction, never()).delete(any(DocumentReference.class));
+    }
+
+    @Test
+    void 이미_연결이_해제된_회원은_초대와_이력을_변경하지_않는다() {
+        givenInvitation();
+        when(member.getString("activeInvitationKey")).thenReturn("previous-key");
+        assertThatThrownBy(() -> repository.unlinkGoogle(USER_ID, "usr_admin"))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.USER_ALREADY_UNLINKED);
+        verifyNoWrites();
+        verify(transaction, never()).get(previousRef);
+    }
+
+    @Test
+    void 없는_회원은_연결_해제할_수_없다() {
+        givenInvitation();
+        when(member.exists()).thenReturn(false);
+        assertThatThrownBy(() -> repository.unlinkGoogle(USER_ID, "usr_admin"))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.USER_NOT_FOUND);
+        verifyNoWrites();
+    }
+
+    private void givenLinked() {
+        givenInvitation();
+        when(member.getString("googleSub")).thenReturn("test-sub");
     }
 
     @Test
@@ -557,6 +629,7 @@ class InvitationRepositoryTest {
     }
 
     private void verifyNoWrites() {
+        verify(transaction, never()).delete(any(DocumentReference.class));
         verify(transaction, never()).create(any(DocumentReference.class), anyMap());
         verify(transaction, never()).update(any(DocumentReference.class), anyMap());
     }

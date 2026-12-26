@@ -3,6 +3,7 @@ package com.gdgocdgu.homepage.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -87,6 +88,50 @@ class InvitationServiceTest {
                 .thenThrow(new IllegalStateException("저장 실패"));
 
         assertThatThrownBy(() -> service.prepare(USER_ID, SendType.INITIAL)).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void 이미_해제된_계정에는_초대를_발급하거나_발송하지_않는다() {
+        when(repository.unlinkGoogle(USER_ID, admin.userId()))
+                .thenThrow(new ApiException(AuthErrorCode.USER_ALREADY_UNLINKED));
+        assertThatThrownBy(() -> service.unlinkGoogle(USER_ID, admin)).isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.USER_ALREADY_UNLINKED);
+        verifyNoInteractions(mail);
+        verify(repository).unlinkGoogle(USER_ID, admin.userId());
+        org.mockito.Mockito.verifyNoMoreInteractions(repository);
+    }
+
+    @Test
+    void 비활성_회원은_연결만_해제하고_초대를_보내지_않는다() {
+        when(repository.unlinkGoogle(USER_ID, admin.userId())).thenReturn(false);
+        assertThat(service.unlinkGoogle(USER_ID, admin)).isFalse();
+        verifyNoInteractions(mail);
+    }
+
+    @Test
+    void 연결_해제_후_발송_실패해도_해제를_반복하지_않는다() {
+        when(repository.unlinkGoogle(USER_ID, admin.userId())).thenReturn(true);
+        when(repository.reserve(eq(USER_ID), anyString(), eq(SendType.INITIAL), eq(NOW),
+                eq(NOW.plusSeconds(300)), eq(NOW.plusSeconds(60)))).thenReturn(EMAIL);
+        MailResult failure = MailResult.failed("MAIL_SEND_FAILED");
+        when(mail.send(any())).thenReturn(failure);
+        assertThat(service.unlinkGoogle(USER_ID, admin)).isFalse();
+        verify(repository).unlinkGoogle(USER_ID, admin.userId());
+        verify(mail).send(any());
+        verify(repository).complete(eq(USER_ID), anyString(), eq(EMAIL), eq(admin.userId()),
+                eq(SendType.INITIAL), eq(failure), eq(NOW));
+    }
+
+    @Test
+    void 연결_해제_후_저장에_성공한_초대만_발송_성공으로_반환한다() {
+        when(repository.unlinkGoogle(USER_ID, admin.userId())).thenReturn(true);
+        when(repository.reserve(eq(USER_ID), anyString(), eq(SendType.INITIAL), eq(NOW),
+                eq(NOW.plusSeconds(300)), eq(NOW.plusSeconds(60)))).thenReturn(EMAIL);
+        when(mail.send(any())).thenReturn(MailResult.sent());
+        when(repository.complete(eq(USER_ID), anyString(), eq(EMAIL), eq(admin.userId()),
+                eq(SendType.INITIAL), eq(MailResult.sent()), eq(NOW))).thenReturn(true);
+        assertThat(service.unlinkGoogle(USER_ID, admin)).isTrue();
+        verify(mail).send(any());
     }
 
     @Test

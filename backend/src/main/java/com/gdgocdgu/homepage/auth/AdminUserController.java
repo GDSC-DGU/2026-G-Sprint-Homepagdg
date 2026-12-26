@@ -2,6 +2,7 @@ package com.gdgocdgu.homepage.auth;
 
 import com.gdgocdgu.homepage.common.response.ApiResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -36,5 +37,14 @@ public class AdminUserController {
     public ApiResponse<Void> resendInvitation(@PathVariable String userId, AuthenticatedMember actor) {
         invitations.resend(userId, actor);
         return ApiResponse.ok(null);
+    }
+
+    /** API-AUTH-007 Google 계정 연결 해제 및 재연결 초대 */
+    @DeleteMapping("/{userId}/google-account")
+    public ApiResponse<UnlinkResult> unlinkGoogle(@PathVariable String userId, AuthenticatedMember actor) {
+        return ApiResponse.ok(new UnlinkResult(invitations.unlinkGoogle(userId, actor)));
+    }
+
+    public record UnlinkResult(boolean invitationEmailSent) {
     }
 }

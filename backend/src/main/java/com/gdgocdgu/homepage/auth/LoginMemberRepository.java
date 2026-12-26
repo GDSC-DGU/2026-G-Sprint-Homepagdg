@@ -139,13 +139,17 @@ class LoginMemberRepository {
             return new LoginMember(document.getId(), null, null, false, 0);
         }
 
+        return new LoginMember(document.getId(), document.getString("name"), document.getString("role"), true,
+                authVersion(document));
+    }
+
+    static long authVersion(DocumentSnapshot document) {
         Object version = document.get("authVersion");
         if (version != null && (!(version instanceof Long authVersion) || authVersion < 0)) {
             throw new IllegalStateException("Firestore 회원의 인증 버전을 읽을 수 없습니다.");
         }
         // 기존 회원 문서에 authVersion이 없으면 초기값 0을 사용한다.
-        return new LoginMember(document.getId(), document.getString("name"), document.getString("role"), true,
-                version == null ? 0 : (Long) version);
+        return version == null ? 0 : (Long) version;
     }
 
     void createSession(Transaction transaction, LoginSession session) {

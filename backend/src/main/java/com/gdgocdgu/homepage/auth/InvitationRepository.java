@@ -1,10 +1,10 @@
 package com.gdgocdgu.homepage.auth;
 
+import com.gdgocdgu.homepage.auth.InvitationService.SendType;
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
 import com.gdgocdgu.homepage.common.mail.MailResult;
 import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
-import com.gdgocdgu.homepage.auth.InvitationService.SendType;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
@@ -58,6 +59,49 @@ class InvitationRepository {
         return FirestoreFutures.runTransaction(firestore, transaction -> {
             DocumentSnapshot member = requireInvitee(transaction, invitationRef, tokenHash, timestamp(now));
             return new InviteeDetails(member.getString("name"), member.getString("studentId"));
+        });
+    }
+
+    /** 연결 해제와 기존 세션·초대 무효화를 함께 확정하고, 새 초대 발송 가능 여부를 반환한다. */
+    boolean unlinkGoogle(String userId, String actorId) {
+        requireSettings();
+        DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
+        DocumentReference logRef = firestore.collection("userChangeLogs")
+                .document("log_" + UUID.randomUUID().toString().replace("-", ""));
+        return FirestoreFutures.runTransaction(firestore, transaction -> {
+            DocumentSnapshot member = transaction.get(memberRef).get();
+            if (!member.exists() || isDeletingOrDeleted(member)) {
+                throw new ApiException(AuthErrorCode.USER_NOT_FOUND);
+            }
+            String subject = member.getString(googleSubjectField);
+            if (subject == null || subject.isBlank()) {
+                throw new ApiException(AuthErrorCode.USER_ALREADY_UNLINKED);
+            }
+
+            // Firestore는 모든 조회를 쓰기 전에 끝내야 한다.
+            var googleKey = identities.findOwnedGoogleKey(transaction, subject, userId);
+            var active = findInvitation(transaction, member.getString("activeInvitationKey"), userId, "ACTIVE");
+            var pending = findInvitation(transaction, member.getString("pendingInvitationKey"), userId, "PENDING_SEND");
+            Timestamp now = timestamp(clock.instant());
+            Map<String, Object> fields = new HashMap<>();
+            fields.put(googleSubjectField, null);
+            fields.put("googleEmail", null);
+            fields.put("authVersion", Math.incrementExact(LoginMemberRepository.authVersion(member)));
+            fields.put("activeInvitationKey", null);
+            fields.put("pendingInvitationKey", null);
+            fields.put("invitationLeaseUntil", null);
+            fields.put("invitationRetryAt", null);
+            fields.put("updatedAt", now);
+
+            googleKey.ifPresent(transaction::delete);
+            active.ifPresent(link -> revoke(transaction, link, now));
+            pending.ifPresent(link -> revoke(transaction, link, now));
+            transaction.update(memberRef, fields);
+            transaction.create(logRef, Map.of(
+                    "type", "GOOGLE_ACCOUNT_UNLINKED", "createdAt", now,
+                    "actor", Map.of("type", "ADMIN", "userId", actorId),
+                    "target", Map.of("userId", userId), "content", "Google 계정 연결을 해제함"));
+            return Boolean.TRUE.equals(member.get(activeField));
         });
     }
 
@@ -224,7 +268,8 @@ class InvitationRepository {
                     && member.get("invitationLeaseUntil") instanceof Timestamp lease && lease.compareTo(recordedAt) > 0;
 
             if (activate && type == SendType.RESEND) {
-                revokePreviousLink(transaction, member, userId, recordedAt);
+                findInvitation(transaction, member.getString("activeInvitationKey"), userId, "ACTIVE")
+                        .ifPresent(link -> revoke(transaction, link, recordedAt));
             }
             transaction.update(invitationRef, resultFields(result, activate, ownsReservation, now));
             if (ownsReservation && result.status() != MailResult.Status.UNKNOWN) {
@@ -248,23 +293,24 @@ class InvitationRepository {
         });
     }
 
-    private void revokePreviousLink(Transaction transaction, DocumentSnapshot member, String userId, Timestamp now)
+    private Optional<DocumentReference> findInvitation(Transaction transaction, String key, String userId, String status)
             throws ExecutionException, InterruptedException {
-        String previousKey = member.getString("activeInvitationKey");
-        if (previousKey == null) {
-            return;
+        if (key == null) {
+            return Optional.empty();
         }
-        DocumentReference previousRef = firestore.collection(COLLECTION).document(previousKey);
-        DocumentSnapshot previous = transaction.get(previousRef).get();
+        DocumentReference ref = firestore.collection(COLLECTION).document(key);
+        DocumentSnapshot previous = transaction.get(ref).get();
         if (!previous.exists()) {
-            return;
+            return Optional.empty();
         }
         if (!userId.equals(previous.get("userId"))) {
             throw new IllegalStateException("기존 초대의 대상 회원 정보가 올바르지 않습니다.");
         }
-        if ("ACTIVE".equals(previous.get("status"))) {
-            transaction.update(previousRef, Map.of("status", "REVOKED", "revokedAt", now, "deleteAfter", now));
-        }
+        return status.equals(previous.get("status")) ? Optional.of(ref) : Optional.empty();
+    }
+
+    private void revoke(Transaction transaction, DocumentReference ref, Timestamp now) {
+        transaction.update(ref, Map.of("status", "REVOKED", "revokedAt", now, "deleteAfter", now));
     }
 
     private boolean isActiveInvitation(DocumentSnapshot invitation, Timestamp now) {
