@@ -7,6 +7,7 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Query;
 import com.google.cloud.firestore.QueryDocumentSnapshot;
+import com.google.cloud.firestore.Transaction;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Repository;
@@ -58,8 +59,7 @@ class LoginMemberRepository {
                 }
 
                 LoginSession session = issueSession.apply(readMember(members.getFirst()));
-                transaction.create(firestore.collection(LoginSessionRepository.COLLECTION).document(session.id()),
-                        sessionFields(session));
+                createSession(transaction, session);
                 return Optional.of(session);
             }).get();
         } catch (InterruptedException e) {
@@ -130,7 +130,7 @@ class LoginMemberRepository {
         }
     }
 
-    private LoginMember readMember(DocumentSnapshot document) {
+    LoginMember readMember(DocumentSnapshot document) {
         Object active = document.get(activeField);
         if (!(active instanceof Boolean isActive)) {
             throw new IllegalStateException("Firestore 회원의 활성 상태를 읽을 수 없습니다.");
@@ -139,13 +139,22 @@ class LoginMemberRepository {
             return new LoginMember(document.getId(), null, null, false, 0);
         }
 
+        return new LoginMember(document.getId(), document.getString("name"), document.getString("role"), true,
+                authVersion(document));
+    }
+
+    static long authVersion(DocumentSnapshot document) {
         Object version = document.get("authVersion");
         if (version != null && (!(version instanceof Long authVersion) || authVersion < 0)) {
             throw new IllegalStateException("Firestore 회원의 인증 버전을 읽을 수 없습니다.");
         }
         // 기존 회원 문서에 authVersion이 없으면 초기값 0을 사용한다.
-        return new LoginMember(document.getId(), document.getString("name"), document.getString("role"), true,
-                version == null ? 0 : (Long) version);
+        return version == null ? 0 : (Long) version;
+    }
+
+    void createSession(Transaction transaction, LoginSession session) {
+        transaction.create(firestore.collection(LoginSessionRepository.COLLECTION).document(session.id()),
+                sessionFields(session));
     }
 
     private static Map<String, Object> sessionFields(LoginSession session) {

@@ -21,6 +21,8 @@ class UserIdentityKeyGeneratorTest {
                 .isEqualTo(new UserIdentityKeyGenerator(SECRET).studentIdKey("2099000001"));
         assertThat(emailKey).matches("email_[0-9a-f]{64}")
                 .isEqualTo(new UserIdentityKeyGenerator(SECRET).emailKey("member@example.com"));
+        assertThat(generator.googleKey("test-sub")).matches("google_[0-9a-f]{64}")
+                .isEqualTo(new UserIdentityKeyGenerator(SECRET).googleKey("test-sub"));
         assertThat(generator.studentIdKey("2099000002")).isNotEqualTo(studentKey);
     }
 

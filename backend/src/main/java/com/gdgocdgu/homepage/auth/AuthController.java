@@ -4,8 +4,11 @@ import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
 import com.gdgocdgu.homepage.common.error.ErrorResponse;
 import com.gdgocdgu.homepage.common.response.ApiResponse;
+import com.gdgocdgu.homepage.common.validation.StrictStringDeserializer;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import tools.jackson.databind.annotation.JsonDeserialize;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,7 +35,7 @@ public class AuthController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private static final String REFRESH_COOKIE = "refreshToken";
-    // refresh 쿠키는 이 경로 아래(/google · /refresh · /logout)에만 실려 간다.
+    // refresh 쿠키는 인증 API 경로 아래에만 실려 간다.
     private static final String REFRESH_COOKIE_PATH = "/api/v1/auth";
 
     private final AuthService authService;
@@ -54,7 +57,19 @@ public class AuthController {
             @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin) {
         checkOrigin(origin);
 
-        LoginSession session = authService.loginWithGoogle(request.idToken());
+        return loginResponse(authService.loginWithGoogle(request.idToken()));
+    }
+
+    /** [API-AUTH-005] 초대 링크로 Google 계정을 연결하고 로그인한다. */
+    @PostMapping("/invitations/accept")
+    public ResponseEntity<ApiResponse<TokenResponse>> acceptInvitation(
+            @Valid @RequestBody AcceptInvitationRequest request,
+            @RequestHeader(name = HttpHeaders.ORIGIN, required = false) String origin) {
+        checkOrigin(origin);
+        return loginResponse(authService.acceptInvitation(request.invitationToken(), request.idToken()));
+    }
+
+    private ResponseEntity<ApiResponse<TokenResponse>> loginResponse(LoginSession session) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(session.refreshToken(), LoginSessionIssuer.SESSION_LIFETIME).toString())
@@ -128,6 +143,12 @@ public class AuthController {
 
     // idToken이 없거나 비어 있으면 요청 검증 단계에서 400을 반환한다.
     public record GoogleLoginRequest(@NotBlank String idToken) {
+    }
+
+    public record AcceptInvitationRequest(
+            @NotBlank @Pattern(regexp = InvitationService.TOKEN_PATTERN)
+            @JsonDeserialize(using = StrictStringDeserializer.class) String invitationToken,
+            @NotBlank @JsonDeserialize(using = StrictStringDeserializer.class) String idToken) {
     }
 
     /** 로그인 · 갱신 공통 응답 (API 명세의 두 응답 모양이 같다) */

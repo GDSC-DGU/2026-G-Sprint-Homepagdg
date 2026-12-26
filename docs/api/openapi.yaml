@@ -435,8 +435,10 @@ paths:
               properties:
                 invitationToken:
                   type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
+                  description: 32바이트 초대 토큰을 패딩 없이 Base64url로 인코딩한 값
             example:
-              invitationToken: '{invitationToken}'
+              invitationToken: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
       description: |-
         초대 링크 검증 · 연결 대상 이름, 학번 조회
 
@@ -449,7 +451,12 @@ paths:
       security: []
       responses:
         '200':
-          description: 조회만으로 초대 링크를 사용 처리하지 않음
+          description: 조회만으로 초대 링크를 사용 처리하지 않음. 학번은 앞 4자리와 끝 2자리만 표시
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                enum: [no-store]
           content:
             application/json:
               schema:
@@ -534,10 +541,12 @@ paths:
               properties:
                 invitationToken:
                   type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
                 idToken:
                   type: string
+                  minLength: 1
             example:
-              invitationToken: '{invitationToken}'
+              invitationToken: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
               idToken: '{googleIdToken}'
       description: |-
         Google 계정 연결 후 로그인
@@ -545,6 +554,8 @@ paths:
         **API ID**: `API-AUTH-005` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
 
         - AUTH-004에서 검증한 초대 토큰과 Google 로그인에서 발급받은 `idToken`을 함께 JSON 본문으로 전달합니다.
+        - 연결 시점에 초대와 회원 상태를 다시 확인합니다. 초대 메일 수신 주소와 Google 계정 이메일은 달라도 됩니다. Google 계정의 고유 ID(`sub`)는 한 회원에게만 연결할 수 있습니다.
+        - 계정 연결, 초대 사용 처리, 세션 저장과 변경 이력 기록은 한 트랜잭션에서 처리합니다. 연결에 실패하면 초대를 사용 처리하지 않습니다.
       security: []
       responses:
         '200':
@@ -702,6 +713,9 @@ paths:
         초대 메일 재발송
 
         **API ID**: `API-AUTH-006` · **사용처**: FE-BE · **권한**: 운영진 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
+
+        - 같은 회원에게는 발송 예약 시점부터 1분이 지나면 재발송할 수 있습니다. 발송이 진행 중이거나 수락 여부를 확인하지 못한 경우 예약 시점부터 5분이 지나야 운영진이 다시 요청할 수 있습니다.
+        - 자동 재발송은 하지 않습니다. 새 링크 활성화가 완료돼야 기존 유효 링크를 무효화합니다.
       parameters:
         - name: userId
           in: path
@@ -799,7 +813,7 @@ paths:
                     code: USER_ALREADY_LINKED
                     message: 이미 Google 계정이 연결된 회원이에요. 계정을 바꾸려면 먼저 연결을 해제해 주세요.
         '429':
-          description: 재발송 간격 제한
+          description: 재발송 간격 제한 또는 발송 예약 진행 중
           content:
             application/json:
               schema:
@@ -815,7 +829,7 @@ paths:
           description: |-
             메일 발송 실패 또는 발송 수락 여부 확인 불가
             새 초대 메일 발송에 실패하면, 아직 유효한 기존 링크는 원래 만료 시각까지 사용할 수 있음
-            수락 여부가 확인되지 않은 경우에도 기존 링크를 유지하고 발송 상태를 기록함
+            수락 여부가 확인되지 않은 경우에도 기존 링크를 유지하고 발송 상태를 기록함. 새 링크는 활성화하지 않음
           content:
             application/json:
               schema:
@@ -839,6 +853,9 @@ paths:
         Google 계정 연결 해제
 
         **API ID**: `API-AUTH-007` · **사용처**: FE-BE · **권한**: 운영진 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
+
+        - 연결 해제 시 회원의 인증 버전을 올려 모든 기존 로그인을 무효화합니다. 활성 회원에게만 새 초대 메일을 보냅니다.
+        - 이미 연결이 해제된 회원에게 다시 요청하면 `409 / USER_ALREADY_UNLINKED`를 반환하고 기존 초대와 발송 상태를 유지합니다. 재발송은 AUTH-006을 사용합니다.
       parameters:
         - name: userId
           in: path
@@ -852,8 +869,8 @@ paths:
         '200':
           description: |-
             기존 Google 연결과 모든 로그인을 무효화하고 ‘연결 대기’로 변경
-            이전 초대 링크를 무효화하고 유효 기간 72시간의 새 링크를 발송하며, 변경 이력에 기록
-            메일 발송 상태를 기록합니다. 발송 실패 또는 수락 여부 확인 불가 시에도 연결 해제는 유지하고 `invitationEmailSent: false`를 반환
+            이전 초대 링크를 무효화하고 활성 회원에게 유효 기간 72시간의 새 링크를 발송하며, 변경 이력에 기록
+            메일 발송 상태를 기록합니다. 비활성 회원이거나 발송 실패 또는 수락 여부 확인 불가 시에도 연결 해제는 유지하고 `invitationEmailSent: false`를 반환
             API-AUTH-006으로 재발송 가능
           content:
             application/json:
@@ -919,6 +936,19 @@ paths:
                     success: false
                     code: USER_NOT_FOUND
                     message: 사용자를 찾을 수 없음
+        '409':
+          description: Google 계정이 이미 연결 해제된 회원
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                USER_ALREADY_UNLINKED:
+                  summary: 이미 연결이 해제된 회원
+                  value:
+                    success: false
+                    code: USER_ALREADY_UNLINKED
+                    message: 이미 Google 계정 연결이 해제된 회원입니다. 필요하면 초대 메일을 재발송해 주세요.
   /api/v1/admin/users:
     get:
       tags:

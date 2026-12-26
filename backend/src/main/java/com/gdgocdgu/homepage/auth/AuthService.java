@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.auth;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
+import com.gdgocdgu.homepage.common.security.SecureTokens;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -15,19 +16,34 @@ public class AuthService {
     private final LoginMemberRepository loginMemberRepository;
     private final LoginSessionRepository loginSessionRepository;
     private final LoginSessionIssuer sessionIssuer;
+    private final InvitationRepository invitationRepository;
 
     public AuthService(GoogleTokenVerifier googleTokenVerifier, LoginMemberRepository loginMemberRepository,
-                       LoginSessionRepository loginSessionRepository, LoginSessionIssuer sessionIssuer) {
+                       LoginSessionRepository loginSessionRepository, LoginSessionIssuer sessionIssuer,
+                       InvitationRepository invitationRepository) {
         this.googleTokenVerifier = googleTokenVerifier;
         this.loginMemberRepository = loginMemberRepository;
         this.loginSessionRepository = loginSessionRepository;
         this.sessionIssuer = sessionIssuer;
+        this.invitationRepository = invitationRepository;
     }
 
     LoginSession loginWithGoogle(String idToken) {
         String googleSubject = verifyGoogleToken(idToken);
         return loginMemberRepository.createSessionForGoogleSubject(googleSubject, this::issueForActiveMember)
                 .orElseThrow(() -> new ApiException(AuthErrorCode.GOOGLE_ACCOUNT_NOT_LINKED));
+    }
+
+    LoginSession acceptInvitation(String invitationToken, String idToken) {
+        // Google 공개 키 조회는 Firestore가 재시도하는 트랜잭션 밖에서 한 번만 수행한다.
+        GoogleTokenVerifier.GoogleAccount account;
+        try {
+            account = googleTokenVerifier.verifyAccount(idToken)
+                    .orElseThrow(() -> new ApiException(AuthErrorCode.INVALID_GOOGLE_TOKEN));
+        } catch (IOException | GeneralSecurityException e) {
+            throw new IllegalStateException("Google ID 토큰 검증을 완료할 수 없습니다.", e);
+        }
+        return invitationRepository.accept(SecureTokens.hash(invitationToken), account, this::issueForActiveMember);
     }
 
     /**
