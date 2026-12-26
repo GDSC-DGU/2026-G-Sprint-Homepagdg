@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.auth;
 
 import com.gdgocdgu.homepage.common.security.SecureTokens;
+import com.gdgocdgu.homepage.common.mail.MailResult;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +31,11 @@ class InvitationService {
         // DB에는 해시만 넘기고 원문은 메일 발송 단계에 전달한다.
         String email = repository.reserveInitial(userId, tokenHash, now, leaseUntil, now.plus(RESEND_INTERVAL));
         return new PendingInvitation(userId, email, token, tokenHash, leaseUntil);
+    }
+
+    boolean completeInitial(PendingInvitation invitation, String actorId, MailResult result) {
+        return repository.completeInitial(invitation.userId(), invitation.tokenHash(), invitation.recipientEmail(),
+                actorId, result, clock.instant());
     }
 
     record PendingInvitation(String userId, String recipientEmail, String token, String tokenHash, Instant leaseUntil) {

@@ -122,6 +122,7 @@ graph TD
 | `userId` | string | 초대받은 회원 ID |
 | `status` | string | `PENDING_SEND` · `ACTIVE` · `USED` · `REVOKED` · `FAILED` |
 | `mailStatus` | string | `PENDING`(발송 대기) · `SENT`(Gmail API 수락 확인) · `FAILED`(발송 실패 확인) · `UNKNOWN`(수락 여부 확인 불가) |
+| `mailErrorCode` | string \| null | 공통 메일 발송 기능이 반환한 오류 코드. 발송 대기 또는 수락 확인 시 `null` |
 | `mailStatusUpdatedAt` | timestamp | 발송 상태를 마지막으로 기록한 시각 |
 | `createdAt` | timestamp | 초대 작성 시각 |
 | `sentAt` · `expiresAt` | timestamp \| null | 발송이 확인된 시각과 그로부터 72시간 뒤 |
@@ -129,10 +130,10 @@ graph TD
 | `deleteAfter` | timestamp \| null | 활성 링크는 `expiresAt`, 사용 · 무효 · 실패 링크는 처리 시각, 발송 대기 링크는 예약 만료 시각. 발송 결과가 `UNKNOWN`이면 복구 기준 확정 전까지 `null`로 유지 |
 
 - 연결은 `ACTIVE` 상태, 만료 전, 회원의 `activeInvitationKey` 일치 및 연결 가능 상태를 모두 확인합니다. 재발송 성공 전에는 기존 링크가 유지됩니다. 발송 결과를 DB에 기록할 때 예약이 여전히 유효한지도 확인합니다.
-- `mailStatus`는 메일 발송 결과이며 `status`는 초대 링크의 사용 가능 여부입니다. 새 초대는 `PENDING_SEND` · `PENDING`으로 저장합니다. Gmail API의 수락이 확인되면 `ACTIVE` · `SENT`로 변경하고 `sentAt`과 72시간 뒤의 `expiresAt`을 설정합니다. 발송 실패가 확인되면 `FAILED` · `FAILED`로 기록합니다. 수락 여부가 불확실하면 `PENDING_SEND` · `UNKNOWN`으로 기록하고 새 링크를 활성화하지 않습니다.
+- `mailStatus`는 메일 발송 결과이며 `status`는 초대 링크의 사용 가능 여부입니다. 새 초대는 `PENDING_SEND` · `PENDING`으로 저장합니다. Gmail API의 수락이 확인되면 `sentAt`과 72시간 뒤의 `expiresAt`을 설정합니다. 최초 초대의 예약이 유효하고 회원이 연결 가능한 상태이며 수신 주소가 현재 등록 이메일과 일치하면 `ACTIVE` · `SENT`로 변경하고 회원의 활성 초대 키를 설정합니다. 조건을 충족하지 못하면 `REVOKED` · `SENT`로 기록합니다. 발송 실패가 확인되면 `FAILED` · `FAILED`로 기록하고 해당 예약을 해제합니다. 수락 여부가 불확실하면 `UNKNOWN`으로 기록하고 해당 예약이 유지 중이면 `PENDING_SEND`, 다른 예약으로 대체된 경우 `REVOKED`로 기록합니다. 복구 기준을 확정하기 전까지 자동 재발송하지 않습니다.
 - 최초 초대는 회원 등록 커밋 후 생성합니다. 대상 회원이 활성 상태이며 Google 계정이 미연결이고 발송 예약 또는 활성 초대가 없는지 확인한 뒤, 해시 ID를 가진 초대 문서와 회원의 `pendingInvitationKey` · 예약 시각을 같은 트랜잭션에서 저장합니다. 원문 토큰은 발송 단계에만 전달합니다. 최초 초대 로직은 기존 링크를 덮어쓰지 않습니다.
 - 발송 예약의 내부 기본 기한은 5분으로 구현하고 `invitationRetryAt`은 발송 예약 시점부터 1분 뒤로 설정합니다. 발송이 확인되기 전에는 `sentAt`과 `expiresAt`을 `null`로 유지합니다. 5분은 발송 예약 기한이며, 메일을 받은 회원의 72시간 유효 기간과는 별개입니다. 예약 만료 이후 발송 결과 복구·재시도 규칙은 발송 상태 기록 및 재발송 API 구현 시 확정합니다.
-- AUTH-010의 `invitationEmailSent`는 발송 수락이 확인된 경우에만 `true`입니다. `FAILED` 또는 `UNKNOWN`인 경우 `false`를 반환하고 회원 등록은 유지합니다. 사용자 추가 이력은 등록 트랜잭션에서, `INVITATION_SENT` 이력은 발송 확인 시 기록합니다. 기존 유효 링크가 있으면 새 링크의 발송 확인 전까지 유지합니다. 수락 여부 불명 시 복구·재시도 세부 규칙은 구현 전에 확정합니다.
+- AUTH-010의 `invitationEmailSent`는 발송 수락 확인과 초대 링크 활성화가 DB에 반영된 경우 `true`입니다. 초대 발급 실패, 발송 실패·확인 불가, 활성화 실패 또는 발송 결과 기록 실패는 `false`를 반환하고 회원 등록을 유지합니다. 사용자 추가 이력은 등록 트랜잭션에서, `INVITATION_SENT` 이력은 발송 확인 시 기록합니다. 결과 저장 실패 시 DB 기록만 한 번 더 시도합니다. 기존 유효 링크가 있으면 새 링크의 발송 확인 전까지 유지합니다. 수락 여부 불명 시 복구·재시도 세부 규칙은 재발송 API 구현 전에 확정합니다.
 - 초대 메일의 발송 기록은 기존 `authInvitations` 컬렉션에 저장합니다. 공통 메일 발송 기능은 동아리 Gmail 계정 · Gmail API(OAuth `gmail.send`)로 구현하고 AUTH의 초대 메일과 RCT의 모집 결과 메일에서 재사용합니다. 공통 기능은 발송 결과를 제공하고, 각 영역의 업무 상태와 변경 이력 저장은 기존 컬렉션에서 담당합니다.
 - 공통 메일 발송 인터페이스는 `common.mail.MailSender`입니다. 발송 수락이 확인되면 `SENT`, 인증·입력 오류 등 발송 실패가 확인되면 `FAILED`, 전송 중 연결 오류·시간 초과·서버 오류로 수락 여부를 확인하지 못하면 `UNKNOWN`을 반환합니다. 공통 발송 함수는 자동 재발송하지 않으며, `MAIL_AUTH_FAILED` · `INVALID_EMAIL` · `MAIL_RATE_LIMITED` · `MAIL_SEND_FAILED` · `MAIL_SEND_UNCONFIRMED` 등 오류 코드를 호출자에게 반환합니다. 각 영역의 상태 기록 및 복구 방식은 해당 영역에서 처리합니다.
 - 초대 메일 링크는 `{frontendBaseUrl}/invite#invitationToken=<초대 토큰>` 형식을 백엔드 개발 기준으로 사용합니다. 프론트엔드와 합의할 사항은 아래 [프론트엔드 협의 대기](#8-프론트엔드-협의-대기-auth-초대--회원-관리)를 참고합니다.

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
+import com.gdgocdgu.homepage.common.mail.MailResult;
 import com.google.api.core.ApiFutures;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.CollectionReference;
@@ -41,6 +43,8 @@ class InvitationRepositoryTest {
     private final DocumentReference memberRef = mock(DocumentReference.class);
     private final DocumentReference invitationRef = mock(DocumentReference.class);
     private final DocumentSnapshot member = mock(DocumentSnapshot.class);
+    private final DocumentSnapshot invitation = mock(DocumentSnapshot.class);
+    private final DocumentReference logRef = mock(DocumentReference.class);
     private final InvitationRepository repository = new InvitationRepository(firestore, "users", "googleSub", "isActive");
 
     @BeforeEach
@@ -55,8 +59,8 @@ class InvitationRepositoryTest {
         when(member.exists()).thenReturn(true);
         when(member.get("isActive")).thenReturn(true);
         when(member.get("email")).thenReturn(" Member@Example.COM ");
-        when(firestore.<String>runTransaction(any())).thenAnswer(invocation -> {
-            Transaction.Function<String> callback = invocation.getArgument(0);
+        when(firestore.<Object>runTransaction(any())).thenAnswer(invocation -> {
+            Transaction.Function<Object> callback = invocation.getArgument(0);
             try {
                 return ApiFutures.immediateFuture(callback.updateCallback(transaction));
             } catch (Exception e) {
@@ -81,10 +85,11 @@ class InvitationRepositoryTest {
                 "updatedAt", timestamp(NOW)));
 
         assertThat(fields.getValue())
-                .hasSize(10)
+                .hasSize(11)
                 .containsEntry("userId", USER_ID)
                 .containsEntry("status", "PENDING_SEND")
                 .containsEntry("mailStatus", "PENDING")
+                .containsEntry("mailErrorCode", null)
                 .containsEntry("mailStatusUpdatedAt", timestamp(NOW))
                 .containsEntry("createdAt", timestamp(NOW))
                 .containsEntry("sentAt", null)
@@ -134,6 +139,131 @@ class InvitationRepositoryTest {
 
         assertThatThrownBy(this::reserve).isInstanceOf(IllegalStateException.class);
         verifyNoWrites();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void 발송_확인_후_초대를_활성화하고_72시간_유효기간과_이력을_기록한다() {
+        givenPending();
+        assertThat(complete(MailResult.sent())).isTrue();
+
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue())
+                .containsEntry("status", "ACTIVE")
+                .containsEntry("mailStatus", "SENT")
+                .containsEntry("mailErrorCode", null)
+                .containsEntry("sentAt", timestamp(NOW))
+                .containsEntry("expiresAt", timestamp(NOW.plusSeconds(259200)))
+                .containsEntry("deleteAfter", timestamp(NOW.plusSeconds(259200)));
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue())
+                .containsEntry("activeInvitationKey", TOKEN_HASH)
+                .containsEntry("pendingInvitationKey", null)
+                .containsEntry("invitationLeaseUntil", null);
+        verify(transaction).create(logRef, Map.of(
+                "type", "INVITATION_SENT", "createdAt", timestamp(NOW),
+                "actor", Map.of("type", "ADMIN", "userId", "usr_admin"),
+                "target", Map.of("userId", USER_ID), "content", "초대 링크를 발송함"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void 발송_실패를_저장하고_예약을_해제한다() {
+        givenPending();
+        assertThat(complete(MailResult.failed("MAIL_AUTH_FAILED"))).isFalse();
+
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue())
+                .containsEntry("status", "FAILED")
+                .containsEntry("mailStatus", "FAILED")
+                .containsEntry("mailErrorCode", "MAIL_AUTH_FAILED")
+                .containsEntry("deleteAfter", timestamp(NOW));
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("pendingInvitationKey", null)
+                .doesNotContainKey("activeInvitationKey");
+        verify(transaction, never()).create(eq(logRef), anyMap());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void 발송_여부가_불명확하면_예약과_기록을_보존하고_활성화하지_않는다() {
+        givenPending();
+        assertThat(complete(MailResult.unknown())).isFalse();
+
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue())
+                .containsEntry("status", "PENDING_SEND")
+                .containsEntry("mailStatus", "UNKNOWN")
+                .containsEntry("mailErrorCode", "MAIL_SEND_UNCONFIRMED")
+                .containsEntry("deleteAfter", null);
+        verify(transaction, never()).update(eq(memberRef), anyMap());
+        verify(transaction, never()).create(eq(logRef), anyMap());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void 만료된_발송_예약은_성공해도_활성화하지_않는다() {
+        givenPending();
+        when(member.get("invitationLeaseUntil")).thenReturn(timestamp(NOW));
+        assertThat(complete(MailResult.sent())).isFalse();
+
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("status", "REVOKED")
+                .containsEntry("mailStatus", "SENT").containsEntry("revokedAt", timestamp(NOW));
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).doesNotContainKey("activeInvitationKey");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void 다른_예약이_생겼으면_기존_발송_결과로_덮어쓰지_않는다() {
+        givenPending();
+        when(member.get("pendingInvitationKey")).thenReturn("other-key");
+        assertThat(complete(MailResult.sent())).isFalse();
+
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.forClass(Map.class);
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("status", "REVOKED");
+        verify(transaction, never()).update(eq(memberRef), anyMap());
+    }
+
+    @Test
+    void 수신_주소가_변경되면_발송된_링크를_활성화하지_않는다() {
+        givenPending();
+        when(member.get("email")).thenReturn("new@example.com");
+        assertThat(complete(MailResult.sent())).isFalse();
+    }
+
+    @Test
+    void 이미_활성화된_초대의_저장을_재시도해도_변경_이력을_중복_생성하지_않는다() {
+        givenPending();
+        when(invitation.get("status")).thenReturn("ACTIVE");
+        when(invitation.get("mailStatus")).thenReturn("SENT");
+        when(invitation.get("expiresAt")).thenReturn(timestamp(NOW.plusSeconds(3600)));
+        when(member.get("activeInvitationKey")).thenReturn(TOKEN_HASH);
+        assertThat(complete(MailResult.sent())).isTrue();
+        verifyNoWrites();
+    }
+
+    private void givenPending() {
+        CollectionReference logs = mock(CollectionReference.class);
+        when(firestore.collection("userChangeLogs")).thenReturn(logs);
+        when(logs.document(startsWith("log_"))).thenReturn(logRef);
+        when(transaction.get(invitationRef)).thenReturn(ApiFutures.immediateFuture(invitation));
+        when(invitation.exists()).thenReturn(true);
+        when(invitation.get("userId")).thenReturn(USER_ID);
+        when(invitation.get("status")).thenReturn("PENDING_SEND");
+        when(invitation.get("mailStatus")).thenReturn("PENDING");
+        when(member.get("pendingInvitationKey")).thenReturn(TOKEN_HASH);
+        when(member.get("invitationLeaseUntil")).thenReturn(timestamp(NOW.plusSeconds(300)));
+    }
+
+    private boolean complete(MailResult result) {
+        return repository.completeInitial(USER_ID, TOKEN_HASH, "member@example.com", "usr_admin", result, NOW);
     }
 
     private String reserve() {
