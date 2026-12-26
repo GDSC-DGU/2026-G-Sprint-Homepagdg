@@ -1,0 +1,43 @@
+# frontend/ 변경 시 린트 · 타입 검사 · 테스트 · 빌드를 검사합니다. (Homepage-FE가 작성 · 관리)
+# - 커밋 전에 손으로 돌리는 명령과 같습니다: npm run lint, npm test, npm run build (타입 검사는 build 의 tsc -b)
+# - 배포는 하지 않습니다. 화면 배포와 PR 미리보기는 Vercel 이 합니다.
+# - 파트별 CI는 필수 체크에 넣지 않습니다. (RULEBOOKS/repo-settings.md 3번)
+name: ci-frontend
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths: ["frontend/**", ".github/workflows/ci-frontend.yml"]
+  push:
+    branches: [develop]
+    paths: ["frontend/**", ".github/workflows/ci-frontend.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # 경고도 실패로 봅니다
+      - run: npm run lint -- --deny-warnings
+      - run: npm test
+      - run: npm run build

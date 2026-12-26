@@ -3,45 +3,15 @@
  * 백엔드(Spring Boot) API 응답은 data/http/adapters.ts 에서 이 모양으로 바꿔서 넘긴다.
  */
 
-/** 지도 위 장소 = 상단 메뉴 하나 (배범서 기획: Home · Projects · Teams · Community · Recruits) */
+/** 메뉴 하나 = 페이지 하나. about 은 홈, community 는 소개(/about), projects 는 아카이브(/archive). 예전 이름이 자료(events.json 등)에 남아 있다 */
 export type PlaceId = 'about' | 'projects' | 'teams' | 'community' | 'recruits'
-
-/** 건물 지붕 모양. 새 모양은 features/campus/roofs 에 컴포넌트를 하나 추가하고 등록한다. */
-export type RoofType = 'screen' | 'saw' | 'arch' | 'gable'
-
-/** 건물 문이 있는 면: L = 화면 왼쪽 아래를 보는 면(+y), R = 오른쪽 아래를 보는 면(+x) */
-export type Face = 'L' | 'R'
-
-/** 지도 격자 위 건물 자리 (격자 1칸 = 화면 64×32px 마름모) */
-export interface Footprint {
-  x: number
-  y: number
-  w: number
-  d: number
-  /** 벽 높이 (격자 단위) */
-  h: number
-  door: Face
-  roof: RoofType
-  /** 지붕 꼭대기에서 이름표 핀까지 띄울 높이 */
-  pinGap: number
-}
 
 export interface Place {
   id: PlaceId
-  /** 지도 이름표와 메뉴에 같이 쓰는 이름 */
+  /** 메뉴와 화면 제목에 같이 쓰는 이름 */
   label: string
-  /** 한 줄 부제 */
-  sub: string
   /** 이동할 페이지 */
   path: string
-  /** 대표 색 (구글 4색 중 하나, 소개는 잉크색) */
-  color: string
-  /** 미리보기 패널 설명 (~습니다체) */
-  description: string
-  /** 지금 진행 중 표시 */
-  live?: boolean
-  /** 건물 자리. 없으면 광장 깃발(소개)로 그린다 */
-  footprint?: Footprint
 }
 
 /**
@@ -68,6 +38,8 @@ export interface ScheduleEvent {
   series?: string
   /** 장소 (예: 신공학관 4142) */
   venue?: string
+  /** 어떤 자리인지 한두 문장 (홈 '다가오는 일정') */
+  note?: string
   /** 원래 게시된 제목 (gdg.community.dev 등) */
   originalTitle?: string
   /** 자세히 보기 주소 */
@@ -80,9 +52,13 @@ export interface ScheduleEvent {
 export interface Project {
   id: string
   name: string
+  /** 카드에 쓰는 아주 짧은 한 문장. 없으면 summary 를 쓴다 */
+  tagline?: string
+  /** 상세 화면에서 tagline 아래에 붙는 설명. tagline 이 한 말은 되풀이하지 않는다. 없으면 비운다 */
+  detail?: string
   /** 한 줄 설명 (README 기준, 없으면 비움) */
   summary?: string
-  /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … */
+  /** 어떤 프로그램에서 만들었는지: 'Solution Challenge 2024', 'G-Sprint' … 관리자에서 등록한 것은 빈 글자 */
   program: string
   year: number
   generation?: number
@@ -109,8 +85,12 @@ export interface Project {
   statsAsOf?: string
   /** 표지 그림. 없으면 화면이 이름 · 연도 · 언어 비율로 글자 표지를 그린다 */
   cover?: ProjectImage
-  /** 자세히 보기 창에 더 보여 줄 그림 (화면 캡처 · 구조도) */
+  /** 그 밖의 그림 (화면 캡처 · 구조도 · 로고). 화면에는 로고만 쓰고, 관리자에서 등록한 것은 상세 화면에 모두 보인다 */
   images?: ProjectImage[]
+  /** 운영진이 관리자 페이지에서 등록해 공개한 프로젝트 (data/server/projects.ts) */
+  registered?: boolean
+  /** 관리자에서 적은 링크 (registered 만) */
+  links?: { label: string; url: string }[]
 }
 
 /**
@@ -157,7 +137,7 @@ export type ProjectImageKind = 'screen' | 'mobile' | 'promo' | 'diagram' | 'logo
 
 /** 프로젝트 그림 한 장: 팀 저장소(README · 파일)의 그림을 줄여 public/project-images 에 둔 것 */
 export interface ProjectImage {
-  /** public/ 기준 경로, 앞에 / 없이: 'project-images/yakjosim.webp' */
+  /** public/ 기준 경로, 앞에 / 없이: 'project-images/yakjosim.webp'. 관리자에서 올린 그림은 https 주소 */
   src: string
   /** 화면 읽기 프로그램용 설명 */
   alt: string
@@ -239,6 +219,12 @@ export interface ArchiveDoc {
   title: string
   meta: string
   keywords: string
+  /** 제목 아래 한두 줄 (프로젝트 설명 · 질문의 답) */
+  summary?: string
+  /** 앞에 작게 보일 그림 (프로젝트 표지). public/ 기준 경로 */
+  image?: string
+  /** 쓴 기술. 검색어에 맞는 것만 결과에 보인다 */
+  tags?: string[]
   sample?: boolean
 }
 

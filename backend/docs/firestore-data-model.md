@@ -4,6 +4,7 @@
 |---|---|
 | AUTH · OPS (인증 · 회원 · 운영) | [AUTH-OPS](#auth-ops) |
 | RCT (모집 · 지원) | [RCT 데이터 모델](rct-data-model.md) |
+| BRD (게시판) | [BRD 데이터 모델](brd-data-model.md) |
 
 담당 영역의 설계를 이 문서에 추가하거나, 이미 작성한 설계 문서를 위 목록에 연결할 수 있습니다.
 

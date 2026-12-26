@@ -1,7 +1,8 @@
-import type { AdminPostDetail, BoardId, CommentListQuery, CommentPage, CommunityPostInput, PostListQuery, PostPage } from './types'
+import type { BoardId, CommentListQuery, CommentPage, CommunityPostInput, PostListQuery, PostPage, PostRow } from './types'
 
 /**
- * 게시판 관리 저장소. 메서드 하나가 명세서 API 하나다 (docs/api/openapi.yaml API-BRD-011~017, 나중에 http 구현이 같은 모양으로 붙는다).
+ * 게시판 관리 저장소. 메서드 하나가 명세서 API 하나다 (docs/api/openapi.yaml API-BRD-011~017).
+ * 구현은 둘이다: 예시(mockRepository.ts)와 실제 서버(httpRepository.ts, VITE_ADMIN_BOARDS=live).
  * 페이지는 화면처럼 1부터 센다 (API 는 0부터: http 구현이 1을 뺀다). 페이지당 10개.
  * 주인: 2단계 게시판 담당. 메서드를 더하거나 바꿔도 되지만 이름 · 모양을 바꾸면 mockRepository.ts 도 같이 고친다.
  */
@@ -19,8 +20,8 @@ export interface BoardsRepository {
   deleteComments(commentIds: string[]): Promise<{ deletedCount: number }>
   /** API-BRD-015 POST /api/v1/admin/posts — Community 에 '운영진' 이름으로 게시 */
   createPost(input: CommunityPostInput): Promise<{ postId: string }>
-  /** API-BRD-016 GET /api/v1/admin/posts/{postId} — 관리자 글 수정 화면용 (회원 글은 FORBIDDEN, 없거나 지운 글은 NOT_FOUND) */
-  getPost(postId: string): Promise<AdminPostDetail>
-  /** API-BRD-017 PUT /api/v1/admin/posts/{postId} — 관리자 글 수정 ('수정됨', 수정한 계정 · 시각 기록). 첨부는 최종 목록 전체 */
+  /** API-BRD-016 GET /api/v1/admin/posts/{postId} — 글 하나: 소식 수정 화면과 댓글의 원문 보기. 회원 글도 읽는다 (없거나 지운 글은 NOT_FOUND) */
+  getPost(postId: string): Promise<PostRow>
+  /** API-BRD-017 PUT /api/v1/admin/posts/{postId} — 관리자 글 수정 (회원 글은 FORBIDDEN. '수정됨', 수정한 계정 · 시각 기록). 첨부는 최종 목록 전체 */
   updatePost(postId: string, input: CommunityPostInput): Promise<{ postId: string }>
 }

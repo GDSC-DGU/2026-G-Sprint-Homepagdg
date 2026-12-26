@@ -1,21 +1,11 @@
 import type { Recruitment } from '../data/recruit/rounds'
 import { SelectField } from '../ui'
-import { roundLabel } from './useRound'
-import s from './recruit.module.css'
+import { useRoundLabel } from './useRound'
+import s from './setup.module.css'
 
-/** 상단 회차 고르기 (회차가 하나면 이름만) */
-export function RoundPicker({ rounds, current, onSelect, disabledReason }: { rounds: readonly Recruitment[]; current: Recruitment | null; onSelect: (rid: string) => void; disabledReason?: string }) {
+/** 화면 맨 위 회차 고르기 */
+export function RoundPicker({ rounds, current, onSelect }: { rounds: readonly Recruitment[]; current: Recruitment | null; onSelect: (rid: string) => void }) {
+  const label = useRoundLabel()
   if (!current) return null
-  return (
-    <div className={s.roundPicker}>
-      <SelectField
-        label="모집 회차"
-        options={rounds.map((r) => ({ value: r.rid, label: roundLabel(r) }))}
-        value={current.rid}
-        disabled={!!disabledReason}
-        help={disabledReason}
-        onChange={(e) => onSelect(e.target.value)}
-      />
-    </div>
-  )
+  return <SelectField label="모집 회차" hideLabel className={s.roundPicker} options={rounds.map((r) => ({ value: r.rid, label: label(r) }))} value={current.rid} onChange={(e) => onSelect(e.target.value)} />
 }

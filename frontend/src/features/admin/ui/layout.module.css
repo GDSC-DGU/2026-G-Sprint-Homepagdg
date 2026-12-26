@@ -1,74 +1,70 @@
 /*
- * 관리자 화면 배치 부품: 페이지 머리 · 판(Panel) · 툴바 · 검색 · 거르기 탭 · 탭 · 상태 배지 · 빈 상태.
- * 관리자 화면은 '도구'라 정보 밀도를 높인다: 제목 28, 본문 15, 큰 숫자 · 큰 장면 없음.
+ * 관리자 화면 배치 부품: 페이지 머리 · 판(Panel) · 거르기 줄 · 검색 · 칩 · 탭 · 상태 배지 · 빈 상태 (2026-12-23 새 디자인).
+ * 제목 28 · 구역 제목 18 · 본문 15 · 보조 14. 큰 숫자와 큰 장면은 없다.
  */
 
 /* ── 페이지 머리 ── */
 .header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
   margin-bottom: 24px;
 }
 .headerText {
-  display: grid;
-  gap: 6px;
+  flex: 1 1 320px;
   min-width: 0;
 }
 .back {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  justify-self: start;
+  gap: 4px;
   min-height: 32px;
-  margin-bottom: 2px;
-  font: 600 14px/20px var(--font-kr);
+  margin: 0 0 4px -4px;
+  font: 500 15px/22px var(--font-kr);
   color: var(--ink-700);
   text-decoration: none;
-  text-underline-offset: 3px;
+}
+.back svg {
+  width: 18px;
+  height: 18px;
 }
 .title {
-  font: var(--t-h2);
-  letter-spacing: var(--ls-h2);
-  color: var(--ink-900);
+  font: 700 28px/38px var(--font-kr);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
-.description {
-  max-width: 48em;
-  font: 400 15px/24px var(--font-kr);
+.description,
+.meta {
+  margin-top: 4px;
+  font: 500 15px/23px var(--font-kr);
   color: var(--ink-700);
 }
 .meta {
-  font: 500 14px/20px var(--font-kr);
   color: var(--ink-500);
+}
+.description + .meta {
+  margin-top: 0;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 8px;
 }
 @media (hover: hover) {
   .back:hover {
-    color: var(--ink-900);
-    text-decoration-line: underline;
-  }
-}
-@media (max-width: 767px) {
-  .header {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .actions {
-    justify-content: flex-start;
+    color: var(--orange-text);
   }
 }
 
-/* ── 판: 한 영역을 묶는 흰 판 (대시보드 카드 · 콘텐츠 영역) ── */
+/* ── 판: 한 영역을 묶는 흰 판 ── */
 .panel {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--paper);
+  overflow: hidden;
 }
 .panelHead {
   display: flex;
@@ -76,60 +72,48 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--line);
-}
-.panelHead.flat {
-  border-bottom: 0;
-  padding-bottom: 4px;
+  padding: 20px 24px 0;
 }
 .panelTitle {
-  font: 700 17px/26px var(--font-kr);
-  letter-spacing: -0.01em;
+  font: 700 18px/27px var(--font-kr);
+  letter-spacing: -0.015em;
 }
 .panelDesc {
-  font: 400 14px/20px var(--font-kr);
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
 }
 .panelBody {
-  padding: 16px 20px 20px;
+  padding: 16px 24px 24px;
 }
 .panelBody.flush {
-  padding: 0;
+  padding: 16px 0 0;
 }
 
-/* ── 툴바: 검색 · 거르기 · 정렬 · 선택한 것에 할 일 ── */
+/* ── 거르기 줄: 칩 · 검색 · 정렬 · 선택한 것에 할 일 ── */
 .toolbar {
+  --input-h: 40px;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  margin-bottom: 16px;
+  min-height: 48px;
+  margin-bottom: 12px;
 }
 .toolbarStart,
 .toolbarEnd {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
   min-width: 0;
 }
 .toolbarEnd {
   margin-left: auto;
 }
-.total {
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-.total strong {
-  font-weight: 700;
-  color: var(--ink-900);
-}
 
 .search {
   display: flex;
-  align-items: stretch;
   gap: 8px;
   min-width: 0;
 }
@@ -142,63 +126,130 @@
 .searchIcon {
   position: absolute;
   left: 12px;
+  width: 18px;
+  height: 18px;
   color: var(--ink-500);
   pointer-events: none;
 }
 .searchInput {
   width: 280px;
   max-width: 100%;
-  min-height: 40px;
-  padding: 8px 12px 8px 36px;
-  border: 1px solid var(--line-strong);
+  height: 40px;
+  padding: 0 12px 0 38px;
+  border: 1px solid var(--input-line);
   border-radius: 10px;
   background: var(--paper);
-  font: 400 15px/22px var(--font-kr);
+  font: 500 15px/1.2 var(--font-kr);
   color: var(--ink-900);
 }
 .searchInput::placeholder {
   color: var(--ink-500);
 }
-.searchInput:focus {
+.searchInput:focus-visible {
   border-color: var(--ink-900);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--ink-900);
 }
 
-/* 거르기 탭 (분류 · 관리 유형 · 결과): 하나만 눌림. 개수는 숫자 글꼴 */
+/* 고르기 상자까지 있어 한 줄에 들어가지 않을 때 (지원자): 둘째 줄을 왼쪽부터 채운다 */
+@media (max-width: 1319px) {
+  .toolbarEnd:has(> .inlineSelect) {
+    flex: 1 1 100%;
+  }
+  .toolbarEnd:has(> .inlineSelect) > .search,
+  .toolbarEnd:has(> .inlineSelect) .searchBox {
+    flex: 1 1 200px;
+  }
+  .toolbarEnd:has(> .inlineSelect) .searchInput {
+    width: 100%;
+  }
+}
+
+/* 거르는 칩 (분류 · 관리 유형 · 결과): 하나만 눌림. 고른 것은 검정 */
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .filter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 13px;
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   background: var(--paper);
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-700);
+  font: 700 15px/1 var(--font-kr);
+  color: var(--ink-900);
+  white-space: nowrap;
   cursor: pointer;
-  transition:
-    background var(--dur-hover) var(--ease),
-    color var(--dur-hover) var(--ease);
 }
 .filter[aria-pressed='true'] {
   border-color: var(--ink-900);
   background: var(--ink-900);
-  color: #fff;
+  color: var(--white);
 }
 .filterCount {
-  font: 500 13px/1 var(--font-num);
   font-variant-numeric: tabular-nums;
-  opacity: 0.85;
 }
 @media (hover: hover) {
-  .filter:hover:not([aria-pressed='true']) {
-    background: var(--subtle);
-    color: var(--ink-900);
+  .filter:hover {
+    border-color: var(--ink-900);
+  }
+}
+
+/* 이름이 칸 안에 있는 고르기 ('종류 전체') · 날짜 */
+.inlineSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.inlineSelect > span {
+  position: absolute;
+  left: 14px;
+  color: var(--ink-500);
+  pointer-events: none;
+}
+.inlineSelect select {
+  appearance: none;
+  width: 100%;
+  height: 40px;
+  /* 이름 글자 수(--n)만큼 비켜서 시작 */
+  padding: 0 38px 0 calc(22px + var(--n) * 0.92em);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper) url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 12px center / 18px no-repeat;
+  font: 500 15px/1.2 var(--font-kr);
+  color: var(--ink-900);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.dates {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-700);
+}
+.dates input {
+  width: 150px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--input-line);
+  border-radius: 10px;
+  background: var(--paper);
+  font: 500 15px/1.2 var(--font-kr);
+  color: var(--ink-900);
+}
+.dates input[aria-invalid='true'] {
+  border-color: var(--adm-danger);
+  box-shadow: inset 0 0 0 1px var(--adm-danger);
+}
+@media (hover: hover) {
+  .inlineSelect select:hover {
+    border-color: var(--ink-900);
   }
 }
 
@@ -207,53 +258,73 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  min-height: 40px;
-  padding: 4px 4px 4px 14px;
-  border-radius: 10px;
-  background: var(--field);
+  gap: 8px;
+  min-height: 48px;
+  margin-bottom: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 12px;
+  background: var(--orange-soft);
+}
+.toolbar .bulk {
+  margin-bottom: 0;
 }
 .bulkCount {
-  font: 600 14px/20px var(--font-kr);
+  margin-right: 8px;
+  font-weight: 700;
+}
+.bulk .bulkAll {
+  color: var(--orange-text);
+}
+.bulk .bulkClear {
+  margin-left: auto;
 }
 
-/* ── 탭 (화면 안 영역 바꾸기 · 주소가 다른 탭) ── */
+/* ── 탭 (화면 안 영역 바꾸기) ── */
+.tabRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.tabRow > .tabs {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 28px;
   margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 -1px 0 var(--line);
   overflow-x: auto;
   scrollbar-width: none;
 }
 .tab {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
-  padding: 0 12px;
+  height: 46px;
+  padding: 0;
   border: 0;
+  border-bottom: 2px solid transparent;
   background: none;
-  font: 600 15px/22px var(--font-kr);
-  color: var(--ink-500);
+  font: 700 17px/1 var(--font-kr);
+  color: var(--ink-700);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
 }
-.tab[aria-selected='true'],
-.tab[aria-current='page'] {
+.tab[aria-selected='true'] {
+  border-bottom-color: var(--ink-900);
   color: var(--ink-900);
 }
-.tab[aria-selected='true']::after,
-.tab[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--ink-900);
+.tabCount {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink-500);
+  font-variant-numeric: tabular-nums;
 }
 .tab:focus-visible {
   outline-offset: -2px;
@@ -264,111 +335,189 @@
   }
 }
 
-/* ── 상태 배지: 글자 + 모양 (색만으로 구분하지 않는다) ── */
+/* ── 상태 배지: 색은 거들 뿐, 뜻은 글자가 말한다 ── */
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 24px;
-  padding: 0 8px 0 6px;
-  border-radius: var(--r-tag);
-  background: var(--field);
-  font: 600 13px/18px var(--font-kr);
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: var(--adm-off);
+  font: 700 14px/1 var(--font-kr);
   color: var(--ink-700);
   white-space: nowrap;
   vertical-align: middle;
 }
-.badge svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
-}
 .badge[data-tone='success'] {
-  color: var(--ink-900);
+  background: var(--tone-green-bg);
+  color: var(--tone-green-ink);
 }
 .badge[data-tone='danger'] {
   background: var(--adm-danger-soft);
-  color: var(--adm-danger-ink);
-}
-.badge[data-tone='danger'] svg {
-  color: var(--adm-danger);
+  color: var(--adm-danger-hover);
 }
 .badge[data-tone='warning'] {
   background: var(--adm-warn-soft);
   color: var(--adm-warn-ink);
 }
-.badge[data-tone='warning'] svg {
-  color: var(--adm-warn);
-}
-.badge[data-tone='pending'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
 .badge[data-tone='locked'] {
   background: var(--ink-900);
-  color: #fff;
+  color: var(--white);
 }
-.badge[data-tone='muted'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
+
+/* ── 알아 둘 것 한 덩어리: 주의(노랑) · 실패(빨강) · 방금 한 일(회색) ── */
+.callout {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--adm-warn-soft);
+  color: var(--adm-warn-ink);
+  word-break: keep-all;
+}
+.callout[data-tone='info'] {
+  background: var(--adm-off);
+  color: var(--ink-900);
+}
+.callout[data-tone='danger'] {
+  background: var(--adm-danger-soft);
+  color: var(--adm-danger-hover);
+}
+
+/* ── 이름과 값 (글 · 소식 자세히, 포스터) ── */
+.facts {
+  margin: 0;
+}
+.fact {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+}
+.fact dt {
+  flex: 0 0 104px;
   color: var(--ink-500);
 }
-.badge[data-tone='neutral'] {
-  padding-left: 8px;
+.fact dd {
+  min-width: 0;
+  margin: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* ── 저장 줄: 화면 아래에 붙는다. 안쪽 폭은 본문과 같다 ── */
+.saveSpace {
+  height: 64px;
+}
+.saveBar {
+  position: fixed;
+  z-index: 15;
+  right: 0;
+  bottom: 0;
+  left: var(--adm-side-w);
+  padding: 11px var(--adm-gutter);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+.saveBar > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+.saveBar p {
+  font-weight: 700;
+  word-break: keep-all;
+}
+.saveActions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+:global(html):has([data-save-bar]) {
+  scroll-padding-bottom: 88px;
 }
 
 /* ── 빈 상태 ── */
 .empty {
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 40px 16px;
+  gap: 8px;
+  padding: 64px 20px 72px;
+  color: var(--ink-700);
   text-align: center;
 }
 .emptyTitle {
-  font: 600 16px/24px var(--font-kr);
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.015em;
   color: var(--ink-900);
 }
 .emptyDesc {
-  max-width: 32em;
-  font: 400 14px/22px var(--font-kr);
-  color: var(--ink-500);
+  max-width: 36em;
 }
 .emptyAction {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
-/* ── 만드는 중 자리 ── */
-.placeholder {
-  display: grid;
-  gap: 16px;
-  padding: 28px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--r-card);
-  background: var(--paper);
-}
-.placeholderTitle {
-  font: 700 18px/28px var(--font-kr);
-}
-.placeholderFacts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 8px 20px;
-  font: 400 15px/24px var(--font-kr);
-}
-.placeholderFacts dt {
-  font-weight: 600;
-  color: var(--ink-700);
-}
-.placeholderFacts code {
-  font: 500 14px/24px ui-monospace, SFMono-Regular, Menlo, monospace;
+@media (max-width: 1023px) {
+  .saveBar {
+    left: 0;
+  }
 }
 @media (max-width: 767px) {
-  .placeholderFacts {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
+  .saveBar {
+    padding-inline: 20px;
   }
-  .placeholderFacts dd {
-    margin-bottom: 8px;
+  .saveBar > div {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .saveActions {
+    flex: 1 1 100%;
+  }
+  .saveActions > :last-child {
+    flex: 1;
+  }
+  .saveSpace {
+    height: 96px;
+  }
+  .tabRow {
+    display: block;
+    box-shadow: none;
+  }
+  .tabRow > .tabs {
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  /* 고르기 상자는 두 개씩 나란히 */
+  .toolbarEnd > .inlineSelect {
+    flex: 1 1 140px;
+  }
+  /* 탭 줄 끝에 둔 것은 탭 아래로. 글자만 있는 버튼은 안쪽 여백만큼 당겨 줄을 맞춘다 */
+  .tabRow > :not(.tabs) {
+    margin-top: 12px;
+  }
+  .tabRow > button {
+    margin: 8px 0 -8px -14px;
+  }
+  .title {
+    font-size: 27px;
+  }
+  .panelHead {
+    padding: 18px 20px 0;
+  }
+  .panelBody:not(.flush) {
+    padding: 14px 20px 20px;
+  }
+  .toolbarEnd {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .search {
+    width: 100%;
+  }
+  .searchBox {
+    flex: 1;
+  }
+  .searchInput {
+    width: 100%;
   }
 }

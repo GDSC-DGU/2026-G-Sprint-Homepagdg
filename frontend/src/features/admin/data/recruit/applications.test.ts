@@ -66,7 +66,7 @@ describe('지원서 예시 저장소', () => {
   it('예시 화면: 4기 회차에 예시 지원자 25명, 기본 제출일 최신순 10명, 학번은 가림', async () => {
     const { recruit } = await signedIn()
     const list = await recruit.listApplications('rct_4', {})
-    expect(list).toMatchObject({ total: 25, pageSize: 10, criteriaVersion: 1, lock: { locked: true, lockedBy: '운영진A' } })
+    expect(list).toMatchObject({ total: 25, pageSize: 10, lock: { locked: true, lockedBy: '운영진A' } })
     expect(list.items[0].name).toMatch(/^예시 지원자 \d\d$/)
     expect(list.items[0].maskedStudentId).toMatch(/\*/)
     const times = list.items.map((r) => r.submittedAt)
@@ -99,7 +99,7 @@ describe('지원서 예시 저장소', () => {
     expect(a.answers.map((x) => x.questionId)).toEqual(['q-motivation', 'q-experience', 'q-plan', 'q-session', 'q-link'])
     expect(a.scoring.status).toBe('DONE')
     expect(a.scoring.totalScore).toBe(totalOf(a.scoring.items))
-    expect(a.history.at(-1)?.action).toBe('접수')
+    expect(a.history.at(-1)?.action).toBe('지원서 제출')
   })
 
   it('예시 시점: 서류 전형은 확정 · 결과 메일 발송 끝(2명 실패), 면접 전형은 진행 중 · 메일 전', async () => {
@@ -152,7 +152,7 @@ describe('지원서 예시 저장소', () => {
     expect((await rejects(recruit.rescoreApplication(done.aid))).message).toMatch(/확정/)
     expect((await rejects(recruit.setStageLock('rct_4', 'DOCUMENT', { locked: false }))).fields).toHaveProperty('reason')
     expect((await recruit.setStageLock('rct_4', 'DOCUMENT', { locked: false, reason: '결과 다시 확인' })).locked).toBe(false)
-    expect((await recruit.getApplication(done.aid)).history[0]).toMatchObject({ action: '확정 해제', after: '서류 전형 · 결과 다시 확인' })
+    expect((await recruit.getApplication(done.aid)).history[0]).toMatchObject({ action: '서류 결과 확정 해제', after: '결과 다시 확인' })
     // 면접 전형: 미정이 남으면 409, 다 정하면 확정, 확정하면 결과 변경 409
     expect((await rejects(recruit.setStageLock('rct_4', 'INTERVIEW', { locked: true }))).code).toBe('CONFLICT')
     const pend = (await recruit.listApplications('rct_4', { stage: 'INTERVIEW', result: 'PENDING', pageSize: 100 })).items
@@ -234,7 +234,7 @@ describe('지원서 예시 저장소', () => {
     expect(made.every((u) => u.role === 'GENERAL' && u.cohort === 4 && u.googleEmail === null)).toBe(true)
     const a = await recruit.getApplication(finals[0].aid)
     expect(a.registered).toBe(true)
-    expect(a.history[0]).toMatchObject({ action: '합격자 등록', actorName: '운영진A' })
+    expect(a.history[0]).toMatchObject({ action: '회원 등록', actorName: '운영진A' })
 
     // 다시 눌러도 안전: 모두 이미 회원, 회원 수 그대로
     expect((await recruit.registerMembers('rct_4', 'ALL_FINAL_PASS')).counts).toEqual({ created: 0, alreadyMember: finals.length, invitationFailed: 0, failed: 0 })

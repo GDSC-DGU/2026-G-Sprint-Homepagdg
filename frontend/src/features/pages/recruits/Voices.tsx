@@ -1,59 +1,95 @@
-import { VOICES, voices, type Voice } from '@/content/story'
-import { StorySection } from '@/features/common'
-import { QuoteMark } from '@/features/common/Glyphs'
-import { isShowableVoice, voiceColumns, VOICE_LIMIT } from '@/features/home/homeData'
-import s from './voices.module.css'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { RECRUIT_VOICES } from '@/content/recruits'
+import { voices, type Voice } from '@/content/story'
+import { fill, isShowableVoice } from '@/features/home/homeData'
+import { keepPhrases } from '@/lib/text'
+import k from './voices.module.css'
 
-function VoiceCard({ v, index }: { v: Voice; index: number }) {
-  // 1 · 5 · 9번째(넓은 화면의 대각선)는 먹색 카드 (4기 Organizer 2026-11-06: 회고가 너무 정적이다)
-  const dark = index % 4 === 0
-  return (
-    <li role="listitem" className={s.item} style={{ order: index }} data-dark={dark || undefined}>
-      <figure className={s.card}>
-        <QuoteMark className={s.mark} />
-        <blockquote className={s.quote}>
-          {v.headline && <p className={s.headline}>{v.headline}</p>}
-          <p className={s.body}>{v.quote}</p>
-        </blockquote>
-        <figcaption className={s.who}>
-          <span className={s.name}>{v.name}</span>
-          <span className={s.meta}>
-            {v.generation !== undefined && (
-              <>
-                <span className="num">{v.generation}</span>기 ·{' '}
-              </>
-            )}
-            {v.part} 파트
-          </span>
-        </figcaption>
-      </figure>
-    </li>
-  )
-}
+const BY_ID = new Map(voices.filter(isShowableVoice).map((v) => [v.id, v]))
+
+/** 공개 동의가 있는 회고만 묶음에 넣는다 */
+const GROUPS = RECRUIT_VOICES.groups
+  .map((g) => ({ title: g.title, items: g.items.flatMap((x): { line: string; voice: Voice }[] => (BY_ID.has(x.id) ? [{ line: x.line, voice: BY_ID.get(x.id)! }] : [])) }))
+  .filter((g) => g.items.length > 0)
+const SHOWN = GROUPS.flatMap((g) => g.items.map((x) => x.voice))
+const GENS = SHOWN.map((v) => v.generation).filter((g): g is number => typeof g === 'number')
 
 /**
- * 멤버 회고 (지원하기 페이지, 주요 활동 다음). 11-16 홈 개편 때 홈에서 빼고 지원하기로 옮기기로 한 섹션 (2026-12-14 다시 넣음).
- * 지난 기수 멤버가 활동을 마치고 쓴 회고에서 본인 문장을 그대로 옮긴다 (content/story.ts voices, 기수 · 파트 표시).
- * 공개 동의가 기록된 회고만 싣고, 하나도 없으면 섹션째 그리지 않는다 (지어낸 후기 금지, docs/DESIGN.md 1 · 10장).
- * 넓은 화면: 세 줄기에 세 장씩, 가운데 줄기만 조금 내려 엇갈리게 (글 길이가 달라 카드 높이도 다르다). 대각선 세 장은 먹색.
- * 태블릿 · 폰: 한 줄로 옆으로 넘긴다 (읽는 순서는 1 → 9 그대로, li 의 order).
+ * 멤버 후기: 세 묶음. 접었을 때는 한 사람에 한 문장, 모두 펼치면 회고 전체.
+ * shown = 접었을 때 묶음마다 보일 사람 수 (모집 중에는 지원 방법이 먼저라 한 명씩만).
+ * 펼치면 후기 첫 줄이 보이는 자리로, 접으면 버튼이 있던 자리로 맞춘다.
  */
-export function Voices() {
-  const all = voices.filter(isShowableVoice).slice(0, VOICE_LIMIT)
-  if (all.length === 0) return null
-  const cols = voiceColumns(all, 3)
+export function Voices({ shown }: { shown: number }) {
+  const [all, setAll] = useState(false)
+  const list = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const from = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (from.current === null || !button.current || !list.current) return
+    const top = list.current.getBoundingClientRect().top
+    if (!all) window.scrollBy({ top: button.current.getBoundingClientRect().top - from.current, behavior: 'instant' })
+    else if (top < 0) window.scrollBy({ top: top - 96, behavior: 'instant' })
+    from.current = null
+  }, [all])
+  if (GROUPS.length === 0) return null
   return (
-    <StorySection id="reviews" tone="field" title={VOICES.title} sub={VOICES.sub}>
-      {/* 태블릿 · 폰에서는 옆으로 넘기는 칸이라 키보드로도 닿게 tabIndex (axe scrollable-region-focusable) */}
-      <div className={s.cols} role="list" aria-label={VOICES.title} tabIndex={0}>
-        {cols.map((col, c) => (
-          <ul key={c} className={s.col} role="presentation">
-            {col.map(({ item, index }) => (
-              <VoiceCard key={item.id} v={item} index={index} />
-            ))}
-          </ul>
-        ))}
+    <section id="voices" className="band" aria-labelledby="voices-title">
+      <div className="container">
+        <div className="band-head">
+          <h2 id="voices-title" className="band-title">
+            {RECRUIT_VOICES.title}
+          </h2>
+          <p className="band-sub">{fill(RECRUIT_VOICES.sub, { from: Math.min(...GENS), to: Math.max(...GENS), n: SHOWN.length })}</p>
+        </div>
+        <div ref={list} id="voices-list" className={k.groups}>
+          {GROUPS.map((g) => (
+            <div key={g.title[0]} className={k.group}>
+              <h3>
+                {g.title.map((line) => (
+                  <span key={line}>{line} </span>
+                ))}
+              </h3>
+              <ul>
+                {g.items.slice(0, all ? undefined : shown).map(({ line, voice }) => (
+                  <li key={voice.id}>
+                    <figure className={k.voice}>
+                      <blockquote>
+                        {all ? (
+                          <>
+                            {voice.headline && <p>{keepPhrases(voice.headline)}</p>}
+                            <p className={voice.headline ? k.rest : undefined}>{keepPhrases(voice.quote)}</p>
+                          </>
+                        ) : (
+                          <p>{keepPhrases(line)}</p>
+                        )}
+                      </blockquote>
+                      <figcaption>
+                        <b>{voice.name}</b> {voice.generation ? `${voice.generation}기, ` : ''}
+                        {voice.part} 파트
+                      </figcaption>
+                    </figure>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="band-more">
+          <button
+            ref={button}
+            type="button"
+            className="btn-secondary"
+            aria-expanded={all}
+            aria-controls="voices-list"
+            onClick={(e) => {
+              from.current = e.currentTarget.getBoundingClientRect().top
+              setAll(!all)
+            }}
+          >
+            {all ? RECRUIT_VOICES.less : fill(RECRUIT_VOICES.more, { n: SHOWN.length })}
+          </button>
+        </div>
       </div>
-    </StorySection>
+    </section>
   )
 }

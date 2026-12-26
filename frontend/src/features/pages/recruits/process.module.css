@@ -1,0 +1,84 @@
+/* ── 지난 모집 일정 ── */
+.rows {
+  max-width: var(--w-list);
+  margin: 40px auto 0;
+  border-bottom: 1px solid var(--field-line);
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 250fr) minmax(0, 210fr) minmax(0, 420fr);
+  align-items: baseline;
+  padding: 24px 0;
+  border-top: 1px solid var(--field-line);
+}
+.row b {
+  font: 700 24px/33px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.when {
+  font: 700 20px/33px var(--font-kr);
+  color: var(--orange-text);
+}
+.note {
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+}
+
+/* ── 이번 모집 과정: 번호 36px + 세로 선 ── */
+.oneLine > span {
+  display: inline;
+}
+.plan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 6vw, 88px);
+  margin-top: 52px;
+}
+.steps {
+  flex: 0 1 600px;
+  min-width: 0;
+}
+.poster {
+  flex: 0 0 clamp(280px, 26.4vw, 380px);
+  width: clamp(280px, 26.4vw, 380px);
+  height: auto;
+  border-radius: 24px;
+}
+
+@media (max-width: 900px) {
+  .poster {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .rows {
+    margin-top: 26px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 18px 0;
+  }
+  .row b {
+    font-size: 20px;
+    line-height: 29px;
+  }
+  .when {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .note {
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .oneLine > span {
+    display: block;
+  }
+  .plan {
+    margin-top: 30px;
+  }
+  .steps {
+    flex-basis: 100%;
+  }
+}

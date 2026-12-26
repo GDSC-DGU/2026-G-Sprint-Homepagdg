@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Project } from '@/domain/types'
-import { OTHER_PROGRAMS, groupProjects, programName, projectLinks, projectMeta, projectYears } from './projectGroups'
+import { OTHER_PROGRAMS, groupProjects, programName } from './projectGroups'
 
 const pj = (name: string, program: string, year: number, extra: Partial<Project> = {}): Project => ({
   id: name,
@@ -10,8 +10,6 @@ const pj = (name: string, program: string, year: number, extra: Partial<Project>
   status: 'done',
   ...extra,
 })
-
-const ORG = 'https://github.com/GDSC-DGU'
 
 describe('programName', () => {
   it('이름 안의 연도 낱말만 뗀다', () => {
@@ -62,38 +60,5 @@ describe('groupProjects', () => {
 
   it('빈 목록', () => {
     expect(groupProjects([])).toEqual([])
-    expect(projectYears([])).toEqual([])
-  })
-
-  it('연도 목록은 겹치지 않게 최근부터', () => {
-    expect(projectYears([pj('a', 'A', 2024), pj('b', 'A', 2026), pj('c', 'B', 2026)])).toEqual([2026, 2024])
-  })
-})
-
-describe('한 줄 정보', () => {
-  it('기수 · 프로그램 연도 · 기술', () => {
-    expect(projectMeta({ program: 'Solution Challenge 2025', year: 2025, generation: 3, stack: ['Flutter', 'Firebase'] })).toBe('3기, Solution Challenge 2025, Flutter, Firebase')
-    expect(projectMeta({ program: 'G-Sprint', year: 2026 })).toBe('G-Sprint 2026')
-    expect(projectMeta({ program: 'Solution Challenge 2025 (APAC)', year: 2025, generation: 2 })).toBe('2기, Solution Challenge 2025 (APAC)')
-  })
-
-  it('묶음 제목이 프로그램을 말하면 기수 · 기술만 (연도는 한 번만)', () => {
-    expect(projectMeta({ program: 'Solution Challenge 2025', year: 2025, generation: 2, stack: ['Kotlin', ''] }, false)).toBe('2기, Kotlin')
-    expect(projectMeta({ program: 'SDGs Project', year: 2026 }, false)).toBe('')
-  })
-})
-
-describe('링크', () => {
-  const inOrg = (p: Pick<Project, 'repo'>) => Boolean(p.repo?.startsWith(`${ORG}/`))
-
-  it('저장소는 공개 기준을 통과한 것만 건다', () => {
-    expect(projectLinks({ repo: `${ORG}/2024-SolutionChallenge-Wave` }, inOrg)).toEqual({ repo: `${ORG}/2024-SolutionChallenge-Wave`, url: undefined, primary: `${ORG}/2024-SolutionChallenge-Wave` })
-    expect(projectLinks({ repo: 'https://github.com/someone/gdghomepage' }, inOrg)).toEqual({ repo: undefined, url: undefined, primary: undefined })
-    expect(projectLinks({}, inOrg)).toEqual({ repo: undefined, url: undefined, primary: undefined })
-  })
-
-  it('이름은 서비스가 있으면 서비스, 없으면 저장소로 간다', () => {
-    expect(projectLinks({ url: 'https://a.app', repo: `${ORG}/a` }, inOrg).primary).toBe('https://a.app')
-    expect(projectLinks({ url: 'https://a.app', repo: 'https://github.com/someone/a' }, inOrg)).toEqual({ repo: undefined, url: 'https://a.app', primary: 'https://a.app' })
   })
 })

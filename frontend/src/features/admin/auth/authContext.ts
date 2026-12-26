@@ -1,6 +1,8 @@
 import { createContext, useContext } from 'react'
+import { useAuth } from '@/features/auth/authContext'
 import type { AdminMe } from '../data/common/accounts'
 import type { PermissionActor } from '../data/permissions'
+import { ADMIN_APPLICANTS_LIVE, ADMIN_USERS_LIVE } from '../sample'
 
 export interface AdminAuthValue {
   /**
@@ -39,4 +41,21 @@ export function useAdminMe(): AdminMe {
 export function useAdminActor(): PermissionActor {
   const me = useAdminMe()
   return { id: me.id, role: me.role }
+}
+
+/**
+ * 사용자 화면에서 '내 계정'인지 가리는 id. 사용자 목록이 실제 서버의 것이면 공개 사이트에 로그인한 사람 그대로이고,
+ * 예시 데이터면 그 안의 나(운영진A)다. 나머지 구역은 아직 예시 데이터라 useAdminActor 를 쓴다.
+ */
+export function useMyUserId(): string {
+  const { id } = useAdminActor()
+  const site = useAuth().user
+  return ADMIN_USERS_LIVE ? (site?.userId ?? '') : id
+}
+
+/** 지원자 의견에서 '내 의견'을 가리는 나. 지원자가 실제 서버의 것이면 공개 사이트에 로그인한 사람이다 */
+export function useReviewer(): { id: string; name: string } {
+  const { id, name } = useAdminMe()
+  const site = useAuth().user
+  return ADMIN_APPLICANTS_LIVE ? { id: site?.userId ?? '', name: site?.name ?? '' } : { id, name }
 }

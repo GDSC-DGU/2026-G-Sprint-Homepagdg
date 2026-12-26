@@ -4,7 +4,8 @@ import type { AdminRepoError } from '../common/errors'
 import { setMockOptions } from '../common/mockContext'
 import { createMockAdminRepositories } from '../repositories'
 import { createAdminStore, memoryStorage } from '../store'
-import { applyStateOf, publishBlock, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, validateRoundEdit, type RecruitmentInput, type RoundQuestion } from './rounds'
+import { joinGuide, splitGuide } from './criteriaGuide'
+import { applyStateOf, publishBlock, roundState, statusChangeBlock, validateCriteriaItems, validateQuestions, validateRecruitmentInput, validateRoundEdit, type RecruitmentInput, type RoundQuestion } from './rounds'
 
 const NOW = Date.parse('2026-12-14T03:00:00Z')
 beforeAll(() => setMockOptions({ latency: [0, 0], failureRate: 0 }))
@@ -44,6 +45,11 @@ describe('모집 회차 규칙 (API-RCT-001 · 007 · 008)', () => {
     expect(applyStateOf(base, Date.parse('2026-12-21T00:00:00Z'))).toBe('ENDED')
     expect(applyStateOf({ ...base, status: 'CLOSED', closedManually: true }, NOW)).toBe('CLOSED_MANUALLY')
   })
+  it('화면의 상태: 시작하기 전에 마감하면 마감이 아니라 예약 취소', () => {
+    const of = (applyState: 'NOT_PUBLISHED' | 'BEFORE_START' | 'OPEN' | 'ENDED' | 'CLOSED_MANUALLY', now = NOW) => roundState({ status: applyState === 'NOT_PUBLISHED' ? 'DRAFT' : 'SCHEDULED', applyState, applyStartAt: base.applyStartAt }, now)
+    expect(['NOT_PUBLISHED', 'BEFORE_START', 'OPEN', 'ENDED', 'CLOSED_MANUALLY'].map((x) => of(x as 'OPEN'))).toEqual(['DRAFT', 'RESERVED', 'OPEN', 'CLOSED', 'CLOSED'])
+    expect(of('CLOSED_MANUALLY', Date.parse('2026-11-30T00:00:00Z'))).toBe('CANCELED')
+  })
   it('입력 확인: 기수 · 제목 · 기간(마감 > 시작) · 파트 1개 이상', () => {
     expect(validateRecruitmentInput(input())).toEqual({})
     expect(Object.keys(validateRecruitmentInput(input({ cohort: 0, title: ' ', tracks: [], applyEndAt: '2027-02-19T00:00:00+09:00' }))).sort()).toEqual(['applyEndAt', 'cohort', 'title', 'tracks'])
@@ -55,14 +61,14 @@ describe('모집 회차 규칙 (API-RCT-001 · 007 · 008)', () => {
   })
   it('상태 변경 표: 게시 예약은 지원폼 게시 뒤, 마감은 예약 · 모집 중만, 재개는 수동 마감 + 마감 전', () => {
     const ctx = { formPublished: false, now: NOW }
-    expect(statusChangeBlock({ ...base, status: 'DRAFT' }, 'SCHEDULED', ctx)).toBe('지원폼을 먼저 게시해 주세요.')
+    expect(statusChangeBlock({ ...base, status: 'DRAFT' }, 'SCHEDULED', ctx)).toBe('지원서를 먼저 게시해 주세요.')
     expect(statusChangeBlock({ ...base, status: 'DRAFT' }, 'SCHEDULED', { ...ctx, formPublished: true })).toBeNull()
     expect(statusChangeBlock(base, 'CLOSED', ctx)).toBeNull()
     expect(statusChangeBlock({ ...base, status: 'DRAFT' }, 'CLOSED', ctx)).not.toBeNull()
     expect(statusChangeBlock({ ...base, status: 'CLOSED', closedManually: true }, 'OPEN', ctx)).toBeNull()
     expect(statusChangeBlock({ ...base, status: 'CLOSED', closedManually: false }, 'OPEN', ctx)).not.toBeNull()
     const late = { ...ctx, now: Date.parse('2026-12-25T00:00:00Z') }
-    expect(statusChangeBlock({ ...base, status: 'CLOSED', closedManually: true }, 'OPEN', late)).toMatch(/늦춘 뒤/)
+    expect(statusChangeBlock({ ...base, status: 'CLOSED', closedManually: true }, 'OPEN', late)).toMatch(/늘린 뒤/)
     expect(statusChangeBlock({ ...base, status: 'CLOSED', closedManually: true }, 'OPEN', { ...late, newEndAt: '2026-12-31T23:59:59+09:00' })).toBeNull()
   })
 })
@@ -79,14 +85,21 @@ describe('지원폼 · 평가 기준 규칙 (API-RCT-010 · 011 · 013)', () => 
     const item = (weight: number, questionIds = ['a']) => ({ name: '항목', weight, questionIds, guide: '높은 점수: … / 낮은 점수: …' })
     expect(validateCriteriaItems([item(60), item(40)], ['a'])).toEqual({})
     expect(validateCriteriaItems([item(60), item(30)], ['a']).total).toMatch(/100/)
-    expect(validateCriteriaItems([item(100, ['x'])], ['a'])['items.0.questionIds']).toMatch(/없는 질문/)
+    expect(validateCriteriaItems([item(100, ['x'])], ['a'])['items.0.questionIds']).toMatch(/삭제된 질문/)
     expect(validateCriteriaItems(Array.from({ length: 21 }, () => item(5)), ['a']).items).toMatch(/20개/)
-    expect(validateCriteriaItems([{ ...item(100), guide: '가'.repeat(2001) }], ['a'])['items.0.guide']).toMatch(/2000자/)
+    expect(validateCriteriaItems([{ ...item(100), guide: '가'.repeat(2001) }], ['a'])['items.0.guide']).toMatch(/2,000자/)
+  })
+  it('평가 가이드는 높은 점수와 낮은 점수 두 칸으로 나눴다가 다시 한 글로 잇는다', () => {
+    expect(splitGuide('높은 점수: 역할이 드러남 / 낮은 점수: 결과만 있음')).toEqual({ high: '역할이 드러남', low: '결과만 있음' })
+    const guide = { high: '첫 줄\n둘째 줄 / 셋째', low: '막연함' }
+    expect(splitGuide(joinGuide(guide))).toEqual(guide)
+    // 모양이 다르면 글을 잃지 않게 앞 칸에 모두
+    expect(splitGuide('성실함을 봅니다.')).toEqual({ high: '성실함을 봅니다.', low: '' })
   })
   it('게시 조건: 평가 기준이 저장돼 있고, 기준의 문항이 모두 이 버전에 있어야', () => {
     const criteria = { version: 1, items: [{ itemId: 'i', name: '동기', questionIds: ['a'], guide: 'g', weight: 100 }], updated: null }
-    expect(publishBlock({ version: 0, items: [], updated: null }, [q('a')])).toMatch(/평가 기준을 먼저/)
-    expect(publishBlock(criteria, [q('b')])).toMatch(/없는 질문/)
+    expect(publishBlock({ version: 0, items: [], updated: null }, [q('a')])).toMatch(/평가 기준을 저장해야/)
+    expect(publishBlock(criteria, [q('b')])).toMatch(/삭제한 질문/)
     expect(publishBlock(criteria, [q('a')])).toBeNull()
   })
 })
@@ -108,7 +121,7 @@ describe('모집 회차 예시 저장소', () => {
     expect((await recruit.listRecruitments()).items.map((r) => r.rid)).toEqual(['rct_5', 'rct_4'])
     expect(await recruit.getRoundForm('rct_5')).toMatchObject({ version: 0, questions: [], publishedVersion: null })
 
-    expect((await rejects(recruit.updateRecruitment('rct_5', { status: 'SCHEDULED' }))).message).toBe('지원폼을 먼저 게시해 주세요.')
+    expect((await rejects(recruit.updateRecruitment('rct_5', { status: 'SCHEDULED' }))).message).toBe('지원서를 먼저 게시해 주세요.')
     const v1 = await recruit.saveRoundForm('rct_5', [q('motivation', { title: ' 지원 동기 ', maxLength: 500 }), q('pick', { type: 'SINGLE_CHOICE', options: ['예', '아니오'], maxLength: 10 })])
     expect(v1).toEqual({ version: 1, status: 'DRAFT' })
     const form = await recruit.getRoundForm('rct_5')

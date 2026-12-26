@@ -1,45 +1,73 @@
 /*
- * 관리자 버튼 · 입력 (시안 E 버튼 체계 위에 관리자 밀도만 바꾼다).
- * 주 버튼 · 두 번째 버튼은 전역 .btn-primary · .btn-secondary 를 그대로 쓰고 높이만 고른다:
- *   lg 52 (로그인 화면) · md 40 (.btn-sm, 누르는 자리 44) · xs 32 (표 안 행 버튼, 사이 8)
- * 위험(danger)은 되돌리기 어려운 일의 확인 버튼에만. 색만으로 뜻을 전하지 않도록 글자가 동사다('삭제').
+ * 관리자 버튼 · 입력칸 (2026-12-23 새 디자인). 버튼은 전역 .btn-primary · .btn-secondary 를 그대로 쓰고 크기만 고른다
+ * (값은 shell/admin.module.css 의 --btn-*): lg 48 · md 40 (.btn-sm, 누르는 자리 44) · xs 32 (표 안 행 버튼, 사이 8).
+ * 위험(danger)은 되돌리기 어려운 일의 확인 버튼에만. 색만으로 뜻을 전하지 않도록 글자가 할 일이다('글 삭제하기').
  */
 
 /* ── 버튼 ── */
+.btn {
+  white-space: nowrap;
+}
 .xs {
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 8px;
-  font: 600 14px/20px var(--font-kr);
+  font: 700 14px/20px var(--font-kr);
 }
 .xs::before {
   content: none;
 }
-/* 표 안 두 번째 버튼: 흰 바탕 + 1px 선 (행 hover 면 위에서도 보이게) */
-.xs:global(.btn-secondary) {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+.sm {
+  min-height: 36px;
+  padding: 0 14px;
 }
 .danger {
   background: var(--adm-danger);
-  color: #fff;
 }
 .danger:active {
   background: var(--adm-danger-hover);
 }
+.dangerLine {
+  color: var(--adm-danger);
+}
+/* 그림만 있는 작은 버튼 (순서 옮기기) */
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+.icon:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
 .ghost {
   background: transparent;
-  color: var(--ink-900);
+  color: var(--ink-700);
   box-shadow: none;
 }
 .block {
   width: 100%;
 }
-/* 막힌 버튼: 흐리게 + 누를 수 없음. 이유가 있으면 aria-disabled 로 초점은 받고 이유를 읽힌다 */
+/* 막힌 버튼: 회색 면. 이유가 있으면 aria-disabled 로 초점은 받고 이유를 읽힌다 */
 .btn:disabled,
 .btn[aria-disabled='true'] {
+  border: 0;
+  background: var(--adm-off);
+  color: var(--adm-off-ink);
+  box-shadow: none;
   cursor: not-allowed;
-  opacity: 0.45;
   transform: none;
 }
 .btn[aria-busy='true'] {
@@ -62,55 +90,51 @@
   .danger:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--adm-danger-hover);
   }
-  .ghost:hover:not(:disabled):not([aria-disabled='true']) {
+  .icon:hover:not(:disabled) {
     background: var(--subtle);
   }
-  .xs:global(.btn-secondary):hover:not(:disabled):not([aria-disabled='true']) {
+  .ghost:hover:not(:disabled):not([aria-disabled='true']) {
     background: var(--subtle);
-    box-shadow: inset 0 0 0 1px var(--ink-500);
+    box-shadow: none;
   }
 }
 
-/* ── 입력 칸 공통 ── */
+/* ── 입력칸: 이름표는 칸 위, 필수가 아니면 '(선택)', 오류와 도움말은 칸 아래, 글자 수는 오른쪽 아래 ── */
 .field {
   display: grid;
+  align-content: start;
   gap: 6px;
   min-width: 0;
 }
+.uploadField {
+  gap: 8px;
+}
 .label {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font: 600 14px/20px var(--font-kr);
+  font: 700 15px/22px var(--font-kr);
   color: var(--ink-900);
 }
-.req {
-  font: 500 13px/20px var(--font-kr);
+.opt {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--ink-500);
 }
 .help {
-  font: 400 14px/20px var(--font-kr);
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
 }
 .error {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  font: 500 14px/20px var(--font-kr);
+  font: 700 14px/21px var(--font-kr);
   color: var(--adm-danger-ink);
 }
-.error svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--adm-danger);
-}
 .count {
-  justify-self: end;
-  font: 500 13px/20px var(--font-num);
+  flex: none;
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
   font-variant-numeric: tabular-nums;
 }
 .countOver {
+  font-weight: 700;
   color: var(--adm-danger-ink);
 }
 .metaRow {
@@ -124,76 +148,91 @@
 
 .input {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--line-strong);
+  min-height: var(--input-h, 44px);
+  padding: calc((var(--input-h, 44px) - 26px) / 2) 12px;
+  border: 1px solid var(--input-line);
   border-radius: 10px;
   background: var(--paper);
-  font: 400 15px/22px var(--font-kr);
+  font: 500 15px/24px var(--font-kr);
   color: var(--ink-900);
-  transition: border-color var(--dur-hover) var(--ease);
+}
+/* 브라우저가 그리는 달력 아이콘 때문에 2px 커지지 않게 */
+.input[type='date'] {
+  height: var(--input-h, 44px);
 }
 .input::placeholder {
   color: var(--ink-500);
 }
-.input:focus {
+.input:focus-visible {
   border-color: var(--ink-900);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--ink-900);
 }
 .input:disabled,
 .input[readonly] {
+  border-color: var(--line-strong);
   background: var(--field);
   color: var(--ink-700);
 }
 .input[aria-invalid='true'] {
   border-color: var(--adm-danger);
+  box-shadow: inset 0 0 0 1px var(--adm-danger);
 }
 textarea.input {
+  display: block;
   min-height: 120px;
   resize: vertical;
 }
+.withUnit {
+  position: relative;
+  display: block;
+}
+.withUnit > .input {
+  padding-right: 34px;
+}
+.unit {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  line-height: var(--input-h, 44px);
+  color: var(--ink-700);
+  pointer-events: none;
+}
 select.input {
   appearance: none;
-  padding-right: 40px;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%23474C55' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  padding-right: 38px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23555555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 12px center;
   background-repeat: no-repeat;
-  background-position: right 14px center;
+  background-size: 18px;
+  text-overflow: ellipsis;
   cursor: pointer;
 }
 @media (hover: hover) {
-  .input:hover:not(:disabled):not(:focus):not([aria-invalid='true']) {
-    border-color: var(--ink-500);
+  .input:hover:not(:disabled, :focus, [readonly], [aria-invalid='true']) {
+    border-color: var(--ink-900);
   }
 }
 
-/* ── 체크박스 · 라디오: 진짜 input + 글자. 누르는 자리 32 이상 (표 안) / 44 (폼) ── */
+/* ── 체크박스 · 하나 고르기: 네모와 동그라미 모양은 admin.module.css. 누르는 자리 32 이상 (표 안) / 44 (폼) ── */
 .check {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font: 400 15px/22px var(--font-kr);
   color: var(--ink-900);
   cursor: pointer;
 }
 .check.compact {
   min-height: 32px;
 }
-.check input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--ink-900);
-  cursor: pointer;
-}
-.check input:disabled,
-.check input:disabled + span {
+.check:has(input:disabled) {
+  color: var(--ink-500);
   cursor: not-allowed;
-  opacity: 0.55;
 }
 .checkDesc {
   display: block;
-  font: 400 14px/20px var(--font-kr);
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
 }
 .fieldset {
@@ -203,34 +242,151 @@ select.input {
   border: 0;
 }
 .fieldset legend {
+  margin-bottom: 2px;
   padding: 0;
-  margin-bottom: 4px;
 }
 .options {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 20px;
+  column-gap: 24px;
 }
 .options.vertical {
   flex-direction: column;
 }
 
-/* ── 파일 올리기 ── */
-.drop {
-  position: relative;
+/* 칸과 칩은 이름표에서 8 떨어진다 (줄글 라디오는 줄 높이 44 안에 여백이 있다) */
+.fieldset:has(.cards, .chips) legend {
+  margin-bottom: 8px;
+}
+/* 한 줄에 하나씩 고르는 체크박스 */
+.checkList {
   display: grid;
-  justify-items: center;
+  justify-items: start;
+}
+.checkList .check {
+  min-height: 40px;
+  padding: 6px 0;
+  word-break: keep-all;
+}
+/* 나란한 칸: 이름은 왼쪽, 고른 표시는 오른쪽. 고르면 주황 선과 옅은 주황 면 */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
   gap: 8px;
-  padding: 24px 16px;
-  border: 1px dashed var(--line-strong);
+}
+.card {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid var(--input-line);
   border-radius: 12px;
+  background: var(--paper);
+  font-weight: 700;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+.card > span {
+  min-width: 0;
+}
+.card input:checked {
+  border-width: 2px;
+  background: var(--orange-strong) center / 13px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.card:has(input:checked) {
+  border-color: var(--orange-strong);
+  background: var(--adm-select);
+  box-shadow: inset 0 0 0 1px var(--orange-strong);
+}
+
+/* 짧은 칩 (기수): 고르면 옅은 주황 면에 체크 */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  font-weight: 700;
+  color: var(--ink-900);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chip input {
+  width: 0;
+  height: 16px;
+  margin: 0 -6px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.chip input:focus-visible {
+  outline: none;
+}
+.chip input:checked {
+  width: 16px;
+  margin: 0;
+  border: 0;
+  background: center / 16px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b03a00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}
+.chip:has(input:checked) {
+  border-color: var(--orange-text);
+  background: var(--orange-soft);
+  box-shadow: inset 0 0 0 1px var(--orange-text);
+  color: var(--orange-text);
+}
+.fieldset:disabled .chip,
+.fieldset:disabled .chip:has(input:checked) {
+  border-color: var(--line);
   background: var(--field);
-  text-align: center;
+  box-shadow: none;
   color: var(--ink-700);
-  font: 400 14px/20px var(--font-kr);
-  transition:
-    border-color var(--dur-hover) var(--ease),
-    background var(--dur-hover) var(--ease);
+  cursor: not-allowed;
+}
+.card:has(input:focus-visible),
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.card input:focus-visible {
+  outline: none;
+}
+.fieldset[aria-invalid='true'] :is(.card, .chip) {
+  border-color: var(--adm-danger);
+}
+@media (hover: hover) {
+  .card:not(:has(input:checked)):hover,
+  .chip:not(:has(input:checked)):hover {
+    border-color: var(--ink-900);
+  }
+}
+
+/* ── 파일 올리기: 끌어 놓는 칸 한 줄. 고른 뒤에는 그림과 이름 ── */
+.drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  min-height: 76px;
+  padding: 16px;
+  border: 1px dashed var(--input-line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink-700);
 }
 .drop[data-over='true'] {
   border-color: var(--ink-900);
@@ -240,48 +396,24 @@ select.input {
 .drop[data-invalid='true'] {
   border-color: var(--adm-danger);
 }
-.dropIcon {
-  width: 20px;
-  height: 20px;
-  color: var(--ink-700);
-}
-.dropTitle {
-  font: 600 15px/22px var(--font-kr);
-  color: var(--ink-900);
-}
 .preview {
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
 }
 .previewMedia {
-  position: relative;
+  flex: none;
   width: 160px;
-  aspect-ratio: var(--ratio, 16 / 9);
+  aspect-ratio: 16 / 9;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--field);
 }
-.previewMedia.circle {
-  width: 88px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
 .previewMedia img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.previewFile {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
 }
 .previewInfo {
   display: grid;
@@ -290,18 +422,43 @@ select.input {
 }
 .fileName {
   overflow: hidden;
-  font: 600 15px/22px var(--font-kr);
+  font: 700 15px/22px var(--font-kr);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.fileMeta {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
 }
 .previewActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+}
+/* 올린 파일 한 줄 */
+.files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.files[data-plain] .file {
+  min-height: 36px;
+  border-bottom: 0;
+}
+.file svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-700);
+}
+.fileMeta {
+  flex: 1 0 auto;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
 }
 .imageMissing {
   display: grid;
@@ -314,9 +471,21 @@ select.input {
   text-align: center;
 }
 
+/* 폰과 손가락으로 쓰는 화면에는 끌어 놓을 것이 없다 */
+@media (hover: none), (max-width: 767px) {
+  .dropTitle {
+    display: none;
+  }
+}
 @media (max-width: 767px) {
-  .preview {
-    grid-template-columns: 1fr;
+  .previewMedia {
+    width: 120px;
+  }
+  .cards {
+    grid-template-columns: repeat(min(var(--cols, 2), 3), minmax(0, 1fr));
+  }
+  .card {
+    padding: 12px;
   }
 }
 
@@ -331,7 +500,7 @@ select.input {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
+  min-height: 40px;
   padding: 0;
   border: 0;
   background: none;
@@ -346,23 +515,22 @@ select.input {
 .switchTrack {
   position: relative;
   flex: none;
-  width: 36px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--line-strong);
-  transition: background-color 0.15s;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--input-line);
+  transition: background-color var(--dur-micro);
 }
 .switchTrack::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--paper);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-  transition: transform 0.15s;
+  transition: transform var(--dur-micro);
 }
 .switch[aria-checked='true'] .switchTrack {
   background: var(--ink-900);
@@ -372,7 +540,6 @@ select.input {
 }
 .switch[aria-checked='true'] .switchText {
   color: var(--ink-900);
-  font-weight: 600;
 }
 .switch:focus-visible {
   outline: none;
@@ -380,6 +547,12 @@ select.input {
 .switch:focus-visible .switchTrack {
   outline: 2px solid var(--ink-900);
   outline-offset: 2px;
+}
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 @media (prefers-reduced-motion: reduce) {
   .switchTrack,

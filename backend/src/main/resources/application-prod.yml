@@ -15,6 +15,8 @@ app:
     from-address: ${MAIL_FROM_ADDRESS:}
   firestore:
     project-id: ${GOOGLE_CLOUD_PROJECT:gdgoc-dgu-homepage}   # 인증은 Cloud Run 서비스 계정(ADC). 키 파일 없음
+  storage:
+    bucket: ${FILES_BUCKET:gdgoc-dgu-homepage-files}   # 게시글 첨부. 비공개 버킷이고 서명 URL로만 내려받는다
   scoring:
     task-queue:   # 채점 작업 큐 (F-RCT-004). 인증은 Cloud Run 서비스 계정(ADC)
       mode: cloud-tasks

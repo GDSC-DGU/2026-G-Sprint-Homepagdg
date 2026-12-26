@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ADMIN_SAMPLE } from '../sample'
 import type { FileRef } from '../data/common/types'
-import { categoryHelp, draftOf, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft } from './writeForm'
+import { draftOf, emptyDraft, isDirty, needsPeriod, toCommunityInput, validateDraft, weekdayOf, withStart } from './writeForm'
 
 const file: FileRef = { fileId: 'f1', url: 'blob:x', name: '예시.pdf', type: 'application/pdf', size: 10 }
 
-describe('Community 관리자 글 작성 폼 (P-ABD-03)', () => {
+describe('소식 쓰기 폼 (P-ABD-03)', () => {
   it('분류를 안 고르면 분류 오류, 제목 · 내용 필수', () => {
     expect(Object.keys(validateDraft(emptyDraft())).sort()).toEqual(['category', 'content', 'title'])
   })
@@ -17,7 +16,7 @@ describe('Community 관리자 글 작성 폼 (P-ABD-03)', () => {
     expect(needsPeriod(null)).toBe(false)
     const base = { ...emptyDraft(), category: '행사' as const, title: '예시 행사', content: '예시' }
     expect(Object.keys(validateDraft(base)).sort()).toEqual(['endDate', 'startDate'])
-    expect(validateDraft({ ...base, startDate: '2026-11-10', endDate: '2026-11-09' })).toEqual({ endDate: '종료일은 시작일과 같거나 이후여야 합니다.' })
+    expect(validateDraft({ ...base, startDate: '2026-11-10', endDate: '2026-11-09' })).toEqual({ endDate: '종료일은 시작일이나 그 뒤로 선택해 주세요.' })
     expect(validateDraft({ ...base, startDate: '2026-11-10', endDate: '2026-11-10' })).toEqual({})
   })
 
@@ -32,7 +31,7 @@ describe('Community 관리자 글 작성 폼 (P-ABD-03)', () => {
     expect(isDirty({ ...emptyDraft(), title: ' ' })).toBe(false)
     expect(isDirty({ ...emptyDraft(), category: '기타' })).toBe(true)
     expect(isDirty({ ...emptyDraft(), attachments: [file] })).toBe(true)
-    const saved = draftOf({ id: 'cp-1', category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file], posted: null, edited: null })
+    const saved = draftOf({ category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file] })
     expect(saved).toEqual({ category: '세션', title: '예시 세션', content: '내용', startDate: '2026-11-10', endDate: '2026-11-10', attachments: [file] })
     expect(isDirty(saved, saved)).toBe(false)
     expect(isDirty({ ...saved, title: '예시 세션 ' }, saved)).toBe(false)
@@ -40,10 +39,13 @@ describe('Community 관리자 글 작성 폼 (P-ABD-03)', () => {
     expect(isDirty({ ...saved, attachments: [] }, saved)).toBe(true)
   })
 
-  it('분류 안내가 고른 분류를 따라간다', () => {
-    expect(categoryHelp('공지')).toContain('맨 위에 고정')
-    expect(categoryHelp('세션')).toContain('기간이 필수')
-    expect(categoryHelp('정보 공유')).toContain('기간은 입력하지 않습니다')
-    expect(categoryHelp(null)).toContain(ADMIN_SAMPLE ? '모든 분류' : '공지 · 세션 · 행사')
+  it('시작일을 고르면 빈 종료일도 같은 날. 고른 종료일은 그대로', () => {
+    expect(withStart(emptyDraft(), '2026-12-08')).toMatchObject({ startDate: '2026-12-08', endDate: '2026-12-08' })
+    expect(withStart({ ...emptyDraft(), endDate: '2026-12-10' }, '2026-12-08').endDate).toBe('2026-12-10')
+  })
+
+  it('요일', () => {
+    expect(weekdayOf('2026-12-08')).toBe('화요일')
+    expect(weekdayOf('')).toBe('')
   })
 })

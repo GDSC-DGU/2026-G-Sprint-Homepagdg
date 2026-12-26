@@ -17,14 +17,25 @@ export const PURGE_AFTER_DAYS = 365
 export const COHORTS = [5, 4, 3, 2, 1] as const
 export const CURRENT_COHORT = 4
 export const USERS_PAGE_SIZE = 20
+/** 한 번에 받을 수 있는 최대 인원 (API-AUTH-008 pageSize 최대) */
+export const USERS_PAGE_MAX = 100
 /** 변경 이력: 페이지당 20건 고정, 기본 최근 30일 (F-AUTH-009 3) */
 export const HISTORY_PAGE_SIZE = 20
 export const HISTORY_DEFAULT_DAYS = 30
 
 export const ROLES: readonly Role[] = ['ADMIN', 'GENERAL']
 
-/** 명세 안내 문구 (F-AUTH-008 예외 1) */
-export const DUPLICATE_STUDENT_ID = '이미 등록된 학번이에요.'
+/** 학번 중복 안내 (F-AUTH-008 예외 1) */
+export const DUPLICATE_STUDENT_ID = '이미 등록된 학번입니다.'
+/** 등록 이메일 중복 안내 (API-AUTH-010 · 011 409) */
+export const DUPLICATE_EMAIL = '이미 등록된 이메일입니다.'
+/** 재발송 간격 안내 (F-AUTH-003 5). 남은 초를 알면 뒤에 덧붙인다 */
+export const RESEND_TOO_SOON = '초대 메일은 1분에 한 번만 보낼 수 있습니다.'
+export const MAIL_NOT_SENT = '초대 메일을 보내지 못했습니다. 이메일 주소를 확인해 주세요.'
+export const SELF_DEACTIVATION = '내 계정은 비활성화할 수 없습니다.'
+export const USER_NOT_FOUND = '사용자를 찾을 수 없습니다.'
+export const ADMIN_ONLY = '운영진만 사용할 수 있습니다.'
+export const CHECK_INPUT = '입력한 내용을 확인해 주세요.'
 
 /** 'YYYY-MM-DD' 한국 날짜 (daysAgo 만큼 전) */
 export function kstYmd(now: number, daysAgo = 0): string {
@@ -57,9 +68,9 @@ export function validateUserInput(input: Partial<UserCreateInput>, mode: 'create
   const e: UserFormErrors = {}
   const has = (k: keyof UserCreateInput) => mode === 'create' || input[k] !== undefined
   if (has('name') && !input.name?.trim()) e.name = '이름을 입력해 주세요.'
-  if (mode === 'create' && !isStudentId(input.studentId ?? '')) e.studentId = '학번은 숫자 10자리로 입력해 주세요.'
-  if (has('email') && !isEmail(input.email ?? '')) e.email = '이메일 형식을 확인해 주세요.'
-  if (has('role') && !ROLES.includes(input.role as Role)) e.role = '관리 유형을 골라 주세요.'
-  if (has('cohort') && !(Number.isInteger(input.cohort) && (input.cohort as number) >= 1)) e.cohort = '기수를 골라 주세요.'
+  if (mode === 'create' && !isStudentId(input.studentId ?? '')) e.studentId = '학번 숫자 10자리를 모두 입력해 주세요.'
+  if (has('email') && !isEmail(input.email ?? '')) e.email = '이메일 형식을 확인해 주세요. 예: name@example.com'
+  if (has('role') && !ROLES.includes(input.role as Role)) e.role = '유형을 선택해 주세요.'
+  if (has('cohort') && !(Number.isInteger(input.cohort) && (input.cohort as number) >= 1)) e.cohort = '기수를 선택해 주세요.'
   return e
 }

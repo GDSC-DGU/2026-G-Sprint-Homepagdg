@@ -1,25 +1,24 @@
 import type { Project } from '@/domain/types'
+import { exhibitRank } from './exhibit'
 import { groupProjects, OTHER_PROGRAMS } from '../projectGroups'
-import { toRooms, type Room } from './exhibit'
 
 /**
- * 프로젝트 페이지의 탭: 기수마다 하나(3기 · 2기 · 1기) + 맨 끝 '기타'.
- * - 기수 탭: 그 기수의 전시실(프로그램 · 연도 묶음, 지금은 해마다 Solution Challenge 하나).
+ * 아카이브 프로젝트의 기수 묶음: 기수마다 하나(3기 · 2기 · 1기) + 맨 끝 '기타'.
  * - 기타: 프로젝트가 하나뿐인 프로그램(챕터 웹사이트 · 봄 축제 웹사이트)을 기수와 상관없이 모은다.
+ *   관리자에서 등록한 것은 프로그램이 없어 늘 기수로 묶는다.
  * 기수가 적히지 않은 프로젝트가 여러 개인 프로그램에 들면 같은 해에 가장 많이 나온 기수로 넣는다.
  * generations.test.ts 에 테스트.
  */
 
 export interface GenTab {
-  /** 주소 ?gen= 값 · 탭 id 에 쓰는 이름: '3' · '2' · '1' · 'etc' */
+  /** 주소 ?gen= 값: '3' · '2' · '1' · 'etc' */
   key: string
-  /** 탭 글자: '3기' · '기타' */
+  /** 칩 글자: '3기' · '기타' */
   label: string
-  /** 기수 탭이면 기수, 기타면 null */
+  /** 기수 묶음이면 기수, 기타면 null */
   gen: number | null
-  rooms: Room[]
-  /** 이 탭의 프로젝트 수 */
-  count: number
+  /** 지금 열리는 서비스가 있는 것부터, 그다음은 이름순 */
+  projects: Project[]
 }
 
 export const OTHER_TAB_KEY = 'etc'
@@ -55,49 +54,35 @@ export function generationOf(p: Pick<Project, 'generation' | 'year'>, years: Rea
   return best?.gen ?? null
 }
 
-/** 탭: 최근 기수부터, 맨 끝에 기타 (기타에 들 프로젝트가 있을 때만) */
+/** 볼거리 순서: 실제 화면과 열리는 서비스가 있는 것부터, 같으면 이름순 */
+const byRank = (a: Project, b: Project) => exhibitRank(a) - exhibitRank(b) || a.name.localeCompare(b.name, 'ko')
+/** 기타는 해가 섞이므로 최근 것부터 */
+const byYear = (a: Project, b: Project) => b.year - a.year || a.name.localeCompare(b.name, 'ko')
+
+/** 묶음: 최근 기수부터, 맨 끝에 기타 (기타에 들 프로젝트가 있을 때만) */
 export function generationTabs(projects: readonly Project[]): GenTab[] {
-  const groups = groupProjects(projects)
-  const other = groups.find((g) => g.program === OTHER_PROGRAMS)
+  const other = groupProjects(projects.filter((p) => p.program)).find((g) => g.program === OTHER_PROGRAMS)
   const inOther = new Set(other?.projects ?? [])
   const rest = projects.filter((p) => !inOther.has(p))
   const years = yearGenerations(rest)
   const byGen = new Map<number, Project[]>()
-  const unplaced: Project[] = []
+  const etc: Project[] = [...inOther]
   for (const p of rest) {
     const gen = generationOf(p, years)
-    if (gen === null) unplaced.push(p)
+    if (gen === null) etc.push(p)
     else byGen.set(gen, [...(byGen.get(gen) ?? []), p])
   }
-  const tabs: GenTab[] = [...byGen]
-    .sort((a, b) => b[0] - a[0])
-    .map(([gen, list]) => ({ key: String(gen), label: `${gen}기`, gen, count: list.length, rooms: toRooms(groupProjects(list)) }))
-  const etc = [...inOther, ...unplaced]
-  if (etc.length > 0) {
-    // 기타 탭은 프로그램이 섞인 방 하나 ('그 밖의 프로젝트', 카드마다 연도 · 프로그램)
-    const rooms = toRooms([{ key: 'other', program: OTHER_PROGRAMS, year: null, projects: other ? [...other.projects, ...unplaced] : unplaced }])
-    tabs.push({ key: OTHER_TAB_KEY, label: OTHER_TAB_LABEL, gen: null, count: etc.length, rooms })
-  }
+  const tabs: GenTab[] = [...byGen].sort((a, b) => b[0] - a[0]).map(([gen, list]) => ({ key: String(gen), label: `${gen}기`, gen, projects: list.sort(byRank) }))
+  if (etc.length > 0) tabs.push({ key: OTHER_TAB_KEY, label: OTHER_TAB_LABEL, gen: null, projects: etc.sort(byYear) })
   return tabs
 }
 
-/** 방 id 가 든 탭 (홈에서 '/projects#solution-challenge-2024' 로 들어올 때) */
-export function tabOfRoom(tabs: readonly GenTab[], roomId: string): string | undefined {
-  return tabs.find((t) => t.rooms.some((r) => r.id === roomId))?.key
-}
+/** 프로젝트가 든 묶음 */
+export const tabOfProject = (tabs: readonly GenTab[], projectId: string): GenTab | undefined => tabs.find((t) => t.projects.some((p) => p.id === projectId))
 
-/** 프로젝트가 든 탭 (자세히 보기 창 주소 '?p=' 로 들어올 때) */
-export function tabOfProject(tabs: readonly GenTab[], projectId: string): string | undefined {
-  return tabs.find((t) => t.rooms.some((r) => r.projects.some((p) => p.id === projectId)))?.key
-}
-
-/** 주소의 '?gen=2' · '?gen=etc' → 있는 탭이면 그 이름 */
+/** 주소의 '?gen=2' · '?gen=etc' → 있는 묶음이면 그 이름 */
 export function parseTab(value: string | null, tabs: readonly GenTab[]): string | undefined {
-  if (!value) return undefined
-  return tabs.some((t) => t.key === value) ? value : undefined
+  return value !== null && tabs.some((t) => t.key === value) ? value : undefined
 }
 
 export const GEN_PARAM = 'gen'
-
-/** 탭 버튼 id (탭 패널의 aria-labelledby) */
-export const genTabId = (key: string) => `gen-tab-${key}`

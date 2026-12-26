@@ -1,5 +1,5 @@
 import type { UserCore } from '../common/accounts'
-import type { AuditStamp, IsoTime, Page, PageQuery, Role } from '../common/types'
+import type { AuditStamp, IsoTime, PageQuery, Role } from '../common/types'
 
 /**
  * 사용자 관리 (F-AUTH-003 · 007 · 008 · 009, API-AUTH-006~013).
@@ -54,17 +54,8 @@ export interface UserListQuery extends PageQuery {
   keyword?: string
 }
 
-/**
- * API-AUTH-008 응답 + 화면이 쓰는 값 (명세 API 에는 없음. 서버에 붙일 때는 role 별 totalCount 로 대신하거나 더해 달라고 한다).
- */
-export interface UserListResult extends Page<UserRow> {
-  /** 탭마다 인원 수 (검색어 반영) */
-  counts: Record<'all' | Role, number>
-  /** 활성 운영진 수: '활성 운영진 최소 1명' 규칙을 화면에서 미리 막으려고 */
-  activeAdmins: number
-  /** Google 연결 대기 중인 활성 사용자 수 (목록 위 안내) */
-  pendingLinks: number
-}
+/** 유형 탭마다 인원 수 (검색어 반영) */
+export type UserCounts = Record<'all' | Role, number>
 
 /** API-AUTH-010 요청 (모두 필수) */
 export interface UserCreateInput {
@@ -105,7 +96,7 @@ export interface UserHistoryEntry {
   actor: { type: 'ADMIN' | 'SELF' | 'SYSTEM'; userId: string | null; name: string | null }
   target: { userId: string | null; name: string | null }
   type: UserLogType
-  /** 작업 내용만 ('회원 계정을 비활성화함'). 이름 · 이메일 같은 개인정보 값은 넣지 않는다 */
+  /** 작업 내용만 ('계정을 비활성화하고 로그아웃했습니다.'). 이름 · 이메일 같은 개인정보 값은 넣지 않는다 */
   content: string
 }
 

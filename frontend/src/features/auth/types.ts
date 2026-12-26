@@ -24,7 +24,13 @@ export interface AuthSession {
   user: AuthUser
 }
 
-/** 로그인 방식이 example 일 때 Google 대신 고르는 예시 계정 (authModeFrom) */
+/** 초대 링크의 주인 (API-AUTH-004). 학번은 서버가 가운데를 가려서 준다 */
+export interface Invitee {
+  name: string
+  maskedStudentId: string
+}
+
+/** 로그인 방식이 example 일 때 Google 대신 고르는 예시 계정 (config/openParts.ts 의 authModeFrom) */
 export interface ExampleMember extends AuthUser {
   /** 로그인 화면 버튼 글자 */
   button: string

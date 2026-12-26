@@ -2,7 +2,7 @@ import type { ScheduleEvent } from '@/domain/types'
 import { isNew } from '@/features/teams/data/rules'
 import { kstToday } from '@/lib/date'
 import { upcomingEvents } from '@/lib/schedule'
-import type { BoardId, BoardsState } from '../boards/types'
+import type { AdminComment, AdminPost, BoardId } from '../boards/types'
 import type { IsoTime, Ymd } from '../common/types'
 import type { Recruitment } from '../recruit/rounds'
 
@@ -65,11 +65,18 @@ export function excerpt(text: string, max = 40): string {
   return flat.length > max ? `${flat.slice(0, max).trimEnd()}…` : flat
 }
 
+/** 대시보드가 게시판에서 읽는 것. 예시 데이터의 store 칸도, 서버에서 받은 목록도 이 모양이다 (deleted 가 없으면 살아 있는 글) */
+export interface BoardsView {
+  posts: readonly (Pick<AdminPost, 'id' | 'board' | 'category' | 'title' | 'createdAt' | 'startDate' | 'endDate'> & Partial<Pick<AdminPost, 'deleted'>>)[]
+  comments: readonly (Pick<AdminComment, 'id' | 'board' | 'postId' | 'content' | 'createdAt'> & Partial<Pick<AdminComment, 'deleted'>>)[]
+}
+
 /** 게시판 요약: 최근 24시간 새 글 · 새 댓글 수와 최근 5개씩 (Teams · Community 합쳐 최신순, 삭제 제외) */
-export function summarizeBoards(boards: BoardsState, now: number, { limit = RECENT_LIMIT } = {}) {
+export function summarizeBoards(boards: BoardsView, now: number, { limit = RECENT_LIMIT } = {}) {
   const livePosts = boards.posts.filter((p) => !p.deleted)
-  const postIds = new Set(livePosts.map((p) => p.id))
-  const liveComments = boards.comments.filter((c) => !c.deleted && postIds.has(c.postId))
+  // 글을 지우면 그 댓글도 뺀다 (서버 목록에는 지운 글의 댓글이 처음부터 없다)
+  const deletedPosts = new Set(boards.posts.filter((p) => p.deleted).map((p) => p.id))
+  const liveComments = boards.comments.filter((c) => !c.deleted && !deletedPosts.has(c.postId))
   const fresh = (at: string) => isNew(at, now)
   const newest = <T extends { createdAt: string }>(a: T, b: T) => b.createdAt.localeCompare(a.createdAt)
 
@@ -99,7 +106,7 @@ const endOf = (d: Ymd): IsoTime => `${d}T23:59:59+09:00`
  * - 게시 예약 · 모집 중인 모집 회차의 지원 마감일 ('N기 지원 마감', API-RCT-006)
  * 같은 날이면 지원 마감을 먼저 (놓치면 안 되는 것).
  */
-export function dashboardSchedule(events: readonly ScheduleEvent[], boards: BoardsState, rounds: readonly Pick<Recruitment, 'rid' | 'cohort' | 'status' | 'applyEndAt'>[], today: Ymd, limit = SCHEDULE_LIMIT): UpcomingSchedule[] {
+export function dashboardSchedule(events: readonly ScheduleEvent[], boards: BoardsView, rounds: readonly Pick<Recruitment, 'rid' | 'cohort' | 'status' | 'applyEndAt'>[], today: Ymd, limit = SCHEDULE_LIMIT): UpcomingSchedule[] {
   type Item = { scheduleId: string; date: Ymd; endDate: Ymd; title: string; deadline: boolean }
   const fromCalendar: Item[] = upcomingEvents(events, today).map((e) => ({ scheduleId: `cal-${e.id}`, date: e.date, endDate: e.endDate ?? e.date, title: e.title, deadline: false }))
   // 동아리 일정에서 옮겨 온 글(같은 날 · 같은 제목)은 한 번만

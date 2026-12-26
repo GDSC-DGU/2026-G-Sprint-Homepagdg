@@ -1,252 +1,307 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { trackLabel } from '@/features/apply/data/rules'
-import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import { STAGE_LABEL, type ApplicationDetail } from '../data/recruit/applications'
-import { ButtonLink, Dialog, EmptyState, PageHeader, Panel, StatusBadge, TextArea, formatDateTimeLong, useToast } from '../ui'
+import { keepParticle } from '@/lib/text'
+import { useAction } from '../boards/useAction'
+import { useNow } from '../dashboard/useNow'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
+import { adminKeys } from '../data/queryKeys'
+import { RESULT_LABEL, type ApplicationDetail, type ApplicationRow, type Stage } from '../data/recruit/applications'
+import type { RoundProgress } from '../data/recruit/progress'
+import { historyText, nextPending } from '../data/recruit/review'
+import { useAdminRepos } from '../data/useAdminData'
+import { adminPath } from '../screens'
+import { Button, ButtonLink, EmptyState, PageHeader, formatDateTimeLong, formatWhen, useToast } from '../ui'
+import { IconChevron, IconExternal } from '../ui/icons'
+import { EmailDialog } from './EmailDialog'
 import { InterviewPanel } from './InterviewPanel'
-import { EmailDialog, ResultPanel } from './ResultPanel'
-import { ReviewPanel } from './ReviewPanel'
-import { ScorePanel } from './ScorePanel'
-import { Button, DialogError, FixedBadge, StageResultBadge, TableBox } from './badges'
-import { applicantIdFromPath, applicantsHref, useAction, type ApplicantLinkState } from './hooks'
-import s from './recruit.module.css'
+import { MailFlowDialog } from './MailFlowDialog'
+import { ReasonDialog } from './ReasonDialog'
+import { ReviewDesk } from './ReviewDesk'
+import { allApplicants, applicantIdFromPath, applicantsHref, readList, type ApplicantLink } from './applicantList'
+import { useReviewDraft } from './useReviewDraft'
+import { useRound, useRoundProgress } from './useRound'
+import frame from './setup.module.css'
+import s from './applicants.module.css'
+
+/** 보던 목록의 순서. 결과를 바꿔 거르기에서 빠져도 '이전 · 다음'이 흔들리지 않게 처음 받은 순서를 붙잡아 둔다 */
+interface Order {
+  key: string
+  ids: string[]
+  /** 거른 결과의 이름 ('미정') */
+  label: string
+}
 
 /**
- * 지원서 상세 (P-ARC-03, F-RCT-005~007, API-RCT-017).
- * 위: 학번 · 학과 · 이메일[수정] · 연락처 · 파트 · 지원일 · 전형별 결과. 왼쪽: 응답 전체(제출한 지원폼 버전의 질문 순서) · 운영진 검토.
- * 오른쪽: AI 점수 · 전형 결과 · 면접 일정(서류 합격자만). 아래: 처리 이력 · [지원서 삭제].
- * [지원자 목록]으로 돌아가면 직전 목록의 전형 · 결과 · 검색어 · 정렬 · 페이지가 그대로다 (목록 상태를 주소로 넘김).
+ * 지원서 상세 (P-ARC-03, F-RCT-004~007, API-RCT-014 · 016 · 018 · 019 · 021 · 032 · 033). 왼쪽은 답변, 오른쪽은 심사 (ReviewDesk).
+ * 목록에서 넘긴 조건(history state)으로 같은 순서를 만들어 이전 · 다음 지원자로 옮긴다. 넘긴 것이 없으면 최근 지원순 전체.
  */
 export function ApplicantDetailPage() {
   const { pathname, state } = useLocation()
+  const link = (state as ApplicantLink | null) ?? {}
   const aid = applicantIdFromPath(pathname) ?? ''
-  const back = { to: applicantsHref((state as ApplicantLinkState | null)?.listSearch), label: '지원자 목록' }
   const repos = useAdminRepos()
-  const detail = useQuery({ queryKey: adminKeys.section('recruit', 'application', aid), queryFn: () => repos.recruit.getApplication(aid) })
+  const detail = useQuery({
+    queryKey: adminKeys.section('recruit', 'application', aid),
+    queryFn: () => repos.recruit.getApplication(aid),
+    // 채점하는 동안에는 끝났는지 다시 묻는다
+    refetchInterval: (q) => (['PENDING', 'RUNNING'].includes(q.state.data?.scoring.status ?? '') ? 3000 : false),
+  })
   const a = detail.data
 
-  if (detail.isError && !a) {
-    const missing = isAdminRepoError(detail.error) && detail.error.code === 'NOT_FOUND'
-    return (
-      <>
-        <PageHeader back={back} title="지원서 상세" />
-        <EmptyState
-          title={missing ? '지원서를 찾을 수 없습니다.' : '지원서를 불러오지 못했습니다.'}
-          description={missing ? '삭제되었거나 주소가 잘못되었을 수 있습니다.' : errorMessage(detail.error)}
-          action={<ButtonLink to={back.to}>지원자 목록으로</ButtonLink>}
-        />
-      </>
-    )
-  }
+  const { rounds } = useRound()
+  const [rid, setRid] = useState<string | null>(null)
+  if (a && a.rid !== rid) setRid(a.rid)
+  const progress = useRoundProgress(rounds.find((r) => r.rid === rid) ?? null)
+
+  const [order, setOrder] = useState<Order | null>(null)
+  const params = new URLSearchParams(link.list ?? '')
+  const list = readList((k) => params.get(k))
+  const key = `${rid}|${JSON.stringify(list)}`
+  const rows = useQuery({ queryKey: adminKeys.section('recruit', 'applicantOrder', key), queryFn: () => allApplicants(repos.recruit, rid!, list), enabled: !!rid && order?.key !== key })
+  if (rid && rows.data && order?.key !== key) setOrder({ key, ids: rows.data.map((r) => r.aid), label: list.result === 'all' ? '' : RESULT_LABEL[list.result] })
+
+  const back = { to: applicantsHref(link.list), label: '지원자 목록' }
   if (!a) {
+    const code = isAdminRepoError(detail.error) ? detail.error.code : null
+    const missing = code === 'NOT_FOUND'
+    const later = code === 'NOT_READY'
+    // 옮겨 가는 동안에도 누구인지 보이게 (목록에서 아는 이름)
+    const known = detail.isError ? undefined : progress.data?.document?.rows.find((r) => r.aid === aid)
     return (
       <>
-        <PageHeader back={back} title="지원서 상세" />
-        <p className={s.loading} role="status">
-          지원서를 불러오는 중입니다…
-        </p>
+        <PageHeader back={back} title={known?.name ?? '지원서'} description={known && `${known.major}, ${trackLabel(known.track)} 파트`} />
+        {detail.isError ? (
+          <EmptyState
+            title={missing ? '지원서를 찾을 수 없습니다' : later ? '지원자 기능을 준비하고 있습니다' : '지원서를 불러오지 못했습니다'}
+            description={missing ? '삭제했거나 주소가 올바르지 않습니다.' : later ? '서버가 준비되면 지원서를 볼 수 있습니다.' : errorMessage(detail.error)}
+            action={missing || later ? <ButtonLink to={back.to}>지원자 목록 보기</ButtonLink> : <Button onClick={() => void detail.refetch()}>다시 불러오기</Button>}
+          />
+        ) : (
+          <p className={frame.loading} role="status">
+            불러오는 중입니다
+          </p>
+        )}
       </>
     )
   }
-  return <Detail key={a.aid} a={a} back={back} />
+  return (
+    <Detail
+      key={a.aid}
+      a={a}
+      link={link}
+      order={order?.key === key ? order : null}
+      waiting={order?.key !== key && !rows.isError}
+      progress={progress.data ?? null}
+      refresh={() => Promise.all([detail.refetch({ cancelRefetch: false }), progress.refetch({ cancelRefetch: false })])}
+      refreshList={() => progress.refetch({ cancelRefetch: false })}
+    />
+  )
 }
 
-function Detail({ a, back }: { a: ApplicationDetail; back: { to: string; label: string } }) {
-  const [emailOpen, setEmailOpen] = useState(false)
-  const [deleteOpen, setDeleteOpen] = useState(false)
-  const docPassed = a.stages.DOCUMENT.result === 'PASS'
+type Open = { kind: 'email' | 'schedule' | 'delete' } | { kind: 'mail'; stage: Stage } | null
+
+function Detail({ a, link, order, waiting, progress, refresh, refreshList }: { a: ApplicationDetail; link: ApplicantLink; order: Order | null; waiting: boolean; progress: RoundProgress | null; refresh: () => Promise<unknown>; refreshList: () => Promise<unknown> }) {
+  const repos = useAdminRepos()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const now = useNow()
+  const [open, setOpen] = useState<Open>(link.email ? { kind: 'email' } : null)
+  const [contact, setContact] = useState(!!link.email)
+  const [history, setHistory] = useState(false)
+  const review = useReviewDraft(a, refresh)
+  const remove = useAction(async (reason: string) => {
+    await repos.recruit.deleteApplication(a.aid, reason)
+    await refreshList()
+  })
+
+  const docRows = progress?.document?.rows
+  const intRows = progress?.interview?.rows
+  // 목록에서 온 순서에서 삭제한 사람은 빼고, 이 지원자가 없으면(다른 묶음에서 넘어옴) 최근 지원순 전체로
+  const live = docRows && new Set(docRows.map((r) => r.aid))
+  const known = order?.ids.filter((id) => !live || live.has(id)) ?? []
+  const listed = known.includes(a.aid)
+  const ids = listed ? known : (docRows?.map((r) => r.aid) ?? [])
+  // 순서를 받는 중에는 다른 순서를 잠깐 보여 주지 않는다
+  const at = waiting ? -1 : ids.indexOf(a.aid)
+  const go = (aid: string | undefined) => aid && navigate(adminPath.applicant(aid), { state: { list: link.list } satisfies ApplicantLink })
+
+  // 서류 결과를 확정했으면 다음은 면접 결과
+  const stage: Stage = progress?.document?.locked ? 'INTERVIEW' : 'DOCUMENT'
+  const pool: readonly ApplicationRow[] = (stage === 'DOCUMENT' ? docRows : intRows) ?? []
+  const next = nextPending(a.aid, ids, pool)
+
+  const me = a.applicant
+  const failed = (['INTERVIEW', 'DOCUMENT'] as const).find((x) => a.stages[x].mailStatus === 'FAILED' && a.locks[x].locked)
+  const person = (x: Stage) => [{ aid: a.aid, name: me.name, result: a.stages[x].result, interviewAt: a.stages.INTERVIEW.interviewAt }]
 
   return (
     <>
-      <PageHeader back={back} title={a.applicant.name} meta={`${trackLabel(a.track)} · 지원 ${formatDateTimeLong(a.submittedAt)}`} />
-
-      <section className={s.facts} aria-label="지원자 정보">
-        <dl className={s.factList}>
-          <div>
-            <dt>학번</dt>
-            <dd className="num">{a.applicant.studentId}</dd>
-          </div>
-          <div>
-            <dt>학과</dt>
-            <dd>{a.applicant.major}</dd>
-          </div>
-          <div>
-            <dt>이메일</dt>
-            <dd className={s.inline}>
-              <span className={s.breakAll}>{a.applicant.email}</span>
-              <Button variant="secondary" size="xs" onClick={() => setEmailOpen(true)}>
-                이메일 수정
-              </Button>
-            </dd>
-          </div>
-          <div>
-            <dt>연락처</dt>
-            <dd className="num">{a.applicant.phone || <span className={s.dash}>-</span>}</dd>
-          </div>
-          <div>
-            <dt>파트</dt>
-            <dd>{trackLabel(a.track)}</dd>
-          </div>
-          {(['DOCUMENT', 'INTERVIEW'] as const).map((stage) => (
-            <div key={stage}>
-              <dt>{STAGE_LABEL[stage]}</dt>
-              <dd className={s.inline}>
-                {stage === 'INTERVIEW' && !docPassed ? (
-                  <span className={s.dash}>-</span>
-                ) : (
-                  <>
-                    <StageResultBadge stage={stage} result={a.stages[stage].result} />
-                    {a.stages[stage].resultFixed && <FixedBadge />}
-                  </>
-                )}
+      <PageHeader
+        back={{ to: applicantsHref(link.list), label: '지원자 목록' }}
+        title={me.name}
+        description={`${me.major}, ${trackLabel(a.track)} 파트, ${formatWhen(a.submittedAt, now)} 지원`}
+        actions={
+          <>
+            <span className={s.position}>{at < 0 ? '\u00a0' : `${listed && order?.label ? `${order.label} ` : ''}${ids.length}명 중 ${at + 1}번째`}</span>
+            <Button variant="secondary" disabled={at <= 0} onClick={() => go(ids[at - 1])}>
+              이전 지원자
+            </Button>
+            <Button variant="secondary" disabled={at < 0 || at === ids.length - 1} onClick={() => go(ids[at + 1])}>
+              다음 지원자
+            </Button>
+          </>
+        }
+      />
+      <div className={s.contact}>
+        <Fold open={contact} onToggle={() => setContact(!contact)} label={contact ? '연락 정보 접기' : '연락 정보 보기'}>
+          <dl>
+            <div>
+              <dt>학번</dt>
+              <dd>{me.studentId}</dd>
+            </div>
+            <div>
+              <dt>이메일</dt>
+              <dd>
+                <span>{me.email}</span>
+                <Button variant="secondary" size="xs" aria-label="이메일 수정" onClick={() => setOpen({ kind: 'email' })}>
+                  수정
+                </Button>
               </dd>
             </div>
-          ))}
-          {docPassed && a.stages.INTERVIEW.result === 'PASS' && (
             <div>
-              <dt>회원 등록</dt>
-              <dd>{a.registered ? <StatusBadge tone="success">등록됨</StatusBadge> : <span className={s.sub}>등록 전</span>}</dd>
+              <dt>연락처</dt>
+              <dd>{me.phone || '-'}</dd>
             </div>
-          )}
-        </dl>
-      </section>
-
-      <div className={s.detailGrid}>
-        <div className={s.detailMain}>
-          <Panel title="지원서 응답" description="지원자가 제출한 지원폼의 질문 순서대로 보여 줍니다.">
-            {a.answers.length === 0 ? (
-              <p className={s.muted}>응답이 없습니다.</p>
-            ) : (
-              <dl className={s.answers}>
-                {a.answers.map((q, i) => (
-                  <div key={q.questionId} className={s.answer}>
-                    <dt>
-                      <span className={`num ${s.answerNo}`}>{i + 1}</span>
-                      {q.title}
-                    </dt>
-                    <dd>{q.value.trim() ? <span className={s.answerText}>{q.value}</span> : <span className={s.muted}>(답하지 않음)</span>}</dd>
-                  </div>
-                ))}
-              </dl>
+            {a.stages.INTERVIEW.result === 'PASS' && (
+              <div>
+                <dt>회원 등록</dt>
+                <dd>{a.registered ? '등록 완료' : '등록 전'}</dd>
+              </div>
             )}
-          </Panel>
-          <ReviewPanel key={a.reviews.map((r) => r.updatedAt).join()} a={a} />
-        </div>
-        <div className={s.detailSide}>
-          <ScorePanel a={a} />
-          <ResultPanel a={a} />
-          {docPassed && <InterviewPanel a={a} />}
-        </div>
+          </dl>
+        </Fold>
       </div>
 
-      <Panel
-        title="처리 이력"
-        description="접수 · 채점 · 결과 변경 · 전형 확정 · 면접 일정 · 이메일 수정 · 검토 메모를 최신순으로 보여 줍니다. 이력은 고치거나 지울 수 없습니다."
-        flush
-        className={s.historyPanel}
-      >
-        {a.history.length === 0 ? (
-          <EmptyState title="처리 이력이 없습니다." />
-        ) : (
-          <TableBox label="처리 이력">
-            <table className={`${s.simpleTable} ${s.historyTable}`}>
-              <caption className="visually-hidden">처리 이력 (최신순)</caption>
-              <thead>
-                <tr>
-                  <th scope="col">시각</th>
-                  <th scope="col">처리한 사람</th>
-                  <th scope="col">내용</th>
-                  <th scope="col">변경 전 → 후</th>
-                </tr>
-              </thead>
-              <tbody>
+      <div className={s.detail}>
+        <div className={s.paper}>
+          <section aria-label="지원서 답변" className={s.answers}>
+            {a.answers.length === 0 && <p className={s.quiet}>답변이 없습니다.</p>}
+            {a.answers.map((q) => (
+              <article key={q.questionId}>
+                <h2>{keepParticle(q.title)}</h2>
+                {!q.value.trim() ? (
+                  <p className={s.quiet}>답변하지 않았습니다.</p>
+                ) : q.type === 'URL' && /^https?:\/\//i.test(q.value) ? (
+                  <a href={q.value} target="_blank" rel="noopener noreferrer">
+                    <span>{q.value}</span>
+                    <IconExternal />
+                    <span className="visually-hidden"> (새 창)</span>
+                  </a>
+                ) : (
+                  <p>{q.value}</p>
+                )}
+              </article>
+            ))}
+          </section>
+          <div className={s.history}>
+            <Fold
+              open={history}
+              onToggle={() => setHistory(!history)}
+              label={`처리 이력 ${a.history.length}건`}
+              end={
+                <Button variant="dangerLine" size="xs" onClick={() => (a.registered ? toast.info('회원으로 등록한 지원자의 지원서는 삭제할 수 없습니다.') : setOpen({ kind: 'delete' }))}>
+                  지원서 삭제하기
+                </Button>
+              }
+            >
+              <ol>
                 {a.history.map((h, i) => (
-                  <tr key={`${h.at}-${i}`}>
-                    <td className={`num ${s.nowrap}`}>{formatDateTimeLong(h.at)}</td>
-                    <td className={s.nowrap}>{h.actorName}</td>
-                    <th scope="row" className={s.historyContent}>
-                      {h.action}
-                    </th>
-                    <td className={s.reasonCell}>
-                      {h.before || h.after ? (
-                        <>
-                          {h.before && (
-                            <>
-                              {h.before}
-                              {' → '}
-                            </>
-                          )}
-                          {h.after}
-                        </>
-                      ) : (
-                        <span className={s.dash}>-</span>
-                      )}
-                    </td>
-                  </tr>
+                  <li key={`${h.at}-${i}`}>
+                    <span title={formatDateTimeLong(h.at)}>{formatWhen(h.at, now)}</span>
+                    <span>{h.actorName}</span>
+                    <span>{historyText(h)}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </TableBox>
-        )}
-      </Panel>
+              </ol>
+            </Fold>
+          </div>
+        </div>
 
-      <div className={s.dangerRow}>
-        <Button variant="danger" disabledReason={a.registered ? '합격자 사용자 등록까지 끝난 지원서는 삭제할 수 없습니다.' : undefined} onClick={() => setDeleteOpen(true)}>
-          지원서 삭제
-        </Button>
+        <ReviewDesk
+          a={a}
+          review={review}
+          criteria={progress?.criteria ?? null}
+          refresh={refresh}
+          onSchedule={() => setOpen({ kind: 'schedule' })}
+          onEmail={() => setOpen({ kind: 'email' })}
+          onResend={(x) => setOpen({ kind: 'mail', stage: x })}
+          next={
+            progress?.document && {
+              stage,
+              left: next.left,
+              mine: pool.some((r) => r.aid === a.aid && r.result === 'PENDING'),
+              allLocked: !!progress.interview?.locked,
+              onNext: next.aid ? () => go(next.aid!) : null,
+              listHref: `${adminPath.applicants}?rid=${encodeURIComponent(a.rid)}${stage === 'INTERVIEW' ? '&stage=interview' : ''}`,
+            }
+          }
+        />
       </div>
 
-      {emailOpen && <EmailDialog a={a} open={emailOpen} onClose={() => setEmailOpen(false)} />}
-      {deleteOpen && <DeleteDialog a={a} to={back.to} onClose={() => setDeleteOpen(false)} />}
+      {open?.kind === 'email' && (
+        <EmailDialog
+          a={a}
+          onClose={() => setOpen(null)}
+          onSaved={async () => {
+            await refresh()
+            setOpen(null)
+            if (failed) toast.success('이메일을 수정했습니다. 결과 메일을 다시 보내 주세요.', { label: '다시 보내기', onClick: () => setOpen({ kind: 'mail', stage: failed }) })
+            else toast.success('이메일을 수정했습니다. 다음 메일부터 새 주소로 보냅니다.')
+          }}
+        />
+      )}
+      {open?.kind === 'schedule' && <InterviewPanel aid={a.aid} onClose={() => setOpen(null)} onSaved={refresh} />}
+      {open?.kind === 'mail' && <MailFlowDialog rid={a.rid} stage={open.stage} people={person(open.stage)} targets={[a.aid]} list={link.list} onClose={() => setOpen(null)} onEmail={() => setOpen({ kind: 'email' })} />}
+      {open?.kind === 'delete' && (
+        <ReasonDialog
+          title={`${me.name}의 지원서를 삭제할까요?`}
+          description="지원자 목록과 집계에서 제외되며, 되돌릴 수 없습니다."
+          label="삭제 사유"
+          help="삭제한 사람과 사유가 이력에 남습니다."
+          placeholder="예: 같은 사람이 두 번 제출함"
+          empty="삭제 사유를 입력해 주세요."
+          confirmLabel="지원서 삭제하기"
+          danger
+          onClose={() => setOpen(null)}
+          onSubmit={async (reason) => {
+            await remove.run(reason)
+            review.discard()
+            toast.success(`${me.name}의 지원서를 삭제했습니다.`)
+            const after = ids[at + 1] ?? ids[at - 1]
+            if (after) go(after)
+            else navigate(applicantsHref(link.list))
+          }}
+        />
+      )}
     </>
   )
 }
 
-/** 지원서 삭제 (API-RCT-033): 사유 필수. 목록 · 결과 집계에서 빠지고 이력에 남는다. 합격자 등록까지 끝났으면 409 */
-function DeleteDialog({ a, to, onClose }: { a: ApplicationDetail; to: string; onClose: () => void }) {
-  const repos = useAdminRepos()
-  const toast = useToast()
-  const navigate = useNavigate()
-  const [reason, setReason] = useState('')
-  const [fieldError, setFieldError] = useState<string | undefined>()
-  const [error, setError] = useState<string | null>(null)
-  const run = useAction(() => repos.recruit.deleteApplication(a.aid, reason))
-
-  const submit = async () => {
-    if (!reason.trim()) return setFieldError('삭제 사유를 입력해 주세요.')
-    setFieldError(undefined)
-    try {
-      await run.run()
-      toast.success(`${a.applicant.name}의 지원서를 삭제했습니다.`)
-      navigate(to)
-    } catch (e) {
-      setError(errorMessage(e))
-    }
-  }
-
+/** 접었다 펴는 한 줄: 글자 버튼과 꺾쇠. end 는 같은 줄 오른쪽 */
+function Fold({ open, onToggle, label, end, children }: { open: boolean; onToggle: () => void; label: string; end?: ReactNode; children: ReactNode }) {
+  const id = useId()
   return (
-    <Dialog
-      open
-      onClose={onClose}
-      size="sm"
-      title={`${a.applicant.name}의 지원서를 삭제할까요?`}
-      description="지원자 목록과 결과 집계에서 빠집니다. 되돌릴 수 없습니다. 사유와 삭제한 운영진은 이력에 남습니다."
-      onSubmit={() => void submit()}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose} disabled={run.pending}>
-            취소
-          </Button>
-          <Button type="submit" variant="danger" busy={run.pending}>
-            삭제
-          </Button>
-        </>
-      }
-    >
-      <DialogError message={error} />
-      <TextArea label="삭제 사유" required rows={3} value={reason} error={fieldError} placeholder="예: 같은 사람이 두 번 제출함" onChange={(e) => setReason(e.target.value)} />
-    </Dialog>
+    <>
+      <div className={s.foldRow}>
+        <button type="button" className={s.fold} aria-expanded={open} aria-controls={open ? id : undefined} onClick={onToggle}>
+          {label}
+          <IconChevron dir={open ? 'up' : 'down'} />
+        </button>
+        {end}
+      </div>
+      {open && <div id={id}>{children}</div>}
+    </>
   )
 }

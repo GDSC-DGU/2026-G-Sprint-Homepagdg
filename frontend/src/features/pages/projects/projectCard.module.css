@@ -1,0 +1,45 @@
+.card {
+  display: block;
+  min-width: 0;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.cover {
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 22px;
+  outline: 1px solid var(--ink-a8);
+  outline-offset: -1px;
+  background: var(--field);
+}
+.name {
+  font: 700 21px/30px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.line {
+  display: -webkit-box;
+  margin-top: 2px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font: 500 17px/26px var(--font-kr);
+  color: var(--ink-700);
+}
+.stack {
+  margin-top: 4px;
+  font: 500 15px/23px var(--font-kr);
+  color: var(--ink-500);
+}
+@media (hover: hover) {
+  .card:hover .name {
+    color: var(--orange-text);
+  }
+}
+@media (max-width: 767px) {
+  .cover {
+    border-radius: 20px;
+  }
+}

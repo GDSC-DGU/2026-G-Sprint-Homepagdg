@@ -80,8 +80,9 @@ describe('프로젝트 목록 (API-PRJ-003)', () => {
     const page = await repos.projects.list({})
     expect(page).toMatchObject({ page: 1, pageSize: PROJECT_PAGE_SIZE, total: PROJECTS.length })
     expect(PROJECT_PAGE_SIZE).toBe(20)
-    const times = page.items.map((p) => p.createdAt)
+    const times = page.items.flatMap((p) => p.createdAt ?? [])
     expect([...times].sort().reverse()).toEqual(times)
+    expect(page.items.some((p) => p.createdAt === null)).toBe(true) // 날짜가 없는 예전 기록
   })
 
   it('공개 여부로 거르기: 공개 + 비공개 = 전체', async () => {
@@ -106,7 +107,7 @@ describe('입력 확인 (F-PRJ-003, API-PRJ-006)', () => {
   it('필수: 썸네일 · 제목 · 간단한 설명(60자) · 기수', () => {
     expect(validateProjectInput(valid())).toEqual({})
     expect(validateProjectInput(valid({ summary: '가'.repeat(60) }))).toEqual({})
-    expect(validateProjectInput(valid({ summary: '가'.repeat(61) })).summary).toBe('간단한 설명은 60자 이하로 입력해 주세요.')
+    expect(validateProjectInput(valid({ summary: '가'.repeat(61) })).summary).toBe('한 줄 설명을 60자 이내로 입력해 주세요.')
     expect(Object.keys(validateProjectInput(valid({ thumbnailImageId: '', title: ' ', summary: '', cohort: '' }))).sort()).toEqual(['cohort', 'summary', 'thumbnail', 'title'])
   })
 
@@ -131,8 +132,8 @@ describe('이미지 올리기 (API-PRJ-005)', () => {
     const { repos } = await signedIn()
     const ok = await repos.projects.uploadImage(image())
     expect(ok.imageId).toMatch(/^img/)
-    expect((await rejects(repos.projects.uploadImage(image('a.gif', 'image/gif')))).message).toBe('JPG, PNG 이미지만 올릴 수 있어요.')
-    expect((await rejects(repos.projects.uploadImage(image('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('5MB 이하 이미지만 올릴 수 있어요.')
+    expect((await rejects(repos.projects.uploadImage(image('a.gif', 'image/gif')))).message).toBe('JPG나 PNG 파일을 선택해 주세요.')
+    expect((await rejects(repos.projects.uploadImage(image('big.png', 'image/png', 5 * 1024 * 1024 + 1)))).message).toBe('5MB가 넘지 않는 파일을 선택해 주세요.')
   })
 })
 
@@ -144,8 +145,7 @@ describe('프로젝트 등록 · 수정 · 공개 · 삭제 (API-PRJ-004 · 006~
     const { projectId } = await repos.projects.create(valid({ thumbnailImageId: thumb.imageId, imageIds: [extra.imageId], members: ['예시 멤버 01', '예시 멤버 02'], links: [{ label: 'GitHub', url: 'https://github.com/example/repo' }] }))
     const created = await repos.projects.get(projectId)
     expect(created).toMatchObject({ title: '예시 프로젝트', cohort: '4', isPublic: false, thumbnail: thumb, images: [extra], members: ['예시 멤버 01', '예시 멤버 02'], created: { by: { name: '운영진A' }, at: new Date(NOW).toISOString() }, updated: null })
-    expect(created.no).toBe(PROJECTS.length + 1)
-    expect((await repos.projects.list({})).items[0].id).toBe(projectId)
+    expect((await repos.projects.list({})).items[0]).toMatchObject({ id: projectId, thumbnailUrl: thumb.imageUrl, updatedAt: null })
   })
 
   it('올린 적 없는 이미지 id 는 거절 (INVALID_IMAGE_ID)', async () => {

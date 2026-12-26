@@ -24,7 +24,7 @@
   transform: translateX(calc(-1 * var(--d)));
 }
 .mark[data-state='closed'] .chevron {
-  animation: appear 420ms var(--ease) both;
+  animation: appear 420ms var(--ease-out) both;
 }
 .mark[data-state='closed'] .text {
   clip-path: inset(0 50%);
@@ -40,7 +40,7 @@
   opacity: 1;
   transition:
     clip-path 900ms var(--ease-in-out) 520ms,
-    opacity 300ms var(--ease) 560ms;
+    opacity 300ms var(--ease-out) 560ms;
 }
 
 @keyframes appear {

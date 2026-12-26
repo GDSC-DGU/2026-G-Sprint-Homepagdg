@@ -1,11 +1,12 @@
 import { statusOf } from '@/features/teams/data/rules'
 import { kstToday } from '@/lib/date'
-import { utf8Bytes } from '@/lib/text'
+import { actorLabel } from '../common/accounts'
 import { AdminRepoError } from '../common/errors'
 import { byNewest, matchesQuery, newId, paginate } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
+import type { AuditStamp } from '../common/types'
 import type { BoardsRepository } from './repository'
-import { ATTACHMENT_MAX, COMMUNITY_CATEGORIES, CONTENT_MAX_BYTES, PERIOD_CATEGORIES, TITLE_MAX_BYTES, type AdminComment, type AdminPost, type AdminPostDetail, type BoardsState, type CommentRow, type CommunityPostInput, type PostRow } from './types'
+import { ATTACHMENT_MAX, COMMUNITY_CATEGORIES, CONTENT_MAX, MEMBER_POST, PERIOD_CATEGORIES, POST_NOT_FOUND, TITLE_MAX, type AdminComment, type AdminPost, type BoardsState, type CommentRow, type CommunityPostInput, type PostRow } from './types'
 
 /** 'YYYY-MM-DD' 인지 (날짜 칸은 브라우저가 이 모양으로 준다) */
 const isYmd = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s)
@@ -17,17 +18,17 @@ const isYmd = (s: string | null): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.te
  */
 export function validateCommunityPostInput(input: CommunityPostInput): Record<string, string> {
   const e: Record<string, string> = {}
-  if (!COMMUNITY_CATEGORIES.includes(input.category)) e.category = '분류를 골라 주세요.'
+  if (!COMMUNITY_CATEGORIES.includes(input.category)) e.category = '분류를 선택해 주세요.'
   if (!input.title.trim()) e.title = '제목을 입력해 주세요.'
-  else if (utf8Bytes(input.title.trim()) > TITLE_MAX_BYTES) e.title = `제목은 ${TITLE_MAX_BYTES}byte(한글 약 ${TITLE_MAX_BYTES / 3}자)까지 쓸 수 있습니다.`
+  else if (input.title.trim().length > TITLE_MAX) e.title = `제목을 ${TITLE_MAX}자 이내로 입력해 주세요.`
   if (PERIOD_CATEGORIES.includes(input.category)) {
-    if (!isYmd(input.startDate)) e.startDate = '세션 · 행사는 시작일을 입력해 주세요.'
-    if (!isYmd(input.endDate)) e.endDate = '세션 · 행사는 종료일을 입력해 주세요.'
-    else if (isYmd(input.startDate) && input.endDate < input.startDate) e.endDate = '종료일은 시작일과 같거나 이후여야 합니다.'
+    if (!isYmd(input.startDate)) e.startDate = '시작일을 선택해 주세요.'
+    if (!isYmd(input.endDate)) e.endDate = '종료일을 선택해 주세요.'
+    else if (isYmd(input.startDate) && input.endDate < input.startDate) e.endDate = '종료일은 시작일이나 그 뒤로 선택해 주세요.'
   }
   if (!input.content.trim()) e.content = '내용을 입력해 주세요.'
-  else if (utf8Bytes(input.content.trim()) > CONTENT_MAX_BYTES) e.content = `내용은 ${CONTENT_MAX_BYTES.toLocaleString()}byte(한글 약 ${(CONTENT_MAX_BYTES / 3).toLocaleString()}자)까지 쓸 수 있습니다.`
-  if (input.attachmentIds.length > ATTACHMENT_MAX) e.attachments = `첨부파일은 게시글당 최대 ${ATTACHMENT_MAX}개까지 올릴 수 있습니다.`
+  else if (input.content.trim().length > CONTENT_MAX) e.content = `내용을 ${CONTENT_MAX.toLocaleString()}자 이내로 입력해 주세요.`
+  if (input.attachmentIds.length > ATTACHMENT_MAX) e.attachments = `첨부파일은 ${ATTACHMENT_MAX}개까지 추가할 수 있습니다.`
   return e
 }
 
@@ -42,13 +43,19 @@ export function createMockBoardsRepository(ctx: MockContext): BoardsRepository {
   const commentCount = (s: BoardsState, postId: string) => s.comments.filter((c) => c.postId === postId && live(c)).length
   /** Teams 모집 상태는 볼 때마다 다시 정한다 (종료일 다음 날 0시에 자동 마감: 공개 /teams 와 같은 규칙) */
   const recruitStatusOf = (p: AdminPost) => (p.board === 'teams' && p.endDate ? statusOf(p.endDate, !!p.closedByAuthor, kstToday(new Date(ctx.now()))) : p.recruitStatus)
-  const toRow = (s: BoardsState, p: AdminPost): PostRow => ({ ...p, recruitStatus: recruitStatusOf(p), commentCount: commentCount(s, p.id) })
+  const named = (x: AuditStamp | null) => x && { name: actorLabel(x.by), at: x.at }
+  const toRow = (s: BoardsState, p: AdminPost): PostRow => ({ ...p, recruitStatus: recruitStatusOf(p), commentCount: commentCount(s, p.id), posted: named(p.posted), edited: named(p.edited) })
 
-  /** 수정할 관리자 글 (없거나 지운 글 404, 회원 글 403: 관리자는 회원 글을 지우기만 한다) */
-  const adminPost = (postId: string): AdminPost => {
+  /** 읽을 글 (없거나 지운 글 404) */
+  const readable = (postId: string): AdminPost => {
     const p = state().posts.find((x) => x.id === postId && live(x))
-    if (!p) throw new AdminRepoError('NOT_FOUND', '게시글을 찾을 수 없습니다.')
-    if (!p.byAdmin) throw new AdminRepoError('FORBIDDEN', '운영진이 쓴 글만 수정할 수 있습니다. 회원 글은 삭제만 할 수 있습니다.')
+    if (!p) throw new AdminRepoError('NOT_FOUND', POST_NOT_FOUND)
+    return p
+  }
+  /** 수정할 관리자 글 (회원 글 403: 관리자는 회원 글을 지우기만 한다) */
+  const adminPost = (postId: string): AdminPost => {
+    const p = readable(postId)
+    if (!p.byAdmin) throw new AdminRepoError('FORBIDDEN', MEMBER_POST)
     return p
   }
   /** 칸 확인 + 올린 첨부 찾기 (수정이면 이미 붙어 있던 첨부도) */
@@ -90,7 +97,7 @@ export function createMockBoardsRepository(ctx: MockContext): BoardsRepository {
     deletePosts: (postIds) =>
       respond(() => {
         const stamp = { by: requireActor(ctx), at: isoNow(ctx) }
-        if (!postIds.length) throw new AdminRepoError('VALIDATION', '삭제할 게시글을 선택해 주세요.')
+        if (!postIds.length) throw new AdminRepoError('VALIDATION', '삭제할 글을 선택해 주세요.')
         const ids = new Set(postIds)
         let deletedCount = 0
         ctx.store.set('boards', (s) => {
@@ -162,11 +169,7 @@ export function createMockBoardsRepository(ctx: MockContext): BoardsRepository {
         return { postId: post.id }
       }),
 
-    getPost: (postId) =>
-      respond((): AdminPostDetail => {
-        const p = adminPost(postId)
-        return { id: p.id, category: p.category as AdminPostDetail['category'], title: p.title, content: p.content, startDate: p.startDate, endDate: p.endDate, attachments: p.attachments, posted: p.posted, edited: p.edited }
-      }),
+    getPost: (postId) => respond(() => toRow(state(), readable(postId))),
 
     updatePost: (postId, input) =>
       respond(() => {

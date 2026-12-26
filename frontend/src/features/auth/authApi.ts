@@ -1,9 +1,11 @@
-import { parseSession, TEMPORARY_ERROR } from './session'
-import type { AuthSession, ExampleMember } from './types'
+import { authModeFrom } from '@/config/openParts'
+import { TEMPORARY_ERROR } from '@/content/session'
+import { parseInvitee, parseSession } from './session'
+import type { AuthSession, ExampleMember, Invitee } from './types'
 
 /**
  * 로그인 API 실패. code 는 서버 오류 코드 (INVALID_GOOGLE_TOKEN · GOOGLE_ACCOUNT_NOT_LINKED · USER_INACTIVE ·
- * SESSION_EXPIRED · SESSION_REVOKED …), 서버에 닿지 못하면 NETWORK. message 는 그대로 화면에 보여 준다.
+ * SESSION_EXPIRED · SESSION_REVOKED …), 서버에 닿지 못하면 NETWORK. 화면은 아는 code 면 제 문구를, 모르는 code 면 서버의 message 를 보여 준다.
  */
 export class AuthError extends Error {
   readonly code: string
@@ -25,6 +27,10 @@ export interface AuthApi {
   readonly examples: readonly ExampleMember[]
   /** Google ID 토큰을 서버에 보내 로그인 (API-AUTH-001) */
   loginWithGoogle(idToken: string): Promise<AuthSession>
+  /** 초대 링크가 쓸 수 있는지 확인하고 주인을 받는다 (API-AUTH-004). 확인만으로는 링크가 쓰이지 않는다 */
+  verifyInvitation(invitationToken: string): Promise<Invitee>
+  /** 초대 링크의 주인에게 Google 계정을 연결하고 로그인 (API-AUTH-005) */
+  acceptInvitation(invitationToken: string, idToken: string): Promise<AuthSession>
   /** 예시 계정으로 로그인 (example 에서만) */
   loginAsExample(userId: string): Promise<AuthSession>
   /** refresh token 쿠키로 access token 을 새로 받는다 (API-AUTH-002). 로그인이 없으면 401 AuthError */
@@ -85,6 +91,14 @@ export function createHttpAuthApi(base = '/api', fetcher: Fetcher = (...args) =>
     mode: 'google',
     examples: [],
     loginWithGoogle: async (idToken) => sessionFrom(await post('/v1/auth/google', { body: { idToken } })),
+    verifyInvitation: async (invitationToken) => {
+      const res = await post('/v1/auth/invitations/verify', { body: { invitationToken } })
+      if (!res.ok) throw await toError(res)
+      const invitee = parseInvitee(await readJson(res))
+      if (!invitee) throw new AuthError('BAD_RESPONSE', TEMPORARY_ERROR, res.status)
+      return invitee
+    },
+    acceptInvitation: async (invitationToken, idToken) => sessionFrom(await post('/v1/auth/invitations/accept', { body: { invitationToken, idToken } })),
     loginAsExample: () => Promise.reject(new AuthError('NOT_EXAMPLE', '예시 계정은 예시 화면에서만 쓸 수 있습니다.')),
     refresh: async (accessToken) => sessionFrom(await post('/v1/auth/refresh', { accessToken })),
     logout: async (accessToken) => {
@@ -99,9 +113,13 @@ export function createHttpAuthApi(base = '/api', fetcher: Fetcher = (...args) =>
 
 /** 예시 계정. 운영진A 는 관리자 화면 예시 데이터(features/admin/data/common/accounts.ts)의 운영진A 와 같은 사람이다 */
 export const EXAMPLE_MEMBERS: readonly ExampleMember[] = [
-  { userId: 'user-admin-a', name: '운영진A', role: 'ADMIN', button: '예시 운영진으로 로그인', note: '운영진A · 관리자 페이지까지' },
-  { userId: 'example-member-01', name: '예시 멤버 01', role: 'GENERAL', button: '예시 회원으로 로그인', note: '예시 멤버 01 · 일반 회원' },
+  { userId: 'user-admin-a', name: '운영진A', role: 'ADMIN', button: '예시 운영진으로 로그인', note: '운영진A, 관리자 페이지도 볼 수 있음' },
+  { userId: 'example-member-01', name: '예시 멤버 01', role: 'GENERAL', button: '예시 회원으로 로그인', note: '예시 멤버 01, 일반 회원' },
 ]
+
+/** 예시 초대 링크 /invite#invitationToken=example 의 주인: 예시 회원 */
+export const EXAMPLE_INVITE_TOKEN = 'example'
+export const EXAMPLE_INVITEE: Invitee = { name: '예시 멤버 01', maskedStudentId: '2026****01' }
 
 export const EXAMPLE_LOGIN_KEY = 'gdgoc-example-login'
 const ACCESS_MS = 15 * 60_000
@@ -162,16 +180,29 @@ export function createExampleAuthApi(storage: StorageLike | null = safeLocalStor
     }
   }
 
+  const signIn = (userId: string): AuthSession => {
+    const member = EXAMPLE_MEMBERS.find((m) => m.userId === userId)
+    if (!member) throw new AuthError('GOOGLE_ACCOUNT_NOT_LINKED', '연결되지 않은 Google 계정. 초대 링크로 계정 먼저 연결해 주세요.', 403)
+    const end = now() + SESSION_MS
+    write({ userId, sessionExpiresAt: end })
+    return issue(member, end)
+  }
+  const checkInvite = (token: string) => {
+    if (token !== EXAMPLE_INVITE_TOKEN) throw new AuthError('INVITATION_UNAVAILABLE', '사용할 수 없는 초대 링크. 운영진에게 재발송을 요청해 주세요.', 410)
+  }
+
   return {
     mode: 'example',
     examples: EXAMPLE_MEMBERS,
     loginWithGoogle: () => Promise.reject(new AuthError('NOT_GOOGLE', '예시 화면에서는 예시 계정으로 로그인합니다.')),
-    loginAsExample: async (userId) => {
-      const member = EXAMPLE_MEMBERS.find((m) => m.userId === userId)
-      if (!member) throw new AuthError('GOOGLE_ACCOUNT_NOT_LINKED', '연결되지 않은 Google 계정. 초대 링크로 계정 먼저 연결해 주세요.', 403)
-      const end = now() + SESSION_MS
-      write({ userId, sessionExpiresAt: end })
-      return issue(member, end)
+    loginAsExample: async (userId) => signIn(userId),
+    verifyInvitation: async (token) => {
+      checkInvite(token)
+      return EXAMPLE_INVITEE
+    },
+    acceptInvitation: async (token) => {
+      checkInvite(token)
+      return signIn('example-member-01')
     },
     refresh: async () => {
       const saved = read()
@@ -187,17 +218,6 @@ export function createExampleAuthApi(storage: StorageLike | null = safeLocalStor
       write(null)
     },
   }
-}
-
-/**
- * 로그인 방식 정하기. 로그인만 실제 서버로 돌리고 공개 사이트 데이터는 예시로 둘 수 있게 VITE_DATA_SOURCE 와 따로 둔다.
- * - VITE_AUTH=google : 실제 Google 로그인 (백엔드 /api/v1/auth)
- * - VITE_AUTH=example : 예시 계정 로그인
- * - 비어 있으면 VITE_DATA_SOURCE 를 따른다 (http → google, 그 밖 → example)
- */
-export function authModeFrom(env: { VITE_AUTH?: string; VITE_DATA_SOURCE?: string }): AuthApi['mode'] {
-  if (env.VITE_AUTH === 'google' || env.VITE_AUTH === 'example') return env.VITE_AUTH
-  return env.VITE_DATA_SOURCE === 'http' ? 'google' : 'example'
 }
 
 export function createAuthApi(): AuthApi {

@@ -39,17 +39,3 @@ export class ApplyError extends Error {
     this.status = status
   }
 }
-
-/** 화면에 보일 문장: 서버 message 가 있으면 그것, 없으면 code 별 기본 문장 */
-const DEFAULT_TEXT: Record<string, string> = {
-  VALIDATION_FAILED: '입력한 내용을 확인해 주세요.',
-  RECRUITMENT_CLOSED: '지원 기간이 아닙니다.',
-  FORM_CHANGED: '지원폼이 변경되었습니다. 새 지원서를 불러온 뒤 다시 확인해 주세요. 쓴 답은 그대로 남아 있습니다.',
-  APPLICATION_DUPLICATED: '이미 제출된 지원서가 있습니다. 고칠 내용이 있으면 운영진 메일로 알려 주세요.',
-  FORM_NOT_PUBLISHED: '게시된 지원폼이 없습니다.',
-  NOT_FOUND: '모집 정보가 없습니다.',
-}
-export function applyErrorText(e: unknown): string {
-  if (e instanceof ApplyError) return e.message || DEFAULT_TEXT[e.code] || '제출하지 못했습니다.'
-  return '제출하지 못했습니다. 잠시 뒤 다시 시도해 주세요. 쓴 내용은 그대로 남아 있습니다.'
-}

@@ -4,16 +4,16 @@ import { byNewest, matchesQuery, newId, paginate } from '../common/list'
 import { isHttpUrl } from '../common/mask'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
 import type { ProjectsRepository } from './repository'
-import type { AdminProject, ProjectImage, ProjectInput } from './types'
+import type { AdminProject, ProjectImage, ProjectInput, ProjectRow, StoredProject } from './types'
 
-/** 간단한 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
+/** 한 줄 설명 최대 글자 수 (F-PRJ-003 1, API-PRJ-006) */
 export const PROJECT_SUMMARY_MAX = 60
 /** 추가 이미지 최대 장수 (API-PRJ-006 imageIds) */
 export const PROJECT_IMAGE_MAX = 5
 /** 관리자 목록 페이지당 개수 (API-PRJ-003 size 기본값) */
 export const PROJECT_PAGE_SIZE = 20
 
-const URL_ERROR = 'URL 형식이 올바르지 않습니다. https:// 로 시작하는 주소를 입력해 주세요.'
+const URL_ERROR = 'https://로 시작하는 전체 주소를 입력해 주세요.'
 
 /**
  * 등록 · 수정 입력 확인 (F-PRJ-003, API-PRJ-006 · 007). 칸별 오류 문구, 없으면 빈 객체.
@@ -21,12 +21,12 @@ const URL_ERROR = 'URL 형식이 올바르지 않습니다. https:// 로 시작�
  */
 export function validateProjectInput(input: ProjectInput): Record<string, string> {
   const e: Record<string, string> = {}
-  if (!input.thumbnailImageId) e.thumbnail = '썸네일 이미지를 올려 주세요.'
-  if (!input.title.trim()) e.title = '제목을 입력해 주세요.'
-  if (!input.summary.trim()) e.summary = '간단한 설명을 입력해 주세요.'
-  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `간단한 설명은 ${PROJECT_SUMMARY_MAX}자 이하로 입력해 주세요.`
-  if (!input.cohort.trim()) e.cohort = '기수를 골라 주세요.'
-  if (input.imageIds.length > PROJECT_IMAGE_MAX) e.images = `추가 이미지는 최대 ${PROJECT_IMAGE_MAX}장까지 올릴 수 있습니다.`
+  if (!input.thumbnailImageId) e.thumbnail = '대표 이미지를 선택해 주세요.'
+  if (!input.title.trim()) e.title = '프로젝트 이름을 입력해 주세요.'
+  if (!input.summary.trim()) e.summary = '한 줄 설명을 입력해 주세요.'
+  else if (input.summary.trim().length > PROJECT_SUMMARY_MAX) e.summary = `한 줄 설명을 ${PROJECT_SUMMARY_MAX}자 이내로 입력해 주세요.`
+  if (!input.cohort.trim()) e.cohort = '기수를 선택해 주세요.'
+  if (input.imageIds.length > PROJECT_IMAGE_MAX) e.images = `추가 이미지는 ${PROJECT_IMAGE_MAX}장까지 추가할 수 있습니다.`
   input.links.forEach((l, i) => {
     if (!l.label.trim()) e[`links.${i}.label`] = '링크 이름을 입력해 주세요.'
     if (!isHttpUrl(l.url.trim())) e[`links.${i}.url`] = URL_ERROR
@@ -46,6 +46,18 @@ export function normalizeProjectInput(input: ProjectInput): ProjectInput {
     links: input.links.map((l) => ({ label: l.label.trim(), url: l.url.trim() })),
   }
 }
+
+const toRow = (p: StoredProject): ProjectRow => ({
+  id: p.id,
+  title: p.title,
+  summary: p.summary,
+  cohort: p.cohort,
+  thumbnailUrl: p.thumbnail?.imageUrl ?? null,
+  isPublic: p.isPublic,
+  createdAt: p.createdAtUnknown ? null : p.createdAt,
+  updatedAt: p.updated?.at ?? null,
+})
+const toProject = ({ no: _no, createdAt: _at, createdAtUnknown, deleted: _deleted, ...p }: StoredProject): AdminProject => ({ ...p, created: createdAtUnknown ? null : p.created })
 
 /** 프로젝트 예시 저장소 (store 의 projects 칸). 주인: 2단계 프로젝트 담당 */
 export function createMockProjectsRepository(ctx: MockContext): ProjectsRepository {
@@ -71,25 +83,26 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
     const { thumbnailImageId, imageIds, ...rest } = clean
     return { ...rest, thumbnail: image(thumbnailImageId, 'thumbnail'), images: imageIds.map((id) => image(id, 'images')) }
   }
-  const touch = (id: string, fields: Partial<AdminProject>) => {
+  const touch = (id: string, fields: Partial<StoredProject>) => {
     const updated = { by: requireActor(ctx), at: isoNow(ctx) }
     ctx.store.set('projects', (s) => ({ projects: s.projects.map((p) => (p.id === id ? { ...p, ...fields, updated } : p)) }))
   }
 
   return {
     list: ({ keyword, visibility = 'ALL', ...page }) =>
-      respond(() =>
-        paginate(
+      respond(() => {
+        const found = paginate(
           all()
             .filter((p) => !p.deleted && matchesQuery(keyword, [p.title, p.summary]))
             .filter((p) => visibility === 'ALL' || p.isPublic === (visibility === 'PUBLIC'))
             // 최신 등록순 (같은 시각이면 나중 번호가 위)
-            .sort((a, b) => byNewest<AdminProject>((p) => p.createdAt)(a, b) || b.no - a.no),
+            .sort((a, b) => byNewest<StoredProject>((p) => p.createdAt)(a, b) || b.no - a.no),
           { pageSize: PROJECT_PAGE_SIZE, ...page },
-        ),
-      ),
+        )
+        return { ...found, items: found.items.map(toRow) }
+      }),
 
-    get: (id) => respond(() => find(id)),
+    get: (id) => respond(() => toProject(find(id))),
 
     uploadImage: (file) =>
       respond(() => {
@@ -107,7 +120,7 @@ export function createMockProjectsRepository(ctx: MockContext): ProjectsReposito
         const actor = requireActor(ctx)
         const fields = check(input)
         const at = isoNow(ctx)
-        const project: AdminProject = {
+        const project: StoredProject = {
           ...fields,
           id: newId('project'),
           no: Math.max(0, ...all().map((p) => p.no)) + 1,

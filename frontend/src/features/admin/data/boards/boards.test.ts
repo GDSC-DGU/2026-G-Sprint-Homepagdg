@@ -168,7 +168,7 @@ describe('게시글 · 댓글 삭제 (F-BRD-009 · 004, API-BRD-013 · 014)', ()
     // 다시 지워도 셈에 들어가지 않는다
     expect(await repos.boards.deletePosts(['cp-4th-ot'])).toEqual({ deletedCount: 0 })
     const empty = await rejects(repos.boards.deletePosts([]))
-    expect([empty.code, empty.message]).toEqual(['VALIDATION', '삭제할 게시글을 선택해 주세요.'])
+    expect([empty.code, empty.message]).toEqual(['VALIDATION', '삭제할 글을 선택해 주세요.'])
     expect((await rejects(repos.boards.deleteComments([]))).message).toBe('삭제할 댓글을 선택해 주세요.')
   })
 
@@ -216,17 +216,17 @@ describe('관리자 게시글 작성 (F-BRD-010, API-BRD-015)', () => {
     expect(validateCommunityPostInput(input())).toEqual({})
     expect(Object.keys(validateCommunityPostInput(input({ title: ' ', content: '' }))).sort()).toEqual(['content', 'title'])
     expect(Object.keys(validateCommunityPostInput(input({ category: '세션' }))).sort()).toEqual(['endDate', 'startDate'])
-    expect(validateCommunityPostInput(input({ category: '행사', startDate: '2026-11-10', endDate: '2026-11-09' }))).toEqual({ endDate: '종료일은 시작일과 같거나 이후여야 합니다.' })
+    expect(validateCommunityPostInput(input({ category: '행사', startDate: '2026-11-10', endDate: '2026-11-09' }))).toEqual({ endDate: '종료일은 시작일이나 그 뒤로 선택해 주세요.' })
     expect(validateCommunityPostInput(input({ category: '행사', startDate: '2026-11-10', endDate: '2026-11-10' }))).toEqual({})
     // 공지 · 정보 공유 · 기타는 기간 없이
     expect(validateCommunityPostInput(input({ category: '기타' }))).toEqual({})
     expect(validateCommunityPostInput(input({ attachmentIds: ['a', 'b'] }))).toEqual({})
     expect(validateCommunityPostInput(input({ attachmentIds: ['a', 'b', 'c'] }))).toHaveProperty('attachments')
-    // 제목 300byte · 내용 3000byte (API-BRD-015, 한글 1자 3byte)
+    // 제목 100자 · 내용 1,000자 (API-BRD-015 의 300byte · 3000byte 안)
     expect(validateCommunityPostInput(input({ title: '가'.repeat(100), content: '나'.repeat(1000) }))).toEqual({})
     expect(validateCommunityPostInput(input({ title: '가'.repeat(101), content: '나'.repeat(1001) }))).toEqual({
-      title: '제목은 300byte(한글 약 100자)까지 쓸 수 있습니다.',
-      content: '내용은 3,000byte(한글 약 1,000자)까지 쓸 수 있습니다.',
+      title: '제목을 100자 이내로 입력해 주세요.',
+      content: '내용을 1,000자 이내로 입력해 주세요.',
     })
   })
 
@@ -245,7 +245,7 @@ describe('관리자 게시글 작성 (F-BRD-010, API-BRD-015)', () => {
     const { repos, store } = await signedIn()
     const pdf = await repos.uploads.upload(new File(['예시'], '예시_자료.pdf', { type: 'application/pdf' }), 'postAttachment')
     const bad = await rejects(repos.uploads.upload(new File(['x'], 'a.gif', { type: 'image/gif' }), 'postAttachment'))
-    expect(bad.message).toBe('PDF · JPG · PNG 파일만, 10MB 이하로 올릴 수 있어요.')
+    expect(bad.message).toBe('PDF, JPG, PNG 파일을 선택해 주세요.')
     const { postId } = await repos.boards.createPost(input({ attachmentIds: [pdf.fileId] }))
     expect(store.get('boards').posts.find((p) => p.id === postId)?.attachments).toEqual([pdf])
     expect((await rejects(repos.boards.createPost(input({ attachmentIds: ['없는-파일'] })))).code).toBe('VALIDATION')
@@ -263,10 +263,11 @@ describe('관리자 게시글 수정 (F-BRD-010, API-BRD-016 · 017)', () => {
   it('운영진 글만: 회원 글은 403, 없거나 지운 글은 404', async () => {
     const { repos } = await signedIn(true)
     const detail = await repos.boards.getPost('cp-4th-ot')
-    expect(detail).toMatchObject({ id: 'cp-4th-ot', posted: { by: { kind: 'admin' } }, edited: null })
+    expect(detail).toMatchObject({ id: 'cp-4th-ot', byAdmin: true, posted: { name: expect.stringMatching(/^운영진/) }, edited: null })
     expect(detail.content.length).toBeGreaterThan(0)
     const member = (await repos.boards.listPosts('community', { category: '정보 공유' })).items[0]
-    expect((await rejects(repos.boards.getPost(member.id))).code).toBe('FORBIDDEN')
+    // 회원 글은 읽기만 한다 (댓글의 원문 보기)
+    expect(await repos.boards.getPost(member.id)).toMatchObject({ id: member.id, byAdmin: false, posted: null })
     expect((await rejects(repos.boards.updatePost(member.id, input()))).code).toBe('FORBIDDEN')
     expect((await rejects(repos.boards.getPost('없는-글'))).code).toBe('NOT_FOUND')
     await repos.boards.deletePosts(['cp-4th-ot'])

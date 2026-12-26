@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { IconArrowLeft } from './icons'
+import { IconChevron } from './icons'
 import { useAdminTitle } from './useAdminTitle'
 import s from './layout.module.css'
 
@@ -35,7 +35,7 @@ export function PageHeader({
       <div className={s.headerText}>
         {back && (
           <Link to={back.to} className={s.back}>
-            <IconArrowLeft />
+            <IconChevron dir="left" />
             {back.label}
           </Link>
         )}
@@ -50,7 +50,7 @@ export function PageHeader({
 
 /**
  * 흰 판: 한 영역(대시보드 카드 · 콘텐츠 관리의 세 영역 · 상세의 묶음)을 제목(h2)과 함께 묶는다.
- *   <Panel title="새로운 게시글" actions={<Link className="link" to="…">전체 보기</Link>}>…</Panel>
+ *   <Panel title="새로운 게시글" actions={<ButtonLink variant="secondary" size="xs" to="…">전체 보기</ButtonLink>}>…</Panel>
  * flush: 안에 표 · 목록을 꽉 채울 때 (안쪽 여백 없음)
  */
 export function Panel({
@@ -102,5 +102,37 @@ export function EmptyState({ title, description, action }: { title: ReactNode; d
       {description && <p className={s.emptyDesc}>{description}</p>}
       {action && <div className={s.emptyAction}>{action}</div>}
     </div>
+  )
+}
+
+/** 이름과 값 한 줄. 값이 비면(null · false) 그 줄은 그리지 않는다 */
+export type Fact = readonly [label: string, value: ReactNode] | null | false | undefined
+
+/** 이름과 값 목록: <Facts items={[['작성자', '김민준 4기'], p.edited && ['마지막 수정', …]]} /> */
+export function Facts({ items }: { items: readonly Fact[] }) {
+  return (
+    <dl className={s.facts}>
+      {items.map(
+        (f) =>
+          f &&
+          f[1] !== null &&
+          f[1] !== undefined &&
+          f[1] !== false && (
+            <div key={f[0]} className={s.fact}>
+              <dt>{f[0]}</dt>
+              <dd>{f[1]}</dd>
+            </div>
+          ),
+      )}
+    </dl>
+  )
+}
+
+/** 폼 안에서 알아 둘 것 한 덩어리: warn 저장하면 생기는 일 · danger 못 한 일 · info 방금 한 일. 나타날 때 화면 읽기가 읽는다 */
+export function Callout({ tone = 'warn', children }: { tone?: 'warn' | 'danger' | 'info'; children: ReactNode }) {
+  return (
+    <p className={s.callout} data-tone={tone} role={tone === 'danger' ? 'alert' : 'status'}>
+      {children}
+    </p>
   )
 }

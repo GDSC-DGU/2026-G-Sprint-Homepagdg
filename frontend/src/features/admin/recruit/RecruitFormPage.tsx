@@ -1,143 +1,131 @@
-import { sampleOnly } from '../sample'
-import { useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { APPLICANT_FIELDS, trackLabel } from '@/features/apply/data/rules'
-import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import { kstDateTime } from '../data/recruit/rules'
-import { APPLY_STATE_LABEL, isChoice, normalizeQuestions, publishBlock, QUESTIONS_MAX, validateQuestions, type Recruitment, type RoundCriteria, type RoundForm, type RoundQuestion } from '../data/recruit/rounds'
-import { adminPath } from '../screens'
-import { EmptyState, PageHeader, Panel, StatusBadge, deleteConfirm, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
-import { IconLock } from '../ui/icons'
+import { useNavigate } from 'react-router-dom'
+import { APPLICANT_FIELDS } from '@/features/apply/data/rules'
+import { useAction } from '../boards/useAction'
+import { useLeaveGuard } from '../boards/useLeaveGuard'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
+import { koreanTime } from '../data/recruit/progress'
+import { QUESTIONS_FULL, QUESTIONS_MAX, normalizeQuestions, pickableTracks, publishBlock, roundState, validateQuestions, type RoundQuestion } from '../data/recruit/rounds'
+import { useAdminRepos } from '../data/useAdminData'
+import { adminPath, screenById } from '../screens'
+import { Button, ButtonLink, EmptyState, PageHeader, SaveBar, StatusBadge, focusFirstInvalid, formatWhen, hasErrors, useConfirm, useToast, type ConfirmText } from '../ui'
+import { IconLock, IconPlus } from '../ui/icons'
 import { FormPreviewDialog } from './FormPreviewDialog'
-import { QuestionCard } from './QuestionCard'
-import { Button, FormTabs } from './badges'
-import { useAction, useAnnouncer, useLeaveGuard } from './hooks'
+import { useAnnouncer } from './useAnnouncer'
+import { QuestionRow } from './QuestionRow'
+import { RoundFrame, type RoundView } from './RoundFrame'
 import { RoundPicker } from './RoundPicker'
-import { useRound, withRid } from './useRound'
-import s from './recruit.module.css'
+import { StepLine } from './RoundSteps'
+import { withRid } from './useRound'
+import s from './setup.module.css'
+
+const screen = screenById('P-ARC-01')
 
 const snapshot = (qs: readonly RoundQuestion[]) => JSON.stringify(normalizeQuestions(qs))
 
 let seq = 0
 const newQuestionId = () => `q-${Date.now().toString(36)}-${++seq}`
 
+/** '이름, 학번, 학과(전공), 이메일, 연락처(선택), 지원 파트' */
+const FIXED = [...APPLICANT_FIELDS.map((f) => `${f.label}${f.required ? '' : '(선택)'}`), '지원 파트'].join(', ')
+
 /**
- * 지원폼 작성 (P-ARC-01, F-RCT-002, API-RCT-009~011). 위에서 모집 회차를 고른다 (기본 최신 기수).
- * 기본 정보(이름 · 학번 · 학과 · 이메일 · 연락처) · 지원 파트 · 개인정보 동의는 지원서에 늘 있고, 여기서는 그 뒤의 질문을 정한다.
- * [저장]할 때마다 새 버전이 되고, [게시]한 버전만 지원자에게 보인다. 모집 중에 새 버전을 게시하면 작성 중이던 지원자는 새 질문으로 다시 써야 한다
- * (FORM_CHANGED, 2026-12-14 결정: 질문 잠금 없이 게시할 때 알린다). 게시하려면 평가 기준이 저장돼 있어야 한다.
+ * 지원서 질문 (P-ARC-01, F-RCT-002, API-RCT-009~011). 위에서 모집 회차를 고른다 (기본 최신 기수).
+ * 기본 정보와 동의는 지원서에 늘 있고, 여기서는 그 사이의 질문을 정한다. 질문 한 줄을 누르면 아래로 펼쳐 고친다.
+ * 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보인다. 게시하려면 평가 기준이 저장돼 있어야 한다.
+ * 모집 중에 새 버전을 게시하면 작성 중이던 지원자는 바뀐 질문에 다시 답해야 한다 (FORM_CHANGED). 마감한 회차는 보기만 한다.
  */
 export function RecruitFormPage() {
-  const repos = useAdminRepos()
-  const round = useRound()
-  const rid = round.rid
-  const form = useQuery({ queryKey: adminKeys.section('recruit', 'round-form', rid), queryFn: () => repos.recruit.getRoundForm(rid!), enabled: !!rid })
-  const criteria = useQuery({ queryKey: adminKeys.section('recruit', 'round-criteria', rid), queryFn: () => repos.recruit.getRoundCriteria(rid!), enabled: !!rid })
-  const header = <PageHeader title="지원폼 작성" description="회차마다 지원서 질문을 정합니다. 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보입니다." />
-
-  if (round.list.isError) {
-    return (
-      <>
-        {header}
-        <EmptyState title="모집 회차를 불러오지 못했습니다." description={errorMessage(round.list.error)} action={<Button onClick={() => void round.list.refetch()}>다시 불러오기</Button>} />
-      </>
-    )
-  }
-  if (round.list.data && !round.current) {
-    return (
-      <>
-        {header}
-        <EmptyState
-          title="모집 회차가 없습니다."
-          description="지원폼은 회차마다 따로 있습니다. 먼저 모집 회차를 만들어 주세요."
-          action={
-            <Link className="btn-primary" to={adminPath.recruitRounds}>
-              모집 회차로 가기
-            </Link>
-          }
-        />
-      </>
-    )
-  }
-  if (!round.current || !form.data || !criteria.data) {
-    return (
-      <>
-        {header}
-        <FormTabs rid={rid} />
-        {form.isError || criteria.isError ? (
-          <EmptyState title="지원폼을 불러오지 못했습니다." description={errorMessage(form.error ?? criteria.error)} action={<Button onClick={() => void (form.refetch(), criteria.refetch())}>다시 불러오기</Button>} />
-        ) : (
-          <p className={s.loading} role="status">
-            지원폼을 불러오는 중입니다…
-          </p>
-        )}
-      </>
-    )
-  }
-  // 회차 · 버전이 바뀌면 편집 칸을 새로 (같은 버전 안에서만 쓰던 내용을 남긴다)
-  return <FormEditor key={`${round.current.rid}:${form.data.version}`} round={round.current} rounds={round.rounds} onSelect={round.select} form={form.data} criteria={criteria.data} />
+  return <RoundFrame screen={screen} empty="지원서 질문은 회차마다 따로 정합니다. 모집 회차를 먼저 만들어 주세요.">{(view) => <FormEditor key={view.round.rid} {...view} />}</RoundFrame>
 }
 
-function FormEditor({ round, rounds, onSelect, form, criteria }: { round: Recruitment; rounds: readonly Recruitment[]; onSelect: (rid: string) => void; form: RoundForm; criteria: RoundCriteria }) {
+function FormEditor({ round, rounds, select, progress, now, refresh }: RoundView) {
+  const { form, criteria } = progress
   const repos = useAdminRepos()
   const toast = useToast()
   const confirm = useConfirm()
-  const [questions, setQuestions] = useState<RoundQuestion[]>(() => structuredClone(form.questions))
-  const [baseline, setBaseline] = useState(() => snapshot(form.questions))
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [preview, setPreview] = useState(false)
-  const rootRef = useRef<HTMLDivElement>(null)
-  const addRef = useRef<HTMLButtonElement>(null)
+  const navigate = useNavigate()
   const announcer = useAnnouncer()
 
-  const dirty = baseline !== snapshot(questions)
-  useLeaveGuard(dirty)
+  const [questions, setQuestions] = useState<RoundQuestion[]>(form.questions)
+  const [baseline, setBaseline] = useState(() => snapshot(form.questions))
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [preview, setPreview] = useState(false)
+  const current = snapshot(questions)
+  const dirty = baseline !== current
 
-  const save = useAction((qs: RoundQuestion[]) => repos.recruit.saveRoundForm(round.rid, qs))
-  const publish = useAction((version: number) => repos.recruit.publishRoundForm(round.rid, version))
+  // 저장본이 바뀌면(저장함 · 다른 운영진이 고침 · 예시 데이터 초기화) 새로 채운다. 고치던 중이면 쓰던 내용은 남긴다
+  const [seen, setSeen] = useState(form.questions)
+  if (seen !== form.questions) {
+    setSeen(form.questions)
+    setBaseline(snapshot(form.questions))
+    if (!dirty) setQuestions(form.questions)
+  }
+  useLeaveGuard(dirty, true)
 
-  const setQuestion = (q: RoundQuestion) => setQuestions((list) => list.map((x) => (x.questionId === q.questionId ? q : x)))
-  const clearError = (prefix: string) =>
-    setErrors((e) => {
-      const keys = Object.keys(e).filter((k) => k.startsWith(prefix))
-      if (!keys.length) return e
-      const next = { ...e }
-      for (const k of keys) delete next[k]
-      return next
-    })
+  const rootRef = useRef<HTMLDivElement>(null)
+  const headRef = useRef<HTMLHeadingElement>(null)
   const focusLater = (selector: string) => requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(selector)?.focus())
+  const focusHead = () => requestAnimationFrame(() => headRef.current?.focus({ preventScroll: true }))
 
-  const move = (q: RoundQuestion, dir: -1 | 1) => {
-    const i = questions.findIndex((x) => x.questionId === q.questionId)
-    const j = i + dir
-    if (j < 0 || j >= questions.length) return
+  const save = useAction(async (qs: RoundQuestion[]) => {
+    const r = await repos.recruit.saveRoundForm(round.rid, qs)
+    await refresh()
+    return r
+  })
+  const publish = useAction(async (version: number) => {
+    await repos.recruit.publishRoundForm(round.rid, version)
+    await refresh()
+  })
+  const busy = save.pending || publish.pending
+
+  const state = roundState(round, now)
+  const readOnly = state === 'CLOSED'
+  const tracks = pickableTracks(round)
+  /** 게시한 질문과 지금 화면이 같은지. 저장한 직후 새 버전을 받기 전에도 맞게 내용으로 본다 */
+  const isPublished = form.status === 'PUBLISHED' && current === snapshot(form.questions)
+
+  // ── 고치기 ──
+  const setQuestion = (q: RoundQuestion) => {
+    setQuestions((list) => list.map((x) => (x.questionId === q.questionId ? q : x)))
+    setErrors((e) => (Object.keys(e).some((k) => k.startsWith(`q.${q.questionId}.`)) ? Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith(`q.${q.questionId}.`))) : e))
+  }
+  const move = (index: number, dir: -1 | 1) => {
     const list = [...questions]
-    ;[list[i], list[j]] = [list[j], list[i]]
+    const [q] = list.splice(index, 1)
+    list.splice(index + dir, 0, q)
     setQuestions(list)
-    announcer.say(`질문 ${i + 1}을 ${j + 1}번째로 옮겼습니다.`)
+    announcer.say(`질문 ${index + 1}을 ${index + dir + 1}번째로 옮겼습니다.`)
     focusLater(`[data-move="${q.questionId}:${dir < 0 ? 'up' : 'down'}"]`)
   }
   const add = () => {
+    if (questions.length >= QUESTIONS_MAX) return toast.info(QUESTIONS_FULL)
     const q: RoundQuestion = { questionId: newQuestionId(), type: 'LONG_TEXT', title: '', required: true }
     setQuestions([...questions, q])
-    clearError('questions')
-    announcer.say(`질문 ${questions.length + 1}을 추가했습니다.`)
+    setOpenId(q.questionId)
     focusLater(`[data-question-title="${q.questionId}"]`)
   }
-  const remove = async (q: RoundQuestion) => {
-    const i = questions.findIndex((x) => x.questionId === q.questionId)
-    const used = criteria.items.filter((it) => it.questionIds.includes(q.questionId)).map((it) => it.name)
-    const body = [q.title.trim() ? `'${q.title.trim()}' 질문을 지웁니다.` : '', used.length ? `평가 항목 ${used.map((n) => `'${n}'`).join(', ')}이(가) 이 질문을 고르고 있어, 평가 기준도 고쳐야 게시할 수 있습니다.` : '', '저장하기 전에는 반영되지 않습니다.']
-      .filter(Boolean)
-      .join(' ')
-    if (!(await confirm(deleteConfirm('질문', 1, body)))) return
+  const remove = async (q: RoundQuestion, index: number) => {
+    const used = criteria.items.filter((it) => it.questionIds.includes(q.questionId)).map((it) => `'${it.name}'`)
+    const ok = await confirm({
+      title: '질문을 삭제할까요?',
+      body: used.length ? `평가 항목 ${used.join(', ')}에서 사용하는 질문입니다. 삭제하면 평가 기준도 수정해야 게시할 수 있습니다.` : '저장하고 게시하기 전까지는 지원자 화면이 바뀌지 않습니다.',
+      items: [q.title.trim() || '새 질문'],
+      confirmLabel: '질문 삭제하기',
+      tone: 'danger',
+    })
+    if (!ok) return
     const rest = questions.filter((x) => x.questionId !== q.questionId)
     setQuestions(rest)
-    announcer.say(`질문 ${i + 1}을 삭제했습니다.`)
-    const next = rest[i] ?? rest[i - 1]
-    if (next) focusLater(`[data-question-title="${next.questionId}"]`)
-    else requestAnimationFrame(() => addRef.current?.focus())
+    setOpenId(null)
+    toast.success('질문을 삭제했습니다.', {
+      label: '되돌리기',
+      onClick: () => setQuestions((list) => [...list.slice(0, index), q, ...list.slice(index)]),
+    })
+    const next = rest[index] ?? rest[index - 1]
+    if (next) focusLater(`[data-question="${next.questionId}"]`)
+    else focusHead()
   }
   const addOption = (q: RoundQuestion) => {
     const options = q.options ?? []
@@ -147,180 +135,191 @@ function FormEditor({ round, rounds, onSelect, form, criteria }: { round: Recrui
   const removeOption = (q: RoundQuestion, index: number) => {
     setQuestion({ ...q, options: (q.options ?? []).filter((_, j) => j !== index) })
     announcer.say(`선택지 ${index + 1}을 삭제했습니다.`)
-    focusLater(index > 0 ? `[data-option="${q.questionId}:${index - 1}"]` : `[data-add-option="${q.questionId}"]`)
+    focusLater(`[data-option="${q.questionId}:${Math.max(0, index - 1)}"]`)
   }
 
+  // ── 저장 · 게시 ──
   const showErrors = (fields: Record<string, string>) => {
     setErrors(fields)
-    requestAnimationFrame(() => focusFirstInvalid(rootRef.current))
     if (fields.questions) toast.error(fields.questions)
+    // 첫 오류가 있는 질문을 펼친 뒤 그 칸으로
+    const bad = questions.find((q) => Object.keys(fields).some((k) => k.startsWith(`q.${q.questionId}.`)))
+    if (bad) setOpenId(bad.questionId)
+    requestAnimationFrame(() => focusFirstInvalid(rootRef.current))
   }
   const handleError = (e: unknown) => {
     if (isAdminRepoError(e) && e.fields) showErrors(e.fields)
     else toast.error(errorMessage(e))
   }
-
   /** 저장 (새 버전). 저장한 버전 번호를 돌려준다 */
-  const saveVersion = async (): Promise<number | null> => {
-    const fields = validateQuestions(questions, { publish: false })
-    if (Object.keys(fields).length) {
-      showErrors(fields)
-      return null
-    }
-    setErrors({})
-    const r = await save.run(normalizeQuestions(questions))
-    setBaseline(snapshot(questions))
-    return r.version
+  const saveVersion = async (): Promise<number> => {
+    const { version } = await save.run(normalizeQuestions(questions))
+    setBaseline(current)
+    return version
   }
 
   const onSave = async () => {
+    const found = validateQuestions(questions, { publish: false })
+    if (hasErrors(found)) return showErrors(found)
+    setErrors({})
     try {
-      const version = await saveVersion()
-      if (version !== null) toast.success(`지원폼 v${version}을 저장했습니다. 게시하기 전에는 지원자에게 보이지 않습니다.`)
+      await saveVersion()
+      if (criteria.version === 0) toast.success('질문을 저장했습니다. 이어서 평가 기준을 정해 주세요.', { label: '평가 기준 정하기', onClick: () => navigate(withRid(adminPath.recruitCriteria, round.rid)) })
+      else toast.success('질문을 저장했습니다. 게시해야 지원자에게 표시됩니다.')
+      focusHead()
     } catch (e) {
       handleError(e)
     }
   }
 
   const onPublish = async () => {
-    const fields = validateQuestions(questions, { publish: true })
-    if (Object.keys(fields).length) return showErrors(fields)
+    const found = validateQuestions(questions, { publish: true })
+    if (hasErrors(found)) return showErrors(found)
+    setErrors({})
     const block = publishBlock(criteria, questions)
-    if (block) return toast.error(block)
-    const open = round.applyState === 'OPEN'
-    const ok = await confirm({
-      title: dirty ? '저장하고 게시할까요?' : `지원폼 v${form.version}을 게시할까요?`,
-      body: open
-        ? `지금 모집 중입니다. 게시하면 바로 이 질문으로 바뀌고, 작성 중이던 지원자는 새 질문으로 다시 써야 제출할 수 있습니다. 이미 낸 지원서는 그대로입니다.${sampleOnly(' 예시 화면이라 실제 홈페이지는 바뀌지 않습니다.')}`
-        : `게시한 버전이 지원자에게 보입니다.${round.status === 'DRAFT' ? ' 모집을 열려면 [모집 회차]에서 게시 예약까지 해 주세요.' : ''}${sampleOnly(' 예시 화면이라 실제 홈페이지는 바뀌지 않습니다.')}`,
-      confirmLabel: dirty ? '저장 후 게시' : '게시',
-      tone: open ? 'danger' : undefined,
-    })
-    if (!ok) return
+    if (block) {
+      const go = await confirm({ title: '아직 게시할 수 없습니다', body: `${block}${dirty ? ' 이동하기 전에 질문을 먼저 저장해 주세요.' : ''}`, confirmLabel: dirty ? '질문 저장하기' : criteria.version === 0 ? '평가 기준 정하러 가기' : '평가 기준 수정하러 가기' })
+      if (go && dirty) await onSave()
+      else if (go) navigate(withRid(adminPath.recruitCriteria, round.rid))
+      return
+    }
+    if (!(await confirm(publishConfirm(questions.length, dirty, state, round.applyStartAt)))) return
     try {
-      const version = dirty || form.version === 0 ? await saveVersion() : form.version
-      if (version === null) return
-      await publish.run(version)
-      toast.success(`${round.title} 지원폼 v${version}을 게시했습니다.${sampleOnly(' (예시: 실제 홈페이지는 바뀌지 않습니다)')}`)
+      await publish.run(dirty || form.version === 0 ? await saveVersion() : form.version)
+      const text = `${round.title} 지원서를 게시했습니다.`
+      if (state === 'DRAFT')
+        toast.success(`${text} 이제 모집을 예약할 수 있습니다.`, { label: '모집 예약하러 가기', onClick: () => navigate(withRid(adminPath.recruitRounds, round.rid)) })
+      else toast.success(text)
+      focusHead()
     } catch (e) {
       handleError(e)
     }
   }
 
-  const busy = save.pending || publish.pending
-  const isPublished = !dirty && form.version > 0 && form.version === form.publishedVersion
-  const criteriaBlock = publishBlock(criteria, questions)
-  const choiceCount = questions.filter((q) => isChoice(q.type)).length
+  const badge = dirty ? (
+    <StatusBadge tone="warning">저장 전</StatusBadge>
+  ) : form.version === 0 ? null : isPublished ? (
+    <StatusBadge tone="success">게시 완료</StatusBadge>
+  ) : (
+    <StatusBadge tone="muted">저장 완료, 게시 전</StatusBadge>
+  )
+  const savedText = form.updatedAt ? `${dirty ? '마지막 저장 ' : ''}${formatWhen(form.updatedAt, now)}${form.updatedBy ? `, ${form.updatedBy}` : ''}` : form.version === 0 ? '아직 저장한 질문이 없습니다.' : ''
+  const audience = readOnly
+    ? '마감한 회차라 수정할 수 없습니다.'
+    : form.publishedVersion === null
+      ? form.version > 0 && '게시해야 지원자에게 표시됩니다.'
+      : isPublished
+        ? state === 'OPEN' && '지원자에게 이 질문이 표시되고 있습니다.'
+        : state === 'OPEN'
+          ? '지원자에게는 전에 게시한 질문이 표시됩니다.'
+          : '모집을 시작하면 전에 게시한 질문이 표시됩니다.'
 
   return (
     <div ref={rootRef}>
       <PageHeader
-        title="지원폼 작성"
-        description="회차마다 지원서 질문을 정합니다. 저장할 때마다 새 버전이 되고, 게시한 버전만 지원자에게 보입니다."
-        meta={
-          <>
-            {form.updatedAt ? `v${form.version} 저장 ${formatDateTimeLong(form.updatedAt)} · ${form.updatedBy}` : '아직 저장한 버전이 없습니다'}
-            {dirty && (
-              <span className={s.dirty}>
-                <span aria-hidden="true">●</span> 저장하지 않은 변경이 있습니다
-              </span>
-            )}
-          </>
-        }
+        title={screen.title}
+        description={screen.summary}
         actions={
           <>
-            <Button variant="secondary" onClick={() => setPreview(true)}>
+            <Button variant="secondary" aria-haspopup="dialog" onClick={() => setPreview(true)}>
               미리보기
             </Button>
-            <Button variant="secondary" busy={save.pending && !publish.pending} disabledReason={busy ? undefined : !dirty ? '바뀐 내용이 없습니다.' : undefined} disabled={busy} onClick={() => void onSave()}>
-              저장
-            </Button>
-            <Button busy={publish.pending} disabledReason={busy ? undefined : isPublished ? '이미 게시한 버전입니다.' : undefined} disabled={busy} onClick={() => void onPublish()}>
-              게시
-            </Button>
+            {!readOnly && !dirty && !isPublished && questions.length > 0 && (
+              <Button busy={busy} onClick={() => void onPublish()}>
+                지원서 게시하기
+              </Button>
+            )}
+            {!dirty && isPublished && state === 'DRAFT' && <ButtonLink to={withRid(adminPath.recruitRounds, round.rid)}>모집 예약하러 가기</ButtonLink>}
           </>
         }
       />
-      <RoundPicker rounds={rounds} current={round} onSelect={onSelect} disabledReason={dirty ? '저장하지 않은 변경이 있어 회차를 바꿀 수 없습니다. 저장한 뒤 바꿔 주세요.' : undefined} />
-      <FormTabs rid={round.rid} />
-
-      <section className={s.statusBar} aria-label="게시 상태">
-        <p className={s.statusLine}>
-          {form.publishedVersion ? <StatusBadge tone="success">v{form.publishedVersion} 게시됨</StatusBadge> : <StatusBadge tone="pending">게시 전</StatusBadge>}
-          {form.version > 0 && form.version !== form.publishedVersion && <StatusBadge tone="neutral">v{form.version} 저장됨 · 게시 전</StatusBadge>}
-          <span>
-            <strong>{round.title}</strong> · 지원 기간 <span className="num">{kstDateTime(round.applyStartAt)}</span> – <span className="num">{kstDateTime(round.applyEndAt)}</span>
-          </span>
-          <StatusBadge tone={round.applyState === 'OPEN' ? 'success' : 'muted'}>{APPLY_STATE_LABEL[round.applyState]}</StatusBadge>
-          <span>
-            지원서 <strong className="num">{round.applicationCount}</strong>건
-          </span>
-        </p>
-        <p className={s.statusSub}>
-          지원 기간 · 파트는 <Link to={adminPath.recruitRounds}>모집 회차</Link>에서 바꿉니다.
-        </p>
-        {criteriaBlock && (
-          <p className={s.statusWarn}>
-            <StatusBadge tone="warning">게시할 수 없음</StatusBadge>
-            {criteriaBlock} <Link to={withRid(adminPath.recruitCriteria, round.rid)}>평가 기준으로 가기</Link>
-          </p>
-        )}
-      </section>
-
-      <div className={s.formStack}>
-        <Panel title="지원서 질문" description={`기본 정보 다음에 이 순서대로 보입니다 (질문 ${questions.length}개${choiceCount ? ` · 객관식 ${choiceCount}개` : ''}). 순서는 [위로] · [아래로]로 바꿉니다.`}>
-          <div className={s.fixedBox}>
-            <p className={s.fixedTitle}>
-              <IconLock className={s.inlineIcon} />
-              기본 정보 · 늘 맨 앞
-            </p>
-            <ol className={s.fixedList}>
-              {APPLICANT_FIELDS.map((f, i) => (
-                <li key={f.key}>
-                  <span className="num">{i + 1}</span> {f.label}
-                  {!f.required && ' (선택)'}
-                </li>
-              ))}
-              <li>
-                <span className="num">{APPLICANT_FIELDS.length + 1}</span> 지원 파트{round.tracks.length > 0 && ` (${round.tracks.map(trackLabel).join(' · ')})`}
-              </li>
-            </ol>
-            <p className={s.fixedHelp}>지원자 목록 · 중복 지원 확인 · 합격 후 계정 생성에 쓰므로 고칠 수 없습니다. 맨 아래 개인정보 · AI 채점 동의도 늘 붙습니다. AI 채점에는 보내지 않습니다.</p>
-          </div>
-
-          {questions.length === 0 ? (
-            <EmptyState title="추가한 질문이 없습니다." description="[+ 질문 추가]로 단답형 · 장문형 · 객관식 · 링크 질문을 만듭니다." />
-          ) : (
-            <ol className={s.qlist}>
-              {questions.map((q, i) => (
-                <QuestionCard
-                  key={q.questionId}
-                  q={q}
-                  no={i + 1}
-                  first={i === 0}
-                  last={i === questions.length - 1}
-                  tracks={round.tracks}
-                  errors={{ title: errors[`q.${q.questionId}.title`], options: errors[`q.${q.questionId}.options`], maxLength: errors[`q.${q.questionId}.maxLength`] }}
-                  onChange={(next) => {
-                    setQuestion(next)
-                    clearError(`q.${q.questionId}.`)
-                  }}
-                  onMove={(dir) => move(q, dir)}
-                  onRemove={() => void remove(q)}
-                  onAddOption={() => addOption(q)}
-                  onRemoveOption={(index) => removeOption(q, index)}
-                />
-              ))}
-            </ol>
-          )}
-          <Button ref={addRef} variant="secondary" className={s.addQuestion} onClick={add} disabledReason={questions.length >= QUESTIONS_MAX ? `질문은 ${QUESTIONS_MAX}개까지 넣을 수 있습니다.` : undefined}>
-            + 질문 추가
-          </Button>
-        </Panel>
+      <div className={s.roundBar}>
+        <RoundPicker rounds={rounds} current={round} onSelect={select} />
+        {badge}
+        {savedText && <span className={s.soft}>{savedText}</span>}
       </div>
+      <StepLine round={round} progress={progress} now={now} />
+
+      <section className={s.card} aria-labelledby="questions-title">
+        <div className={s.cardHead}>
+          <h2 id="questions-title" ref={headRef} tabIndex={-1}>
+            질문 {questions.length}개
+          </h2>
+          {audience && <p>{audience}</p>}
+        </div>
+        <p className={s.fixed}>
+          <IconLock />
+          <span>
+            <b>기본 정보</b> {FIXED}. 고정 항목이라 수정할 수 없습니다.
+          </span>
+        </p>
+        {questions.length > 0 ? (
+          <ol className={s.items}>
+            {questions.map((q, i) => (
+              <QuestionRow
+                key={q.questionId}
+                q={q}
+                no={i + 1}
+                last={i === questions.length - 1}
+                open={openId === q.questionId}
+                readOnly={readOnly}
+                tracks={tracks}
+                errors={{ title: errors[`q.${q.questionId}.title`], description: errors[`q.${q.questionId}.description`], options: errors[`q.${q.questionId}.options`], maxLength: errors[`q.${q.questionId}.maxLength`] }}
+                onToggle={() => {
+                  setOpenId(openId === q.questionId ? null : q.questionId)
+                  if (openId === q.questionId) focusLater(`[data-question="${q.questionId}"]`)
+                }}
+                onChange={setQuestion}
+                onMove={(dir) => move(i, dir)}
+                onRemove={() => void remove(q, i)}
+                onAddOption={() => addOption(q)}
+                onRemoveOption={(index) => removeOption(q, index)}
+              />
+            ))}
+          </ol>
+        ) : (
+          <div className={s.cardEmpty}>
+            <EmptyState title="아직 질문이 없습니다" description="지원자에게 물어볼 질문을 추가해 주세요." action={!readOnly && <Button onClick={add}>첫 질문 추가하기</Button>} />
+          </div>
+        )}
+        {!readOnly && questions.length > 0 && (
+          <div className={s.addRow}>
+            <Button variant="secondary" onClick={add}>
+              <IconPlus />
+              질문 추가하기
+            </Button>
+          </div>
+        )}
+        <p className={s.fixed}>
+          <IconLock />
+          <span>
+            <b>동의</b> 개인정보 수집 및 이용, AI 채점 활용. 고정 항목입니다.
+          </span>
+        </p>
+      </section>
       {announcer.node}
 
-      <FormPreviewDialog open={preview} onClose={() => setPreview(false)} round={round} questions={questions} />
+      {dirty && (
+        <SaveBar>
+          <Button variant="secondary" busy={save.pending && !publish.pending} disabled={busy} onClick={() => void onSave()}>
+            질문 저장하기
+          </Button>
+          <Button busy={publish.pending} disabled={busy} onClick={() => void onPublish()}>
+            지원서 게시하기
+          </Button>
+        </SaveBar>
+      )}
+      {preview && <FormPreviewDialog onClose={() => setPreview(false)} round={round} questions={questions} />}
     </div>
   )
+}
+
+function publishConfirm(count: number, dirty: boolean, state: ReturnType<typeof roundState>, startAt: string): ConfirmText {
+  const next =
+    state === 'OPEN'
+      ? '작성 중인 지원자는 바뀐 질문에 다시 답해야 합니다. 이미 제출한 지원서는 그대로 유지됩니다.'
+      : state === 'RESERVED'
+        ? `${koreanTime(startAt)}에 시작하는 모집에 이 질문을 사용합니다.`
+        : '게시한 뒤 모집을 예약하면 정한 날짜에 시작됩니다.'
+  return { title: '지원서를 게시할까요?', body: `질문 ${count}개가 지원자에게 표시됩니다.${dirty ? ' 저장하지 않은 수정 내용도 함께 저장됩니다.' : ''} ${next}`, confirmLabel: '지원서 게시하기', tone: state === 'OPEN' ? 'danger' : 'default' }
 }

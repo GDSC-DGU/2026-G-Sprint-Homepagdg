@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ScheduleEvent } from '@/domain/types'
-import { eventsInMonth, rangeLabel, upcomingEvents } from './schedule'
+import { currentGeneration, upcomingEvents } from './schedule'
 
 const ev = (id: string, date: string, kind: ScheduleEvent['kind'] = 'event', endDate?: string): ScheduleEvent => ({
   id,
@@ -27,26 +27,12 @@ describe('upcomingEvents', () => {
   })
 })
 
-describe('eventsInMonth', () => {
-  it('달을 넘는 행사도 두 달에 모두 나온다', () => {
-    const e = ev('x', '2026-10-31', 'event', '2026-11-02')
-    expect(eventsInMonth([e], 2026, 10)).toHaveLength(1)
-    expect(eventsInMonth([e], 2026, 11)).toHaveLength(1)
-    expect(eventsInMonth([e], 2026, 12)).toHaveLength(0)
-  })
-})
-
-describe('rangeLabel', () => {
-  it('하루짜리는 요일을 붙인다', () => {
-    expect(rangeLabel({ date: '2026-10-27' })).toBe('10.27 (화)')
-  })
-  it('같은 달', () => {
-    expect(rangeLabel({ date: '2027-01-30', endDate: '2027-01-31' })).toBe('01.30~31')
-  })
-  it('달이 다르면 달을 다시 쓴다 (10.31~02 처럼 헷갈리지 않게)', () => {
-    expect(rangeLabel({ date: '2026-10-31', endDate: '2026-11-02' })).toBe('10.31~11.02')
-  })
-  it('해가 다르면 연도까지', () => {
-    expect(rangeLabel({ date: '2026-12-31', endDate: '2027-01-01' })).toBe('2026.12.31~2027.01.01')
+describe('currentGeneration', () => {
+  it('오늘까지 열린 가장 최근 일정의 기수. 아직 열린 일정이 없으면 첫 일정의 기수', () => {
+    const list = [{ ...ev('b', '2026-10-13'), generation: 4 }, { ...ev('a', '2026-05-12'), generation: 3 }, ev('c', '2026-11-02')]
+    expect(currentGeneration(list, '2026-10-17')).toBe(4)
+    expect(currentGeneration(list, '2026-07-01')).toBe(3)
+    expect(currentGeneration(list, '2025-01-01')).toBe(3)
+    expect(currentGeneration([], '2026-10-17')).toBeUndefined()
   })
 })

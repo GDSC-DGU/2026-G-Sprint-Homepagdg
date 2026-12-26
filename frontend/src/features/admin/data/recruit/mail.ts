@@ -12,10 +12,10 @@ export const MAIL_TEMPLATE_KEYS: readonly MailTemplateKey[] = ['DOC_PASS', 'DOC_
 export const TEMPLATE_LABEL: Record<MailTemplateKey, string> = { DOC_PASS: '서류 합격', DOC_FAIL: '서류 불합격', FINAL_PASS: '최종 합격', FINAL_FAIL: '최종 불합격' }
 /** 누가 받는지 (목록 설명) */
 export const TEMPLATE_AUDIENCE: Record<MailTemplateKey, string> = {
-  DOC_PASS: '서류 전형 합격자 · 면접 일정 안내',
-  DOC_FAIL: '서류 전형 불합격자',
-  FINAL_PASS: '면접 합격 · 회원 등록을 마친 사람',
-  FINAL_FAIL: '면접 불합격자',
+  DOC_PASS: '서류에 합격한 지원자',
+  DOC_FAIL: '서류에 합격하지 못한 지원자',
+  FINAL_PASS: '면접에 합격하고 회원 등록을 마친 지원자',
+  FINAL_FAIL: '면접에 합격하지 못한 지원자',
 }
 
 /** API-RCT-022 응답 한 개 */
@@ -23,8 +23,9 @@ export interface ResultMailTemplate {
   key: MailTemplateKey
   subject: string
   bodyMarkdown: string
+  /** 0 이면 아직 저장한 적이 없음 */
   version: number
-  updatedAt: IsoTime
+  updatedAt: IsoTime | null
 }
 
 export interface MailVariable {
@@ -102,7 +103,6 @@ export function insertAt(text: string, insert: string, start: number, end = star
 export type MailStage = 'DOCUMENT' | 'FINAL'
 export const MAIL_STAGE: Record<Stage, MailStage> = { DOCUMENT: 'DOCUMENT', INTERVIEW: 'FINAL' }
 export const RESULT_STAGE: Record<MailStage, Stage> = { DOCUMENT: 'DOCUMENT', FINAL: 'INTERVIEW' }
-export const MAIL_STAGE_LABEL: Record<MailStage, string> = { DOCUMENT: '서류 결과', FINAL: '최종 결과' }
 /** 결과 전형 → 메일 이름 (이력 · 화면) */
 export const STAGE_MAIL_LABEL: Record<Stage, string> = { DOCUMENT: '서류 결과 메일', INTERVIEW: '최종 결과 메일' }
 
@@ -117,8 +117,8 @@ export type ExcludeReason = 'RESULT_PENDING' | 'INTERVIEW_NOT_SCHEDULED' | 'ALRE
 export const EXCLUDE_LABEL: Record<ExcludeReason, string> = {
   RESULT_PENDING: '결과 미정',
   INTERVIEW_NOT_SCHEDULED: '면접 일정 없음',
-  ALREADY_SENT: '이미 발송 완료',
-  DELETED: '삭제됨',
+  ALREADY_SENT: '이미 받음',
+  DELETED: '삭제한 지원서',
 }
 
 /** 발송에서 빠지는 이유 (미리보기 · 발송이 같은 기준, API-RCT-024). 면접 전형은 서류 합격자만 대상 */
@@ -141,11 +141,11 @@ export interface MailSendInput {
   targets: 'ALL' | string[]
 }
 
-/** API-RCT-024 dryRun: true 응답. name · sampleName 은 화면용 (명세에 없음: 빠지는 사람 · 미리보기 주인 이름) */
+/** API-RCT-024 dryRun: true 응답 */
 export interface MailPreview {
   counts: Partial<Record<MailTemplateKey, number>>
-  excluded: { aid: string; reason: ExcludeReason; name: string }[]
-  previews: { templateKey: MailTemplateKey; subject: string; body: string; sampleName: string }[]
+  excluded: { aid: string; reason: ExcludeReason }[]
+  previews: { templateKey: MailTemplateKey; subject: string; body: string; /** 누구에게 갈 메일인지 (명세에 없음) */ sampleName?: string }[]
   quotaWarning: { total: number; dailyLimit: number } | null
 }
 
@@ -158,14 +158,14 @@ export interface MailSendStarted {
 
 /** 실패 사유. MAIL_AUTH_FAILED 면 Gmail 계정 재연결이 필요 (API-RCT-025 · 029) */
 export type MailError = 'INVALID_EMAIL' | 'MAIL_AUTH_FAILED' | 'SEND_FAILED'
-export const MAIL_ERROR_LABEL: Record<MailError, string> = {
-  INVALID_EMAIL: '받는 주소 오류: 지원서 상세에서 이메일을 고친 뒤 다시 보내 주세요.',
-  MAIL_AUTH_FAILED: '동아리 Gmail 계정 연결이 끊겼습니다. 개발 담당에게 다시 연결을 요청해 주세요.',
-  SEND_FAILED: '일시 오류로 보내지 못했습니다. 다시 보내 주세요.',
+/** 화면에 보이는 까닭 */
+export const MAIL_FAILURE: Record<MailError, string> = {
+  INVALID_EMAIL: '이메일 주소가 올바르지 않습니다.',
+  MAIL_AUTH_FAILED: '동아리 Gmail 계정 연결이 끊겼습니다.',
+  SEND_FAILED: '일시적인 오류가 발생했습니다.',
 }
-/** 이력에 남기는 짧은 사유 */
-export const MAIL_ERROR_SHORT: Record<MailError, string> = { INVALID_EMAIL: '받는 주소 오류', MAIL_AUTH_FAILED: 'Gmail 계정 연결 끊김', SEND_FAILED: '일시 오류' }
-export const mailErrorLabel = (e: string) => (e in MAIL_ERROR_LABEL ? MAIL_ERROR_LABEL[e as MailError] : e)
+/** 모르는 코드는 일시적인 오류로 본다 (다시 보낼 수 있게) */
+export const mailErrorOf = (code: string): MailError => (code in MAIL_FAILURE ? (code as MailError) : 'SEND_FAILED')
 
 /** API-RCT-025 응답 */
 export interface MailJob {

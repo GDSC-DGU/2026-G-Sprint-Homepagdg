@@ -1,372 +1,139 @@
 /*
- * 사용자 관리 (P-AMB-01~05). 공통 부품(ui/)은 그대로 쓰고, 이 구역에만 필요한 배치만 여기에.
- * 글자 13 이상, 색은 상태 배지(글자 + 모양)로만 말한다.
+ * 사용자 (P-AMB-01, 추가와 수정 P-AMB-02) · 변경 이력 (P-AMB-03). 공통 부품(ui/) 위에 이 구역만의 배치를 더한다.
  */
 
-/* ── 상단 안내: 관리 유형 | Google 연결 대기 ── */
-.summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-  margin-bottom: 28px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--paper);
-}
-.roles,
-.linkSummary {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  padding: 16px 20px;
-  min-width: 0;
-}
-.linkSummary {
-  border-left: 1px solid var(--line);
-  background: var(--field);
-  border-radius: 0 var(--r-card) var(--r-card) 0;
-}
-.summaryTitle {
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-.roleList {
-  display: grid;
-  gap: 2px;
-}
-.roleList > div {
-  display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
-  gap: 12px;
-  padding: 6px 10px;
-  margin: 0 -10px;
-  border-radius: 8px;
-  font: 400 15px/22px var(--font-kr);
-}
-.roleList > div[data-me] {
-  background: var(--field);
-}
-.roleList dt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 700;
-  color: var(--ink-900);
-}
-.roleList dd {
-  color: var(--ink-700);
-}
-.linkCount {
-  font: 700 22px/30px var(--font-kr);
-  color: var(--ink-900);
-}
-.linkCount .num,
-.linkCount :global(.num) {
-  font-weight: 700;
-}
-.linkBreakdown {
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-
-.meTag {
-  display: inline-flex;
-  align-items: center;
-  min-height: 20px;
-  margin-left: 6px;
-  padding: 0 6px;
-  border-radius: var(--r-tag);
-  background: var(--ink-900);
-  font: 600 13px/18px var(--font-kr);
-  color: #fff;
-  vertical-align: 1px;
-}
-
-/* ── 목록 머리 · 개수 줄 ── */
-.listHeading {
-  margin-bottom: 12px;
-  font: 700 17px/26px var(--font-kr);
-  letter-spacing: -0.01em;
-  scroll-margin-top: 24px;
-}
-.listHeading:focus {
+/* ── 목록 ── */
+.listHead:focus {
   outline: none;
 }
-.listHeading:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 4px;
-  border-radius: 4px;
+.guideButton {
+  flex: none;
+  gap: 4px;
 }
-.countRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  min-height: 40px;
-  margin-bottom: 12px;
+.guideButton svg {
+  width: 16px;
+  height: 16px;
 }
-.rangeNote {
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.errorRow {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-/* ── 표: 칸이 많아 안쪽 여백을 조금 줄인다 (공통 16 → 12) ── */
-.tableWrap :is(th, td) {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-.tableWrap :is(th, td):first-child {
-  padding-left: 16px;
-}
-.nameCell {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.name {
-  font-weight: 600;
-  color: var(--ink-900);
-  white-space: nowrap;
-}
-.email {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-  white-space: nowrap;
-}
-.adminType {
-  font-weight: 600;
-}
-.badges {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-}
-.sub {
-  flex-basis: 100%;
-  font: 500 13px/18px var(--font-kr);
-  color: var(--ink-500);
-  white-space: nowrap;
-}
-.actions {
-  display: inline-flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-}
-.resend {
-  min-width: 104px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.actions :global(.btn-secondary) {
-  white-space: nowrap;
-}
-
-/* ── 변경 이력 ── */
-.historyFilters {
-  display: flex;
-  flex-wrap: wrap;
-  /* 위쪽 맞춤: 날짜 칸 아래 오류 글이 생겨도 다른 칸이 움직이지 않게 */
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-/* 라벨이 없는 검색 칸을 라벨(20) + 간격(6)만큼 내려 입력 칸 줄을 맞춘다 */
-.searchSlot {
-  padding-top: 26px;
-}
-.periodField {
-  width: 160px;
-}
-.dateField {
-  width: 168px;
-}
-.quiet {
-  color: var(--ink-700);
-}
-.actionLabel {
-  font-weight: 600;
-}
-
-/* ── 팝업 안 ── */
-.form {
-  display: grid;
-  gap: 18px;
-}
-.grid2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-.numField input {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
-.summaryFacts {
-  display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: start;
-  gap: 4px 24px;
-  padding: 12px 14px;
+/* '권한 안내'를 펼친 자리 */
+.guide {
+  margin: -4px 0 16px;
+  padding: 11px 20px;
   border-radius: 12px;
   background: var(--field);
 }
-.summaryFacts dt {
-  font: 600 13px/18px var(--font-kr);
-  color: var(--ink-500);
-}
-.summaryFacts dd {
-  margin-top: 4px;
-  font: 400 14px/20px var(--font-kr);
-}
-.facts {
-  display: grid;
+.rowActions {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
-.facts > div {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
-  gap: 12px;
-  font: 400 15px/22px var(--font-kr);
-}
-.facts dt {
+.sent {
+  padding: 0 8px;
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
-  font-weight: 500;
 }
-.facts dd {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.inlineBadge {
+  margin-left: 8px;
+}
+.blocked {
+  color: var(--ink-700);
+}
+.soft {
+  color: var(--ink-700);
+}
+.muted {
+  color: var(--ink-500);
 }
 .note {
-  font: 400 14px/21px var(--font-kr);
-  color: var(--ink-500);
-}
-.warn {
-  display: flex;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--adm-warn-soft);
   font: 500 14px/21px var(--font-kr);
-  color: var(--adm-warn-ink);
-}
-.warn svg {
-  flex: none;
-  margin-top: 2px;
-  color: var(--adm-warn);
-}
-.inlineError {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--adm-danger-soft);
-  font: 500 14px/21px var(--font-kr);
-  color: var(--adm-danger-ink);
-}
-.inlineError svg {
-  flex: none;
-  color: var(--adm-danger);
-}
-.loadingLine {
-  padding: 24px 0;
-  font: 500 15px/24px var(--font-kr);
   color: var(--ink-500);
 }
 
-/* 결과 단계 */
+/* ── 추가 · 수정 판 ── */
+.form {
+  display: grid;
+  gap: 28px;
+}
+.notice:focus {
+  outline: none;
+}
+.statusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+/* 이메일 + 초대 메일 다시 보내기 · 유형 + 바꾸면 생기는 일 */
+.group {
+  display: grid;
+  gap: 10px;
+}
+.linked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.linked > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.linked > button {
+  flex: none;
+}
+.linkedTitle {
+  font-weight: 700;
+}
+
+/* ── 추가한 뒤 ── */
 .done {
   display: grid;
-  gap: 14px;
+  gap: 16px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .done:focus {
   outline: none;
 }
-.doneLead {
-  font: 400 16px/26px var(--font-kr);
+.mail {
+  display: grid;
+  gap: 12px;
+  padding: 15px 20px 20px;
+  border-radius: 12px;
+  background: var(--field);
 }
-.mailLine {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  font: 400 15px/22px var(--font-kr);
+.mail > p {
   color: var(--ink-700);
+  line-height: 25px;
 }
 
-/* 보낸 메일 보기 */
-.mail {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-}
-.mail summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 14px;
-  font: 600 15px/22px var(--font-kr);
-  cursor: pointer;
-}
-.mailBody {
-  display: grid;
-  gap: 8px;
-  padding: 4px 16px 16px;
-  font: 400 15px/24px var(--font-kr);
-  color: var(--ink-700);
-}
-.mailLink {
+/* ── 변경 이력 ── */
+.filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  font-size: 14px;
-  color: var(--ink-500);
+  gap: 8px;
 }
-.fakeButton {
+.failed {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: var(--ink-900);
-  font: 600 14px/20px var(--font-kr);
-  color: #fff;
+  gap: 8px;
+}
+.phoneContent {
+  display: block;
+  color: var(--ink-700);
+  white-space: normal;
+  word-break: keep-all;
+}
+.phoneWhen {
+  display: block;
+  margin-top: 2px;
+  font-size: 14px;
 }
 
-@media (max-width: 1023px) {
-  .summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .linkSummary {
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    border-radius: 0 0 var(--r-card) var(--r-card);
-  }
-}
-@media (max-width: 600px) {
-  .grid2 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .summaryFacts {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .roleList > div,
-  .facts > div {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-  .periodField,
-  .dateField {
-    width: 100%;
+@media (max-width: 767px) {
+  .linked {
+    flex-wrap: wrap;
   }
 }

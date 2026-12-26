@@ -1,13 +1,13 @@
 import { AdminRepoError } from '../common/errors'
 import { newId } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
-import type { RecruitRepository } from './repository'
+import type { MailMethods } from './repository'
 import { kstDateTime, kstDay } from './rules'
 import type { Application, HistoryEntry, Stage } from './applications'
 import {
   DAILY_LIMIT,
   jobView,
-  MAIL_ERROR_SHORT,
+  MAIL_FAILURE,
   MAIL_TEMPLATE_KEYS,
   MAIL_VARIABLES,
   mailExclusion,
@@ -29,8 +29,6 @@ import type { RecruitState } from './types'
 
 /** 발송 흉내의 빠르기 (밀리초): 한 사람 보내는 데 걸리는 시간 */
 export const MAIL_SIM_MS = 150
-
-type MailMethods = Pick<RecruitRepository, 'listMailTemplates' | 'saveMailTemplate' | 'sendMailTemplateTest' | 'previewResultMails' | 'sendResultMails' | 'getMailJob' | 'resendMailJob'>
 
 /**
  * 결과 메일 예시 저장소 (API-RCT-022~026 · 034). 실제로 메일을 보내지 않는다.
@@ -75,7 +73,7 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
   const plan = (rid: string, { stage: mailStage, targets }: MailSendInput) => {
     const round = findRound(rid)
     const stage: Stage = RESULT_STAGE[mailStage]
-    if (!round.locks[stage].locked) throw new AdminRepoError('CONFLICT', '전형 결과를 먼저 확정해 주세요.', { detail: { code: 'STAGE_NOT_CONFIRMED' } })
+    if (!round.locks[stage].locked) throw new AdminRepoError('CONFLICT', '결과를 먼저 확정해 주세요.', { detail: { code: 'STAGE_NOT_CONFIRMED' } })
     const all = state().applications.filter((a) => a.rid === rid)
     const picked =
       targets === 'ALL'
@@ -84,9 +82,9 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
     const send: { a: Application; key: MailTemplateKey }[] = []
     const excluded: MailPreview['excluded'] = []
     picked.forEach((a, i) => {
-      if (!a) return excluded.push({ aid: (targets as string[])[i], reason: 'DELETED', name: '' })
+      if (!a) return excluded.push({ aid: (targets as string[])[i], reason: 'DELETED' })
       const reason = mailExclusion(a, stage)
-      if (reason) return excluded.push({ aid: a.aid, reason, name: a.applicant.name })
+      if (reason) return excluded.push({ aid: a.aid, reason })
       send.push({ a, key: templateFor(stage, a.stages[stage].result)! })
     })
     // 최종 합격 메일은 회원 등록을 마친 사람에게만 (API-RCT-024 · 027)
@@ -108,7 +106,6 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
     if (a && !a.deleted) {
       const at = isoNow(ctx)
       const label = STAGE_MAIL_LABEL[job.stage]
-      const version = job.templates[item.templateKey]?.version ?? 0
       updateApp(a.aid, (x) =>
         log(
           {
@@ -116,7 +113,7 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
             // 이미 성공한 전형은 그대로 (같은 사람이 두 작업에 들어간 경우)
             stages: x.stages[job.stage].mailStatus === 'SENT' ? x.stages : { ...x.stages, [job.stage]: { ...x.stages[job.stage], mailStatus: error ? 'FAILED' : 'SENT', resultFixed: !error } },
           },
-          { action: '결과 메일', before: null, after: error ? `${label} 발송 실패 (${MAIL_ERROR_SHORT[error]})` : `${label} 발송 완료 (${maskEmail(x.applicant.email)} · 템플릿 v${version})`, actorName: '시스템', at },
+          { action: `${label} ${error ? '발송 실패' : '발송 완료'}`, before: null, after: error ? MAIL_FAILURE[error] : maskEmail(x.applicant.email), actorName: '시스템', at },
         ),
       )
     }
@@ -166,7 +163,7 @@ export function createMockMailMethods(ctx: MockContext): MailMethods {
       respond(() => {
         const actor = requireActor(ctx)
         const { stage, send, excluded } = plan(rid, input)
-        if (send.length === 0) throw new AdminRepoError('CONFLICT', '보낼 대상이 없습니다.')
+        if (send.length === 0) throw new AdminRepoError('CONFLICT', '보낼 지원자가 없습니다.')
         const keys = [...new Set(send.map((x) => x.key))]
         const job: MailJobRecord = {
           jobId: newId('mj'),

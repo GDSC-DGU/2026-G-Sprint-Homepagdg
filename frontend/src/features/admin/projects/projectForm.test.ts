@@ -6,7 +6,6 @@ import { GENERATION_OPTIONS, draftChanged, draftFromProject, emptyProjectDraft, 
 
 const project: AdminProject = {
   id: 'p1',
-  no: 1,
   thumbnail: { imageId: 'img-cover', imageUrl: '/project-images/agriguard.webp' },
   title: '예시 프로젝트',
   summary: '예시 설명',
@@ -19,10 +18,8 @@ const project: AdminProject = {
   members: ['예시 멤버 01', '예시 멤버 02'],
   links: [{ label: 'GitHub', url: 'https://github.com/example/repo' }],
   isPublic: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
   created: { by: { kind: 'system', name: '시스템' }, at: '2026-01-01T00:00:00.000Z' },
   updated: null,
-  deleted: null,
 }
 
 describe('프로젝트 등록 · 수정 폼 (P-APJ-02, F-PRJ-003)', () => {
@@ -69,10 +66,10 @@ describe('프로젝트 등록 · 수정 폼 (P-APJ-02, F-PRJ-003)', () => {
     expect(moveItem(['a', 'b'], 0, 5)).toEqual(['a', 'b'])
   })
 
-  it('파일 이름 · 기수 고르기 (정수 기수만)', () => {
+  it('파일 이름 · 기수 고르기 (정수 기수만, 최신부터)', () => {
     expect(fileNameOf('/gdg/project-images/a%20b.webp?v=1')).toBe('a b.webp')
     expect(fileNameOf('data:image/svg+xml,...')).toBe(ADMIN_SAMPLE ? '예시 이미지' : '이미지')
     expect(fileNameOf('blob:http://x/1')).toBe('올린 이미지')
-    expect(GENERATION_OPTIONS.map((o) => o.value)).toEqual(GENERATIONS.map((g) => String(g.n)))
+    expect(GENERATION_OPTIONS.map((o) => o.value)).toEqual(GENERATIONS.map((g) => String(g.n)).reverse())
   })
 })

@@ -5,7 +5,7 @@ import { AREA_ACCESS, areaOfPath, canAccessPath, canUseAdmin, PERMISSION_TABLE }
 describe('관리자 화면에 들어올 수 있는 계정 (F-AUTH-007 2 · 3)', () => {
   it('운영진(ADMIN)이고 활성인 계정만', () => {
     expect(canUseAdmin({ role: 'ADMIN', isActive: true }).allowed).toBe(true)
-    expect(canUseAdmin({ role: 'GENERAL', isActive: true })).toEqual({ allowed: false, reason: '운영진만 쓸 수 있는 페이지입니다.' })
+    expect(canUseAdmin({ role: 'GENERAL', isActive: true })).toEqual({ allowed: false, reason: '운영진만 사용할 수 있는 화면입니다.' })
     expect(canUseAdmin({ role: 'ADMIN', isActive: false }).allowed).toBe(false)
   })
 })
@@ -30,7 +30,7 @@ describe('메뉴 · 주소 권한 (F-ACM-003)', () => {
     const original = AREA_ACCESS.users
     try {
       ;(AREA_ACCESS as Record<string, readonly string[]>).users = []
-      expect(visibleMenu('ADMIN').some((m) => !isGroup(m) && m.area === 'users')).toBe(false)
+      expect(visibleMenu('ADMIN').some((m) => (isGroup(m) ? m.label === '계정' : m.area === 'users'))).toBe(false)
       expect(canAccessPath('ADMIN', '/admin/users/history')).toBe(false)
       expect(canAccessPath('ADMIN', '/admin/nope')).toBe(true)
     } finally {
@@ -38,12 +38,13 @@ describe('메뉴 · 주소 권한 (F-ACM-003)', () => {
     }
   })
 
-  it('사이드바 메뉴 순서 = 명세 (대시보드, 게시판, 프로젝트, 콘텐츠, 사용자, 모집)', () => {
-    expect(ADMIN_MENU.map((m) => m.label)).toEqual(['대시보드', '게시판 관리', '프로젝트 관리', '홈페이지 콘텐츠', '사용자 관리', '모집 관리'])
-    const groups = ADMIN_MENU.filter(isGroup)
-    expect(groups.map((g) => g.children.map((c) => c.label))).toEqual([
-      ['Teams', 'Community'],
-      ['모집 회차', '지원폼 작성', '지원자 관리', '이메일 템플릿'],
+  it('메뉴 묶음과 순서 (2026-12-23 새 디자인)', () => {
+    expect(ADMIN_MENU.map((m) => m.label)).toEqual(['대시보드', '게시판', '홈페이지', '모집', '계정'])
+    expect(ADMIN_MENU.filter(isGroup).map((g) => g.children.map((c) => c.label))).toEqual([
+      ['커뮤니티', '소식'],
+      ['프로젝트', '사진과 포스터', '활동 후기'],
+      ['모집 회차', '지원서 질문', '평가 기준', '지원자', '메일 문구'],
+      ['사용자', '변경 이력'],
     ])
   })
 })

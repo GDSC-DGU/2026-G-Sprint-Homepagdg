@@ -1,5 +1,7 @@
 package com.gdgocdgu.homepage.auth;
 
+import com.gdgocdgu.homepage.common.error.ApiException;
+import com.gdgocdgu.homepage.common.error.CommonErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Optional;
 
 @Configuration(proxyBeanMethods = false)
 class AccessAuthenticationWebConfig implements WebMvcConfigurer {
@@ -32,6 +35,7 @@ class AccessAuthenticationWebConfig implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(new AuthenticatedMemberResolver());
+        resolvers.add(new OptionalMemberResolver());
     }
 
     @Override
@@ -76,6 +80,32 @@ class AccessAuthenticationWebConfig implements WebMvcConfigurer {
         public AuthenticatedMember resolveArgument(MethodParameter parameter, ModelAndViewContainer container,
                                                    NativeWebRequest request, WebDataBinderFactory binderFactory) {
             return resolveMember(request.getNativeRequest(HttpServletRequest.class));
+        }
+    }
+
+    /**
+     * 공개 API용. 토큰이 없거나 만료 · 무효이면 401 대신 빈 값을 준다(로그인하지 않은 사람처럼 읽는다).
+     * 인증 설정이 비었거나 DB를 읽지 못한 서버 오류는 숨기지 않는다.
+     */
+    private final class OptionalMemberResolver implements HandlerMethodArgumentResolver {
+
+        @Override
+        public boolean supportsParameter(MethodParameter parameter) {
+            return parameter.getParameterType() == Optional.class
+                    && parameter.nested().getNestedParameterType() == AuthenticatedMember.class;
+        }
+
+        @Override
+        public Optional<AuthenticatedMember> resolveArgument(MethodParameter parameter, ModelAndViewContainer container,
+                                                             NativeWebRequest request, WebDataBinderFactory binderFactory) {
+            try {
+                return Optional.of(resolveMember(request.getNativeRequest(HttpServletRequest.class)));
+            } catch (ApiException e) {
+                if (e.getErrorCode() == CommonErrorCode.AUTH_REQUIRED) {
+                    return Optional.empty();
+                }
+                throw e;
+            }
         }
     }
 }

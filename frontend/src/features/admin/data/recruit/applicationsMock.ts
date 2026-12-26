@@ -3,14 +3,17 @@ import { AdminRepoError } from '../common/errors'
 import { maskStudentId } from '../common/mask'
 import { paginate } from '../common/list'
 import { isoNow, requireActor, respond, type MockContext } from '../common/mockContext'
-import type { RecruitRepository } from './repository'
-import { kstDateTime, SCORING_MODEL } from './rules'
+import type { ApplicationMethods } from './repository'
+import { formatDateTimeLong } from '../../ui/format'
+import { SCORING_MODEL } from './rules'
 import {
   answerText,
+  hasInstruction,
   INTERVIEW_DEFAULT_MIN,
   interviewConflicts,
   MEMO_MAX,
   RESULT_BATCH_MAX,
+  STAGE_LABEL,
   resultSkip,
   simulateScoring,
   stageResultLabel,
@@ -31,11 +34,6 @@ import type { RecruitState } from './types'
 
 /** 채점 흉내의 빠르기 (밀리초): 다시 채점을 누르면 '분석 중' → 이만큼 뒤 '완료' */
 export const SCORING_SIM_MS = 1200
-
-type ApplicationMethods = Pick<
-  RecruitRepository,
-  'listApplications' | 'getApplication' | 'deleteApplication' | 'saveReview' | 'changeResults' | 'setStageLock' | 'setInterview' | 'rescoreApplication' | 'updateApplicantEmail' | 'registerMembers'
->
 
 /**
  * 지원서 예시 저장소 (API-RCT-014~021 · 032 · 033). recruit 저장소(mockRepository.ts)가 섞어 쓴다.
@@ -76,6 +74,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
     resultFixed: a.stages[stage].resultFixed,
     interviewAt: a.interview?.startAt ?? null,
     mailStatus: a.stages[stage].mailStatus,
+    registered: a.registered,
   })
 
   const toDetail = (a: Application): ApplicationDetail => {
@@ -116,10 +115,10 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
     const total = totalOf(items)
     const before = a.scoring
     update(aid, (x) =>
-      log({ ...x, scoring: { status: 'DONE', criteriaVersion: version, totalScore: total, items, model: SCORING_MODEL, scoredAt: at, stateAt: at, failReason: null } }, {
+      log({ ...x, scoring: { status: 'DONE', criteriaVersion: version, totalScore: total, items, model: SCORING_MODEL, scoredAt: at, stateAt: at, failReason: null, instructionIgnored: a.answers.some((x) => hasInstruction(answerText(x))) } }, {
         action: '채점',
         before: before.totalScore === null ? null : `${before.totalScore}점`,
-        after: `${total}점 (평가 기준 v${version})`,
+        after: `${total}점`,
         actorName: '시스템',
         at,
       }),
@@ -156,7 +155,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
           sorted.map((a) => toRow(a, stage)),
           { pageSize: query.pageSize ?? 10, page: query.page },
         )
-        return { ...page, summary: summarize(all, stage), lock: (round.locks ?? { DOCUMENT: UNLOCKED, INTERVIEW: UNLOCKED })[stage], criteriaVersion: round.criteria.version }
+        return { ...page, summary: summarize(all, stage), lock: (round.locks ?? { DOCUMENT: UNLOCKED, INTERVIEW: UNLOCKED })[stage] }
       }),
 
     getApplication: (aid) => respond(() => toDetail(find(aid))),
@@ -166,7 +165,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const actor = requireActor(ctx)
         const a = find(aid)
         invalid(reason.trim() ? {} : { reason: '삭제 사유를 입력해 주세요.' })
-        if (a.registered) throw new AdminRepoError('CONFLICT', '합격자 사용자 등록까지 끝난 지원서는 삭제할 수 없습니다.')
+        if (a.registered) throw new AdminRepoError('CONFLICT', '회원으로 등록한 지원자의 지원서는 삭제할 수 없습니다.')
         const at = isoNow(ctx)
         update(aid, (x) => log({ ...x, deleted: { by: actor, at, reason: reason.trim() } }, { action: '삭제', before: null, after: reason.trim(), actorName: actor.name, at }))
       }),
@@ -176,15 +175,15 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const actor = requireActor(ctx)
         find(aid)
         const fields: Record<string, string> = {}
-        if (memo.length > MEMO_MAX) fields.memo = `메모는 ${MEMO_MAX}자 이하로 입력해 주세요.`
-        if (manualScore !== null && !(Number.isInteger(manualScore) && manualScore >= 0 && manualScore <= 100)) fields.manualScore = '운영진 점수는 0~100 사이 정수로 입력해 주세요.'
+        if (memo.length > MEMO_MAX) fields.memo = `${MEMO_MAX.toLocaleString()}자 이내로 입력해 주세요.`
+        if (manualScore !== null && !(Number.isInteger(manualScore) && manualScore >= 0 && manualScore <= 100)) fields.manualScore = '0부터 100 사이의 숫자를 입력해 주세요.'
         invalid(fields)
         const at = isoNow(ctx)
         update(aid, (x) => {
           const mine = { reviewerId: actor.kind === 'admin' ? actor.id : actor.name, reviewerName: actor.name, memo: memo.trim(), manualScore, updatedAt: at }
           const has = x.reviews.some((r) => r.reviewerId === mine.reviewerId)
           const reviews = has ? x.reviews.map((r) => (r.reviewerId === mine.reviewerId ? mine : r)) : [...x.reviews, mine]
-          return log({ ...x, reviews }, { action: '검토 메모', before: null, after: `${actor.name} 메모${manualScore === null ? '' : ` · 운영진 점수 ${manualScore}`}`, actorName: actor.name, at })
+          return log({ ...x, reviews }, { action: has ? '운영진 의견 수정' : '운영진 의견', before: null, after: manualScore === null ? null : `점수 ${manualScore}점`, actorName: actor.name, at })
         })
         return { aid, updatedAt: at }
       }),
@@ -194,7 +193,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const actor = requireActor(ctx)
         const round = findRound(rid)
         if (changes.length > RESULT_BATCH_MAX) invalid({ changes: `한 번에 ${RESULT_BATCH_MAX}건까지 바꿀 수 있습니다.` })
-        if (round.locks?.[stage]?.locked) throw new AdminRepoError('CONFLICT', `${stage === 'DOCUMENT' ? '서류' : '면접'} 전형이 확정되어 결과를 바꿀 수 없습니다. [확정 해제] 뒤 바꿔 주세요.`)
+        if (round.locks?.[stage]?.locked) throw new AdminRepoError('CONFLICT', `${STAGE_LABEL[stage]} 결과를 확정해 바꿀 수 없습니다. 먼저 확정을 해제해 주세요.`)
         const at = isoNow(ctx)
         const updated: string[] = []
         const skipped: { aid: string; reason: 'RESULT_FIXED' | 'NOT_ELIGIBLE' | 'NOT_FOUND' }[] = []
@@ -221,7 +220,7 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
       respond(() => {
         const actor = requireActor(ctx)
         const round = findRound(rid)
-        if (!locked && !reason?.trim()) invalid({ reason: '확정을 해제하는 사유를 입력해 주세요.' })
+        if (!locked && !reason?.trim()) invalid({ reason: '해제 사유를 입력해 주세요.' })
         if (locked) {
           const s = summarize(live(rid), stage)
           if (s.pending > 0) throw new AdminRepoError('CONFLICT', `결과가 미정인 지원자가 ${s.pending}명 남아 있습니다. 모두 정한 뒤 확정해 주세요.`)
@@ -230,8 +229,8 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const next = locked ? { locked: true, lockedAt: at, lockedBy: actor.name } : { ...UNLOCKED }
         set((s) => ({ ...s, rounds: s.rounds.map((r) => (r.recruitment.rid === rid ? { ...r, locks: { ...(r.locks ?? { DOCUMENT: UNLOCKED, INTERVIEW: UNLOCKED }), [stage]: next } } : r)) }))
         // 해제 사유 · 운영진은 이력에 (그 전형의 지원서마다)
-        const label = `${stage === 'DOCUMENT' ? '서류' : '면접'} 전형`
-        for (const a of live(rid)) update(a.aid, (x) => log(x, { action: locked ? '전형 확정' : '확정 해제', before: null, after: locked ? label : `${label} · ${reason!.trim()}`, actorName: actor.name, at }))
+        const label = `${STAGE_LABEL[stage]} 결과`
+        for (const a of live(rid)) update(a.aid, (x) => log(x, { action: `${label} ${locked ? '확정' : '확정 해제'}`, before: null, after: locked ? null : reason!.trim(), actorName: actor.name, at }))
         void round
         return { stage, locked, lockedAt: next.lockedAt, lockedBy: next.lockedBy }
       }),
@@ -255,11 +254,11 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
             .get('users')
             .users.filter((u) => busy.includes(u.id))
             .map((u) => u.name)
-          throw new AdminRepoError('CONFLICT', `${names.join(', ')}의 다른 면접과 시간이 겹칩니다. 다른 시각을 골라 주세요.`, { fields: { interviewers: `${names.join(', ')}의 다른 면접과 시간이 겹칩니다.` } })
+          throw new AdminRepoError('CONFLICT', '면접관의 다른 면접과 시간이 겹칩니다.', { fields: { interviewers: `${names.join(', ')}의 다른 면접과 시간이 겹칩니다. 시간이나 면접관을 바꿔 주세요.` } })
         }
         const changedAfterMail = !!a.interview && a.stages.DOCUMENT.mailStatus === 'SENT' && (a.interview.startAt !== next.startAt || a.interview.location !== next.location)
         const at = isoNow(ctx)
-        update(aid, (x) => log({ ...x, interview: next }, { action: '면접 일정', before: x.interview ? kstDateTime(x.interview.startAt) : null, after: `${kstDateTime(next.startAt)} · ${durationMin}분${next.location ? ` · ${next.location}` : ''}`, actorName: actor.name, at }))
+        update(aid, (x) => log({ ...x, interview: next }, { action: '면접 일정', before: x.interview ? formatDateTimeLong(x.interview.startAt) : null, after: x.interview ? formatDateTimeLong(next.startAt) : [formatDateTimeLong(next.startAt), `${durationMin}분`, next.location].filter(Boolean).join(', '), actorName: actor.name, at }))
         return { aid, interviewAt: next.startAt, noticeRequired: changedAfterMail }
       }),
 
@@ -269,11 +268,11 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const a = find(aid)
         const round = findRound(a.rid)
         if (a.scoring.status === 'RUNNING' || a.scoring.status === 'PENDING') throw new AdminRepoError('CONFLICT', '채점 중입니다. 끝난 뒤 다시 채점할 수 있습니다.')
-        if (round.locks?.DOCUMENT?.locked) throw new AdminRepoError('CONFLICT', '서류 전형이 확정되어 다시 채점할 수 없습니다.')
+        if (round.locks?.DOCUMENT?.locked) throw new AdminRepoError('CONFLICT', '서류 결과를 확정해 다시 채점할 수 없습니다.')
         if (round.criteria.version === 0) throw new AdminRepoError('CONFLICT', '평가 기준을 먼저 저장해 주세요.')
         const at = isoNow(ctx)
         const version = round.criteria.version
-        update(aid, (x) => log({ ...x, scoring: { ...x.scoring, status: 'RUNNING', criteriaVersion: version, stateAt: at, failReason: null } }, { action: '다시 채점 요청', before: null, after: `평가 기준 v${version}`, actorName: actor.name, at }))
+        update(aid, (x) => log({ ...x, scoring: { ...x.scoring, status: 'RUNNING', criteriaVersion: version, stateAt: at, failReason: null } }, { action: '다시 채점 요청', before: null, after: null, actorName: actor.name, at }))
         setTimeout(() => finishScoring(aid, version), SCORING_SIM_MS)
         return { aid, scoringStatus: 'RUNNING' as const, criteriaVersion: version }
       }),
@@ -283,8 +282,8 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
         const actor = requireActor(ctx)
         const a = find(aid)
         const next = email.trim().toLowerCase()
-        invalid(isEmail(next) ? {} : { email: '이메일 형식이 올바르지 않습니다.' })
-        if (live(a.rid).some((x) => x.aid !== aid && x.applicant.email.trim().toLowerCase() === next)) throw new AdminRepoError('CONFLICT', '같은 회차의 다른 지원서가 쓰는 이메일입니다.', { fields: { email: '같은 회차의 다른 지원서가 쓰는 이메일입니다.' } })
+        invalid(isEmail(next) ? {} : { email: '이메일 형식을 확인해 주세요. 예: name@example.com' })
+        if (live(a.rid).some((x) => x.aid !== aid && x.applicant.email.trim().toLowerCase() === next)) throw new AdminRepoError('CONFLICT', '다른 지원자가 사용 중인 이메일입니다.', { fields: { email: '다른 지원자가 사용 중인 이메일입니다.' } })
         const at = isoNow(ctx)
         update(aid, (x) => log({ ...x, applicant: { ...x.applicant, email: next } }, { action: '이메일 수정', before: maskEmail(x.applicant.email), after: maskEmail(next), actorName: actor.name, at }))
         return { aid, email: next, updatedAt: at }
@@ -313,16 +312,16 @@ export function createMockApplicationMethods(ctx: MockContext): ApplicationMetho
           actor,
           now: ctx.now(),
         })
-        for (const x of r.registered) items.push({ aid: x.key, status: x.mail === 'sent' ? 'CREATED' : 'INVITATION_FAILED', userId: x.userId, reason: x.mail === 'sent' ? null : '초대 메일을 보내지 못했습니다. 사용자 관리에서 다시 보내 주세요.' })
+        for (const x of r.registered) items.push({ aid: x.key, status: x.mail === 'sent' ? 'CREATED' : 'INVITATION_FAILED', userId: x.userId, reason: x.mail === 'sent' ? null : '초대 메일을 보내지 못했습니다. 사용자 화면에서 다시 보내 주세요.' })
         for (const x of r.skipped) items.push({ aid: x.key, status: 'ALREADY_MEMBER', userId: x.userId, reason: '같은 학번 또는 이메일의 회원이 이미 있습니다.' })
         for (const x of r.failed) items.push({ aid: x.key, status: 'FAILED', userId: null, reason: x.reason })
         items.sort((x, y) => order.indexOf(x.aid) - order.indexOf(y.aid))
 
         const at = isoNow(ctx)
-        const after = { CREATED: `회원 등록 (일반 회원 · ${cohort}기) · 초대 메일 발송`, INVITATION_FAILED: `회원 등록 (일반 회원 · ${cohort}기) · 초대 메일 실패`, ALREADY_MEMBER: '이미 회원 (같은 학번 또는 이메일)' } as const
+        const after = { CREATED: `${cohort}기 일반 회원, 초대 메일 발송 완료`, INVITATION_FAILED: `${cohort}기 일반 회원, 초대 메일 발송 실패`, ALREADY_MEMBER: '같은 학번이나 이메일의 회원이 이미 있음' } as const
         for (const i of items) {
           if (i.status === 'FAILED') continue
-          update(i.aid, (x) => (x.registered ? x : log({ ...x, registered: true }, { action: '합격자 등록', before: null, after: after[i.status as keyof typeof after], actorName: actor.name, at })))
+          update(i.aid, (x) => (x.registered ? x : log({ ...x, registered: true }, { action: '회원 등록', before: null, after: after[i.status as keyof typeof after], actorName: actor.name, at })))
         }
         const count = (s: string) => items.filter((i) => i.status === s).length
         return { cohort, counts: { created: count('CREATED'), alreadyMember: count('ALREADY_MEMBER'), invitationFailed: count('INVITATION_FAILED'), failed: count('FAILED') }, items }

@@ -2,13 +2,13 @@ import { validateReviewFields } from '../data/contents/mockRepository'
 import type { Review, ReviewCreate, ReviewPatch } from '../data/contents/types'
 
 /**
- * 리뷰 팝업(P-ACT-02) 입력 칸. 사진은 저장할 때 함께 보낸다 (API-OPS-006 · 007 multipart):
+ * 후기 추가 · 수정(P-ACT-02) 입력 칸. 사진은 저장할 때 함께 보낸다 (API-OPS-006 · 007 multipart):
  * 새로 고른 사진은 file 과 미리보기 주소, 원래 있던 사진은 주소만 든다.
  * 테스트: reviewForm.test.ts
  */
 export interface ReviewDraft {
   photo: { url: string; file: File | null } | null
-  /** select 값 ('' = 고르지 않음) */
+  /** 고른 기수 ('' = 고르지 않음) */
   cohort: string
   name: string
   part: string
@@ -16,8 +16,8 @@ export interface ReviewDraft {
   isPublic: boolean
 }
 
-/** 새 리뷰: 공개가 기본값 (API-OPS-006 isPublic 기본 true) */
-export const emptyReviewDraft = (): ReviewDraft => ({ photo: null, cohort: '', name: '', part: '', content: '', isPublic: true })
+/** 새 후기: 비공개로 시작한다. 공개 동의를 확인하고 직접 켠다 (API-OPS-006 은 생략하면 true 라서 늘 값을 보낸다) */
+export const emptyReviewDraft = (): ReviewDraft => ({ photo: null, cohort: '', name: '', part: '', content: '', isPublic: false })
 
 export const draftFromReview = (r: Review): ReviewDraft => ({ photo: r.photoUrl ? { url: r.photoUrl, file: null } : null, cohort: String(r.cohort), name: r.name, part: r.part, content: r.content, isPublic: r.isPublic })
 
@@ -50,8 +50,8 @@ export function toReviewPatch(r: Review, d: ReviewDraft): ReviewPatch | null {
   return Object.keys(p).length ? p : null
 }
 
-/** 홈 공개 · 비공개 수 ('공개 4 · 비공개 2') */
-export function publicSummary(list: readonly { isPublic: boolean }[]): string {
-  const on = list.filter((r) => r.isPublic).length
-  return `공개 ${on} · 비공개 ${list.length - on}`
+/** 바뀐 것이 있는지 (닫기 전에 물을지). 앞뒤 빈칸만 바꾼 것은 그대로로 본다 */
+export function reviewChanged(a: ReviewDraft, b: ReviewDraft): boolean {
+  const key = (d: ReviewDraft) => JSON.stringify([d.photo?.url ?? null, d.cohort, d.name.trim(), d.part.trim(), d.content.trim(), d.isPublic])
+  return key(a) !== key(b)
 }

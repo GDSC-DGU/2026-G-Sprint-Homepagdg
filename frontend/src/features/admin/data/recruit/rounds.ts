@@ -14,13 +14,16 @@ export type { FormQuestion as RoundQuestion, QuestionType as RoundQuestionType }
 
 // ── 모집 회차 (API-RCT-006~008) ──
 export type RecruitmentStatus = 'DRAFT' | 'SCHEDULED' | 'OPEN' | 'CLOSED'
-export const RECRUITMENT_STATUS_LABEL: Record<RecruitmentStatus, string> = { DRAFT: '준비 중', SCHEDULED: '게시 예약', OPEN: '모집 중', CLOSED: '마감' }
-export const APPLY_STATE_LABEL: Record<ApplyState, string> = {
-  NOT_PUBLISHED: '게시 전',
-  BEFORE_START: '지원 기간 전',
-  OPEN: '접수 중',
-  ENDED: '기간 끝남',
-  CLOSED_MANUALLY: '직접 마감',
+
+/** 화면에 보이는 회차 상태. 저장된 status 와 지원 가능 판단(applyState)을 하나로 합친 것 */
+export type RoundState = 'DRAFT' | 'RESERVED' | 'CANCELED' | 'OPEN' | 'CLOSED'
+export const ROUND_STATE_LABEL: Record<RoundState, string> = { DRAFT: '준비 중', RESERVED: '모집 예약', CANCELED: '예약 취소', OPEN: '모집 중', CLOSED: '마감' }
+
+/** 시작하기 전에 마감하면(예약한 뒤 취소) '마감'이 아니라 '예약 취소'다 */
+export function roundState(r: Pick<Recruitment, 'status' | 'applyState' | 'applyStartAt'>, now: number): RoundState {
+  if (r.status === 'DRAFT' || r.applyState === 'NOT_PUBLISHED') return 'DRAFT'
+  if (r.applyState === 'CLOSED_MANUALLY') return now < Date.parse(r.applyStartAt) ? 'CANCELED' : 'CLOSED'
+  return r.applyState === 'BEFORE_START' ? 'RESERVED' : r.applyState === 'OPEN' ? 'OPEN' : 'CLOSED'
 }
 
 /** 지원 파트 코드 (정해진 목록에서 고른다, 2026-12-14 결정). 화면 이름은 features/apply trackLabel */
@@ -78,18 +81,20 @@ export function applyStateOf(r: Pick<Recruitment, 'status' | 'applyStartAt' | 'a
   return r.status === 'CLOSED' ? 'ENDED' : 'OPEN'
 }
 
+export const ROUND_TITLE_MAX = 60
+
 /** 회차 입력 확인 (API-RCT-007 · 008). 칸별 오류, 없으면 빈 객체 */
 export function validateRecruitmentInput(input: Partial<RecruitmentInput>): Record<string, string> {
   const e: Record<string, string> = {}
-  if ('cohort' in input && !(Number.isInteger(input.cohort) && input.cohort! >= 1 && input.cohort! <= 99)) e.cohort = '기수를 1~99 사이 숫자로 입력해 주세요.'
+  if ('cohort' in input && !(Number.isInteger(input.cohort) && input.cohort! >= 1 && input.cohort! <= 99)) e.cohort = '1부터 99 사이의 숫자를 입력해 주세요.'
   if ('title' in input && !input.title?.trim()) e.title = '모집 제목을 입력해 주세요.'
-  else if ('title' in input && input.title!.trim().length > 60) e.title = '모집 제목은 60자 이하로 입력해 주세요.'
+  else if ('title' in input && input.title!.trim().length > ROUND_TITLE_MAX) e.title = `${ROUND_TITLE_MAX}자 이내로 입력해 주세요.`
   const start = input.applyStartAt ? Date.parse(input.applyStartAt) : NaN
   const end = input.applyEndAt ? Date.parse(input.applyEndAt) : NaN
-  if ('applyStartAt' in input && Number.isNaN(start)) e.applyStartAt = '지원 시작 일시를 골라 주세요.'
-  if ('applyEndAt' in input && Number.isNaN(end)) e.applyEndAt = '지원 마감 일시를 골라 주세요.'
-  else if (!Number.isNaN(start) && !Number.isNaN(end) && end <= start) e.applyEndAt = '마감은 시작보다 뒤여야 합니다.'
-  if ('tracks' in input && !input.tracks?.length) e.tracks = '지원 파트를 1개 이상 골라 주세요.'
+  if ('applyStartAt' in input && Number.isNaN(start)) e.applyStartAt = '모집을 시작할 날짜를 선택해 주세요.'
+  if ('applyEndAt' in input && Number.isNaN(end)) e.applyEndAt = '모집을 마감할 날짜를 선택해 주세요.'
+  else if (!Number.isNaN(start) && !Number.isNaN(end) && end <= start) e.applyEndAt = '시작 시각보다 늦은 날짜를 선택해 주세요.'
+  if ('tracks' in input && !input.tracks?.length) e.tracks = '지원 파트를 하나 이상 선택해 주세요.'
   return e
 }
 
@@ -98,6 +103,8 @@ export function validateRecruitmentInput(input: Partial<RecruitmentInput>): Reco
  * 006 목록 응답에는 tracks · noticeMarkdown 이 없다 (httpRepository.ts). 예시 데이터에서는 늘 false.
  */
 export const roundDetailsHidden = (r: Pick<Recruitment, 'tracks'> | null) => !!r && r.tracks.length === 0
+/** 질문을 표시할 파트에서 고를 수 있는 파트. 회차의 파트를 모르면 모두 */
+export const pickableTracks = (r: Pick<Recruitment, 'tracks'>): readonly string[] => (r.tracks.length ? r.tracks : TRACKS)
 
 /** 수정 확인: 파트를 모르는 회차에서 파트를 건드리지 않았으면 '1개 이상' 을 묻지 않는다 (다른 칸만 고치려다 서버의 파트를 덮어쓰지 않게) */
 export function validateRoundEdit(round: Pick<Recruitment, 'tracks'> | null, input: RecruitmentInput): Record<string, string> {
@@ -113,13 +120,13 @@ export function validateRoundEdit(round: Pick<Recruitment, 'tracks'> | null, inp
 export function statusChangeBlock(r: Pick<Recruitment, 'status' | 'closedManually' | 'applyEndAt'>, next: Exclude<RecruitmentStatus, 'DRAFT'>, ctx: { formPublished: boolean; now: number; newEndAt?: IsoTime }): string | null {
   if (next === r.status) return null
   if (next === 'SCHEDULED') {
-    if (r.status !== 'DRAFT') return '준비 중인 회차만 게시 예약할 수 있습니다.'
-    return ctx.formPublished ? null : '지원폼을 먼저 게시해 주세요.'
+    if (r.status !== 'DRAFT') return '준비 중인 회차만 예약할 수 있습니다.'
+    return ctx.formPublished ? null : '지원서를 먼저 게시해 주세요.'
   }
-  if (next === 'CLOSED') return r.status === 'SCHEDULED' || r.status === 'OPEN' ? null : '게시 예약 · 모집 중인 회차만 마감할 수 있습니다.'
+  if (next === 'CLOSED') return r.status === 'SCHEDULED' || r.status === 'OPEN' ? null : '예약했거나 모집 중인 회차만 마감할 수 있습니다.'
   // OPEN: 수동 마감한 회차의 재개
   if (r.status !== 'CLOSED' || !r.closedManually) return '직접 마감한 회차만 다시 열 수 있습니다.'
-  return ctx.now <= Date.parse(ctx.newEndAt ?? r.applyEndAt) ? null : '마감 일시가 지났습니다. 마감 일시를 늦춘 뒤 다시 열어 주세요.'
+  return ctx.now <= Date.parse(ctx.newEndAt ?? r.applyEndAt) ? null : '마감 시각이 지났습니다. 모집 기간을 늘린 뒤 다시 열어 주세요.'
 }
 
 // ── 지원폼 (API-RCT-009~011) ──
@@ -141,9 +148,9 @@ export interface RoundForm {
 export const QUESTION_TYPE_LABEL: Record<QuestionType, string> = {
   SHORT_TEXT: '단답형',
   LONG_TEXT: '장문형',
-  SINGLE_CHOICE: '객관식 (하나)',
-  MULTI_CHOICE: '객관식 (여러 개)',
-  URL: '링크 (URL)',
+  SINGLE_CHOICE: '하나 선택',
+  MULTI_CHOICE: '여러 개 선택',
+  URL: '링크',
 }
 export const isChoice = (t: QuestionType) => t === 'SINGLE_CHOICE' || t === 'MULTI_CHOICE'
 /** 최대 글자 수를 정하는 문항 (주관식 · URL) */
@@ -154,30 +161,32 @@ export const OPTION_MAX_LENGTH = 50
 export const OPTIONS_MAX = 10
 /** 한 폼의 문항 수 상한 (API-RCT-010) */
 export const QUESTIONS_MAX = 50
+export const QUESTIONS_FULL = `질문은 최대 ${QUESTIONS_MAX}개까지 추가할 수 있습니다.`
 
 /**
  * 문항 확인 (API-RCT-010 400: 선택형인데 options 없음 · maxLength 상한 초과 · 문항 ID 중복).
- * 칸 이름: 'q.<questionId>.title' · '.options' · '.maxLength' · 'questions'
+ * 칸 이름: 'q.<questionId>.title' · '.description' · '.options' · '.maxLength' · 'questions'
  */
 export function validateQuestions(questions: readonly FormQuestion[], { publish }: { publish: boolean }): Record<string, string> {
   const e: Record<string, string> = {}
-  if (publish && questions.length === 0) e.questions = '질문을 1개 이상 추가해 주세요.'
-  if (questions.length > QUESTIONS_MAX) e.questions = `질문은 ${QUESTIONS_MAX}개까지 넣을 수 있습니다.`
+  if (publish && questions.length === 0) e.questions = '질문을 하나 이상 추가해 주세요.'
+  if (questions.length > QUESTIONS_MAX) e.questions = QUESTIONS_FULL
   const ids = new Set<string>()
   for (const q of questions) {
-    if (ids.has(q.questionId)) e.questions = '같은 문항 ID 가 두 번 있습니다. 새로 고친 뒤 다시 저장해 주세요.'
+    if (ids.has(q.questionId)) e.questions = '질문을 저장하지 못했습니다. 새로고침한 뒤 다시 저장해 주세요.'
     ids.add(q.questionId)
     const k = `q.${q.questionId}`
-    if (!q.title.trim()) e[`${k}.title`] = '질문 내용을 입력해 주세요.'
-    else if (q.title.trim().length > QUESTION_TITLE_MAX) e[`${k}.title`] = `질문 내용은 ${QUESTION_TITLE_MAX}자 이하로 입력해 주세요.`
+    if (!q.title.trim()) e[`${k}.title`] = '질문을 입력해 주세요.'
+    else if (q.title.trim().length > QUESTION_TITLE_MAX) e[`${k}.title`] = `${QUESTION_TITLE_MAX}자 이내로 입력해 주세요.`
+    if ((q.description?.trim().length ?? 0) > QUESTION_DESC_MAX) e[`${k}.description`] = `${QUESTION_DESC_MAX}자 이내로 입력해 주세요.`
     if (isChoice(q.type)) {
       const opts = (q.options ?? []).map((o) => o.trim())
       if (opts.filter(Boolean).length < 2) e[`${k}.options`] = '선택지를 2개 이상 입력해 주세요.'
-      else if (opts.some((o) => !o)) e[`${k}.options`] = '빈 선택지를 채우거나 지워 주세요.'
-      else if (new Set(opts).size !== opts.length) e[`${k}.options`] = '같은 선택지가 두 번 있습니다.'
+      else if (opts.some((o) => !o)) e[`${k}.options`] = '빈 선택지를 채우거나 삭제해 주세요.'
+      else if (new Set(opts).size !== opts.length) e[`${k}.options`] = '중복된 선택지가 있습니다.'
     }
     const cap = DEFAULT_MAX[q.type]
-    if (cap !== undefined && q.maxLength !== undefined && !(Number.isInteger(q.maxLength) && q.maxLength >= 1 && q.maxLength <= cap)) e[`${k}.maxLength`] = `최대 글자 수는 1~${cap} 사이로 정해 주세요.`
+    if (cap !== undefined && q.maxLength !== undefined && !(Number.isInteger(q.maxLength) && q.maxLength >= 1 && q.maxLength <= cap)) e[`${k}.maxLength`] = `1부터 ${cap.toLocaleString()} 사이의 숫자를 입력해 주세요.`
   }
   return e
 }
@@ -199,7 +208,7 @@ export interface RoundCriteriaItem {
   itemId: string
   name: string
   questionIds: string[]
-  /** 평가 가이드 (높은 점수 / 낮은 점수 기준) */
+  /** 평가 가이드 한 글. 화면에서는 높은 점수 기준과 낮은 점수 기준 두 칸으로 나눠 쓴다 (criteriaGuide.ts) */
   guide: string
   /** 가중치 (합 100) */
   weight: number
@@ -214,6 +223,7 @@ export interface RoundCriteria {
 
 export const CRITERIA_WEIGHT_TOTAL = 100
 export const CRITERIA_ITEMS_MAX = 20
+export const CRITERIA_FULL = `평가 항목은 최대 ${CRITERIA_ITEMS_MAX}개까지 추가할 수 있습니다.`
 export const CRITERIA_QUESTIONS_MAX = 10
 export const CRITERIA_GUIDE_MAX = 2000
 export const CRITERIA_NAME_MAX = 30
@@ -226,22 +236,22 @@ export const weightTotal = (items: readonly { weight: number | string }[]) => it
  */
 export function validateCriteriaItems(items: readonly { name: string; weight: number | string; questionIds: readonly string[]; guide: string }[], questionIds: readonly string[]): Record<string, string> {
   const e: Record<string, string> = {}
-  if (items.length === 0) e.items = '평가 항목을 1개 이상 추가해 주세요.'
-  if (items.length > CRITERIA_ITEMS_MAX) e.items = `평가 항목은 ${CRITERIA_ITEMS_MAX}개까지 둘 수 있습니다.`
+  if (items.length === 0) e.items = '평가 항목을 하나 이상 추가해 주세요.'
+  if (items.length > CRITERIA_ITEMS_MAX) e.items = CRITERIA_FULL
   const known = new Set(questionIds)
   items.forEach((it, i) => {
     const k = `items.${i}`
-    if (!it.name.trim()) e[`${k}.name`] = '항목명을 입력해 주세요.'
-    else if (it.name.trim().length > CRITERIA_NAME_MAX) e[`${k}.name`] = `항목명은 ${CRITERIA_NAME_MAX}자 이하로 입력해 주세요.`
+    if (!it.name.trim()) e[`${k}.name`] = '항목 이름을 입력해 주세요.'
+    else if (it.name.trim().length > CRITERIA_NAME_MAX) e[`${k}.name`] = `${CRITERIA_NAME_MAX}자 이내로 입력해 주세요.`
     const w = Number(it.weight)
-    if (!(Number.isInteger(w) && w >= 1 && w <= 100)) e[`${k}.weight`] = '가중치는 1~100 사이 정수로 입력해 주세요.'
-    if (it.questionIds.length === 0) e[`${k}.questionIds`] = '평가할 질문을 1개 이상 골라 주세요.'
-    else if (it.questionIds.length > CRITERIA_QUESTIONS_MAX) e[`${k}.questionIds`] = `평가할 질문은 항목당 ${CRITERIA_QUESTIONS_MAX}개까지 고를 수 있습니다.`
-    else if (it.questionIds.some((q) => !known.has(q))) e[`${k}.questionIds`] = '지원폼에 없는 질문이 있습니다. 다시 골라 주세요.'
-    if (!it.guide.trim()) e[`${k}.guide`] = '평가 가이드를 입력해 주세요.'
-    else if (it.guide.trim().length > CRITERIA_GUIDE_MAX) e[`${k}.guide`] = `평가 가이드는 ${CRITERIA_GUIDE_MAX}자 이하로 입력해 주세요.`
+    if (!(Number.isInteger(w) && w >= 1 && w <= 100)) e[`${k}.weight`] = '배점은 1부터 100 사이의 숫자로 입력해 주세요.'
+    if (it.questionIds.length === 0) e[`${k}.questionIds`] = '채점할 질문을 하나 이상 선택해 주세요.'
+    else if (it.questionIds.length > CRITERIA_QUESTIONS_MAX) e[`${k}.questionIds`] = `질문은 최대 ${CRITERIA_QUESTIONS_MAX}개까지 선택할 수 있습니다.`
+    else if (it.questionIds.some((q) => !known.has(q))) e[`${k}.questionIds`] = '삭제된 질문이 있습니다. 채점할 질문을 다시 선택해 주세요.'
+    if (!it.guide.trim()) e[`${k}.guide`] = '높은 점수 기준과 낮은 점수 기준을 입력해 주세요.'
+    else if (it.guide.trim().length > CRITERIA_GUIDE_MAX) e[`${k}.guide`] = `점수 기준은 모두 합쳐 ${CRITERIA_GUIDE_MAX.toLocaleString()}자 이내로 입력해 주세요.`
   })
-  if (items.length && weightTotal(items) !== CRITERIA_WEIGHT_TOTAL) e.total = `가중치 합계가 ${CRITERIA_WEIGHT_TOTAL}이어야 저장할 수 있습니다 (지금 ${weightTotal(items)}).`
+  if (items.length && weightTotal(items) !== CRITERIA_WEIGHT_TOTAL) e.total = `배점 합계가 ${weightTotal(items)}점입니다. ${CRITERIA_WEIGHT_TOTAL}점으로 맞춘 뒤 저장해 주세요.`
   return e
 }
 
@@ -267,8 +277,8 @@ export const UNLOCKED: StageLock = { locked: false, lockedAt: null, lockedBy: nu
 
 /** 게시할 수 있는지 (API-RCT-011 409): 평가 기준이 저장돼 있고, 기준이 고른 질문이 모두 이 버전에 있어야 한다. 되면 null */
 export function publishBlock(criteria: RoundCriteria, questions: readonly FormQuestion[]): string | null {
-  if (criteria.version === 0 || criteria.items.length === 0) return '평가 기준을 먼저 저장해 주세요. 평가 기준이 있어야 게시할 수 있습니다.'
+  if (criteria.version === 0 || criteria.items.length === 0) return '평가 기준을 저장해야 지원서를 게시할 수 있습니다.'
   const ids = new Set(questions.map((q) => q.questionId))
   const missing = criteria.items.find((it) => it.questionIds.some((q) => !ids.has(q)))
-  return missing ? `평가 항목 '${missing.name}'이(가) 지원폼에 없는 질문을 고르고 있습니다. 평가 기준을 먼저 고쳐 주세요.` : null
+  return missing ? `평가 항목 '${missing.name}'에서 삭제한 질문을 사용하고 있습니다. 채점할 질문을 다시 선택해 주세요.` : null
 }

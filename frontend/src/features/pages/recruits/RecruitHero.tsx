@@ -1,15 +1,14 @@
 import { useRef, type PointerEvent, type ReactNode } from 'react'
-import { Crumbs } from '@/features/dcamp/Crumbs'
+import { RECRUIT_HERO } from '@/content/recruits'
+import { CropPhoto, PhotoCaption } from '@/features/common/CropPhoto'
 import k from './recruitHero.module.css'
 
 /**
- * 지원하기 첫 화면 (2026-11-12, BOAZ 리크루팅 참고): 검정 바탕 + 아래쪽 주황 빛, 가운데 큰 한 문장 → 짧은 소개 → 모집 상태 한 줄 → 버튼 하나.
- * 그라데이션 면 · 흐림은 쓰지 않는다 (DESIGN 2장). 빛은 소개 페이지 검정 머리(DarkHero)와 같은 토큰.
- * 화면 높이를 꽉 채우고, 문장은 화면 한가운데. 버튼('지원하기')을 누르면 바로 아래 지원서(#apply)로 내려간다.
- * 마우스를 따라오는 주황 빛 (2026-11-12): 마우스가 있는 화면에서만, 빛 한 덩이가 마우스 쪽으로 천천히(1.4초) 옮겨 간다.
- * transform 만 바꾸고(리렌더 없음, 다음 그림 때 한 번), 동작 줄이기면 움직이지 않는다.
+ * 지원하기 첫 화면 (4기 FE 박정은 안을 바탕으로): 검정 면 + 아래쪽 주황 빛, 큰 제목 → 소개와 모집 상태 → 버튼 하나 → 활동 사진.
+ * 검정은 사진 중간에서 끝나고 다음 구역의 흰 면으로 이어진다. 머리말 글자는 data-band='dark' 를 보고 흰색이 된다.
+ * 빛은 마우스가 있는 화면에서만 마우스 쪽으로 천천히 따라온다. transform 만 바꾸고, 동작 줄이기면 움직이지 않는다.
  */
-export function RecruitHero({ trail, title, intro, status, action }: { trail: readonly string[]; title: ReactNode; intro: readonly ReactNode[]; status?: ReactNode; action?: ReactNode }) {
+export function RecruitHero({ title, lines, action }: { title: readonly string[]; lines: readonly string[]; action: ReactNode }) {
   const glow = useRef<HTMLDivElement>(null)
   const frame = useRef(0)
   const follow = (e: PointerEvent<HTMLElement>) => {
@@ -21,7 +20,7 @@ export function RecruitHero({ trail, title, intro, status, action }: { trail: re
     const y = (e.clientY - box.top) / box.height - 0.5
     cancelAnimationFrame(frame.current)
     frame.current = requestAnimationFrame(() => {
-      glow.current?.style.setProperty('transform', `translate3d(${(x * 60).toFixed(1)}%, ${(y * 50).toFixed(1)}%, 0)`)
+      glow.current?.style.setProperty('transform', `translate3d(${(x * 26).toFixed(1)}%, ${(y * 18).toFixed(1)}%, 0)`)
     })
   }
   const rest = () => {
@@ -29,22 +28,26 @@ export function RecruitHero({ trail, title, intro, status, action }: { trail: re
     glow.current?.style.removeProperty('transform')
   }
   return (
-    <section className={`on-dark ${k.hero}`} data-band="dark" aria-labelledby="page-title" onPointerMove={follow} onPointerLeave={rest}>
-      <div ref={glow} className={k.follow} aria-hidden="true" />
+    <section className={k.hero} data-band="dark" aria-labelledby="page-title" onPointerMove={follow} onPointerLeave={rest}>
+      <div className={k.night} aria-hidden="true">
+        <div ref={glow} className={k.glow} />
+      </div>
       <div className={`container ${k.inner}`}>
-        <Crumbs trail={trail} tone="dark" />
-        <div className={k.center}>
-          <h1 id="page-title" className={k.title}>
-            {title}
-          </h1>
-          <div className={k.intro}>
-            {intro.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-          {status && <p className={k.status}>{status}</p>}
-          {action && <div className={k.action}>{action}</div>}
-        </div>
+        <h1 id="page-title" className={k.title}>
+          {title.map((line) => (
+            <span key={line}>{line} </span>
+          ))}
+        </h1>
+        <p className={k.lines}>
+          {[RECRUIT_HERO.intro, ...lines].map((line) => (
+            <span key={line}>{line} </span>
+          ))}
+        </p>
+        {action}
+        <figure className={k.photo}>
+          <CropPhoto crop={RECRUIT_HERO.photo} eager />
+          <PhotoCaption photo={RECRUIT_HERO.photo.photo} />
+        </figure>
       </div>
     </section>
   )

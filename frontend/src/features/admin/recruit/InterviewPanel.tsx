@@ -1,146 +1,171 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import { INTERVIEW_DEFAULT_MIN, INTERVIEW_STEP_MIN, validateInterview, type ApplicationDetail } from '../data/recruit/applications'
-import { kstDateTime } from '../data/recruit/rules'
+import { useRef, useState } from 'react'
+import { trackLabel } from '@/features/apply/data/rules'
+import { useAction } from '../boards/useAction'
+import { leaveConfirm } from '../boards/useLeaveGuard'
+import { useNow } from '../dashboard/useNow'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
+import { adminKeys } from '../data/queryKeys'
+import { INTERVIEW_DEFAULT_MIN, INTERVIEW_STEP_MIN, validateInterview, type ApplicationDetail, type InterviewInput } from '../data/recruit/applications'
 import { fromKstInput, toKstInput } from '../data/recruit/rounds'
-import { Checkbox, DateTimeField, Panel, StatusBadge, TextField, useToast } from '../ui'
-import { IconErrorMark, IconLock } from '../ui/icons'
-import { useAction } from './hooks'
-import { Button } from './badges'
-import s from './recruit.module.css'
+import { useAdminRepos } from '../data/useAdminData'
+import { Button, Callout, CheckGroup, DateTimeField, Dialog, SelectField, TextField, focusFirstInvalid, formatDateTimeLong, hasErrors, useConfirm, useToast } from '../ui'
+import { weekdayHint } from './roundForm'
+import { useAdmins } from './useAdmins'
+import s from './setup.module.css'
+
+interface Draft {
+  date: string
+  time: string
+  minutes: string
+  place: string
+  ids: string[]
+}
+type Errors = Partial<Record<'date' | 'time' | 'minutes' | 'ids', string>>
+
+const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
+/** 09:00~21:50 을 10분마다 + 지금 값 */
+const times = (now: string) => {
+  const list = Array.from({ length: 78 }, (_, i) => clock(540 + i * INTERVIEW_STEP_MIN))
+  return [...new Set(now ? [...list, now] : list)].sort().map((t) => ({ value: t, label: t }))
+}
+const LENGTHS = Array.from({ length: 18 }, (_, i) => ({ value: String((i + 1) * 10), label: `${(i + 1) * 10}분` }))
+
+const draftOf = (a: ApplicationDetail): Draft => {
+  const iv = a.stages.INTERVIEW
+  const [date = '', time = ''] = toKstInput(iv.interviewAt).split('T')
+  return { date, time, minutes: String(iv.durationMin ?? INTERVIEW_DEFAULT_MIN), place: iv.location ?? '', ids: [...iv.interviewers] }
+}
 
 /**
- * 면접 일정 (F-RCT-007, API-RCT-021): 서류 합격자 한 명씩 시각(10분 단위 · 한국 시간) · 면접 시간(기본 30분) · 장소 · 면접관(활성 운영진 1명 이상).
- * 같은 면접관의 다른 면접과 시간이 겹치면 서버가 막는다 (전체 일정표 API 는 없음, 2026-12-14 결정).
- * 서류 결과 메일을 보낸 뒤 일정을 바꾸면 변경 안내가 필요하다고 알려 준다 (안내는 운영진이 따로). 면접 결과 메일을 보낸 뒤에는 바꿀 수 없다.
+ * 면접 일정 정하기 (F-RCT-007, API-RCT-021): 서류 합격자 한 명의 날짜 · 시각(10분 단위, 한국 시간) · 소요 시간 · 장소 · 면접관. 화면 오른쪽 판.
+ * 같은 면접관의 다른 면접과 겹치면 서버가 막는다. 서류 결과 메일을 보낸 뒤 바꾸면 지원자에게 따로 알려야 한다고 말해 준다.
  */
-export function InterviewPanel({ a }: { a: ApplicationDetail }) {
+export function InterviewPanel({ aid, onClose, onSaved }: { aid: string; onClose: () => void; onSaved: () => Promise<unknown> }) {
+  const repos = useAdminRepos()
+  const detail = useQuery({ queryKey: adminKeys.section('recruit', 'application', aid), queryFn: () => repos.recruit.getApplication(aid) })
+  if (detail.data) return <Editor a={detail.data} onClose={onClose} onSaved={onSaved} />
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="side"
+      title="면접 일정 정하기"
+      footer={
+        <Button variant="ghost" onClick={onClose}>
+          닫기
+        </Button>
+      }
+    >
+      {detail.isError ? <Callout tone="danger">{errorMessage(detail.error)}</Callout> : <p role="status">불러오는 중입니다</p>}
+    </Dialog>
+  )
+}
+
+function Editor({ a, onClose, onSaved }: { a: ApplicationDetail; onClose: () => void; onSaved: () => Promise<unknown> }) {
   const repos = useAdminRepos()
   const toast = useToast()
-  const iv = a.stages.INTERVIEW
-  const admins = useQuery({ queryKey: adminKeys.section('users', 'list', { role: 'ADMIN', pageSize: 100 }), queryFn: () => repos.users.list({ role: 'ADMIN', pageSize: 100 }) })
-  const active = (admins.data?.items ?? []).filter((u) => u.isActive)
-  const nameOf = (id: string) => admins.data?.items.find((u) => u.userId === id)?.name ?? '운영진'
+  const confirm = useConfirm()
+  const admins = useAdmins()
+  const now = useNow()
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [initial] = useState(() => draftOf(a))
+  const [draft, setDraft] = useState(initial)
+  const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState<string | null>(null)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  const save = useAction(async (input: InterviewInput) => {
+    const r = await repos.recruit.setInterview(a.aid, input)
+    await onSaved()
+    return r
+  })
 
-  const [start, setStart] = useState(toKstInput(iv.interviewAt))
-  const [duration, setDuration] = useState(String(iv.durationMin ?? INTERVIEW_DEFAULT_MIN))
-  const [location, setLocation] = useState(iv.location ?? '')
-  const [ids, setIds] = useState<string[]>(iv.interviewers)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const save = useAction(() => repos.recruit.setInterview(a.aid, { startAt: fromKstInput(start), durationMin: Number(duration), location, interviewers: ids }))
-  // 저장된 일정이 바뀌면(결과 변경으로 비움 등) 입력도 맞춘다
-  const savedKey = `${iv.interviewAt}|${iv.durationMin}|${iv.location}|${iv.interviewers.join()}`
-  const [seen, setSeen] = useState(savedKey)
-  if (seen !== savedKey) {
-    setSeen(savedKey)
-    setStart(toKstInput(iv.interviewAt))
-    setDuration(String(iv.durationMin ?? INTERVIEW_DEFAULT_MIN))
-    setLocation(iv.location ?? '')
-    setIds(iv.interviewers)
+  const set = (next: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...next }))
+    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => !(k in next))))
+  }
+  const showErrors = (found: Errors) => {
+    setErrors(found)
+    requestAnimationFrame(() => focusFirstInvalid(bodyRef.current))
   }
 
-  const editable = !iv.resultFixed
-  const end = iv.interviewAt && iv.durationMin ? new Date(Date.parse(iv.interviewAt) + iv.durationMin * 60_000).toISOString() : null
+  const asking = useRef(false)
+  const close = async () => {
+    if (save.pending || asking.current) return
+    if (dirty) {
+      asking.current = true
+      const ok = await confirm(leaveConfirm(!!initial.date, '닫기'))
+      asking.current = false
+      if (!ok) return
+    }
+    onClose()
+  }
+
+  const startAt = draft.date && draft.time ? fromKstInput(`${draft.date}T${draft.time}`) : ''
+  const past = !!startAt && Date.parse(startAt) < now
 
   const submit = async () => {
-    const found = start ? validateInterview({ startAt: fromKstInput(start), durationMin: Number(duration), location, interviewers: ids }, active.map((u) => u.userId)) : { startAt: '면접 시각을 골라 주세요.' }
-    setErrors(found)
-    if (Object.keys(found).length) return
+    setFormError(null)
+    const input: InterviewInput = { startAt, durationMin: Number(draft.minutes), location: draft.place.trim(), interviewers: draft.ids }
+    const e = validateInterview({ ...input, startAt: startAt || '2027-01-01T00:00:00+09:00' }, admins.active.map((u) => u.userId))
+    const found: Errors = { ...(!draft.date && { date: '면접 날짜를 선택해 주세요.' }), ...(!draft.time ? { time: '시작 시각을 선택해 주세요.' } : e.startAt && { time: e.startAt }), ...(e.durationMin && { minutes: e.durationMin }), ...(e.interviewers && { ids: e.interviewers }) }
+    if (hasErrors(found)) return showErrors(found)
     try {
-      const r = await save.run()
-      toast.success(`면접 일정을 저장했습니다: ${kstDateTime(r.interviewAt)} · ${ids.map(nameOf).join(', ')}${r.noticeRequired ? '. 서류 결과 메일을 이미 보냈습니다. 바뀐 일정은 지원자에게 따로 안내해 주세요.' : ''}`)
-    } catch (e) {
-      if (isAdminRepoError(e) && e.fields) setErrors(e.fields)
-      toast.error(errorMessage(e))
+      const r = await save.run(input)
+      toast.success(`${a.applicant.name}의 면접 일정을 저장했습니다. ${formatDateTimeLong(r.interviewAt)}${r.noticeRequired ? '. 서류 결과 메일을 이미 보냈으므로 바뀐 일정을 지원자에게 따로 알려 주세요.' : ''}`)
+      onClose()
+    } catch (err) {
+      const f = isAdminRepoError(err) ? err.fields : undefined
+      if (f?.interviewers || f?.startAt || f?.durationMin) showErrors({ ids: f.interviewers, time: f.startAt, minutes: f.durationMin })
+      else setFormError(errorMessage(err))
     }
   }
 
   return (
-    <Panel title="면접 일정" description={`시각은 ${INTERVIEW_STEP_MIN}분 단위 · 한국 시간입니다. 같은 면접관의 면접이 겹치면 저장되지 않습니다.`}>
-      <p className={s.currentResult}>
-        {iv.interviewAt ? (
-          <>
-            <StatusBadge tone="success">지정됨</StatusBadge>
-            <span>
-              <span className="num">{kstDateTime(iv.interviewAt)}</span>
-              {end && (
-                <>
-                  {' '}
-                  – <span className="num">{kstDateTime(end).slice(-5)}</span>
-                </>
-              )}{' '}
-              · {iv.interviewers.map(nameOf).join(', ')}
-              {iv.location && ` · ${iv.location}`}
-            </span>
-          </>
-        ) : (
-          <StatusBadge tone="warning">면접 일정 미정</StatusBadge>
-        )}
-      </p>
-      {!editable && (
-        <p className={s.lockLine}>
-          <IconLock className={s.inlineIcon} />
-          면접 결과 메일을 보내 일정을 바꿀 수 없습니다.
+    <Dialog
+      open
+      onClose={() => void close()}
+      guarded={dirty}
+      size="side"
+      title={initial.date ? '면접 일정 수정' : '면접 일정 정하기'}
+      onSubmit={() => void submit()}
+      footer={
+        <>
+          <Button variant="ghost" disabled={save.pending} onClick={() => void close()}>
+            닫기
+          </Button>
+          <Button type="submit" busy={save.pending}>
+            면접 일정 저장하기
+          </Button>
+        </>
+      }
+    >
+      <div ref={bodyRef} className={s.form}>
+        <p className={s.soft}>
+          {a.applicant.name}, {trackLabel(a.track)}
         </p>
-      )}
-      {editable && (
-        <form
-          className={s.interviewForm}
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault()
-            void submit()
-          }}
-        >
-          <div className={s.interviewGrid}>
-            <DateTimeField label="면접 시각" required kind="datetime-local" stepMinutes={INTERVIEW_STEP_MIN} value={start} error={errors.startAt} help="10분 단위" onChange={(e) => setStart(e.target.value)} />
-            <TextField
-              label="면접 시간 (분)"
-              type="number"
-              inputMode="numeric"
-              min={10}
-              max={180}
-              step={10}
-              value={duration}
-              error={errors.durationMin}
-              help="기본 30분"
-              onChange={(e) => setDuration(e.target.value)}
-            />
-          </div>
-          <TextField label="장소" value={location} placeholder="예: 신공학관 회의실" autoComplete="off" onChange={(e) => setLocation(e.target.value)} />
-          <fieldset className={s.questionPick} aria-invalid={errors.interviewers ? true : undefined} aria-describedby={errors.interviewers ? `iv-${a.aid}-error` : undefined}>
-            <legend className={s.optionsLegend}>
-              면접관
-              <span className={s.req} aria-hidden="true">
-                필수
-              </span>
-            </legend>
-            {admins.isPending ? (
-              <p className={s.muted}>운영진 목록을 불러오는 중입니다…</p>
-            ) : active.length === 0 ? (
-              <p className={s.muted}>활성 운영진이 없습니다. 사용자 관리에서 확인해 주세요.</p>
-            ) : (
-              <div className={s.questionChecks}>
-                {active.map((u) => (
-                  <Checkbox key={u.userId} label={u.name} checked={ids.includes(u.userId)} onChange={(e) => setIds(e.target.checked ? [...ids, u.userId] : ids.filter((x) => x !== u.userId))} />
-                ))}
-              </div>
-            )}
-            {errors.interviewers && (
-              <p id={`iv-${a.aid}-error`} className={s.fieldError}>
-                <IconErrorMark />
-                {errors.interviewers}
-              </p>
-            )}
-          </fieldset>
-          <div className={s.formActions}>
-            <Button type="submit" busy={save.pending}>
-              면접 일정 저장
-            </Button>
-          </div>
-        </form>
-      )}
-    </Panel>
+        {formError && <Callout tone="danger">{formError}</Callout>}
+        <div className={s.slotRow}>
+          <DateTimeField label="날짜" required value={draft.date} error={errors.date} help={weekdayHint(draft.date)} onChange={(e) => set({ date: e.target.value })} />
+          <SelectField label="시작 시각" required placeholder="시각 선택" options={times(draft.time)} value={draft.time} error={errors.time} help="한국 시간입니다." onChange={(e) => set({ time: e.target.value })} />
+          <SelectField label="소요 시간" options={LENGTHS} value={draft.minutes} error={errors.minutes} onChange={(e) => set({ minutes: e.target.value })} />
+        </div>
+        {past && <Callout>이미 지난 시각입니다. 날짜가 맞는지 확인해 주세요.</Callout>}
+        <TextField label="장소" optional autoComplete="off" value={draft.place} placeholder="예: 신공학관 회의실" onChange={(e) => set({ place: e.target.value })} />
+        {admins.error ? (
+          <Callout tone="danger">운영진 목록을 불러오지 못했습니다. {errorMessage(admins.error)}</Callout>
+        ) : (
+          <CheckGroup
+            legend="면접관"
+            // 이미 정한 면접관이 비활성으로 바뀌었으면 뺄 수 있게 함께 보인다
+            options={admins.all.filter((u) => u.isActive || initial.ids.includes(u.userId)).map((u) => ({ value: u.userId, label: u.isActive ? u.name : `${u.name} (비활성)` }))}
+            values={draft.ids}
+            error={errors.ids}
+            help={admins.loading ? '운영진 목록을 불러오는 중입니다.' : admins.active.length === 0 ? '활성 운영진이 없습니다. 사용자 화면에서 확인해 주세요.' : undefined}
+            onChange={(ids) => set({ ids })}
+          />
+        )}
+      </div>
+    </Dialog>
   )
 }

@@ -1,6 +1,6 @@
 import { isPublicProject, PROJECTS } from '@/content'
 import { seedTools, type SeedContext } from '../common/seedContext'
-import type { AdminProject, ProjectLink, ProjectsState } from './types'
+import type { ProjectLink, ProjectsState, StoredProject } from './types'
 
 /** seed 모양을 바꾸면 1 올린다 */
 export const PROJECTS_SEED_VERSION = 5
@@ -18,7 +18,7 @@ export function createProjectsSeed(ctx: SeedContext): ProjectsState {
   const { by } = seedTools(ctx)
   const base = import.meta.env?.BASE_URL ?? '/'
   const oldestFirst = [...PROJECTS].sort((a, b) => (a.firstCommit ?? `${a.year}-01-01`).localeCompare(b.firstCommit ?? `${b.year}-01-01`))
-  const projects: AdminProject[] = oldestFirst.map((p, i) => {
+  const projects: StoredProject[] = oldestFirst.map((p, i) => {
     const createdAt = new Date(`${p.firstCommit ?? `${p.year}-01-01`}T00:00:00+09:00`).toISOString()
     const demos = p.demo ?? []
     const links: ProjectLink[] = [

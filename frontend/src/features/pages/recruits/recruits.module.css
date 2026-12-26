@@ -1,0 +1,12 @@
+.action {
+  display: contents;
+}
+.action[data-wait] > * {
+  visibility: hidden;
+}
+@media (max-width: 767px) {
+  .action > *,
+  .wide {
+    width: 100%;
+  }
+}

@@ -1,22 +1,20 @@
 /*
- * 프로젝트 관리 (P-APJ-01 · 02).
+ * 프로젝트 관리 (P-APJ-01 목록 · P-APJ-02 등록과 수정).
  */
 
 /* ── 목록 ── */
-.filterRow {
-  margin-bottom: 12px;
-}
 .listHead:focus {
   outline: none;
 }
 .thumb {
   display: block;
-  width: 96px;
-  aspect-ratio: 16 / 9;
+  flex: none;
+  width: 84px;
+  height: 48px;
   overflow: hidden;
-  border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--field);
+  background: var(--adm-off);
+  box-shadow: 0 0 0 1px var(--line);
 }
 .thumb img {
   display: block;
@@ -24,130 +22,150 @@
   height: 100%;
   object-fit: cover;
 }
-/* 썸네일이 없을 때: 글자 표지 (공개 사이트 카드도 같은 자리에 글자 표지를 쓴다) */
+/* 대표 이미지가 없을 때 */
 .noThumb {
   display: grid;
   place-items: center;
   height: 100%;
   font: 500 13px/18px var(--font-kr);
-  color: var(--ink-500);
+  color: var(--ink-700);
 }
 .titleCell {
   display: grid;
-  gap: 2px;
   min-width: 0;
 }
-.title {
-  font: 600 15px/22px var(--font-kr);
-}
+.title,
 .summary {
-  display: -webkit-box;
   overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-.when {
-  font: 400 14px/20px var(--font-num);
-  color: var(--ink-700);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.none {
+.inlineSub {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-500);
+}
+.summary {
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-700);
+}
+.when {
+  color: var(--ink-700);
+}
+.edited {
+  display: block;
+  font: 500 13px/19px var(--font-kr);
   color: var(--ink-500);
 }
 .rowActions {
   display: inline-flex;
+  gap: 6px;
+}
+.phoneButtons {
+  display: inline-flex;
   gap: 8px;
-}
-/* 좁을 때: [수정] [삭제]를 위아래로 (가로로 넘기지 않게) */
-.rowActionsStack {
-  flex-direction: column;
-  align-items: flex-end;
-}
-.thumbSmall {
-  width: 72px;
-}
-.stack {
-  display: grid;
-  gap: 2px;
-}
-.by {
-  font: 400 13px/18px var(--font-kr);
-  color: var(--ink-500);
+  margin-left: auto;
 }
 
-/* ── 등록 · 수정 ── */
-.metaPart::before {
-  content: '';
-  display: inline-block;
-  width: 1px;
-  height: 12px;
-  margin: 0 10px;
-  background: var(--line-strong);
-  vertical-align: -1px;
-}
+/* ── 등록 · 수정: 왼쪽 입력칸, 오른쪽 미리보기와 저장 ── */
 .form {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 56px;
+}
+.fields {
   display: grid;
-  gap: 24px;
-  max-width: 760px;
+  flex: 1 1 560px;
+  gap: 48px;
+  min-width: 0;
+  max-width: 680px;
 }
-.card {
+.part {
   display: grid;
-  gap: 24px;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--paper);
+  gap: 32px;
+  min-width: 0;
 }
-.cardTitle {
-  font: 700 17px/26px var(--font-kr);
-  letter-spacing: -0.01em;
+.part + .part {
+  padding-top: 40px;
+  border-top: 1px solid var(--line);
 }
-.cardHead {
-  display: grid;
-  gap: 2px;
+.partTitle {
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.018em;
 }
-.cardDesc {
-  font: 400 14px/20px var(--font-kr);
-  color: var(--ink-500);
-}
-/* 올리기 칸의 [파일 선택]이 회색 면 위에서도 버튼으로 보이게 (공통 FileDrop 개선 전까지, NOTES.md) */
-.drop :global(.btn-secondary) {
-  background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-.genField {
-  max-width: 240px;
-}
-
-/* 추가 이미지 */
-.images {
-  display: grid;
-  gap: 8px;
-}
-.imagesHead {
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.imagesHead:focus {
-  outline: none;
-}
-.imagesLimit {
-  padding: 12px 16px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 12px;
-  font: 500 14px/20px var(--font-kr);
+.partDesc {
+  margin-top: 2px;
   color: var(--ink-700);
 }
-.fieldError {
-  font: 500 14px/20px var(--font-kr);
-  color: var(--adm-danger-ink);
-}
-.imageList {
+.side {
+  position: sticky;
+  top: 24px;
   display: grid;
-  gap: 8px;
+  flex: 0 0 344px;
+  gap: 20px;
+  min-width: 0;
+}
+.sideTitle {
+  margin-bottom: 10px;
+  font: 700 15px/22px var(--font-kr);
+}
+.preview {
+  padding: 16px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow-wrap: anywhere;
+}
+.previewMedia {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  margin: 0 -4px 16px;
+  border-radius: 12px;
+  background: var(--adm-off);
+  color: var(--ink-700);
+}
+.previewMedia img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.previewName {
+  font: 700 19px/28px var(--font-kr);
+  letter-spacing: -0.015em;
+}
+.previewName.blank {
+  color: var(--ink-500);
+}
+.previewSummary {
+  margin-top: 4px;
+  color: var(--ink-700);
+  word-break: keep-all;
+}
+.previewCohort {
+  margin-top: 8px;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-500);
+}
+.formError {
+  font: 700 15px/23px var(--font-kr);
+  color: var(--adm-danger-ink);
+  word-break: keep-all;
+}
+.formActions {
+  display: grid;
+  gap: 4px;
+}
+.state {
+  padding: 48px 0;
+  color: var(--ink-500);
+}
+
+/* 추가 이미지: 한 줄에 한 장, 끌거나 화살표로 순서를 바꾼다 */
+.imageList {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -156,10 +174,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 56px;
-  padding: 8px 8px 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
 .imageItem[draggable='true'] {
@@ -169,36 +185,54 @@
   opacity: 0.5;
 }
 .dropTarget {
-  border-color: var(--ink-900);
-  box-shadow: inset 0 0 0 1px var(--ink-900);
+  box-shadow: inset 0 0 0 2px var(--ink-900);
 }
 .grip {
-  font: 700 14px/1 var(--font-num);
-  letter-spacing: -0.2em;
+  flex: none;
+  width: 20px;
+  height: 20px;
   color: var(--ink-500);
 }
-.fileName {
+.imageNo {
+  min-width: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.imageThumb {
+  flex: none;
+  width: 72px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--field);
+}
+.imageThumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.imageName {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: 500 14px/20px var(--font-kr);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .imageActions {
   display: inline-flex;
   flex: none;
-  gap: 4px;
+  align-items: center;
 }
-.uploadingText {
-  font: 400 14px/20px var(--font-kr);
+.uploading {
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
 }
 
 /* 링크 줄 */
 .links {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -206,75 +240,92 @@
 }
 .linksLegend {
   padding: 0;
+  margin-bottom: 4px;
+  font: 700 15px/22px var(--font-kr);
+}
+.optional {
+  margin-left: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-500);
 }
 .linksHelp {
-  margin-top: -8px;
-  font: 400 14px/20px var(--font-kr);
+  font: 500 14px/21px var(--font-kr);
   color: var(--ink-500);
 }
 .linkList {
   display: grid;
-  gap: 16px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.linkHead,
 .linkRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+  grid-template-columns: 180px minmax(0, 1fr) 60px;
   align-items: start;
-  gap: 12px;
+  gap: 8px;
 }
-/* [삭제]를 입력 칸 높이 가운데에 (이름표 20 + 사이 6 + (칸 44 - 버튼 32) / 2) */
+.linkHead {
+  margin-bottom: -6px;
+  font: 500 14px/21px var(--font-kr);
+  color: var(--ink-700);
+}
 .linkRemove {
-  margin-top: 32px;
-}
-.formError {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--adm-danger-soft);
-  font: 500 15px/22px var(--font-kr);
-  color: var(--adm-danger-ink);
-}
-.formError svg {
-  flex: none;
-  margin-top: 3px;
-  color: var(--adm-danger);
-}
-.formActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-.state {
-  padding: 48px 0;
-  font: 500 15px/24px var(--font-kr);
-  color: var(--ink-500);
+  margin-top: 2px;
 }
 
-@media (max-width: 767px) {
-  /* 좁을 때: 이름 · 주소를 위아래로, [삭제]는 오른쪽 끝 */
-  .linkRow {
-    grid-template-columns: minmax(0, 1fr);
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--line);
+@media (max-width: 1199px) {
+  .form {
+    gap: 32px;
   }
-  .linkRemove {
-    justify-self: end;
-    margin-top: 0;
+  .side {
+    flex-basis: 280px;
+  }
+  .linkHead,
+  .linkRow {
+    grid-template-columns: 120px minmax(0, 1fr) 60px;
+  }
+}
+@media (max-width: 1023px) {
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 40px;
+  }
+  .fields {
+    max-width: none;
+  }
+  .side {
+    position: static;
+    padding-top: 40px;
+    border-top: 1px solid var(--line);
+  }
+  .preview {
+    max-width: 400px;
+  }
+}
+@media (max-width: 767px) {
+  /* 좁으면 이름 위 · 주소 아래, [삭제]는 이름 옆 */
+  .linkHead {
+    display: none;
+  }
+  .linkRow {
+    grid-template-columns: minmax(0, 1fr) 60px;
+  }
+  .linkRow > :nth-child(2) {
+    grid-row: 2;
+    grid-column: 1 / -1;
   }
   .imageItem {
-    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .imageName {
+    display: none;
   }
   .imageActions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-  .card {
-    padding: 16px;
+    margin-left: auto;
   }
 }

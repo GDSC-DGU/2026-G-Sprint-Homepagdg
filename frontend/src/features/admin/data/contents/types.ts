@@ -1,4 +1,4 @@
-import type { AuditStamp } from '../common/types'
+import type { AuditStamp, IsoTime } from '../common/types'
 
 /**
  * 홈페이지 콘텐츠 관리 (P-ACT-01 · 02, F-OPS-001, API-OPS-002~008).
@@ -6,15 +6,15 @@ import type { AuditStamp } from '../common/types'
  * 주인: 2단계 게시판 · 프로젝트 · 콘텐츠 담당.
  */
 
-/** 홈 활동 사진 (API-OPS-002 images[]) */
+/** 홈 사진 (API-OPS-002 images[]) */
 export interface HomeImage {
   imageId: string
   imageUrl: string
-  /** 1부터, 홈 슬라이드 순서 */
+  /** 1부터, 홈 첫 화면에서 넘어가는 순서 */
   sortOrder: number
 }
 
-/** 지난 기수 리뷰 (API-OPS-002 reviews[]) */
+/** 활동 후기 (API-OPS-002 reviews[]) */
 export interface Review {
   reviewId: string
   /** 활동한 기수 (필수) */
@@ -41,6 +41,8 @@ export interface CurrentRecruitment {
   rid: string
   cohort: number
   title: string
+  applyStartAt: IsoTime
+  applyEndAt: IsoTime
 }
 
 /** 영역별 마지막 변경 (API-OPS-002 lastModified, 기록이 없으면 null) */
@@ -56,7 +58,7 @@ export interface SiteContent {
   images: HomeImage[]
   /** 공개 · 비공개 모두 */
   reviews: Review[]
-  /** 지금 모집 회차의 포스터. 없으면 Recruits 에는 지원 기간 안내만 */
+  /** 지금 모집 회차의 포스터. 없으면 지원하기에는 지원 기간 안내만 */
   recruitmentPoster: RecruitmentPoster | null
   lastModified: LastModified
 }

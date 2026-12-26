@@ -1,7 +1,6 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import type { PagePlanId } from '@/config/pages'
 import { Navigate, useLocation } from 'react-router-dom'
-import { ADMIN_APP, APPLY_PAGE, CAMPUS_PREVIEW, COMMUNITY_PAGE, LOGIN_PAGE, NOW_PREVIEW, PLANNED_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
+import { ADMIN_APP, APPLY_PAGE, COMMUNITY_PAGE, INVITE_PAGE, LOGIN_PAGE, NEWS_PAGE, NOT_FOUND_PAGE, PRIVACY_PAGE, PROJECTS_PAGE, RECRUITS_PAGE, SEARCH_PAGE, TEAMS_PAGE, type PageModule } from './pageModules'
 
 /**
  * 첫 화면(홈)만 처음 받는 파일에 넣고, 나머지 페이지는 들어갈 때 받는다.
@@ -30,22 +29,24 @@ function lazyPage<M, P extends object>(page: PageModule<M>, pick: (m: M) => Comp
 }
 
 const Archive = lazyPage(PROJECTS_PAGE, (m) => m.ArchivePage)
+const ProjectDetail = lazyPage(PROJECTS_PAGE, (m) => m.ProjectPage)
 const Community = lazyPage(COMMUNITY_PAGE, (m) => m.CommunityPage)
 const Recruits = lazyPage(RECRUITS_PAGE, (m) => m.RecruitsPage)
 const Apply = lazyPage(APPLY_PAGE, (m) => m.ApplyPage)
 const TeamsList = lazyPage(TEAMS_PAGE, (m) => m.TeamsListPage)
 const TeamsPost = lazyPage(TEAMS_PAGE, (m) => m.TeamsPostPage)
 const TeamsWrite = lazyPage(TEAMS_PAGE, (m) => m.TeamsWritePage)
-const Planned = lazyPage(PLANNED_PAGE, (m) => m.PlannedPage)
-const NotFound = lazyPage(PLANNED_PAGE, (m) => m.NotFoundPage)
-const Now = lazyPage(NOW_PREVIEW, (m) => m.NowPreview)
-const Campus = lazyPage(CAMPUS_PREVIEW, (m) => m.CampusPreview)
+const NewsList = lazyPage(NEWS_PAGE, (m) => m.NewsListPage)
+const NewsPost = lazyPage(NEWS_PAGE, (m) => m.NewsPostPage)
+const Search = lazyPage(SEARCH_PAGE, (m) => m.SearchPage)
+const NotFound = lazyPage(NOT_FOUND_PAGE, (m) => m.NotFoundPage)
 const Admin = lazyPage(ADMIN_APP, (m) => m.AdminRoot)
 const Login = lazyPage(LOGIN_PAGE, (m) => m.LoginPage)
+const Invite = lazyPage(INVITE_PAGE, (m) => m.InvitePage)
 const Privacy = lazyPage(PRIVACY_PAGE, (m) => m.PrivacyPage)
 
 /**
- * 옮긴 주소로 그대로 넘긴다 (?p= · ?gen= · #upcoming 같은 뒤쪽은 그대로). 공유된 링크가 끊기지 않게.
+ * 옮긴 주소로 그대로 넘긴다 (?gen= · #upcoming 같은 뒤쪽은 그대로). 공유된 링크가 끊기지 않게.
  * 예전 /projects → /archive (2026-11-04), 예전 /community → /about (2026-11-05)
  */
 export function MovedTo({ pathname }: { pathname: string }) {
@@ -55,6 +56,10 @@ export function MovedTo({ pathname }: { pathname: string }) {
 /** 아카이브 (/archive): 프로젝트 · 세미나 */
 export function ArchivePage() {
   return <Archive />
+}
+/** 프로젝트 상세 (/archive/:projectId) */
+export function ProjectPage() {
+  return <ProjectDetail />
 }
 /** 소개 (/about): 예전 커뮤니티 페이지 자리 */
 export function CommunityPage() {
@@ -79,21 +84,28 @@ export function TeamsPostPage() {
 export function TeamsWritePage({ mode }: { mode: 'create' | 'edit' }) {
   return <TeamsWrite mode={mode} />
 }
-export function PlannedPage({ id }: { id: PagePlanId }) {
-  return <Planned id={id} />
+/** 소식 (/news) */
+export function NewsPage() {
+  return <NewsList />
+}
+/** 소식 글 (/news/:postId) */
+export function NewsPostPage() {
+  return <NewsPost />
+}
+/** 검색 (/search?q=…) */
+export function SearchPage() {
+  return <Search />
 }
 export function NotFoundPage() {
   return <NotFound />
 }
-export function NowPreview() {
-  return <Now />
-}
-export function CampusPreview() {
-  return <Campus />
-}
 /** 로그인 (/login): 회원 · 운영진 모두 Google 로그인 */
 export function LoginPage() {
   return <Login />
+}
+/** 초대 링크로 계정 연결 (/invite) */
+export function InvitePage() {
+  return <Invite />
 }
 /** 개인정보 처리방침 (/privacy) */
 export function PrivacyPage() {
