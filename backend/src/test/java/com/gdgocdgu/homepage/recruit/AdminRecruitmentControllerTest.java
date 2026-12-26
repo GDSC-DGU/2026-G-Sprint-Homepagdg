@@ -119,6 +119,7 @@ class AdminRecruitmentControllerTest {
         assertThat(doc.getTimestamp("applyStartAt")).isEqualTo(Timestamp.parseTimestamp("2027-02-19T15:00:00Z"));
         assertThat(doc.getString("createdBy")).isEqualTo("test-admin");
         assertThat(doc.getBoolean("stages.DOCUMENT.confirmed")).isFalse();
+        assertThat(doc.contains("stages.DOCUMENT.confirmedByName")).isTrue();
 
         send(post(LIST), body)
                 .andExpect(status().isConflict())
