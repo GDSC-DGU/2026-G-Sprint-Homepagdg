@@ -36,6 +36,8 @@ class UserIdentityRepositoryTest {
     private final QuerySnapshot legacySnapshot = mock(QuerySnapshot.class);
     private final DocumentReference studentKey = mock(DocumentReference.class);
     private final DocumentReference emailKey = mock(DocumentReference.class);
+    private final DocumentReference googleKey = mock(DocumentReference.class);
+    private final DocumentSnapshot googleDoc = mock(DocumentSnapshot.class);
     private final DocumentSnapshot studentDoc = mock(DocumentSnapshot.class);
     private final DocumentSnapshot emailDoc = mock(DocumentSnapshot.class);
     private final UserIdentityKeyGenerator generator = new UserIdentityKeyGenerator(UserIdentityKeyGeneratorTest.SECRET);
@@ -47,12 +49,54 @@ class UserIdentityRepositoryTest {
         when(firestore.collection("userIdentityKeys")).thenReturn(keys);
         when(keys.document(generator.studentIdKey(REQUEST.studentId()))).thenReturn(studentKey);
         when(keys.document(generator.emailKey(REQUEST.email()))).thenReturn(emailKey);
+        when(keys.document(generator.googleKey("test-sub"))).thenReturn(googleKey);
+        when(transaction.get(googleKey)).thenReturn(ApiFutures.immediateFuture(googleDoc));
         when(transaction.get(studentKey)).thenReturn(ApiFutures.immediateFuture(studentDoc));
         when(transaction.get(emailKey)).thenReturn(ApiFutures.immediateFuture(emailDoc));
         when(firestore.collection("users")).thenReturn(users);
         when(users.select("studentId", "email")).thenReturn(legacyMembers);
         when(transaction.get(legacyMembers)).thenReturn(ApiFutures.immediateFuture(legacySnapshot));
         when(legacySnapshot.getDocuments()).thenReturn(List.of());
+    }
+
+    @Test
+    void Google_계정_식별_키가_이미_있으면_연결을_거부한다() {
+        when(googleDoc.exists()).thenReturn(true);
+        assertGoogleConflict();
+        verifyNoInteractions(users);
+    }
+
+    @Test
+    void 식별_키가_없어도_기존_회원의_Google_계정은_연결할_수_없다() {
+        givenLinkedMember(true);
+        assertGoogleConflict();
+    }
+
+    @Test
+    void 미연결_Google_계정의_식별_키를_같은_트랜잭션에서_생성한다() throws Exception {
+        givenLinkedMember(false);
+        DocumentReference key = repository.requireGoogleAvailable(transaction, "googleSub", "test-sub");
+        Timestamp now = Timestamp.ofTimeSecondsAndNanos(1790000000, 0);
+        repository.createGoogleKey(transaction, key, "usr_test", now);
+        verify(transaction).create(googleKey, Map.of("kind", "GOOGLE_SUB", "userId", "usr_test", "createdAt", now));
+    }
+
+    private void givenLinkedMember(boolean linked) {
+        Query query = mock(Query.class);
+        Query limited = mock(Query.class);
+        QuerySnapshot snapshot = mock(QuerySnapshot.class);
+        when(users.whereEqualTo("googleSub", "test-sub")).thenReturn(query);
+        when(query.limit(1)).thenReturn(limited);
+        when(transaction.get(limited)).thenReturn(ApiFutures.immediateFuture(snapshot));
+        when(snapshot.isEmpty()).thenReturn(!linked);
+    }
+
+    private void assertGoogleConflict() {
+        assertThatThrownBy(() -> repository.requireGoogleAvailable(transaction, "googleSub", "test-sub"))
+                .isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode())
+                .isEqualTo(AuthErrorCode.GOOGLE_ACCOUNT_ALREADY_LINKED);
+        verifyNoInteractions(googleKey);
     }
 
     @Test

@@ -4,7 +4,7 @@ import com.gdgocdgu.homepage.common.security.HmacSha256;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** 학번과 이메일을 원문 대신 HMAC 문서 ID로 식별한다. */
+/** 학번, 이메일, Google 계정 ID를 원문 대신 HMAC 문서 ID로 식별한다. */
 @Component
 class UserIdentityKeyGenerator {
 
@@ -20,5 +20,9 @@ class UserIdentityKeyGenerator {
 
     String emailKey(String normalizedEmail) {
         return "email_" + hmac.digest(normalizedEmail);
+    }
+
+    String googleKey(String subject) {
+        return "google_" + hmac.digest(subject);
     }
 }

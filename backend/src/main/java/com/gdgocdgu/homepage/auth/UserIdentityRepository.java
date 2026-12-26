@@ -15,7 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Repository;
 
-/** 회원 등록 트랜잭션에서 중복 검사와 식별 키 생성을 담당한다. */
+/** 회원 등록과 Google 계정 연결 트랜잭션에서 중복 검사와 식별 키 생성을 담당한다. */
 @Repository
 class UserIdentityRepository {
 
@@ -30,6 +30,24 @@ class UserIdentityRepository {
         this.firestore = firestore;
         this.keyGenerator = keyGenerator;
         this.usersCollection = usersCollection;
+    }
+
+    /** 식별 키를 도입하기 전에 연결된 회원도 중복 검사에 포함한다. */
+    DocumentReference requireGoogleAvailable(Transaction transaction, String subjectField, String subject)
+            throws ExecutionException, InterruptedException {
+        DocumentReference key = firestore.collection(COLLECTION).document(keyGenerator.googleKey(subject));
+        if (transaction.get(key).get().exists()) {
+            throw new ApiException(AuthErrorCode.GOOGLE_ACCOUNT_ALREADY_LINKED);
+        }
+        var linked = firestore.collection(usersCollection).whereEqualTo(subjectField, subject).limit(1);
+        if (!transaction.get(linked).get().isEmpty()) {
+            throw new ApiException(AuthErrorCode.GOOGLE_ACCOUNT_ALREADY_LINKED);
+        }
+        return key;
+    }
+
+    void createGoogleKey(Transaction transaction, DocumentReference key, String userId, Timestamp createdAt) {
+        transaction.create(key, Map.of("kind", "GOOGLE_SUB", "userId", userId, "createdAt", createdAt));
     }
 
     /** 검증·정규화한 값을 넘긴다. 반환된 키는 회원 저장과 같은 트랜잭션에서 생성한다. */

@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 @Service
 class InvitationService {
 
+    // 32바이트 토큰을 패딩 없는 Base64url로 인코딩한 값만 허용한다.
+    static final String TOKEN_PATTERN = "[A-Za-z0-9_-]{43}";
     static final Duration SEND_LEASE = Duration.ofMinutes(5);
     static final Duration RESEND_INTERVAL = Duration.ofMinutes(1);
 

@@ -541,10 +541,12 @@ paths:
               properties:
                 invitationToken:
                   type: string
+                  pattern: '^[A-Za-z0-9_-]{43}$'
                 idToken:
                   type: string
+                  minLength: 1
             example:
-              invitationToken: '{invitationToken}'
+              invitationToken: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
               idToken: '{googleIdToken}'
       description: |-
         Google 계정 연결 후 로그인
@@ -552,6 +554,8 @@ paths:
         **API ID**: `API-AUTH-005` · **사용처**: FE-BE · **권한**: 공개 · **기능 명세서**: [F-AUTH-003](https://app.notion.com/p/F-AUTH-003-40b9f962b8af80ce991cd61a4bf6e013?pvs=21)
 
         - AUTH-004에서 검증한 초대 토큰과 Google 로그인에서 발급받은 `idToken`을 함께 JSON 본문으로 전달합니다.
+        - 연결 시점에 초대와 회원 상태를 다시 확인합니다. 초대 메일 수신 주소와 Google 계정 이메일은 달라도 됩니다. Google 계정의 고유 ID(`sub`)는 한 회원에게만 연결할 수 있습니다.
+        - 계정 연결, 초대 사용 처리, 세션 저장과 변경 이력 기록은 한 트랜잭션에서 처리합니다. 연결에 실패하면 초대를 사용 처리하지 않습니다.
       security: []
       responses:
         '200':

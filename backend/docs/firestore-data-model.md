@@ -98,6 +98,7 @@ graph TD
 - AUTH-010 신규 회원 초기값: `isActive: true`, `authVersion: 0`, `privacyState: PRESENT`. Google 연결 정보, 초대 키 · 예약 정보, 비활성화 및 개인정보 삭제 관련 시각은 `null`, `createdAt`과 `updatedAt`은 등록 시각입니다. 초대 링크는 회원 등록이 완료된 후 생성합니다.
 - AUTH-004 초대 확인과 AUTH-008 회원 목록은 학번을 가린 `maskedStudentId`를 반환합니다. AUTH-009 관리자 회원 상세는 원본 `studentId`를 반환합니다.
 - AUTH-008 · 009의 `googleConnected`는 `googleSub`로 판단합니다. 미연결 회원은 `googleConnected: false`, `googleEmail: null`을 반환합니다.
+- AUTH-005는 검증한 Google 계정의 `sub`와 이메일을 `googleSub` 및 `googleEmail`에 저장하고 등록 이메일은 유지합니다. 초대 상태를 `USED`로 바꾸고 `usedAt`과 `deleteAfter`를 연결 시각으로 기록합니다. 회원의 활성·대기 초대 키와 발송 예약 기한을 비워 연결 중이던 다른 발송 요청이 링크를 활성화하지 못하게 합니다.
 - 비활성화 중에도 학번 · 이메일 · Google 계정의 식별 키는 유지합니다. 비활성화 시각부터 1년이 지나면 개인정보를 정리하고 상태 확인에 필요한 최소 필드만 남깁니다. 개인정보 정리 후 식별자 재등록 기준과 이에 따른 중복 방지 키의 삭제 정책은 구현 전에 정합니다.
 - 개인정보 정리 쿼리를 적용하기 전, 기존 회원의 `privacyState`와 근거가 확인된 비활성화 시각을 채웁니다. Firestore 조건 조회에는 해당 필드 자체가 없는 문서가 포함되지 않습니다.
 
@@ -114,6 +115,7 @@ graph TD
 - AUTH-011의 등록 이메일 변경은 현재 회원의 이메일 키 해제 · 새 키 생성 · 회원 정보 수정을 같은 트랜잭션으로 처리합니다. 정규화 후 기존 이메일과 동일하면 기존 키를 유지하며, 다른 회원이 가진 이메일이면 `409 / EMAIL_ALREADY_EXISTS`입니다.
 - 도입 전 기존 회원(비활성 회원 포함)의 학번 · 등록 이메일 · Google `sub` 중복을 검사하고 충돌을 정리한 뒤 유효한 값의 키를 먼저 생성합니다. 기존 회원 ID와 Google 연결은 유지합니다. HMAC 비밀값은 환경별로 관리합니다.
 - 회원 등록 트랜잭션에서 식별 키가 존재하지 않아도 기존 `users`의 학번 · 이메일 필드만 읽어 정규화 후 비교합니다. 키가 생성되지 않은 기존 회원도 중복 검사를 통과하지 않도록 한 호환 처리입니다. 기존 회원 키 이관이 완료되어 일관성이 확인된 뒤 문서 ID 직접 조회만으로 처리할 수 있습니다.
+- AUTH-005는 Google 식별 키와 기존 회원의 `googleSub`를 함께 확인합니다. 비활성 회원을 포함해 이미 연결된 계정은 `409 / GOOGLE_ACCOUNT_ALREADY_LINKED`로 거부합니다. 연결 성공 시 `GOOGLE_SUB` 키, 세션, `GOOGLE_ACCOUNT_LINKED` 이력을 회원·초대 변경과 함께 저장합니다.
 - 회원 식별 키의 비밀값 `AUTH_IDENTITY_KEY_HMAC_SECRET`은 Base64로 인코딩한 32바이트 이상의 별도 무작위 키를 사용합니다. 키를 변경하면 이미 등록된 식별 문서와 일치하지 않으므로 별도의 이관 절차 없이 교체하지 않습니다.
 
 #### 3-3. `authInvitations/{tokenHash}` — Google 연결 초대

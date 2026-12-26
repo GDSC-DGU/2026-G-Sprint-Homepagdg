@@ -21,7 +21,9 @@ import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.Transaction;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
@@ -46,7 +48,12 @@ class InvitationRepositoryTest {
     private final DocumentSnapshot member = mock(DocumentSnapshot.class);
     private final DocumentSnapshot invitation = mock(DocumentSnapshot.class);
     private final DocumentReference logRef = mock(DocumentReference.class);
-    private final InvitationRepository repository = new InvitationRepository(firestore, "users", "googleSub", "isActive");
+    private final UserIdentityRepository identities = mock(UserIdentityRepository.class);
+    private final LoginMemberRepository loginMembers = new LoginMemberRepository(firestore, "users", "googleSub", "isActive");
+    private final InvitationRepository repository = new InvitationRepository(firestore, identities, loginMembers,
+            Clock.fixed(NOW, ZoneOffset.UTC), "users", "googleSub", "isActive");
+    private final GoogleTokenVerifier.GoogleAccount account =
+            new GoogleTokenVerifier.GoogleAccount("test-sub", "google@example.com");
 
     @BeforeEach
     void setUp() {
@@ -68,6 +75,72 @@ class InvitationRepositoryTest {
                 return ApiFutures.immediateFailedFuture(e);
             }
         });
+    }
+
+    @Test
+    void 계정_연결은_초대_소진과_세션_저장_및_이력_기록을_함께_처리한다() throws Exception {
+        givenActive();
+        DocumentReference key = mock(DocumentReference.class);
+        when(identities.requireGoogleAvailable(transaction, "googleSub", account.subject())).thenReturn(key);
+        CollectionReference sessions = mock(CollectionReference.class);
+        DocumentReference sessionRef = mock(DocumentReference.class);
+        when(firestore.collection("authSessions")).thenReturn(sessions);
+        when(sessions.document("session-id")).thenReturn(sessionRef);
+
+        LoginSession session = repository.accept(TOKEN_HASH, account, member ->
+                new LoginSession("session-id", member, NOW, NOW.plusSeconds(3600), "access", "refresh", "refresh-hash"));
+
+        assertThat(session.member()).isEqualTo(new LoginMember(USER_ID, "테스트 회원", "GENERAL", true, 3L));
+        verify(identities).createGoogleKey(transaction, key, USER_ID, timestamp(NOW));
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("googleSub", "test-sub")
+                .containsEntry("googleEmail", "google@example.com")
+                .containsEntry("activeInvitationKey", null)
+                .containsEntry("pendingInvitationKey", null)
+                .containsEntry("invitationLeaseUntil", null)
+                .doesNotContainKey("email");
+        verify(transaction).update(invitationRef, Map.of("status", "USED", "usedAt", timestamp(NOW),
+                "deleteAfter", timestamp(NOW)));
+        verify(transaction).create(eq(sessionRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("refreshTokenHash", "refresh-hash")
+                .containsEntry("authVersion", 3L).doesNotContainKeys("refreshToken", "accessToken");
+        verify(transaction).create(logRef, Map.of("type", "GOOGLE_ACCOUNT_LINKED", "createdAt", timestamp(NOW),
+                "actor", Map.of("type", "SELF", "userId", USER_ID),
+                "target", Map.of("userId", USER_ID), "content", "Google 계정을 연결함"));
+    }
+
+    @Test
+    void 확인_후_사용된_링크는_계정_연결_시점에_다시_거부한다() {
+        givenActive();
+        repository.findInvitee(TOKEN_HASH, NOW);
+        when(invitation.get("status")).thenReturn("USED");
+        assertThatThrownBy(() -> repository.accept(TOKEN_HASH, account, member -> {
+            throw new AssertionError("이미 사용한 초대로 세션을 발급할 수 없습니다.");
+        })).isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.INVITATION_UNAVAILABLE);
+        verifyNoWrites();
+    }
+
+    @Test
+    void 중복_계정이면_초대가_유지되고_세션을_발급하지_않는다() throws Exception {
+        givenActive();
+        when(identities.requireGoogleAvailable(transaction, "googleSub", account.subject()))
+                .thenThrow(new ApiException(AuthErrorCode.GOOGLE_ACCOUNT_ALREADY_LINKED));
+        assertThatThrownBy(() -> repository.accept(TOKEN_HASH, account, member -> {
+            throw new AssertionError("중복 계정에 세션을 발급할 수 없습니다.");
+        })).isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.GOOGLE_ACCOUNT_ALREADY_LINKED);
+        verifyNoWrites();
+    }
+
+    @Test
+    void 세션_발급에_실패하면_계정_연결과_초대_사용을_기록하지_않는다() {
+        givenActive();
+        assertThatThrownBy(() -> repository.accept(TOKEN_HASH, account, member -> {
+            throw new IllegalStateException("발급 실패");
+        })).isInstanceOf(IllegalStateException.class);
+        verifyNoWrites();
     }
 
     @Test
@@ -140,9 +213,11 @@ class InvitationRepositoryTest {
     }
 
     private void givenActive() {
-        when(transaction.get(invitationRef)).thenReturn(ApiFutures.immediateFuture(invitation));
-        when(invitation.exists()).thenReturn(true);
-        when(invitation.get("userId")).thenReturn(USER_ID);
+        givenInvitation();
+        when(member.getId()).thenReturn(USER_ID);
+        when(member.getReference()).thenReturn(memberRef);
+        when(member.getString("role")).thenReturn("GENERAL");
+        when(member.get("authVersion")).thenReturn(3L);
         when(invitation.get("status")).thenReturn("ACTIVE");
         when(invitation.get("mailStatus")).thenReturn("SENT");
         when(invitation.get("expiresAt")).thenReturn(timestamp(NOW.plusSeconds(1)));
@@ -339,16 +414,20 @@ class InvitationRepositoryTest {
     }
 
     private void givenPending() {
+        givenInvitation();
+        when(invitation.get("status")).thenReturn("PENDING_SEND");
+        when(invitation.get("mailStatus")).thenReturn("PENDING");
+        when(member.get("pendingInvitationKey")).thenReturn(TOKEN_HASH);
+        when(member.get("invitationLeaseUntil")).thenReturn(timestamp(NOW.plusSeconds(300)));
+    }
+
+    private void givenInvitation() {
         CollectionReference logs = mock(CollectionReference.class);
         when(firestore.collection("userChangeLogs")).thenReturn(logs);
         when(logs.document(startsWith("log_"))).thenReturn(logRef);
         when(transaction.get(invitationRef)).thenReturn(ApiFutures.immediateFuture(invitation));
         when(invitation.exists()).thenReturn(true);
         when(invitation.get("userId")).thenReturn(USER_ID);
-        when(invitation.get("status")).thenReturn("PENDING_SEND");
-        when(invitation.get("mailStatus")).thenReturn("PENDING");
-        when(member.get("pendingInvitationKey")).thenReturn(TOKEN_HASH);
-        when(member.get("invitationLeaseUntil")).thenReturn(timestamp(NOW.plusSeconds(300)));
     }
 
     private boolean complete(MailResult result) {

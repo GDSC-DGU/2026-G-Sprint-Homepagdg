@@ -31,9 +31,8 @@ class InvitationController {
                 .body(ApiResponse.ok(service.verify(request.invitationToken())));
     }
 
-    // 32바이트 토큰을 패딩 없는 Base64url로 인코딩한 값만 허용한다.
     record VerifyRequest(
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9_-]{43}")
+            @NotBlank @Pattern(regexp = InvitationService.TOKEN_PATTERN)
             @JsonDeserialize(using = StrictStringDeserializer.class) String invitationToken) {
     }
 }

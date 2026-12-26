@@ -8,11 +8,15 @@ import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.Transaction;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Repository;
@@ -25,15 +29,22 @@ class InvitationRepository {
     private static final Duration INVITATION_LIFETIME = Duration.ofHours(72);
 
     private final Firestore firestore;
+    private final UserIdentityRepository identities;
+    private final LoginMemberRepository loginMembers;
+    private final Clock clock;
     private final String usersCollection;
     private final String googleSubjectField;
     private final String activeField;
 
     InvitationRepository(@Lazy Firestore firestore,
+                         UserIdentityRepository identities, LoginMemberRepository loginMembers, Clock clock,
                          @Value("${AUTH_USERS_COLLECTION:}") String usersCollection,
                          @Value("${AUTH_GOOGLE_SUB_FIELD:}") String googleSubjectField,
                          @Value("${AUTH_USER_ACTIVE_FIELD:}") String activeField) {
         this.firestore = firestore;
+        this.identities = identities;
+        this.loginMembers = loginMembers;
+        this.clock = clock;
         this.usersCollection = usersCollection;
         this.googleSubjectField = googleSubjectField;
         this.activeField = activeField;
@@ -43,26 +54,65 @@ class InvitationRepository {
     InviteeDetails findInvitee(String tokenHash, Instant now) {
         requireSettings();
         DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
-        Timestamp checkedAt = timestamp(now);
         return FirestoreFutures.runTransaction(firestore, transaction -> {
-            DocumentSnapshot invitation = transaction.get(invitationRef).get();
-            if (!isActiveInvitation(invitation, checkedAt)
-                    || !(invitation.get("userId") instanceof String userId)
-                    || userId.isBlank() || userId.contains("/")) {
-                throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
-            }
-
-            DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
-            DocumentSnapshot member = transaction.get(memberRef).get();
-            if (!member.exists() || !tokenHash.equals(member.get("activeInvitationKey"))
-                    || member.get(googleSubjectField) != null || isDeletingOrDeleted(member)) {
-                throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
-            }
-            if (!Boolean.TRUE.equals(member.get(activeField))) {
-                throw new ApiException(AuthErrorCode.USER_INACTIVE);
-            }
+            DocumentSnapshot member = requireInvitee(transaction, invitationRef, tokenHash, timestamp(now));
             return new InviteeDetails(member.getString("name"), member.getString("studentId"));
         });
+    }
+
+    /** 조회 이후 링크나 회원 상태가 바뀌었을 수 있어 연결 시점에 다시 확인한다. */
+    LoginSession accept(String tokenHash, GoogleTokenVerifier.GoogleAccount account,
+                        Function<LoginMember, LoginSession> issueSession) {
+        requireSettings();
+        DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
+        DocumentReference logRef = firestore.collection("userChangeLogs")
+                .document("log_" + UUID.randomUUID().toString().replace("-", ""));
+        return FirestoreFutures.runTransaction(firestore, transaction -> {
+            // 재시도할 때도 현재 시각으로 만료를 검사한다.
+            Timestamp now = timestamp(clock.instant());
+            DocumentSnapshot member = requireInvitee(transaction, invitationRef, tokenHash, now);
+            DocumentReference googleKey = identities.requireGoogleAvailable(transaction, googleSubjectField, account.subject());
+            LoginSession session = issueSession.apply(loginMembers.readMember(member));
+            String userId = member.getId();
+
+            identities.createGoogleKey(transaction, googleKey, userId, now);
+            Map<String, Object> fields = new HashMap<>();
+            fields.put(googleSubjectField, account.subject());
+            fields.put("googleEmail", account.email());
+            fields.put("activeInvitationKey", null);
+            fields.put("pendingInvitationKey", null);
+            fields.put("invitationLeaseUntil", null);
+            fields.put("updatedAt", now);
+            transaction.update(member.getReference(), fields);
+            transaction.update(invitationRef, Map.of("status", "USED", "usedAt", now, "deleteAfter", now));
+            loginMembers.createSession(transaction, session);
+            transaction.create(logRef, Map.of(
+                    "type", "GOOGLE_ACCOUNT_LINKED", "createdAt", now,
+                    "actor", Map.of("type", "SELF", "userId", userId),
+                    "target", Map.of("userId", userId), "content", "Google 계정을 연결함"));
+            return session;
+        });
+    }
+
+    private DocumentSnapshot requireInvitee(Transaction transaction, DocumentReference invitationRef,
+                                            String tokenHash, Timestamp now)
+            throws ExecutionException, InterruptedException {
+        DocumentSnapshot invitation = transaction.get(invitationRef).get();
+        if (!isActiveInvitation(invitation, now)
+                || !(invitation.get("userId") instanceof String userId)
+                || userId.isBlank() || userId.contains("/")) {
+            throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
+        }
+        DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
+        DocumentSnapshot member = transaction.get(memberRef).get();
+        if (!member.exists() || !tokenHash.equals(member.get("activeInvitationKey"))
+                || member.get(googleSubjectField) != null || isDeletingOrDeleted(member)) {
+            throw new ApiException(AuthErrorCode.INVITATION_UNAVAILABLE);
+        }
+        if (!Boolean.TRUE.equals(member.get(activeField))) {
+            throw new ApiException(AuthErrorCode.USER_INACTIVE);
+        }
+        return member;
     }
 
     record InviteeDetails(String name, String studentId) {

@@ -34,6 +34,19 @@ public final class GoogleTokenVerifier {
     }
 
     public Optional<String> verify(String idToken) throws IOException, GeneralSecurityException {
+        return verifyPayload(idToken).map(GoogleIdToken.Payload::getSubject);
+    }
+
+    Optional<GoogleAccount> verifyAccount(String idToken) throws IOException, GeneralSecurityException {
+        return verifyPayload(idToken)
+                .filter(payload -> payload.getEmail() != null && !payload.getEmail().isBlank())
+                .map(payload -> new GoogleAccount(payload.getSubject(), payload.getEmail()));
+    }
+
+    record GoogleAccount(String subject, String email) {
+    }
+
+    private Optional<GoogleIdToken.Payload> verifyPayload(String idToken) throws IOException, GeneralSecurityException {
         if (idToken == null || idToken.isBlank()) {
             return Optional.empty();
         }
@@ -67,11 +80,10 @@ public final class GoogleTokenVerifier {
             return Optional.empty();
         }
 
-        if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
+        if (!Boolean.TRUE.equals(payload.getEmailVerified())
+                || payload.getSubject() == null || payload.getSubject().isBlank()) {
             return Optional.empty();
         }
-
-        // sub는 회원 조회에 쓸 Google 계정 ID다.
-        return Optional.ofNullable(payload.getSubject()).filter(subject -> !subject.isBlank());
+        return Optional.of(payload);
     }
 }
