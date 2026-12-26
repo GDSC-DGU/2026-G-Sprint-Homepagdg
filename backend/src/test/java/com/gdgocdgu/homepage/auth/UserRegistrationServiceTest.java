@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class UserRegistrationServiceTest {
 
     private static final Instant NOW = Instant.parse("2027-01-01T00:00:00Z");
-    private static final AuthenticatedMember ADMIN = new AuthenticatedMember("usr_admin", "ADMIN");
+    private static final AuthenticatedMember ADMIN = new AuthenticatedMember("usr_admin", "테스트 운영진", "ADMIN");
     private static final CreateUserRequest REQUEST = new CreateUserRequest(
             " 테스트 회원 ", "2099000001", " Member@Example.COM ", "GENERAL", 5);
 
@@ -94,7 +94,7 @@ class UserRegistrationServiceTest {
 
     @Test
     void 일반_회원은_사용자를_추가할_수_없다() {
-        assertThatThrownBy(() -> service.register(REQUEST, new AuthenticatedMember("usr_general", "GENERAL")))
+        assertThatThrownBy(() -> service.register(REQUEST, new AuthenticatedMember("usr_general", "테스트 회원", "GENERAL")))
                 .isInstanceOf(ApiException.class)
                 .extracting(error -> ((ApiException) error).getErrorCode())
                 .isEqualTo(CommonErrorCode.FORBIDDEN);
