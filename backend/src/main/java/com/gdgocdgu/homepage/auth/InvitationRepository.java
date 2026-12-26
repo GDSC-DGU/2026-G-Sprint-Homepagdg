@@ -4,6 +4,7 @@ import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
 import com.gdgocdgu.homepage.common.mail.MailResult;
 import com.gdgocdgu.homepage.common.validation.IdentityNormalizer;
+import com.gdgocdgu.homepage.auth.InvitationService.SendType;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
@@ -118,7 +119,7 @@ class InvitationRepository {
     record InviteeDetails(String name, String studentId) {
     }
 
-    String reserveInitial(String userId, String tokenHash, Instant now, Instant leaseUntil, Instant retryAt) {
+    String reserve(String userId, String tokenHash, SendType type, Instant now, Instant leaseUntil, Instant retryAt) {
         requireSettings();
         DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
         DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
@@ -130,21 +131,22 @@ class InvitationRepository {
             if (!member.exists()) {
                 throw new ApiException(AuthErrorCode.USER_NOT_FOUND);
             }
-            if (!Boolean.TRUE.equals(member.get(activeField))) {
+            if (!Boolean.TRUE.equals(member.get(activeField)) || isDeletingOrDeleted(member)) {
                 throw new ApiException(AuthErrorCode.USER_INACTIVE);
             }
             if (member.get(googleSubjectField) != null) {
                 throw new ApiException(AuthErrorCode.USER_ALREADY_LINKED);
-            }
-            // 최초 초대에서 기존 발송 예약이나 활성 링크를 덮어쓰지 않는다.
-            if (member.get("pendingInvitationKey") != null || member.get("activeInvitationKey") != null) {
-                throw new IllegalStateException("이미 초대 링크가 발급되었거나 발송을 준비 중입니다.");
             }
             String recipient = IdentityNormalizer.email(member.get("email") instanceof String email ? email : null);
             if (recipient == null) {
                 throw new IllegalStateException("회원의 초대 메일 수신 주소가 올바르지 않습니다.");
             }
 
+            if (type == SendType.RESEND) {
+                checkResendReservation(transaction, member, userId, createdAt);
+            } else if (member.get("pendingInvitationKey") != null || member.get("activeInvitationKey") != null) {
+                throw new IllegalStateException("이미 초대 링크가 발급되었거나 발송을 준비 중입니다.");
+            }
             transaction.create(invitationRef, pendingFields(userId, createdAt, leaseAt));
             transaction.update(memberRef, Map.of(
                     "pendingInvitationKey", tokenHash,
@@ -155,8 +157,45 @@ class InvitationRepository {
         });
     }
 
-    /** 발송 결과를 기록하고, 유효한 최초 발송 예약의 성공만 활성 링크로 전환한다. */
-    boolean completeInitial(String userId, String tokenHash, String recipientEmail, String actorId, MailResult result, Instant now) {
+    /** 같은 회원의 발송 요청을 직렬화한다. 만료된 예약을 교체해도 활성 링크는 유지한다. */
+    private void checkResendReservation(Transaction transaction, DocumentSnapshot member, String userId, Timestamp now)
+            throws ExecutionException, InterruptedException {
+        Timestamp retryAt = member.getTimestamp("invitationRetryAt");
+        if (retryAt != null && retryAt.compareTo(now) > 0) {
+            throw new ApiException(AuthErrorCode.INVITATION_RESEND_TOO_SOON);
+        }
+        String pendingKey = member.getString("pendingInvitationKey");
+        if (pendingKey == null) {
+            return;
+        }
+        Timestamp lease = member.getTimestamp("invitationLeaseUntil");
+        if (lease != null && lease.compareTo(now) > 0) {
+            throw new ApiException(AuthErrorCode.INVITATION_RESEND_TOO_SOON);
+        }
+        DocumentReference pendingRef = firestore.collection(COLLECTION).document(pendingKey);
+        DocumentSnapshot pending = transaction.get(pendingRef).get();
+        if (!pending.exists()) {
+            return;
+        }
+        if (!userId.equals(pending.get("userId")) || !"PENDING_SEND".equals(pending.get("status"))) {
+            throw new IllegalStateException("회원의 발송 예약이 올바르지 않습니다.");
+        }
+        // 응답을 기록하지 못한 예약은 수락 여부 불명으로 남긴다.
+        Map<String, Object> fields = new HashMap<>();
+        fields.put("status", "REVOKED");
+        fields.put("revokedAt", now);
+        fields.put("deleteAfter", now);
+        if ("PENDING".equals(pending.get("mailStatus"))) {
+            fields.put("mailStatus", "UNKNOWN");
+            fields.put("mailErrorCode", "MAIL_SEND_UNCONFIRMED");
+            fields.put("mailStatusUpdatedAt", now);
+        }
+        transaction.update(pendingRef, fields);
+    }
+
+    /** 발송 성공이 확인된 예약만 활성화하며, 이전 링크 교체도 같은 트랜잭션에서 처리한다. */
+    boolean complete(String userId, String tokenHash, String recipientEmail, String actorId,
+                     SendType type, MailResult result, Instant now) {
         requireSettings();
         DocumentReference memberRef = firestore.collection(usersCollection).document(userId);
         DocumentReference invitationRef = firestore.collection(COLLECTION).document(tokenHash);
@@ -181,9 +220,12 @@ class InvitationRepository {
 
             boolean ownsReservation = member.exists() && tokenHash.equals(member.get("pendingInvitationKey"));
             boolean activate = result.status() == MailResult.Status.SENT && ownsReservation && canConnect(member, recipientEmail)
-                    && member.get("activeInvitationKey") == null
+                    && (type == SendType.RESEND || member.get("activeInvitationKey") == null)
                     && member.get("invitationLeaseUntil") instanceof Timestamp lease && lease.compareTo(recordedAt) > 0;
 
+            if (activate && type == SendType.RESEND) {
+                revokePreviousLink(transaction, member, userId, recordedAt);
+            }
             transaction.update(invitationRef, resultFields(result, activate, ownsReservation, now));
             if (ownsReservation && result.status() != MailResult.Status.UNKNOWN) {
                 Map<String, Object> memberFields = new HashMap<>();
@@ -196,13 +238,33 @@ class InvitationRepository {
                 transaction.update(memberRef, memberFields);
             }
             if (result.status() == MailResult.Status.SENT && member.exists() && !isDeletingOrDeleted(member)) {
+                boolean resend = type == SendType.RESEND;
                 transaction.create(logRef, Map.of(
-                        "type", "INVITATION_SENT", "createdAt", recordedAt,
+                        "type", resend ? "INVITATION_RESENT" : "INVITATION_SENT", "createdAt", recordedAt,
                         "actor", Map.of("type", "ADMIN", "userId", actorId),
-                        "target", Map.of("userId", userId), "content", "초대 링크를 발송함"));
+                        "target", Map.of("userId", userId), "content", resend ? "초대 링크를 재발송함" : "초대 링크를 발송함"));
             }
             return activate;
         });
+    }
+
+    private void revokePreviousLink(Transaction transaction, DocumentSnapshot member, String userId, Timestamp now)
+            throws ExecutionException, InterruptedException {
+        String previousKey = member.getString("activeInvitationKey");
+        if (previousKey == null) {
+            return;
+        }
+        DocumentReference previousRef = firestore.collection(COLLECTION).document(previousKey);
+        DocumentSnapshot previous = transaction.get(previousRef).get();
+        if (!previous.exists()) {
+            return;
+        }
+        if (!userId.equals(previous.get("userId"))) {
+            throw new IllegalStateException("기존 초대의 대상 회원 정보가 올바르지 않습니다.");
+        }
+        if ("ACTIVE".equals(previous.get("status"))) {
+            transaction.update(previousRef, Map.of("status", "REVOKED", "revokedAt", now, "deleteAfter", now));
+        }
     }
 
     private boolean isActiveInvitation(DocumentSnapshot invitation, Timestamp now) {
