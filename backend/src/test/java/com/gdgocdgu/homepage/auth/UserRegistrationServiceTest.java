@@ -2,6 +2,9 @@ package com.gdgocdgu.homepage.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -10,6 +13,7 @@ import static org.mockito.Mockito.when;
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
 import com.gdgocdgu.homepage.common.mail.MailResult;
+import com.gdgocdgu.homepage.auth.InvitationService.SendType;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -25,45 +29,47 @@ class UserRegistrationServiceTest {
     private final UserRegistrationRepository repository = mock(UserRegistrationRepository.class);
     private final AccessAuthenticationService authentication = new AccessAuthenticationService(
             mock(AccessTokenVerifier.class), mock(LoginMemberRepository.class));
-    private final InvitationService invitations = mock(InvitationService.class);
+    private final InvitationRepository invitations = mock(InvitationRepository.class);
     private final InvitationMailService mail = mock(InvitationMailService.class);
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final UserRegistrationService service = new UserRegistrationService(
-            repository, authentication, invitations, mail, Clock.fixed(NOW, ZoneOffset.UTC));
+            repository, authentication, new InvitationService(invitations, mail, authentication, clock), clock);
 
     @Test
     void 검증한_회원_정보와_등록자를_저장에_전달한다() {
-        InvitationService.PendingInvitation invitation = givenRegistration();
-        when(mail.send(invitation)).thenReturn(MailResult.sent());
-        when(invitations.completeInitial(invitation, ADMIN.userId(), MailResult.sent())).thenReturn(true);
+        givenRegistration();
+        when(mail.send(any())).thenReturn(MailResult.sent());
+        when(complete(MailResult.sent())).thenReturn(true);
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", true));
-        verify(mail).send(invitation);
+        verify(mail).send(any());
     }
 
     @Test
     void 발송_실패여도_회원_등록은_유지한다() {
-        InvitationService.PendingInvitation invitation = givenRegistration();
+        givenRegistration();
         MailResult failure = MailResult.failed("MAIL_AUTH_FAILED");
-        when(mail.send(invitation)).thenReturn(failure);
+        when(mail.send(any())).thenReturn(failure);
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", false));
-        verify(invitations).completeInitial(invitation, ADMIN.userId(), failure);
+        verifyCompletion(failure);
     }
 
     @Test
     void 발송_여부가_불명확해도_회원_등록을_유지하고_메일을_다시_보내지_않는다() {
-        InvitationService.PendingInvitation invitation = givenRegistration();
-        when(mail.send(invitation)).thenReturn(MailResult.unknown());
+        givenRegistration();
+        when(mail.send(any())).thenReturn(MailResult.unknown());
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", false));
-        verify(invitations).completeInitial(invitation, ADMIN.userId(), MailResult.unknown());
-        verify(mail).send(invitation);
+        verifyCompletion(MailResult.unknown());
+        verify(mail).send(any());
     }
 
     @Test
     void 초대_발급에_실패해도_회원_등록은_유지한다() {
         givenRegistration();
-        when(invitations.prepareInitial("usr_created")).thenThrow(new IllegalStateException("test"));
+        when(invitations.reserve(eq("usr_created"), anyString(), eq(SendType.INITIAL), eq(NOW),
+                eq(NOW.plusSeconds(300)), eq(NOW.plusSeconds(60)))).thenThrow(new IllegalStateException("test"));
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", false));
         verifyNoInteractions(mail);
@@ -71,25 +77,25 @@ class UserRegistrationServiceTest {
 
     @Test
     void 발송_결과_저장에_실패해도_메일은_한_번만_보낸다() {
-        InvitationService.PendingInvitation invitation = givenRegistration();
-        when(mail.send(invitation)).thenReturn(MailResult.sent());
-        when(invitations.completeInitial(invitation, ADMIN.userId(), MailResult.sent()))
+        givenRegistration();
+        when(mail.send(any())).thenReturn(MailResult.sent());
+        when(complete(MailResult.sent()))
                 .thenThrow(new IllegalStateException("test"))
                 .thenReturn(true);
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", true));
-        verify(mail).send(invitation);
+        verify(mail).send(any());
     }
 
     @Test
     void 발송_결과를_끝내_저장하지_못하면_초대_성공을_반환하지_않는다() {
-        InvitationService.PendingInvitation invitation = givenRegistration();
-        when(mail.send(invitation)).thenReturn(MailResult.sent());
-        when(invitations.completeInitial(invitation, ADMIN.userId(), MailResult.sent()))
+        givenRegistration();
+        when(mail.send(any())).thenReturn(MailResult.sent());
+        when(complete(MailResult.sent()))
                 .thenThrow(new IllegalStateException("test"));
 
         assertThat(service.register(REQUEST, ADMIN)).isEqualTo(new UserRegistrationService.RegistrationResult("usr_created", false));
-        verify(mail).send(invitation);
+        verify(mail).send(any());
     }
 
     @Test
@@ -119,12 +125,20 @@ class UserRegistrationServiceTest {
         verifyNoInteractions(repository);
     }
 
-    private InvitationService.PendingInvitation givenRegistration() {
+    private void givenRegistration() {
         CreateUserRequest normalized = new CreateUserRequest("테스트 회원", "2099000001", "member@example.com", "GENERAL", 5);
         when(repository.register(normalized, ADMIN.userId(), NOW)).thenReturn("usr_created");
-        InvitationService.PendingInvitation invitation = new InvitationService.PendingInvitation(
-                "usr_created", "member@example.com", "test-token", "test-hash", NOW.plusSeconds(300));
-        when(invitations.prepareInitial("usr_created")).thenReturn(invitation);
-        return invitation;
+        when(invitations.reserve(eq("usr_created"), anyString(), eq(SendType.INITIAL), eq(NOW),
+                eq(NOW.plusSeconds(300)), eq(NOW.plusSeconds(60)))).thenReturn("member@example.com");
+    }
+
+    private boolean complete(MailResult result) {
+        return invitations.complete(eq("usr_created"), anyString(), eq("member@example.com"),
+                eq(ADMIN.userId()), eq(SendType.INITIAL), eq(result), eq(NOW));
+    }
+
+    private void verifyCompletion(MailResult result) {
+        verify(invitations).complete(eq("usr_created"), anyString(), eq("member@example.com"),
+                eq(ADMIN.userId()), eq(SendType.INITIAL), eq(result), eq(NOW));
     }
 }

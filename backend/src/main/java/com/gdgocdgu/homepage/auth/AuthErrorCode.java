@@ -10,6 +10,8 @@ enum AuthErrorCode implements ErrorCode {
     GOOGLE_ACCOUNT_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 다른 계정에 연결된 Google 계정"),
     USER_INACTIVE(HttpStatus.FORBIDDEN, "비활성화된 사용자. 운영진에게 문의해주세요."),
     INVITATION_UNAVAILABLE(HttpStatus.GONE, "사용할 수 없는 초대 링크. 운영진에게 재발송을 요청해 주세요."),
+    INVITATION_RESEND_TOO_SOON(HttpStatus.TOO_MANY_REQUESTS, "초대 메일은 1분 간격으로 재발송 가능"),
+    MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "초대 메일 발송 실패. 잠시 후 다시 시도해 주세요."),
     INVALID_ORIGIN(HttpStatus.FORBIDDEN, "허용되지 않은 요청"),
     // 아래 넷은 갱신(API-AUTH-002)에서 쓴다. 프론트는 401이면 로그아웃 상태로 바꾼다.
     REFRESH_TOKEN_REQUIRED(HttpStatus.UNAUTHORIZED, "다시 로그인해 주세요."),

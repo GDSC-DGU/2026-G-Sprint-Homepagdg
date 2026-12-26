@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
+import com.gdgocdgu.homepage.auth.InvitationService.SendType;
 import com.gdgocdgu.homepage.common.mail.MailResult;
 import com.google.api.core.ApiFutures;
 import com.google.cloud.Timestamp;
@@ -45,6 +46,8 @@ class InvitationRepositoryTest {
     private final Transaction transaction = mock(Transaction.class);
     private final DocumentReference memberRef = mock(DocumentReference.class);
     private final DocumentReference invitationRef = mock(DocumentReference.class);
+    private final DocumentReference previousRef = mock(DocumentReference.class);
+    private final DocumentSnapshot previous = mock(DocumentSnapshot.class);
     private final DocumentSnapshot member = mock(DocumentSnapshot.class);
     private final DocumentSnapshot invitation = mock(DocumentSnapshot.class);
     private final DocumentReference logRef = mock(DocumentReference.class);
@@ -63,6 +66,8 @@ class InvitationRepositoryTest {
         when(firestore.collection("authInvitations")).thenReturn(invitations);
         when(users.document(USER_ID)).thenReturn(memberRef);
         when(invitations.document(TOKEN_HASH)).thenReturn(invitationRef);
+        when(invitations.document("previous-key")).thenReturn(previousRef);
+        when(transaction.get(previousRef)).thenReturn(ApiFutures.immediateFuture(previous));
         when(transaction.get(memberRef)).thenReturn(ApiFutures.immediateFuture(member));
         when(member.exists()).thenReturn(true);
         when(member.get("isActive")).thenReturn(true);
@@ -231,6 +236,115 @@ class InvitationRepositoryTest {
                 .isInstanceOf(ApiException.class)
                 .extracting(error -> ((ApiException) error).getErrorCode()).isEqualTo(AuthErrorCode.INVITATION_UNAVAILABLE);
         verifyNoWrites();
+    }
+
+    @Test
+    void 재발송_예약은_이전_활성_링크를_유지한다() {
+        when(member.get("activeInvitationKey")).thenReturn("previous-key");
+        when(member.getTimestamp("invitationRetryAt")).thenReturn(timestamp(NOW));
+        assertThat(reserve(SendType.RESEND)).isEqualTo("member@example.com");
+        verify(transaction).create(eq(invitationRef), anyMap());
+        verify(transaction, never()).update(eq(previousRef), anyMap());
+        verify(transaction).update(memberRef, Map.of("pendingInvitationKey", TOKEN_HASH,
+                "invitationLeaseUntil", timestamp(NOW.plusSeconds(300)),
+                "invitationRetryAt", timestamp(NOW.plusSeconds(60)), "updatedAt", timestamp(NOW)));
+    }
+
+    @Test
+    void 재발송_간격이_지나지_않았거나_발송_예약이_남아있으면_거부한다() {
+        when(member.getTimestamp("invitationRetryAt")).thenReturn(timestamp(NOW.plusSeconds(1)));
+        assertTooSoon();
+        when(member.getTimestamp("invitationRetryAt")).thenReturn(timestamp(NOW));
+        when(member.getString("pendingInvitationKey")).thenReturn("previous-key");
+        when(member.getTimestamp("invitationLeaseUntil")).thenReturn(timestamp(NOW.plusSeconds(1)));
+        assertTooSoon();
+    }
+
+    private void assertTooSoon() {
+        assertThatThrownBy(() -> reserve(SendType.RESEND)).isInstanceOf(ApiException.class)
+                .extracting(error -> ((ApiException) error).getErrorCode())
+                .isEqualTo(AuthErrorCode.INVITATION_RESEND_TOO_SOON);
+        verifyNoWrites();
+    }
+
+    @Test
+    void 발송_확인_불가_예약은_5분_경과_후_교체할_수_있다() {
+        when(member.getString("pendingInvitationKey")).thenReturn("previous-key");
+        when(member.getTimestamp("invitationLeaseUntil")).thenReturn(timestamp(NOW));
+        when(previous.exists()).thenReturn(true);
+        when(previous.get("userId")).thenReturn(USER_ID);
+        when(previous.get("status")).thenReturn("PENDING_SEND");
+        when(previous.get("mailStatus")).thenReturn("UNKNOWN");
+        reserve(SendType.RESEND);
+        verify(transaction).update(previousRef, Map.of("status", "REVOKED",
+                "revokedAt", timestamp(NOW), "deleteAfter", timestamp(NOW)));
+        verify(transaction).create(eq(invitationRef), anyMap());
+    }
+
+    @Test
+    void 재발송_성공_시에만_이전_링크를_무효화하고_재발송_이력을_저장한다() {
+        givenResend();
+        assertThat(completeResend(MailResult.sent())).isTrue();
+        verify(transaction).update(previousRef, Map.of("status", "REVOKED",
+                "revokedAt", timestamp(NOW), "deleteAfter", timestamp(NOW)));
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("status", "ACTIVE")
+                .containsEntry("expiresAt", timestamp(NOW.plusSeconds(259200)));
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("activeInvitationKey", TOKEN_HASH);
+        verify(transaction).create(logRef, Map.of(
+                "type", "INVITATION_RESENT", "createdAt", timestamp(NOW),
+                "actor", Map.of("type", "ADMIN", "userId", "usr_admin"),
+                "target", Map.of("userId", USER_ID), "content", "초대 링크를 재발송함"));
+    }
+
+    @Test
+    void 재발송_실패는_기존_링크와_만료_시각을_유지한다() {
+        givenResend();
+        assertThat(completeResend(MailResult.failed("MAIL_SEND_FAILED"))).isFalse();
+        verify(transaction, never()).update(eq(previousRef), anyMap());
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(memberRef), fields.capture());
+        assertThat(fields.getValue()).doesNotContainKey("activeInvitationKey");
+        verify(transaction, never()).create(eq(logRef), anyMap());
+    }
+
+    @Test
+    void 재발송_확인_불가이면_이전_링크와_예약을_유지한다() {
+        givenResend();
+        assertThat(completeResend(MailResult.unknown())).isFalse();
+        verify(transaction, never()).update(eq(previousRef), anyMap());
+        verify(transaction, never()).update(eq(memberRef), anyMap());
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("mailStatus", "UNKNOWN").containsEntry("status", "PENDING_SEND");
+    }
+
+    @Test
+    void 발송_도중_계정을_연결하면_새_링크를_활성화하지_않는다() {
+        givenResend();
+        when(member.get("googleSub")).thenReturn("linked-sub");
+        when(member.get("pendingInvitationKey")).thenReturn(null);
+        assertThat(completeResend(MailResult.sent())).isFalse();
+        verify(transaction, never()).update(eq(memberRef), anyMap());
+        verify(transaction, never()).update(eq(previousRef), anyMap());
+        ArgumentCaptor<Map<String, Object>> fields = ArgumentCaptor.captor();
+        verify(transaction).update(eq(invitationRef), fields.capture());
+        assertThat(fields.getValue()).containsEntry("status", "REVOKED");
+    }
+
+    private void givenResend() {
+        givenPending();
+        when(member.get("activeInvitationKey")).thenReturn("previous-key");
+        when(member.getString("activeInvitationKey")).thenReturn("previous-key");
+        when(previous.exists()).thenReturn(true);
+        when(previous.get("userId")).thenReturn(USER_ID);
+        when(previous.get("status")).thenReturn("ACTIVE");
+    }
+
+    private boolean completeResend(MailResult result) {
+        return repository.complete(USER_ID, TOKEN_HASH, "member@example.com", "usr_admin", SendType.RESEND, result, NOW);
     }
 
     @Test
@@ -431,11 +545,15 @@ class InvitationRepositoryTest {
     }
 
     private boolean complete(MailResult result) {
-        return repository.completeInitial(USER_ID, TOKEN_HASH, "member@example.com", "usr_admin", result, NOW);
+        return repository.complete(USER_ID, TOKEN_HASH, "member@example.com", "usr_admin", SendType.INITIAL, result, NOW);
     }
 
     private String reserve() {
-        return repository.reserveInitial(USER_ID, TOKEN_HASH, NOW, NOW.plusSeconds(300), NOW.plusSeconds(60));
+        return reserve(SendType.INITIAL);
+    }
+
+    private String reserve(SendType type) {
+        return repository.reserve(USER_ID, TOKEN_HASH, type, NOW, NOW.plusSeconds(300), NOW.plusSeconds(60));
     }
 
     private void verifyNoWrites() {
