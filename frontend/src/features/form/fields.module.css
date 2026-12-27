@@ -1,0 +1,198 @@
+/* 입력 화면(지원서 · 모집 글 쓰기)의 입력칸 · 선택지 · 체크 칸. 테두리는 흰 바탕에서 3:1 이 넘는 --input-line */
+.input {
+  display: block;
+  width: 100%;
+  height: 56px;
+  padding: 0 18px;
+  border: 1px solid var(--input-line);
+  border-radius: 12px;
+  background: var(--paper);
+  font: 500 17px/1.4 var(--font-kr);
+  color: var(--ink-900);
+}
+.input::placeholder {
+  color: var(--ink-500);
+  opacity: 1;
+}
+textarea.input {
+  height: auto;
+  padding: 14px 18px;
+  line-height: 28px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.input:focus-visible {
+  border-color: var(--ink-900);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px var(--ink-900);
+}
+.input[aria-invalid] {
+  border-color: var(--tone-red-strong);
+  box-shadow: inset 0 0 0 1px var(--tone-red-strong);
+}
+.input[aria-invalid]:focus-visible {
+  outline: 2px solid var(--tone-red-strong);
+  outline-offset: 2px;
+}
+
+.select {
+  position: relative;
+  display: block;
+}
+.select select {
+  padding-right: 44px;
+  appearance: none;
+  cursor: pointer;
+}
+.select svg {
+  position: absolute;
+  top: calc(50% - 11px);
+  right: 14px;
+  color: var(--ink-700);
+  pointer-events: none;
+}
+.select[data-small] select {
+  height: 48px;
+  padding: 0 38px 0 14px;
+  font-size: 16px;
+}
+.select[data-small] svg {
+  top: calc(50% - 10px);
+  right: 12px;
+  width: 20px;
+  height: 20px;
+}
+
+.error {
+  display: flex;
+  gap: 6px;
+  font: 700 15px/23px var(--font-kr);
+  color: var(--tone-red-strong);
+}
+.error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.error span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.optional {
+  font: 500 15px/23px var(--font-kr);
+  letter-spacing: 0;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+
+.choices {
+  display: grid;
+  gap: 10px;
+}
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 13px 16px 13px 18px;
+  border: 1px solid var(--input-line);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-out);
+}
+.choice[data-error] {
+  border-color: var(--tone-red-strong);
+}
+.choice:has(input:checked) {
+  border-color: var(--orange-strong);
+  background: var(--orange-soft);
+  box-shadow: inset 0 0 0 1px var(--orange-strong);
+}
+.choice:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice input,
+.check input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+.choiceText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.choiceText b {
+  font: 700 17px/26px var(--font-kr);
+}
+.choiceText span {
+  font: 500 15px/22px var(--font-kr);
+  color: var(--ink-700);
+  text-wrap: balance;
+}
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--input-line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--white);
+}
+.mark[data-square] {
+  border-radius: 7px;
+}
+.mark svg {
+  visibility: hidden;
+}
+[data-error] > .mark {
+  border-color: var(--tone-red-strong);
+}
+input:checked + .mark {
+  border-color: var(--orange-strong);
+  background: var(--orange-strong);
+}
+input:checked + .mark svg {
+  visibility: visible;
+}
+.below {
+  margin-top: 12px;
+}
+
+.check {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 52px;
+  padding: 13px 0;
+  border-radius: 10px;
+  font: 500 17px/26px var(--font-kr);
+  cursor: pointer;
+}
+.check[data-big] {
+  font-size: 18px;
+  font-weight: 700;
+}
+.check .mark {
+  margin-top: 1px;
+}
+.check:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .choice:hover:not(:has(input:checked), [data-error]) {
+    border-color: var(--ink-900);
+  }
+  .select select:hover {
+    border-color: var(--ink-900);
+  }
+}

@@ -1,0 +1,80 @@
+/* 화면 아래 알림. 모든 화면(관리자 포함) 위에 뜬다 */
+.dock {
+  position: fixed;
+  right: 12px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: 12px;
+  z-index: 80;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: 640px;
+  padding: 14px 14px 14px 22px;
+  border-radius: 18px;
+  background: var(--ink-900);
+  color: var(--white);
+  pointer-events: auto;
+}
+.notice p {
+  min-width: 0;
+}
+.notice b {
+  display: block;
+  font: 700 17px/26px var(--font-kr);
+}
+.notice span {
+  display: block;
+  margin-top: 2px;
+  font: 500 15px/23px var(--font-kr);
+  color: var(--band-ink-2);
+}
+.notice button {
+  flex: none;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--notice-btn);
+  font: 700 16px/1 var(--font-kr);
+  color: var(--white);
+  cursor: pointer;
+}
+.notice button:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+.dock {
+  --notice-btn: #383838;
+}
+@media (hover: hover) {
+  .notice button:hover {
+    --notice-btn: #4d4d4d;
+  }
+}
+@media (max-width: 767px) {
+  .dock {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .notice {
+    flex: 1;
+    gap: 16px;
+    padding-left: 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .notice {
+    animation: notice-in var(--dur-short) var(--ease-out);
+  }
+}
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

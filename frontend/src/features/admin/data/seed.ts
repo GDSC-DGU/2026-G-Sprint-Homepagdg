@@ -2,7 +2,7 @@ import { BOARDS_SEED_VERSION, createBoardsSeed } from './boards/seed'
 import type { BoardsState } from './boards/types'
 import type { SeedContext } from './common/seedContext'
 import { CONTENTS_SEED_VERSION, createContentsSeed } from './contents/seed'
-import type { ContentsState } from './contents/types'
+import type { SiteContent } from './contents/types'
 import { createProjectsSeed, PROJECTS_SEED_VERSION } from './projects/seed'
 import type { ProjectsState } from './projects/types'
 import { createRecruitSeed, RECRUIT_SEED_VERSION } from './recruit/seed'
@@ -17,7 +17,7 @@ import type { UsersState } from './users/types'
 export interface AdminData {
   boards: BoardsState
   projects: ProjectsState
-  contents: ContentsState
+  contents: SiteContent
   users: UsersState
   recruit: RecruitState
 }

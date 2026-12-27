@@ -1,392 +1,287 @@
-/*
- * 아카이브: 보기 탭(프로젝트 · 세미나) + 세미나 목록.
- * 보기 탭이 머리 장면 아래 먹선을 맡고, 그 아래 기수 탭(프로젝트 · 세미나 같은 모양)이 이어진다.
- */
-
-/* ── 보기 탭 ── */
+/* 아카이브 (2026-12-23 새 디자인) */
+.top {
+  padding-bottom: 104px;
+}
 .views {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  margin-top: 64px; /* 머리 사진과 떼어 놓는다 (사진 바로 밑에 먹선이 붙어 보였다) */
-  padding-top: 24px;
-  border-top: 2px solid var(--ink-900);
-  scroll-margin-top: 88px;
+  justify-content: center;
+  gap: 32px;
+  margin: 76px 0 18px;
 }
 .view {
-  position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  min-height: 56px;
-  padding: 6px 2px 10px;
+  min-height: 48px;
+  padding: 0;
   border: 0;
   background: none;
-  font: 700 30px/40px var(--font-kr);
-  letter-spacing: -0.02em;
+  font: 700 28px/38px var(--font-kr);
+  letter-spacing: -0.018em;
   color: var(--ink-500);
   cursor: pointer;
-  transition: color var(--dur-hover) var(--ease);
 }
-.view::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  border-radius: 2px;
-  background: transparent;
-}
-.view[aria-selected='true'] {
+.view[aria-pressed='true'] {
   color: var(--ink-900);
 }
-.view[aria-selected='true']::after {
-  background: var(--ink-900);
+
+/* ── 프로젝트: 세 칸 ── */
+.gens > * {
+  justify-content: center;
 }
-.view:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.viewCount {
-  font: 600 20px/1 var(--font-num);
-  color: var(--ink-500);
-}
-@media (hover: hover) {
-  .view:hover {
-    color: var(--ink-900);
-  }
+.projects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px 28px;
+  margin-top: 36px;
 }
 
-/* ── 세미나 ── */
+/* ── 세미나: 가운데 960 단에 한 줄씩 ── */
 .seminars {
-  --story-top: 36px;
-  --story-bottom: 120px;
+  max-width: 960px;
+  margin-inline: auto;
 }
-.fileNote {
-  margin: -16px 0 24px;
-  font: var(--t-meta);
-  color: var(--ink-500);
-}
-/* 기수 탭(프로젝트 보기와 같은 projects/GenTabs) | 찾기 */
-.toolbar {
+.tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 24px;
-  margin-bottom: 40px;
-}
-.toolbar > [role='tablist'] {
-  margin-bottom: 0;
-  padding-top: 0;
+  gap: 12px;
+  margin-bottom: 24px;
 }
 .search {
   position: relative;
-  flex: 0 1 320px;
-  min-width: 0;
+  width: 320px;
 }
-.searchIcon {
+.search svg {
   position: absolute;
+  top: 12px;
   left: 14px;
-  top: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: var(--ink-500);
   stroke-width: 2;
   stroke-linecap: round;
   pointer-events: none;
 }
-.searchInput {
+.search input {
   width: 100%;
-  min-height: 44px;
-  padding: 0 14px 0 40px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
+  height: 46px;
+  padding: 0 14px 0 46px;
+  border: 1px solid var(--input-line);
+  border-radius: 14px;
   background: var(--paper);
-  font: 400 15px/22px var(--font-kr);
+  font: 500 17px/1 var(--font-kr);
   color: var(--ink-900);
+  appearance: none;
 }
-.searchInput::placeholder {
+.search input::placeholder {
   color: var(--ink-500);
-}
-.searchInput:focus {
-  border-color: var(--ink-900);
-  outline: none;
-}
-.searchInput:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 1px;
-}
-.found {
-  margin: -16px 0 24px;
-  font: 500 14px/20px var(--font-kr);
-  color: var(--ink-700);
-}
-
-.groupHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 24px;
-  padding-bottom: 14px;
-  border-bottom: 2px solid var(--ink-900);
-}
-.groupTitle {
-  font: var(--t-h2);
-  letter-spacing: -0.015em;
-  color: var(--ink-900);
-}
-.groupMeta {
-  font: 500 15px/22px var(--font-kr);
-  color: var(--ink-700);
-}
-/* 날짜별 묶음: [날짜 칸 | 그날 발표 카드]. 묶음 사이는 1px 괘선 */
-.days {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.day {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 16px 32px;
-  padding-block: 28px;
-  border-top: 1px solid var(--line);
-}
-.day:first-child {
-  border-top: 0;
-}
-.dayHead {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.dayDate {
-  font: 600 22px/30px var(--font-num);
-  letter-spacing: -0.02em;
-  color: var(--ink-900);
-  white-space: nowrap;
-}
-.dayWeek {
-  font: 500 15px/22px var(--font-kr);
-  letter-spacing: 0;
-  color: var(--ink-500);
-}
-.dayName {
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-}
-.dayCount {
-  font: var(--t-meta);
-  color: var(--ink-500);
-}
-.dayPhoto {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 4 / 3;
-  margin-top: 10px;
-  object-fit: cover;
-  border-radius: 12px;
-  background: var(--field);
+  opacity: 1;
 }
 .talks {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  align-content: start;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  border-bottom: 1px solid var(--line);
 }
-/* 발표 카드: 옅은 회색 판 위에 발표자 동그라미 | 제목 · 발표자 */
 .talk {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  min-height: 104px;
-  padding: 18px 20px;
-  border-radius: var(--r-card);
-  background: var(--field);
-}
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  font: 700 14px/1 var(--font-kr);
-  letter-spacing: -0.02em;
-}
-.avatar[data-tone='blue'] {
-  background: var(--tone-blue-bg);
-  color: var(--tone-blue-ink);
-}
-.avatar[data-tone='red'] {
-  background: var(--tone-red-bg);
-  color: var(--tone-red-ink);
-}
-.avatar[data-tone='yellow'] {
-  background: var(--tone-yellow-bg);
-  color: var(--tone-yellow-ink);
-}
-.avatar[data-tone='green'] {
-  background: var(--tone-green-bg);
-  color: var(--tone-green-ink);
-}
-.talkMain {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
 }
 .talkTitle {
-  font: 700 17px/26px var(--font-kr);
-  letter-spacing: -0.01em;
-  color: var(--ink-900);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  min-width: 0;
+  font: 700 20px/30px var(--font-kr);
+  letter-spacing: -0.012em;
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
-.talkSpeaker {
-  font: 500 14px/20px var(--font-kr);
+.talkTitle a {
+  text-decoration-color: var(--line-strong);
+}
+.talkBy {
+  flex: none;
+  font: 500 17px/26px var(--font-kr);
   color: var(--ink-700);
 }
-/* 자료가 있으면 제목 링크가 카드 전체를 덮는다 (어디를 눌러도 열린다) */
-.talkLink {
-  color: inherit;
-  text-decoration: none;
-}
-.talkLink::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-card);
-}
-.talkLink:focus-visible {
-  outline: none;
-}
-.talkLink:focus-visible::after {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-@media (hover: hover) {
-  .talk[data-file='ready']:hover {
-    background: var(--subtle);
-    box-shadow: inset 0 0 0 1px var(--line-strong);
-  }
-  .talk[data-file='ready']:hover .talkTitle {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-}
-.talkFile {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 32px;
-  margin-top: 4px;
-  padding: 0 12px;
-  border-radius: var(--r-tag);
-  background: var(--paper);
-  font: 600 14px/20px var(--font-kr);
-  color: var(--ink-900);
-  white-space: nowrap;
-}
-.mark {
-  background: none;
-  color: inherit;
-  box-shadow: inset 0 -2px 0 var(--g-yellow);
+.more {
+  margin-top: 28px;
 }
 .empty {
   display: grid;
-  gap: 16px;
+  gap: 12px;
+  padding: 72px 20px;
+  text-align: center;
 }
-.elsewhere {
+.empty > :first-child {
+  font: 700 24px/1.4 var(--font-kr);
+  letter-spacing: -0.02em;
+}
+.empty > :last-child {
+  font: 500 17px/27px var(--font-kr);
+  color: var(--ink-700);
+}
+
+/* ── 지금 기수의 G-Sprint: 여섯 단계 줄 ── */
+.sprint {
+  padding-bottom: 96px;
+}
+.sprintSub span {
+  display: block;
+}
+.steps {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  margin-top: 52px;
 }
-/* inline-block: 글자 사이 띄어쓰기가 flex 에서 사라지지 않게 */
-.elsewhereBtn {
-  display: inline-block;
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--r-control);
-  background: var(--paper);
-  font: var(--t-ui);
-  color: var(--ink-900);
-  cursor: pointer;
+.step {
+  --dot: var(--paper);
+  --ring: var(--input-line);
+  --rail: var(--line-strong);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-top: 32px;
+  text-align: center;
 }
-.elsewhereBtn:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
+.step::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 9px);
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ring);
+  border-radius: 9px;
+  background: var(--dot);
 }
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 9px);
+  width: calc(100% - 18px);
+  height: 2px;
+  background: var(--rail);
+}
+.step[data-state='done'] {
+  --dot: var(--ink-900);
+  --ring: var(--ink-900);
+  --rail: var(--ink-900);
+}
+.step[data-state='next'] {
+  --dot: var(--orange-strong);
+  --ring: var(--orange-strong);
+}
+.stepName {
+  font: 700 19px/28px var(--font-kr);
+}
+.stepWhen {
+  font: 500 16px/25px var(--font-kr);
+  color: var(--ink-700);
+}
+.step[data-state='next'] .stepWhen {
+  font-weight: 700;
+  color: var(--orange-text);
+}
+
 @media (hover: hover) {
-  .elsewhereBtn:hover {
-    background: var(--subtle);
+  .view:hover {
+    color: var(--ink-900);
+  }
+  .talkTitle a:hover {
+    color: var(--orange-text);
+  }
+  .search input:hover {
+    border-color: var(--ink-900);
   }
 }
 
+@media (max-width: 1023px) {
+  .projects {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 767px) {
+  .top {
+    padding-bottom: 76px;
+  }
+  /* 아래 목록이 왼쪽에서 시작하므로 첫머리도 왼쪽 */
+  .top :global(.page-top) {
+    text-align: left;
+  }
   .views {
-    gap: 4px 20px;
-    margin-top: 40px;
-    padding-top: 16px;
+    justify-content: flex-start;
+    gap: 22px;
+    margin: 44px 0 12px;
   }
   .view {
-    min-height: 48px;
-    font-size: 24px;
+    font-size: 23px;
     line-height: 32px;
   }
-  .viewCount {
-    font-size: 17px;
+  .gens > * {
+    justify-content: flex-start;
+  }
+  .projects {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px;
+    margin-top: 26px;
+  }
+
+  .tools {
+    margin-bottom: 18px;
   }
   .search {
-    flex: 1 1 100%;
-  }
-  .groupTitle {
-    font-size: 24px;
-    line-height: 32px;
-  }
-  /* 폰: 날짜 칸을 한 줄로 위에, 카드는 한 칸 */
-  .day {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-    padding-block: 22px;
-  }
-  .dayHead {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 2px 12px;
-  }
-  .dayDate {
-    font-size: 19px;
-    line-height: 26px;
-  }
-  .dayPhoto {
-    display: none;
-  }
-  .talks {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    width: 100%;
   }
   .talk {
-    min-height: 0;
-    padding: 16px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 15px 0;
   }
   .talkTitle {
+    font-size: 18px;
+    line-height: 27px;
+  }
+  .talkBy {
     font-size: 16px;
-    line-height: 24px;
+  }
+  .empty {
+    padding-block: 52px;
+  }
+  .empty > :first-child {
+    font-size: 21px;
+  }
+
+  .sprint {
+    padding-bottom: 60px;
+  }
+  .steps {
+    flex-direction: column;
+    gap: 22px;
+    margin-top: 34px;
+  }
+  .step {
+    flex: none;
+    padding: 0 0 0 34px;
+    text-align: left;
+  }
+  .step::before {
+    top: 5px;
+    left: 0;
+  }
+  .step:not(:last-child)::after {
+    top: 23px;
+    bottom: -27px;
+    left: 8px;
+    width: 2px;
+    height: auto;
+  }
+  .stepName {
+    font-size: 18px;
+  }
+}
+@media (min-width: 768px) {
+  /* 넓은 화면은 한 줄로 이어 읽는다 */
+  .lead span {
+    display: inline;
   }
 }

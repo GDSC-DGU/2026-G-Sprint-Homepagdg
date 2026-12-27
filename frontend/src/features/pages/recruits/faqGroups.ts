@@ -6,15 +6,10 @@ import type { Faq } from '@/domain/types'
  */
 export type FaqGroupId = 'apply' | 'activity'
 
-export const FAQ_GROUP_LABEL: Record<FaqGroupId, string> = {
-  apply: '지원',
-  activity: '활동',
-}
-
-const APPLY_IDS = new Set(['who', 'when-recruit', 'how-to-apply', 'designer', 'contact'])
+const APPLY_IDS = new Set(['who', 'when-recruit', 'how-to-apply', 'designer', 'review', 'contact'])
 
 /** 지원 묶음 안에서 먼저 보일 순서 (지원자가 가장 먼저 묻는 것부터). 나머지는 faq.json 순서 */
-const APPLY_ORDER = ['when-recruit', 'who', 'designer', 'how-to-apply', 'contact']
+const APPLY_ORDER = ['when-recruit', 'who', 'designer', 'how-to-apply', 'review', 'contact']
 
 export const faqGroupOf = (id: string): FaqGroupId => (APPLY_IDS.has(id) ? 'apply' : 'activity')
 

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- 검색 로봇용 주소 목록. src/content/seo.json 의 주소와 같아야 한다 (seo.test.ts 가 확인) -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://gdgoc-dgu.com/</loc></url>
-  <url><loc>https://gdgoc-dgu.com/about</loc></url>
-  <url><loc>https://gdgoc-dgu.com/archive</loc></url>
-  <url><loc>https://gdgoc-dgu.com/recruits</loc></url>
-  <url><loc>https://gdgoc-dgu.com/teams</loc></url>
-</urlset>

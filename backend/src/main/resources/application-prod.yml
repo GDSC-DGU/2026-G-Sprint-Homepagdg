@@ -9,5 +9,30 @@ logging:
 app:
   auth:
     allowed-origins: "${AUTH_ALLOWED_ORIGINS:https://gdgoc-dgu.com}"
+    invitation-frontend-base-url: ${AUTH_INVITATION_FRONTEND_BASE_URL:https://gdgoc-dgu.com}
+  mail:
+    mode: gmail
+    from-address: ${MAIL_FROM_ADDRESS:}
   firestore:
     project-id: ${GOOGLE_CLOUD_PROJECT:gdgoc-dgu-homepage}   # 인증은 Cloud Run 서비스 계정(ADC). 키 파일 없음
+  storage:
+    bucket: ${FILES_BUCKET:gdgoc-dgu-homepage-files}   # 게시글 첨부. 비공개 버킷이고 서명 URL로만 내려받는다
+  scoring:
+    task-queue:   # 채점 작업 큐 (F-RCT-004). 인증은 Cloud Run 서비스 계정(ADC)
+      mode: cloud-tasks
+      project-id: gdgoc-dgu-homepage
+      location: asia-northeast3
+      queue: scoring
+      backend-url: https://backend-534333328238.asia-northeast3.run.app   # 요청 URL이자 OIDC audience
+      invoker-service-account: tasks-invoker@gdgoc-dgu-homepage.iam.gserviceaccount.com
+      dispatch-deadline: 240s
+    ai:   # AI 채점 서버 호출 (API-RCT-028). 인증은 Cloud Run 서비스 계정의 Google ID 토큰(ADC)
+      base-url: https://ai-534333328238.asia-northeast3.run.app
+      auth: id-token
+      connect-timeout: 5s
+      read-timeout: 90s   # AI 90s < backend 120s < Cloud Run 180s < Cloud Tasks 240s
+  internal-auth:   # /internal/** 는 Cloud Tasks(tasks-invoker)의 OIDC 토큰만 허용
+    mode: oidc
+    audience: ${app.scoring.task-queue.backend-url}
+    allowed-service-accounts:
+      - ${app.scoring.task-queue.invoker-service-account}

@@ -10,15 +10,20 @@ export type IsoTime = string
 /** 'YYYY-MM-DD' (한국 날짜) */
 export type Ymd = string
 
-/** 관리 유형 (명세 F-AMB-001). 관리자 화면에 들어올 수 있는 것은 Lead · Core 뿐 */
-export type ManagementType = 'Lead' | 'Core' | 'General'
-export type AdminRole = Exclude<ManagementType, 'General'>
+/**
+ * 관리 유형 (F-AUTH-007): 운영진(ADMIN) · 일반 회원(GENERAL). 관리자 화면에 들어올 수 있는 것은 ADMIN 뿐이고,
+ * 운영진끼리는 권한 차이가 없다 (예전 명세의 Lead · Core 구분은 2026-11 회의에서 '운영진' 하나로 합침).
+ */
+export type Role = 'ADMIN' | 'GENERAL'
+export type AdminRole = Extract<Role, 'ADMIN'>
+
+export const ROLE_LABEL: Record<Role, string> = { ADMIN: '운영진', GENERAL: '일반 회원' }
 
 /**
  * 누가 했는지 (처리자 · 삭제한 계정 · 변경자).
- * 명세 F-AMB-005: 처리자는 관리자 계정 / 본인 / 시스템.
+ * F-AUTH-009 2: 처리자는 관리자 계정 / 본인 / 시스템.
  */
-export type ActorRef = { kind: 'admin'; id: string; name: string; role: ManagementType } | { kind: 'self'; name: string } | { kind: 'system'; name: string }
+export type ActorRef = { kind: 'admin'; id: string; name: string; role: Role } | { kind: 'self'; name: string } | { kind: 'system'; name: string }
 
 /** 언제 누가 (등록 · 수정 · 삭제 기록) */
 export interface AuditStamp {

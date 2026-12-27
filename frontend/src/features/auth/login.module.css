@@ -1,0 +1,277 @@
+/* 로그인 (/login)과 계정 연결 (/invite): 한 단 440, 모두 가운데. 2026-12-23 새 디자인 */
+.page {
+  max-width: var(--w-login);
+  margin-inline: auto;
+  padding-top: 72px;
+  text-align: center;
+}
+.page h1 {
+  font: var(--h-46);
+  letter-spacing: var(--ls-46);
+  outline: none;
+}
+.page h1 > span,
+.lead > span,
+.aside p > span {
+  display: block;
+}
+.lead {
+  margin-top: 12px;
+  font: 500 21px/33px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+}
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 36px;
+}
+.actions + .ask {
+  margin-top: 8px;
+}
+
+/*
+ * Google 버튼 자리 (GoogleSignIn · waitForButtonFrame). 진짜 버튼(iframe)이 나올 때까지 투명하게 두고(inert 로 누르기 · 초점도 막음),
+ * 임시 버튼이 커져도 자리를 넘지 않게 높이를 고정한다. 끝내 안 나오면(failed) 자리를 접고 안내만 보인다.
+ * visibility: hidden 으로 숨기면 안 된다: Chrome 에서 Google 이 그 안의 iframe 과 연결하지 않아 높이가 끝까지 0 이고
+ * 버튼이 영영 안 나온다 (2026-12-12 dev 에서 확인. headless Chromium 에서는 재현되지 않음). 그래서 opacity 로 숨긴다.
+ */
+.google {
+  min-height: 44px;
+  margin-top: 36px;
+}
+/* '다시 불러오기'를 누른 뒤 초점만 옮겨 오는 자리라 테두리는 그리지 않는다 */
+.google:focus-visible {
+  outline: none;
+}
+.google > button {
+  margin-top: 16px;
+}
+.googleSlot {
+  display: grid;
+  justify-content: center;
+  height: 44px;
+  overflow: hidden;
+  opacity: 0;
+}
+.googleSlot[data-state='ready'] {
+  opacity: 1;
+}
+.googleSlot[data-state='failed'] {
+  display: none;
+}
+.google > p,
+.problem > p {
+  margin-top: 10px;
+  font: 500 15px/23px var(--font-kr);
+  color: var(--ink-500);
+}
+/* 오류 한 줄: 글은 왼쪽부터 읽히게, 덩어리는 가운데 */
+.problem {
+  display: grid;
+  justify-items: center;
+  margin-top: 24px;
+  text-align: left;
+  text-wrap: balance;
+}
+.google .problem {
+  margin-top: 0;
+}
+/* 문장이 둘이면 한 줄에 하나씩 */
+.problem span > span > span {
+  display: block;
+}
+.problem .askUsed {
+  text-align: center;
+}
+
+/* 예시 계정 (백엔드 없이 보는 화면) */
+.account {
+  display: grid;
+  gap: 2px;
+  min-height: 72px;
+  padding: 12px 20px;
+  border: 1px solid var(--input-line);
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+.account b {
+  font: 700 19px/27px var(--font-kr);
+}
+.account span {
+  font: 500 15px/22px var(--font-kr);
+  color: var(--ink-500);
+}
+.account:active {
+  transform: scale(var(--press));
+}
+.account[aria-disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.note,
+.ask {
+  margin-top: 14px;
+  font: 500 15px/23px var(--font-kr);
+  color: var(--ink-500);
+}
+.note:empty {
+  display: none;
+}
+.actions .note {
+  margin-top: 4px;
+}
+.note > span {
+  display: block;
+  margin-top: 2px;
+}
+.note a {
+  white-space: nowrap;
+}
+.ask a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font: 700 17px/26px var(--font-kr);
+  color: var(--ink-900);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+}
+.url {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--field);
+  font: 500 15px/23px var(--font-kr);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.aside {
+  margin-top: 44px;
+}
+.aside + .aside {
+  margin-top: 36px;
+}
+.aside h2 {
+  font: 700 20px/29px var(--font-kr);
+  letter-spacing: -0.015em;
+}
+.aside p {
+  margin-top: 6px;
+  font: 500 17px/27px var(--font-kr);
+  color: var(--ink-700);
+}
+.aside > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font: 700 17px/26px var(--font-kr);
+  text-underline-offset: 4px;
+}
+.steps {
+  display: grid;
+  gap: 14px;
+  width: fit-content;
+  margin: 16px auto 0;
+  counter-reset: step;
+  font: 500 17px/28px var(--font-kr);
+  text-align: left;
+}
+.steps li {
+  display: flex;
+  gap: 14px;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--field-line);
+  font: 700 15px/1 var(--font-num);
+}
+
+/* 계정 연결: 누구의 초대인지 */
+.who {
+  margin: 36px 0 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+.who > div {
+  display: flex;
+  gap: 20px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  font: 500 17px/26px var(--font-kr);
+}
+.who dt {
+  flex: none;
+  width: 52px;
+  color: var(--ink-500);
+}
+.who dd {
+  min-width: 0;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+/* 안내 화면(Notice)의 버튼 아래 두 줄 */
+.below {
+  max-width: 100%;
+  margin-top: 40px;
+  font: 500 15px/24px var(--font-kr);
+  color: var(--ink-500);
+  overflow-wrap: anywhere;
+}
+.below > b,
+.below > span {
+  display: block;
+  color: var(--ink-700);
+}
+.below a,
+.problem a {
+  color: var(--ink-900);
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .account:hover {
+    border-color: var(--ink-900);
+  }
+  .ask a:hover,
+  .aside > a:hover {
+    color: var(--orange-text);
+  }
+}
+@media (max-width: 767px) {
+  .page {
+    padding-top: 44px;
+  }
+  .page h1 {
+    font-size: 36px;
+    line-height: 1.3;
+  }
+  .lead {
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .actions,
+  .google {
+    margin-top: 30px;
+  }
+  .aside {
+    margin-top: 36px;
+  }
+  .aside + .aside {
+    margin-top: 30px;
+  }
+}

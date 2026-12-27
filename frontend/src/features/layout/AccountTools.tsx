@@ -8,8 +8,8 @@ import s from './layout.module.css'
 /**
  * 머리말 오른쪽 로그인 자리 (F-COM-001 동작 4 · 5).
  * - 로그인 전: [로그인] → 로그인 화면(P-COM-010) → 끝나면 보던 페이지로
- * - 로그인: 이름 버튼(1440 미만은 사람 그림만) → 펼침: 이름 · (운영진이면 [관리자 페이지]) · [로그아웃]
- *   가운데 메뉴가 벌어질 때 겹치지 않게 머리말에는 한 칸만 둔다 (슈어소프트테크 머리말처럼 오른쪽은 작게)
+ * - 로그인: 이름 버튼 → 펼침: (운영진이면 [관리자 페이지]) · [로그아웃]
+ * 폰에서는 이 자리를 숨기고 메뉴 안에 둔다 (SitemapMenu).
  * - 작성 중에 로그인 1시간이 끝났으면: [다시 로그인] (새 탭)
  * 로그인 상태를 되찾는 동안(loading)은 비워 둔다 (로그인 버튼이 잠깐 보였다 사라지지 않게).
  */
@@ -85,23 +85,16 @@ function AccountMenu({ name, isAdmin, onLogout }: { name: string; isAdmin: boole
       }}
     >
       <button ref={btnRef} type="button" className={s.accountToggle} aria-expanded={open} aria-controls={panelId} onClick={() => setOpenAt(open ? null : pathname)}>
-        <svg className={s.accountIcon} viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="8.5" r="3.8" />
-          <path d="M4.5 20c1.2-3.6 4.1-5.5 7.5-5.5s6.3 1.9 7.5 5.5" />
-        </svg>
         <span className={s.accountToggleName} aria-hidden="true">
           {name}
         </span>
-        <svg className={s.accountCaret} viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4 6l4 4 4-4" />
+        <svg className={s.accountCaret} viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
         </svg>
         <span className="visually-hidden">계정 메뉴 ({name})</span>
       </button>
       <div id={panelId} className={`on-light ${s.accountPanel}`} hidden={!open}>
-        <p className={s.accountPanelName}>
-          {name}
-          <span className={s.accountPanelRole}>{isAdmin ? '운영진' : '회원'}</span>
-        </p>
+        <p className={s.accountPanelNote}>{isAdmin ? '운영진' : '일반 회원'}으로 로그인했습니다</p>
         {isAdmin && (
           <Link className={s.accountPanelItem} to="/admin" onClick={() => setOpenAt(null)}>
             관리자 페이지

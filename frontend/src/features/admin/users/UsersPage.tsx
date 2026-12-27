@@ -1,257 +1,326 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { useAdminActor } from '../auth/authContext'
-import { adminKeys, errorMessage, useAdminRepos } from '../data'
-import type { ManagementType } from '../data/common/types'
-import { canDeactivateUser, canUnlockUser, type PermissionActor } from '../data/permissions'
-import { canOpenEdit, canResendPinMail, canResetPinOf, RESEND_GAP_MS, resendWaitMs, secondsLeft, USERS_PAGE_SIZE } from '../data/users/rules'
-import type { UserListQuery, UserListResult, UserRow } from '../data/users/types'
-import { adminPath } from '../screens'
-import { BulkBar, Button, ButtonLink, DataTable, FilterTabs, PageHeader, Pagination, SearchBox, Toolbar, TotalCount, useToast, type Column } from '../ui'
-import { DeactivateDialog, PinResetDialog, UnlockDialog, type ActionDone } from './ActionDialogs'
-import { AccountStatusBadge, PinStatusBadges } from './badges'
-import { ROLE_GUIDE } from './display'
-import { useCountdown, useFocusKeeper } from './hooks'
-import { UserFormDialog, type UserFormDone, type UserFormTarget } from './UserFormDialog'
+import { useQuery } from '@tanstack/react-query'
+import { useId, useRef, useState } from 'react'
+import { useMyUserId } from '../auth/authContext'
+import { keepPrevious, pageSizeOf, useClampPage, useCompactTable, useSelection } from '../boards/listHooks'
+import { BOARD_PAGE_SIZE } from '../boards/pageSize'
+import { useAction } from '../boards/useAction'
+import { useListParams } from '../boards/useListParams'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
+import { ROLE_LABEL, type Role } from '../data/common/types'
+import { adminKeys } from '../data/queryKeys'
+import { useAdminRepos } from '../data/useAdminData'
+import { everyUser, listUsers, type LinkFilter } from '../data/users/linkFilter'
+import { ROLES } from '../data/users/rules'
+import type { UserListQuery, UserRow } from '../data/users/types'
+import { adminPath, screenById } from '../screens'
+import { BulkBar, Button, ButtonLink, DataTable, EmptyState, Facts, FilterTabs, PageHeader, PhoneRow, RowTitle, SearchBox, StatusBadge, TablePager, Tabs, Toolbar, formatNumber, useConfirm, useToast, type Column } from '../ui'
+import { IconChevron } from '../ui/icons'
+import { ROLE_GUIDE, bulkPlan, statusConfirm, statusDone } from './display'
+import { useFocusKeeper, useMailState, type MailState } from './hooks'
+import { UserPanel } from './UserPanel'
 import s from './users.module.css'
 
-type TypeFilter = 'all' | ManagementType
+const screen = screenById('P-AMB-01')
 
-/** 팝업 하나의 상태: 무엇을 열었는지 + 열림. 닫는 동안에도 내용을 그리도록 값은 남긴다. key 는 열 때마다 새로 (안의 입력값을 처음으로) */
-type Opened<T> = { value: T; open: boolean; key: number } | null
-function useOpened<T>() {
-  const [state, setState] = useState<Opened<T>>(null)
-  const seq = useRef(0)
-  return {
-    state,
-    open: (value: T) => setState({ value, open: true, key: ++seq.current }),
-    close: () => setState((x) => (x ? { ...x, open: false } : x)),
-  }
-}
+type RoleTab = 'all' | Role
+type LinkTab = 'all' | LinkFilter
+
+/** 열린 판: 추가 · 한 사람 수정 */
+type Panel = { user: UserRow | null } | null
+
+const userKey = (u: UserRow) => u.userId
 
 /**
- * 사용자 관리 (P-AMB-01, Figma 07-3, F-AMB-001~004 · 013).
- * 목록(이름 · 이메일 · 학번 가림 · 관리 유형 · 기수 · 관리자 아이디 · PIN 설정 상태 · 상태), 관리 유형 탭(인원 수) · 검색,
- * 선택 비활성화, 링크 재발송(1분 간격), 잠금 해제 · PIN 초기화 · 추가 · 수정 팝업, 변경 이력으로 가기.
- * Lead · Core 모두 들어오고, Core 는 General 만 관리한다 (막힌 버튼은 숨기지 않고 이유를 말한다).
+ * 사용자 (P-AMB-01, F-AUTH-003 · 007 · 008, API-AUTH-006~012).
+ * - 탭은 유형(인원 수), 칩은 Google 연결 상태(서버 조건이 없어 data/users/linkFilter.ts 가 거른다), 검색은 이름 · 학번 · 이메일 · Google 이메일
+ * - [추가하기] · [수정]은 오른쪽 판(UserPanel). 연결 대기면 줄에서 바로 초대 메일을 다시 보낸다 (같은 사람은 1분 간격)
+ * - 골라서 한꺼번에 비활성화 · 다시 활성화. 섞어 골랐거나 내 계정이 있으면 이유를 적는다
  */
 export function UsersPage() {
   const repos = useAdminRepos()
-  const actor = useAdminActor()
+  const myId = useMyUserId()
   const toast = useToast()
+  const confirm = useConfirm()
+  const lp = useListParams()
 
-  const [type, setType] = useState<TypeFilter>('all')
-  const [q, setQ] = useState('')
-  const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState<Set<string>>(() => new Set())
-  const query: UserListQuery = { type: type === 'all' ? undefined : type, q: q || undefined, page, pageSize: USERS_PAGE_SIZE }
-  const list = useQuery({ queryKey: adminKeys.section('users', 'list', query), queryFn: () => repos.users.list(query), placeholderData: keepPreviousData })
+  const role: RoleTab = ROLES.find((r) => r === lp.get('role')) ?? 'all'
+  const link: LinkTab = (['linked', 'pending'] as const).find((l) => l === lp.get('link')) ?? 'all'
+  const linkFilter = link === 'all' ? undefined : link
+  const q = lp.get('q')
+  const page = lp.num('page')
+  const filter: UserListQuery = { role: role === 'all' ? undefined : role, keyword: q || undefined }
+  const query: UserListQuery = { ...filter, page, pageSize: pageSizeOf(lp.num('size'), BOARD_PAGE_SIZE) }
+  const list = useQuery({ queryKey: adminKeys.section('users', 'list', link, query), queryFn: () => listUsers(repos.users, linkFilter, query), placeholderData: keepPrevious })
+  const counts = useQuery({ queryKey: adminKeys.section('users', 'counts', q), queryFn: () => repos.users.counts(q || undefined), placeholderData: keepPrevious })
   const data = list.data
+  const items = data?.items
+  useClampPage('page', page, list.isPlaceholderData ? undefined : data?.page, lp.set)
+
+  const selection = useSelection<UserRow>(`${role}|${link}|${q}`, userKey)
+  const { states: mail, mark } = useMailState()
+  const [panel, setPanel] = useState<Panel>(null)
+  const [guide, setGuide] = useState(false)
+  const guideId = useId()
+  const narrow = useCompactTable(1280)
+  const tight = useCompactTable(1120)
 
   const tableRef = useRef<HTMLDivElement>(null)
-  const headingRef = useRef<HTMLHeadingElement>(null)
-  const keepFocus = useFocusKeeper(tableRef, headingRef, data)
+  const headRef = useRef<HTMLHeadingElement>(null)
+  const keepFocus = useFocusKeeper(tableRef, headRef, items)
 
-  const form = useOpened<UserFormTarget>()
-  const pinReset = useOpened<UserRow>()
-  const unlock = useOpened<UserRow>()
-  const deactivate = useOpened<{ allowed: UserRow[]; excluded: { user: UserRow; reason: string }[] }>()
-  const [resending, setResending] = useState<string | null>(null)
-
-  const changeFilter = (next: { type?: TypeFilter; q?: string }) => {
-    if (next.type !== undefined) setType(next.type)
-    if (next.q !== undefined) setQ(next.q)
-    setPage(1)
-    setSelected(new Set())
-  }
-  const changePage = (p: number) => {
-    setPage(p)
-    setSelected(new Set())
-    headingRef.current?.focus({ preventScroll: true })
-    headingRef.current?.scrollIntoView({ block: 'start' })
-  }
-
-  const finish = (d: ActionDone | UserFormDone, close: () => void) => {
-    close()
-    keepFocus(`edit-${d.userId}`)
-    if (d.tone === 'error') toast.error(d.message)
-    else if (d.tone === 'info') toast.info(d.message)
-    else toast.success(d.message)
-  }
-
-  // ── 링크 재발송 (F-AMB-013): 확인 없이 바로, 결과는 토스트 ──
-  const resend = async (row: UserRow) => {
-    // 보내는 동안 버튼이 잠시 막혀 초점을 잃으므로, 목록이 다시 그려지면 같은 버튼으로 돌려준다
-    keepFocus(`resend-${row.id}`)
-    setResending(row.id)
+  // ── 초대 메일 재발송 (F-AUTH-003 5, API-AUTH-006): 되돌릴 것이 없어 묻지 않고 바로 ──
+  const [sending, setSending] = useState<string | null>(null)
+  const resend = async (u: UserRow) => {
+    setSending(u.userId)
     try {
-      const r = await repos.users.resendPinMail(row.id)
-      if (r.mail === 'sent') toast.success(`${row.name}에게 PIN ${row.pinStatus === 'reset' ? '재설정' : '설정'} 링크를 다시 보냈습니다. 이전 링크는 더 이상 쓸 수 없습니다.`)
-      else toast.error(`${row.name}에게 메일을 보내지 못했습니다. 이메일이 잘못됐으면 [수정]에서 고친 뒤 다시 보내 주세요.`)
+      await repos.users.resendInvitation(u.userId)
+      mark(u.userId, 'sent')
+      toast.success(`${u.name}에게 초대 메일을 다시 보냈습니다. 이전 링크는 사용할 수 없습니다.`)
     } catch (e) {
-      toast.error(errorMessage(e))
+      if (isAdminRepoError(e) && e.code === 'MAIL_FAILED') {
+        mark(u.userId, 'failed')
+        toast.error(`${u.name}에게 메일을 보내지 못했습니다. 이메일 주소를 확인해 주세요.`)
+      } else toast.error(errorMessage(e))
     } finally {
-      setResending(null)
+      setSending(null)
+      keepFocus(u.userId)
     }
   }
 
-  // ── 선택 비활성화 (F-AMB-004) ──
-  const rows = data?.items ?? []
-  const selectedRows = rows.filter((r) => selected.has(r.id))
-  const decisions = selectedRows.map((user) => ({ user, d: canDeactivateUser(actor, user, data?.activeLeads ?? 0) }))
-  const deactivatable = decisions.filter((x) => x.d.allowed).map((x) => x.user)
-  const excluded = decisions.flatMap((x) => (x.d.allowed ? [] : [{ user: x.user, reason: x.d.reason }]))
-  const bulkBlocked = selectedRows.length > 0 && deactivatable.length === 0 ? `선택한 사용자는 비활성화할 수 없습니다. ${excluded[0]?.user.name}: ${excluded[0]?.reason}` : undefined
+  // ── 고른 사람 한꺼번에 (API-AUTH-012) ──
+  const setActive = useAction((ids: string[], isActive: boolean) => repos.users.setActive(ids, isActive))
+  const selectAll = useAction(() => everyUser(repos.users, linkFilter, filter))
+  const plan = selection.rows.length ? bulkPlan(selection.rows, myId) : null
+  const changeStatus = async (users: UserRow[], isActive: boolean) => {
+    if (!(await confirm(statusConfirm(users, isActive)))) return
+    try {
+      await setActive.run(users.map(userKey), isActive)
+      toast.success(statusDone(users, isActive))
+      selection.clear()
+      headRef.current?.focus()
+    } catch (e) {
+      toast.error(errorMessage(e))
+    }
+  }
+  const pickAll = async () => {
+    try {
+      selection.put(await selectAll.run())
+    } catch (e) {
+      toast.error(errorMessage(e))
+    }
+  }
+
+  const name = (u: UserRow) => `${u.name}${u.userId === myId ? ' (내 계정)' : ''}`
+  const edit = (u: UserRow) => setPanel({ user: u })
+  /** 아직 연결하지 않은 사람에게 할 일. 보낸 지 1분이 안 됐으면 '발송 완료' */
+  const mailAction = (u: UserRow) => {
+    if (u.googleConnected || !u.isActive || mail[u.userId] === 'failed') return null
+    if (mail[u.userId] === 'sent') return <span className={s.sent}>발송 완료</span>
+    return (
+      <Button variant="secondary" size="xs" busy={sending === u.userId} aria-label={`${u.name}에게 초대 메일 재발송`} onClick={() => void resend(u)}>
+        초대 메일 재발송
+      </Button>
+    )
+  }
+  const editLabel = (u: UserRow) => (mail[u.userId] === 'failed' && !u.googleConnected && u.isActive ? '이메일 수정하기' : '수정')
 
   const columns: Column<UserRow>[] = [
     {
       key: 'name',
-      header: '이름 · 이메일',
+      header: '이름과 이메일',
       rowHeader: true,
-      cell: (r) => (
-        <span className={s.nameCell}>
-          <span className={s.name}>
-            {r.name}
-            {r.id === actor.id && <span className={s.meTag}>나</span>}
-          </span>
-          <span className={s.email}>{r.email}</span>
-        </span>
+      cell: (u) => (
+        <RowTitle sub={`${u.email}${narrow ? `, ${u.cohort}기` : ''}`}>
+          {name(u)}
+          {tight && !u.isActive && (
+            <span className={s.inlineBadge}>
+              <StatusBadge tone="muted">비활성</StatusBadge>
+            </span>
+          )}
+        </RowTitle>
       ),
     },
-    { key: 'studentId', header: '학번', cell: (r) => <span className="num">{r.maskedStudentId}</span>, nowrap: true },
-    { key: 'type', header: '관리 유형', cell: (r) => <span className={r.type === 'General' ? undefined : s.adminType}>{r.type}</span>, nowrap: true },
-    { key: 'generation', header: '기수', cell: (r) => `${r.generation}기`, nowrap: true },
-    { key: 'loginId', header: '관리자 아이디', cell: (r) => (r.loginId ? <span className={s.mono}>{r.loginId}</span> : <span aria-label="없음">-</span>), nowrap: true },
-    { key: 'pin', header: 'PIN 설정 상태', cell: (r) => <PinStatusBadges row={r} /> },
-    {
-      key: 'status',
-      header: '상태',
-      cell: (r) => (
-        <span className={s.statusCell}>
-          <AccountStatusBadge row={r} />
-          {r.status === 'locked' && <UnlockButton row={r} actor={actor} onOpen={() => unlock.open(r)} />}
-        </span>
-      ),
-    },
+    ...(narrow
+      ? []
+      : ([
+          { key: 'studentId', header: '학번', width: '118px', nowrap: true, cell: (u) => u.maskedStudentId },
+          { key: 'cohort', header: '기수', width: '56px', nowrap: true, cell: (u) => `${u.cohort}기` },
+        ] satisfies Column<UserRow>[])),
+    { key: 'role', header: '유형', width: '86px', nowrap: true, cell: (u) => ROLE_LABEL[u.role] },
+    ...(tight ? [] : ([{ key: 'status', header: '상태', width: '86px', nowrap: true, cell: (u) => (u.isActive ? '활성' : <StatusBadge tone="muted">비활성</StatusBadge>) }] satisfies Column<UserRow>[])),
+    { key: 'google', header: 'Google 연결', width: tight ? '116px' : '148px', nowrap: true, cell: (u) => <LinkState user={u} mail={mail[u.userId]} /> },
     {
       key: 'actions',
       header: '관리',
-      cell: (r) => {
-        const edit = canOpenEdit(actor, r)
-        return (
-          <span className={s.actions}>
-            <Button variant="secondary" size="xs" data-focus-key={`edit-${r.id}`} aria-label={`${r.name} 수정`} disabledReason={edit.allowed ? undefined : edit.reason} onClick={() => form.open({ mode: 'edit', user: r })}>
-              수정
-            </Button>
-            {r.status !== 'inactive' &&
-              (r.pinStatus === 'set' ? (
-                <PinResetButton row={r} actor={actor} onOpen={() => pinReset.open(r)} />
-              ) : (
-                <ResendButton row={r} busy={resending === r.id} onResend={() => void resend(r)} />
-              ))}
-          </span>
-        )
-      },
+      hideHeader: true,
+      width: '214px',
+      align: 'end',
+      cell: (u) => (
+        <span className={s.rowActions}>
+          {mailAction(u)}
+          <Button variant="secondary" size="xs" data-focus-key={u.userId} aria-label={`${u.name} ${editLabel(u)}`} onClick={() => edit(u)}>
+            {editLabel(u)}
+          </Button>
+        </span>
+      ),
     },
   ]
 
-  return (
+  const filtered = !!q || link !== 'all'
+  const reset = () => lp.set({ q: null, link: null, role: null, page: null })
+  const total = data?.total ?? 0
+  const pageAllPicked = !!items?.length && items.every((u) => selection.selected.has(u.userId))
+
+  const table = (
     <>
-      <PageHeader
-        title="사용자 관리"
-        description="Lead · Core · General 사용자와 관리 권한, PIN 설정 상태를 관리합니다. Core는 General 사용자만 추가 · 수정할 수 있습니다."
-        actions={
-          <>
-            <ButtonLink variant="secondary" to={adminPath.userHistory}>
-              변경 이력
-            </ButtonLink>
-            <Button onClick={() => form.open({ mode: 'add' })}>사용자 추가</Button>
-          </>
-        }
-      />
-
-      <Summary data={data} role={actor.role} />
-
-      <h2 ref={headingRef} tabIndex={-1} className={s.listHeading}>
+      {guide && (
+        <div id={guideId} className={s.guide}>
+          <Facts items={ROLES.map((r) => [ROLE_LABEL[r], ROLE_GUIDE[r]] as const)} />
+        </div>
+      )}
+      <h2 ref={headRef} tabIndex={-1} className={`visually-hidden ${s.listHead}`}>
         사용자 목록
       </h2>
-      <Toolbar
-        start={
-          <>
-            <FilterTabs<TypeFilter>
-              label="관리 유형"
-              options={[
-                { value: 'all', label: '전체', count: data?.counts.all },
-                { value: 'Lead', label: 'Lead', count: data?.counts.Lead },
-                { value: 'Core', label: 'Core', count: data?.counts.Core },
-                { value: 'General', label: 'General', count: data?.counts.General },
-              ]}
-              value={type}
-              onChange={(v) => changeFilter({ type: v })}
-            />
-            <SearchBox label="사용자 검색" placeholder="이름 · 학번 · 이메일 · 관리자 아이디" value={q} onSearch={(v) => changeFilter({ q: v })} width={300} />
-          </>
-        }
-      />
-      <div className={s.countRow}>
-        <TotalCount total={data?.total ?? 0} unit="명" searching={!!q} />
-        <BulkBar count={selected.size} unit="명" onClear={() => setSelected(new Set())}>
-          <Button variant="secondary" size="xs" disabledReason={bulkBlocked} onClick={() => deactivate.open({ allowed: deactivatable, excluded })}>
-            선택 비활성화
-          </Button>
+      {plan ? (
+        <BulkBar
+          count={selection.rows.length}
+          unit="명"
+          onClear={selection.clear}
+          all={pageAllPicked && selection.rows.length < total ? { total, busy: selectAll.pending, onSelect: () => void pickAll() } : undefined}
+        >
+          {plan.blocked ? (
+            <span className={s.blocked} role="status">
+              {plan.blocked}
+            </span>
+          ) : (
+            <Button variant={plan.isActive ? 'secondary' : 'dangerLine'} size="sm" busy={setActive.pending} onClick={() => void changeStatus(selection.rows, plan.isActive)}>
+              {formatNumber(selection.rows.length)}명 {plan.isActive ? '다시 활성화하기' : '비활성화하기'}
+            </Button>
+          )}
         </BulkBar>
-      </div>
-
-      <div ref={tableRef} className={s.tableWrap}>
+      ) : (
+        <Toolbar
+          start={
+            <FilterTabs<LinkTab>
+              label="Google 연결 상태"
+              options={[
+                { value: 'all', label: '전체' },
+                { value: 'linked', label: '연결됨' },
+                { value: 'pending', label: '연결 대기' },
+              ]}
+              value={link}
+              onChange={(v) => lp.set({ link: v === 'all' ? null : v, page: null })}
+            />
+          }
+          end={<SearchBox label="사용자 검색" placeholder="이름, 학번, 이메일 검색" value={q} onSearch={(v) => lp.set({ q: v || null, page: null })} />}
+        />
+      )}
+      <div ref={tableRef}>
         <DataTable
-          caption="사용자 목록"
-          rows={data?.items}
-          rowKey={(r) => r.id}
+          caption={`사용자 목록${data ? `, ${data.page}쪽` : ''}`}
+          fixed
+          columns={columns}
+          rows={items}
+          rowKey={userKey}
           loading={list.isFetching}
           error={
-            list.isError && !data ? (
-              <span className={s.errorRow}>
+            list.isError && (
+              <>
                 {errorMessage(list.error)}
                 <Button variant="secondary" size="xs" onClick={() => void list.refetch()}>
                   다시 불러오기
                 </Button>
-              </span>
-            ) : undefined
+              </>
+            )
           }
-          empty={q ? '검색 결과가 없습니다.' : '사용자가 없습니다.'}
-          rowTone={(r) => (r.status === 'inactive' ? 'muted' : undefined)}
-          selection={{ selected, onChange: setSelected, label: (r) => `${r.name} 선택`, disabled: (r) => r.status === 'inactive' }}
-          columns={columns}
-          minWidth={1060}
+          empty={
+            <EmptyState
+              title={q ? '검색 결과가 없습니다' : '해당하는 사용자가 없습니다'}
+              description={q ? '검색어나 유형을 바꿔 보세요.' : '유형이나 연결 상태를 바꿔 보세요.'}
+              action={
+                (filtered || role !== 'all') && (
+                  <Button variant="secondary" onClick={reset}>
+                    필터 초기화하기
+                  </Button>
+                )
+              }
+            />
+          }
+          openKey={panel?.user?.userId ?? null}
+          selection={{ selected: selection.selected, onChange: (ids) => selection.change(ids, items ?? []), label: (u) => `${u.name} 선택` }}
+          minWidth={640}
+          phone={(u) => (
+            <div data-focus-key={u.userId}>
+              <PhoneRow
+                title={name(u)}
+                sub={`${ROLE_LABEL[u.role]}, ${u.cohort}기, ${u.email}`}
+                end={!u.isActive ? <StatusBadge tone="muted">비활성</StatusBadge> : !u.googleConnected && <LinkState user={u} mail={mail[u.userId]} />}
+                actions={mailAction(u)}
+                onOpen={() => edit(u)}
+              />
+            </div>
+          )}
+          footer={
+            data && (
+              <TablePager
+                data={data}
+                unit="명"
+                label="사용자 목록 쪽"
+                firstSize={BOARD_PAGE_SIZE}
+                onPage={(n) => {
+                  lp.set({ page: n })
+                  headRef.current?.focus()
+                }}
+                onPageSize={(n) => lp.set({ size: n === BOARD_PAGE_SIZE ? null : n, page: null })}
+              />
+            )
+          }
         />
       </div>
-      {data && <Pagination page={data.page} totalPages={data.totalPages} onChange={changePage} label="사용자 목록 페이지" />}
+    </>
+  )
 
-      {form.state && (
-        <UserFormDialog
-          key={`form-${form.state.key}`}
-          target={form.state.value}
-          open={form.state.open}
-          activeLeads={data?.activeLeads ?? 0}
-          onClose={form.close}
-          onDone={(d) => finish(d, form.close)}
-        />
-      )}
-      {pinReset.state && <PinResetDialog key={`pin-${pinReset.state.key}`} user={pinReset.state.value} open={pinReset.state.open} onClose={pinReset.close} onDone={(d) => finish(d, pinReset.close)} />}
-      {unlock.state && <UnlockDialog key={`unlock-${unlock.state.key}`} user={unlock.state.value} open={unlock.state.open} onClose={unlock.close} onDone={(d) => finish(d, unlock.close)} />}
-      {deactivate.state && (
-        <DeactivateDialog
-          key={`deactivate-${deactivate.state.key}`}
-          allowed={deactivate.state.value.allowed}
-          excluded={deactivate.state.value.excluded}
-          open={deactivate.state.open}
-          onClose={deactivate.close}
-          onDone={(r) => {
-            deactivate.close()
-            setSelected(new Set())
-            keepFocus('none')
-            const skipped = r.skipped.length ? ` ${r.skipped.length}명은 제외했습니다 (${r.skipped.map((x) => x.name).join(', ')}).` : ''
-            toast.success(`사용자 ${r.changed}명을 비활성화했습니다.${skipped}`)
+  const tab = (value: RoleTab, label: string) => ({ value, label, count: counts.data?.[value], panel: table })
+  return (
+    <>
+      <PageHeader
+        title={screen.title}
+        description={screen.summary}
+        actions={
+          <>
+            <ButtonLink variant="secondary" to={adminPath.userHistory}>
+              변경 이력 보기
+            </ButtonLink>
+            <Button onClick={() => setPanel({ user: null })}>사용자 추가하기</Button>
+          </>
+        }
+      />
+      <Tabs<RoleTab>
+        label="사용자 유형"
+        value={role}
+        onChange={(v) => lp.set({ role: v === 'all' ? null : v, page: null })}
+        items={[tab('all', '전체'), ...ROLES.map((r) => tab(r, ROLE_LABEL[r]))]}
+        end={
+          <Button variant="ghost" className={s.guideButton} aria-expanded={guide} aria-controls={guide ? guideId : undefined} onClick={() => setGuide(!guide)}>
+            권한 안내
+            <IconChevron dir={guide ? 'up' : 'down'} />
+          </Button>
+        }
+      />
+      {panel && (
+        <UserPanel
+          user={panel.user}
+          mail={panel.user ? mail[panel.user.userId] : undefined}
+          onMail={mark}
+          onClose={() => {
+            setPanel(null)
+            if (panel.user) keepFocus(panel.user.userId)
+          }}
+          onSaved={({ message, failed }) => {
+            setPanel(null)
+            if (panel.user) keepFocus(panel.user.userId)
+            if (failed) toast.error(message)
+            else toast.success(message)
           }}
         />
       )}
@@ -259,77 +328,12 @@ export function UsersPage() {
   )
 }
 
-/** 상단 안내 (F-AMB-001): 관리 유형별 권한 + PIN 미설정 인원 */
-function Summary({ data, role }: { data: UserListResult | undefined; role: PermissionActor['role'] }) {
-  return (
-    <section className={s.summary} aria-labelledby="users-summary-title">
-      <h2 id="users-summary-title" className="visually-hidden">
-        관리 유형별 권한과 PIN 설정 현황
-      </h2>
-      <div className={s.roles}>
-        <h3 className={s.summaryTitle}>관리 유형별 권한</h3>
-        <dl className={s.roleList}>
-          {ROLE_GUIDE.map((r) => (
-            <div key={r.type} data-me={r.type === role || undefined}>
-              <dt>
-                {r.type}
-                {r.type === role && <span className={s.meTag}>내 권한</span>}
-              </dt>
-              <dd>{r.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-      <div className={s.pinSummary} aria-busy={!data || undefined}>
-        <h3 className={s.summaryTitle}>PIN 미설정</h3>
-        <p className={s.pinCount}>
-          <span className="num">{data ? data.pinNotSet : '–'}</span>명
-        </p>
-        <p className={s.pinBreakdown}>
-          {data ? (
-            <>
-              대기 <span className="num">{data.pin.pending}</span> · 초기화됨 <span className="num">{data.pin.reset}</span> · 링크 만료 <span className="num">{data.pin.expired}</span> · 발송 실패{' '}
-              <span className="num">{data.pin.mailFailed}</span>
-            </>
-          ) : (
-            ' '
-          )}
-        </p>
-        <p className={s.note}>PIN을 설정하기 전에는 게시글 · 댓글을 쓸 수 없습니다. 링크가 만료됐거나 발송에 실패했으면 [링크 재발송]으로 다시 보냅니다.</p>
-      </div>
-    </section>
-  )
+/**
+ * Google 연결 상태 (F-AUTH-003). 손볼 일이 있는 것만 배지로.
+ * 발송 실패는 이 화면에서 보낸 메일만 안다. 초대 링크의 만료도 목록 API 에 없어 표시하지 않는다.
+ */
+function LinkState({ user, mail }: { user: UserRow; mail?: MailState }) {
+  if (user.googleConnected) return <>연결됨</>
+  if (!user.isActive) return <>연결 전</>
+  return mail === 'failed' ? <StatusBadge tone="danger">발송 실패</StatusBadge> : <StatusBadge tone="warning">연결 대기</StatusBadge>
 }
-
-/** [링크 재발송]: 같은 사용자 1분 간격 (F-AMB-013 2). 남은 초를 글자로 보여 준다 */
-function ResendButton({ row, busy, onResend }: { row: UserRow; busy: boolean; onResend: () => void }) {
-  const until = row.pinMailSentAt ? Date.parse(row.pinMailSentAt) + RESEND_GAP_MS : null
-  const now = useCountdown(until)
-  const d = canResendPinMail(row, now)
-  const wait = resendWaitMs(row.pinMailSentAt, now)
-  const label = wait > 0 ? `${secondsLeft(wait)} 뒤 재발송` : '링크 재발송'
-  return (
-    <Button variant="secondary" size="xs" busy={busy} data-focus-key={`resend-${row.id}`} aria-label={`${row.name} ${label}`} disabledReason={d.allowed ? undefined : d.reason} onClick={onResend} className={s.resend}>
-      {label}
-    </Button>
-  )
-}
-
-function PinResetButton({ row, actor, onOpen }: { row: UserRow; actor: PermissionActor; onOpen: () => void }) {
-  const d = canResetPinOf(actor, row)
-  return (
-    <Button variant="secondary" size="xs" aria-label={`${row.name} PIN 초기화`} disabledReason={d.allowed ? undefined : d.reason} onClick={onOpen}>
-      PIN 초기화
-    </Button>
-  )
-}
-
-function UnlockButton({ row, actor, onOpen }: { row: UserRow; actor: PermissionActor; onOpen: () => void }) {
-  const d = canUnlockUser(actor, row)
-  return (
-    <Button variant="secondary" size="xs" aria-label={`${row.name} 잠금 해제`} disabledReason={d.allowed ? undefined : d.reason} onClick={onOpen}>
-      잠금 해제
-    </Button>
-  )
-}
-

@@ -1,0 +1,148 @@
+import { AdminRepoError } from '../common/errors'
+import { createAdminCall, seg, type AdminHttpOptions } from '../common/http'
+import { applicationsNotReady, createHttpApplicationMethods } from './httpApplications'
+import { createHttpMailMethods, mailsNotReady } from './httpMails'
+import type { RecruitRepository } from './repository'
+import { normalizeQuestions, type FormStatus, type Recruitment, type RecruitmentStatus, type RoundCriteria, type RoundCriteriaItem, type RoundForm, type RoundQuestion } from './rounds'
+import type { ApplyState } from '@/features/apply/data/types'
+
+/**
+ * 모집 관리 저장소의 실제 서버 구현 (VITE_ADMIN_RECRUIT=live). 명세: docs/api/openapi.yaml.
+ * 회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013. 지원자 심사(014~021 · 027 · 032 · 033)는 httpApplications.ts 이고, 그 API 가 배포된 뒤 따로 켠다 (applicants).
+ * 메일(022~026 · 034)은 httpMails.ts 이고, 이것도 따로 켠다 (mails).
+ * 부르는 방법(주소 · 로그인 · 실패 알리기)은 common/http.ts.
+ * 서버 응답에 없는 화면용 값은 여기서 채운다 (아래 to… 함수 주석).
+ */
+export interface HttpRecruitOptions extends AdminHttpOptions {
+  /** 저장 · 변경이 성공한 뒤 (화면이 목록 · 폼을 다시 받게) */
+  onChange?: () => void
+  /** 지원자 심사도 실제 서버로 (VITE_ADMIN_APPLICANTS=live). 끄면 NOT_READY 라 화면은 '준비하고 있습니다'로 보인다 */
+  applicants?: boolean
+  /** 메일 문구와 결과 메일도 실제 서버로 (VITE_ADMIN_MAILS=live). 켜면 지원자에게 진짜 메일이 간다 */
+  mails?: boolean
+}
+
+/** API-RCT-006 목록 한 줄 · 008 응답. 006 에는 tracks · noticeMarkdown 이 없고, 008 에는 applicationCount 가 없다 */
+interface RecruitmentDto {
+  rid: string
+  cohort: number
+  title: string
+  status: RecruitmentStatus
+  applyStartAt: string
+  applyEndAt: string
+  applyState: ApplyState
+  applicationCount?: number
+  tracks?: string[]
+  noticeMarkdown?: string | null
+}
+
+/** API-RCT-009 응답 */
+interface FormDto {
+  version: number
+  status: FormStatus
+  publishedVersion: number | null
+  questions: RoundQuestion[]
+  updatedBy: string | null
+  updatedAt: string | null
+}
+
+/** 아직 한 번도 저장하지 않은 회차의 지원폼 (화면의 '아직 저장한 버전이 없습니다') */
+export const EMPTY_ROUND_FORM: RoundForm = { version: 0, status: 'DRAFT', publishedVersion: null, questions: [], updatedBy: null, updatedAt: null }
+/** 아직 저장하지 않은 평가 기준 */
+export const EMPTY_ROUND_CRITERIA: RoundCriteria = { version: 0, items: [], updated: null }
+
+export function createHttpRecruitRepository({ onChange, applicants = false, mails = false, ...options }: HttpRecruitOptions): RecruitRepository {
+  const call = createAdminCall(options)
+  /** 저장 · 변경: 성공하면 onChange */
+  const change = async <T>(run: Promise<T>): Promise<T> => {
+    const v = await run
+    onChange?.()
+    return v
+  }
+  /**
+   * 아직 저장한 적이 없으면 서버가 404 를 준다(009 '지원폼이 없습니다.' · 012 '평가 기준이 없습니다.').
+   * 화면은 회차를 006 목록에서 고르므로 여기서 404 는 '아직 없음'이다 → 빈 값으로. 서버가 200 빈 값으로 바꿔도 그대로 돈다.
+   */
+  const orEmpty = async <T>(run: Promise<T>, empty: T): Promise<T> => {
+    try {
+      return await run
+    } catch (e) {
+      if (e instanceof AdminRepoError && e.code === 'NOT_FOUND') return empty
+      throw e
+    }
+  }
+
+  /** 회차별로 마지막에 받은 값: 006 · 008 이 서로 없는 칸(tracks · noticeMarkdown · applicationCount)을 메운다 */
+  const known = new Map<string, Recruitment>()
+  const remember = (d: RecruitmentDto, previousRid = d.rid): Recruitment => {
+    const r = toRecruitment(d, known.get(previousRid))
+    if (previousRid !== d.rid) known.delete(previousRid)
+    known.set(r.rid, r)
+    return r
+  }
+
+  const getRoundCriteria: RecruitRepository['getRoundCriteria'] = (rid) => orEmpty(call<{ version: number; items: RoundCriteriaItem[] }>('GET', `/recruitments/${seg(rid)}/criteria`).then(toRoundCriteria), EMPTY_ROUND_CRITERIA)
+
+  return {
+    // ── 모집 회차 (006~008) ──
+    listRecruitments: async () => {
+      const d = await call<{ recruitments: RecruitmentDto[]; pagination: { page: number; pageSize: number; totalCount: number; totalPages: number } }>('GET', '/recruitments?page=1&pageSize=100')
+      return { items: d.recruitments.map((r) => remember(r)), total: d.pagination.totalCount, page: d.pagination.page, pageSize: d.pagination.pageSize, totalPages: d.pagination.totalPages }
+    },
+    createRecruitment: (input) => change(call<{ rid: string; cohort: number; status: RecruitmentStatus }>('POST', '/recruitments', input)),
+    updateRecruitment: (rid, patch) => change(call<RecruitmentDto>('PATCH', `/recruitments/${seg(rid)}`, patch).then((d) => remember(d, rid))),
+
+    // ── 지원폼 (009~011) ──
+    getRoundForm: (rid) => orEmpty(call<FormDto>('GET', `/recruitments/${seg(rid)}/form`).then(toRoundForm), EMPTY_ROUND_FORM),
+    saveRoundForm: (rid, questions) => change(call<{ version: number; status: FormStatus }>('PUT', `/recruitments/${seg(rid)}/form`, { questions: normalizeQuestions(questions) })),
+    publishRoundForm: (rid, version) => change(call<{ publishedVersion: number }>('POST', `/recruitments/${seg(rid)}/form/publish`, { version })),
+
+    // ── 평가 기준 (012 · 013) ──
+    getRoundCriteria,
+    saveRoundCriteria: (rid, items) =>
+      change(
+        call<{ version: number; needsRescore: number | null }>('PUT', `/recruitments/${seg(rid)}/criteria`, { items }).then((r) => ({
+          version: r.version,
+          // 서버가 개수를 세다 실패하면 null (저장은 성공): 안내를 띄우지 않는다
+          needsRescore: r.needsRescore ?? 0,
+        })),
+      ),
+
+    // ── 지원자 심사 (014~021 · 027 · 032 · 033) ──
+    ...(applicants ? createHttpApplicationMethods(call, { change, criteriaVersion: async (rid) => (await getRoundCriteria(rid)).version }) : applicationsNotReady),
+
+    // ── 메일 문구 · 결과 메일 (022~026 · 034) ──
+    ...(mails ? createHttpMailMethods(call, { change }) : mailsNotReady),
+  }
+}
+
+/**
+ * 006 · 008 → 화면 회차. 서버에 없는 칸:
+ * - tracks · noticeMarkdown: 006 에 없다 → 008 로 받은 값, 없으면 빈 값
+ * - applicationCount: 008 에 없다 → 006 으로 받은 값
+ * - closedManually: applyState 가 CLOSED_MANUALLY 인지로
+ * - created · updated: 서버가 주지 않는다 (null)
+ */
+function toRecruitment(d: RecruitmentDto, prev: Recruitment | undefined): Recruitment {
+  return {
+    rid: d.rid,
+    cohort: d.cohort,
+    title: d.title,
+    status: d.status,
+    applyStartAt: d.applyStartAt,
+    applyEndAt: d.applyEndAt,
+    tracks: d.tracks ?? prev?.tracks ?? [],
+    noticeMarkdown: d.noticeMarkdown ?? prev?.noticeMarkdown ?? '',
+    applyState: d.applyState,
+    applicationCount: d.applicationCount ?? prev?.applicationCount ?? 0,
+    closedManually: d.applyState === 'CLOSED_MANUALLY',
+    created: null,
+    updated: null,
+  }
+}
+
+/** 009 → 화면 지원폼. 문항은 저장할 때와 같은 모양으로 (텍스트 문항의 빈 options · 빈 trackOnly 빼기): 편집기의 '바뀜' 비교가 맞게 */
+const toRoundForm = (d: FormDto): RoundForm => ({ ...d, questions: normalizeQuestions(d.questions) })
+
+/** 012 → 화면 평가 기준. 마지막 수정 기록은 서버가 주지 않는다 */
+const toRoundCriteria = (d: { version: number; items: RoundCriteriaItem[] }): RoundCriteria => ({ version: d.version, items: d.items, updated: null })

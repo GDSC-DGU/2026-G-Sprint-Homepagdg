@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PROTOTYPE } from '@/config/site'
 import { voices } from '@/content/story'
 import { SAMPLE_ACCOUNTS } from '@/features/teams/data/sampleSeed'
-import { ADMIN_ACCOUNT_SEED, EXAMPLE_ACCOUNTS } from './data/common/accounts'
+import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from './data/common/accounts'
 import { createAdminSeed } from './data/seed'
 import { ADMIN_SCREENS, adminPath } from './screens'
 import { ADMIN_SAMPLE } from './sample'
@@ -19,8 +19,10 @@ const SPEC_URLS = [
   '/admin/projects',
   '/admin/projects/write',
   '/admin/contents',
+  '/admin/contents/reviews', // '홈페이지 콘텐츠 관리' 한 화면을 둘로 나눔 (2026-12-24)
   '/admin/users',
   '/admin/users/history',
+  '/admin/recruit/rounds', // 새 명세 RCT-006~008 (2026-12-14), 화면 명세서에는 아직 없음
   '/admin/recruit/form',
   '/admin/recruit/form/criteria',
   '/admin/recruit/applicants',
@@ -79,9 +81,8 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
         d.boards.posts.map((p) => [p.title, p.content, p.authorName]),
         d.boards.comments.map((c) => [c.content, c.authorName]),
         d.contents.reviews,
-        d.recruit.templates.map((t) => [t.subject, t.body]),
-        d.recruit.criteria.items.map((c) => c.guide),
-        d.recruit.form,
+        d.recruit.mailTemplates.map((t) => [t.subject, t.bodyMarkdown]),
+        d.recruit.rounds.map((r) => [r.criteria.items.map((c) => c.guide), r.formVersions]),
       ])
     expect(visible(seed)).not.toContain('예시')
     expect(visible(sampleSeed)).toContain('예시')
@@ -92,13 +93,11 @@ describe("처음 데이터: 프로토타입 보기에서는 '예시' 표시 없�
     expect(seed.contents.reviews.every((r) => voiceNames.has(r.name))).toBe(true)
     for (const p of seed.boards.posts) expect(p.authorName === '운영진' || teamsPeople.has(p.authorName), p.id).toBe(true)
     for (const c of seed.boards.comments) expect(teamsPeople.has(c.authorName), c.id).toBe(true)
-    expect(seed.recruit.applicants).toEqual([])
+    expect(seed.recruit.applications).toEqual([])
   })
 
-  it('예시 계정 버튼 3개는 seed 의 관리자 계정이고, 사용자 seed 맨 앞에 있다', () => {
-    expect(EXAMPLE_ACCOUNTS).toHaveLength(3)
-    for (const a of EXAMPLE_ACCOUNTS) expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === a.userId)?.loginId).toBe(a.loginId)
+  it("예시 '나'(운영진A)는 활성 운영진이고, 공통 운영진 seed 가 사용자 seed 맨 앞에 있다", () => {
+    expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === EXAMPLE_ADMIN_ID)).toMatchObject({ role: 'ADMIN', isActive: true })
     expect(seed.users.users.slice(0, ADMIN_ACCOUNT_SEED.length).map((u) => u.id)).toEqual(ADMIN_ACCOUNT_SEED.map((u) => u.id))
-    expect(seed.users.users.find((u) => u.loginId === 'core-c')?.adminLogin?.temporaryPassword).toBe(true)
   })
 })

@@ -1,0 +1,179 @@
+/* ── 서비스 네 개: 넓은 화면은 두 칸, 폰은 한 칸에 세 개 ── */
+.projects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 52px 32px;
+  margin-top: 44px;
+}
+.project {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.cover {
+  width: 100%;
+  height: auto;
+  margin-bottom: 14px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 26px;
+  outline: 1px solid var(--ink-a8);
+  outline-offset: -1px;
+}
+.projectName {
+  font: 700 24px/33px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.projectLine {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+}
+
+/* ── 다가오는 일정: 같은 폭 세 칸, 가운데 정렬. 폰은 위아래로 왼쪽 정렬 ── */
+.days {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 48px;
+}
+/* 일정이 한두 개뿐이어도 가운데에 */
+.days:has(> :last-child:nth-child(1)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.days:has(> :last-child:nth-child(2)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.day {
+  text-align: center;
+}
+.date {
+  font: 700 20px/30px var(--font-kr);
+  color: var(--orange-text);
+}
+.dayTitle {
+  margin: 6px 0 4px;
+  font: 700 26px/36px var(--font-kr);
+  letter-spacing: -0.02em;
+}
+.note {
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+}
+.note span {
+  display: block;
+}
+
+/* ── 마지막 권유 ── */
+.end {
+  text-align: center;
+}
+.endTitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  font: var(--h-76);
+  letter-spacing: -0.035em;
+}
+.endWords {
+  white-space: nowrap;
+}
+.bracket {
+  flex: none;
+  width: auto;
+  height: 0.7em;
+}
+.endStrong {
+  margin-top: 24px;
+  font: 700 24px/35px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.endBody {
+  margin: 6px 0 36px;
+  font: 500 20px/32px var(--font-kr);
+  color: var(--ink-700);
+}
+.endBody span {
+  display: block;
+}
+
+@media (hover: hover) {
+  .project:hover .projectName {
+    color: var(--orange-text);
+  }
+}
+
+@media (max-width: 767px) {
+  .projects {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    margin-top: 30px;
+  }
+  .projects > :nth-child(n + 4) {
+    display: none;
+  }
+  .cover {
+    margin-bottom: 10px;
+    border-radius: 22px;
+  }
+  .projectName {
+    font-size: 21px;
+    line-height: 30px;
+  }
+  .projectLine {
+    font-size: 16px;
+    line-height: 25px;
+  }
+
+  .days,
+  .days:has(> :last-child:nth-child(2)) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 24px;
+  }
+  .day {
+    text-align: left;
+  }
+  .date {
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .dayTitle {
+    margin: 2px 0;
+    font-size: 20px;
+    line-height: 29px;
+  }
+  .note {
+    font-size: 16px;
+    line-height: 25px;
+  }
+
+  .endTitle {
+    gap: 0.24em;
+    font-size: 46px;
+    line-height: 1.24;
+  }
+  .endWords span {
+    display: block;
+  }
+  .bracket {
+    height: 0.86em;
+  }
+  .endStrong {
+    font-size: clamp(18px, 5.2vw, 20px);
+    line-height: 30px;
+  }
+  .endBody {
+    margin-bottom: 28px;
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .endCta {
+    width: 100%;
+  }
+}

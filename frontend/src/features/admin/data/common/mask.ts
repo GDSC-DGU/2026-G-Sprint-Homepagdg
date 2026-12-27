@@ -15,7 +15,7 @@ export const isStudentId = (s: string) => /^\d{10}$/.test(s)
 /** 이메일 형식 (가벼운 확인: 서버가 다시 본다) */
 export const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim())
 
-/** URL 형식 (F-APJ-004: GitHub · 서비스 주소) */
+/** URL 형식 (F-PRJ-003: 프로젝트 링크 주소) */
 export function isHttpUrl(s: string): boolean {
   try {
     const u = new URL(s.trim())

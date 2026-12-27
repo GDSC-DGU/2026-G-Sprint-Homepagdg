@@ -1,6 +1,6 @@
 {
   "note": "모집 상태와 지난 모집 기록. 5기 모집이 정해지면 current에서 opensAt · deadline · applyUrl 세 칸만 채운다 (모집 상태는 날짜로 계산, src/content/recruitingStatus.ts). status와 message는 예전 필드로, 아직 읽는 화면이 있어 남겨 둔다. 4기 기록은 인스타그램 모집 게시물 · Linktree 지원서 기준. 단계는 시작한 날 순서로 적는다.",
-  "updatedAt": "2026-10-18",
+  "updatedAt": "2026-12-23",
   "current": {
     "generation": 5,
     "opensAt": null,
@@ -14,10 +14,10 @@
     {
       "generation": 4,
       "steps": [
-        { "id": "core", "label": "코어 멤버 모집", "start": "2026-08-18", "end": "2026-08-31", "source": "인스타그램 코어 멤버 모집 게시물 (2026.08.18)" },
-        { "id": "marketing-core", "label": "마케팅 코어 모집", "start": "2026-09-02", "end": "2026-09-09", "note": "면접 2026.09.11, 최종 발표 2026.09.12", "source": "https://forms.gle/PE2Jpyiz96fnwn5X6" },
-        { "id": "general", "label": "일반 멤버 모집", "start": "2026-09-03", "end": "2026-09-10", "source": "인스타그램 4기 모집 게시물 (2026.09.03) · D-day 게시물 (2026.09.08~09.10)" },
-        { "id": "ot", "label": "4기 OT", "start": "2026-09-15", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdgoc-dgu-4th-ot/" }
+        { "id": "core", "label": "코어 멤버 모집", "start": "2026-08-18", "end": "2026-08-31", "note": "파트 세션을 이끌 멤버를 먼저 따로 뽑았습니다.", "source": "인스타그램 코어 멤버 모집 게시물 (2026.08.18)" },
+        { "id": "marketing-core", "label": "마케팅 코어 모집", "start": "2026-09-02", "end": "2026-09-09", "note": "9월 11일에 면접을 보고 12일에 결과를 알렸습니다.", "source": "https://forms.gle/PE2Jpyiz96fnwn5X6" },
+        { "id": "general", "label": "일반 멤버 모집", "start": "2026-09-03", "end": "2026-09-10", "note": "온라인 지원서로 지원을 받았습니다.", "source": "인스타그램 4기 모집 게시물 (2026.09.03) · D-day 게시물 (2026.09.08~09.10)" },
+        { "id": "ot", "label": "4기 OT", "start": "2026-09-15", "note": "4기 멤버가 처음 모였습니다.", "source": "https://gdg.community.dev/events/details/google-gdg-on-campus-dongguk-university-seoul-south-korea-presents-gdgoc-dgu-4th-ot/" }
       ]
     }
   ]

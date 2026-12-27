@@ -9,7 +9,7 @@ import { seedTools, type SeedContext } from '../common/seedContext'
 import type { AdminComment, AdminPost, BoardId, BoardsState, CommunityCategory } from './types'
 
 /** seed 모양(필드)을 바꾸면 1 올린다: 이 탭에 저장된 옛 게시판 데이터가 새 seed 로 바뀐다 */
-export const BOARDS_SEED_VERSION = 3
+export const BOARDS_SEED_VERSION = 5
 
 /** 일정 종류 → Community 분류 (휴회는 공지로 알린다) */
 const CATEGORY_OF_KIND: Partial<Record<EventKind, CommunityCategory>> = { session: '세션', event: '행사', recruit: '행사', sprint: '행사', rest: '공지', notice: '공지' }
@@ -41,9 +41,9 @@ export function createBoardsSeed(ctx: SeedContext): BoardsState {
 function teamsSeed(now: number): BoardsState {
   const today = kstToday(new Date(now))
   const seed = createSampleSeed(today, now)
-  const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.studentId, a]))
-  const who = (studentId: string) => {
-    const a = people.get(studentId)
+  const people = new Map(SAMPLE_ACCOUNTS.map((a) => [a.userId, a]))
+  const who = (userId: string) => {
+    const a = people.get(userId)
     return { authorName: a?.name ?? '알 수 없음', authorGeneration: a?.generation ?? null }
   }
 
@@ -69,6 +69,7 @@ function teamsSeed(now: number): BoardsState {
         headcount: p.headcount,
         attachments: p.attachments.map((f) => ({ fileId: f.id, url: f.url, name: f.name, type: f.type, size: f.size })),
         posted: null,
+        edited: null,
         deleted: null,
       }),
     )
@@ -91,12 +92,15 @@ const currentGeneration = (events: readonly ScheduleEvent[]) => Math.max(0, ...e
 
 /** 일정 → 글 내용 (일정에 적힌 사실만: 날짜 · 장소 · 행사 페이지) */
 function eventContent(e: ScheduleEvent): string {
-  const day = formatDay(e.date) + (e.endDate ? ` – ${formatDay(e.endDate)}` : '')
-  if (e.kind === 'rest') return `${day} 정기 모임은 ${e.title}로 쉽니다.\n다음 모임은 홈페이지 커뮤니티의 '다가오는 일정'에서 확인해 주세요.`
+  const day = formatDay(e.date) + (e.endDate ? `~${formatDay(e.endDate)}` : '')
+  if (e.kind === 'rest') return `${e.title.replace(/ ?휴회$/, '')} 기간이라 ${day} 정기 세션을 쉽니다.\n다음 일정은 소개 페이지의 다가오는 일정에서 확인해 주세요.`
   const lines = [e.title, '', `일시: ${day}`, `장소: ${e.venue ?? '정해지면 다시 알립니다'}`]
   if (e.url) lines.push('', `행사 페이지: ${e.url}`)
   return lines.join('\n')
 }
+
+/** '2026-12-08' → '12월 8일' */
+const monthDay = (ymd: string) => `${Number(ymd.slice(5, 7))}월 ${Number(ymd.slice(8))}일`
 
 function communitySeed(ctx: SeedContext, sample: boolean): BoardsState {
   const { by } = seedTools(ctx)
@@ -114,7 +118,7 @@ function communitySeed(ctx: SeedContext, sample: boolean): BoardsState {
         board: 'community',
         no: 0,
         category,
-        title: notice ? `${formatDay(e.date).slice(5).replace(/[()]/g, '')} ${e.title} 안내` : e.title,
+        title: notice ? `${monthDay(e.date)}은 정기 세션이 없습니다` : e.title,
         content: eventContent(e),
         authorName: '운영진',
         byAdmin: true,
@@ -126,6 +130,7 @@ function communitySeed(ctx: SeedContext, sample: boolean): BoardsState {
         recruitStatus: null,
         attachments: [],
         posted: by(writers[i % writers.length], at),
+        edited: null,
         deleted: null,
       }
     })
@@ -161,6 +166,7 @@ function sampleMemberPosts(ctx: SeedContext): BoardsState {
       recruitStatus: null,
       attachments: [],
       posted: null,
+      edited: null,
       deleted: null,
     }
   }

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { ADMIN_ACCOUNT_SEED, EXAMPLE_ACCOUNTS } from '@/features/admin/data/common/accounts'
+import { ADMIN_ACCOUNT_SEED, EXAMPLE_ADMIN_ID } from '@/features/admin/data/common/accounts'
 import { AuthError, createExampleAuthApi, createHttpAuthApi, EXAMPLE_MEMBERS, isSignedOutError } from './authApi'
-import { isInAppBrowser, loginPath, newerSession, parseSession, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
+import { isInAppBrowser, openOutsideHref } from '@/lib/inApp'
+import { loginPath, loginView, newerSession, parseSession, readLoginView, REFRESH_EARLY_MS, safeNextPath, sessionTimers, WARN_BEFORE_MS } from './session'
 
 const T0 = Date.parse('2026-11-18T06:00:00Z')
 const MIN = 60_000
@@ -78,12 +79,38 @@ describe('로그인 뒤 돌아갈 주소', () => {
   })
 })
 
+describe('로그인 화면의 상황', () => {
+  const base = { code: null, done: false, inApp: false, expired: false }
+  it('연결 안 된 계정 · 비활성화된 계정은 제목부터 바뀌고, 다른 오류는 로그인 화면 그대로', () => {
+    expect(loginView(base)).toBe('signin')
+    expect(loginView({ ...base, expired: true })).toBe('expired')
+    expect(loginView({ ...base, expired: true, code: 'GOOGLE_ACCOUNT_NOT_LINKED' })).toBe('notLinked')
+    expect(loginView({ ...base, code: 'USER_INACTIVE' })).toBe('inactive')
+    expect(loginView({ ...base, code: 'NETWORK' })).toBe('signin')
+  })
+  it('새 탭에서 로그인을 마쳤으면 그것부터, 앱 안 브라우저면 로그인 버튼 대신 안내', () => {
+    expect(loginView({ ...base, done: true, inApp: true })).toBe('done')
+    expect(loginView({ ...base, inApp: true, expired: true })).toBe('inApp')
+  })
+  it('?preview= 는 개발 화면에서만', () => {
+    expect(readLoginView('inactive', true)).toBe('inactive')
+    expect(readLoginView('inactive', false)).toBeNull()
+    expect(readLoginView('nope', true)).toBeNull()
+  })
+})
+
 describe('앱 안 브라우저 (외부 브라우저 안내 P-COM-011)', () => {
   it('카카오톡 · 인스타그램 · 네이버 앱 · 안드로이드 WebView', () => {
     expect(isInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 10.4.5')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 Instagram 312.0.0')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 NAVER(inapp; search; 2000; 12.1.0)')).toBe(true)
     expect(isInAppBrowser('Mozilla/5.0 (Linux; Android 14; SM-S921N; wv) AppleWebKit/537.36 Version/4.0 Chrome/129.0 Mobile Safari/537.36')).toBe(true)
+  })
+  it('기본 브라우저로 여는 주소: 카카오톡과 안드로이드만, 나머지는 주소를 복사하게 한다', () => {
+    const url = 'https://gdg.example/recruits/apply?part=ai#x'
+    expect(openOutsideHref('Mozilla/5.0 (iPhone) KAKAOTALK 10.4.5', url)).toBe(`kakaotalk://web/openExternal?url=${encodeURIComponent(url)}`)
+    expect(openOutsideHref('Mozilla/5.0 (Linux; Android 14; wv) Instagram 312.0', url)).toMatch(/^intent:\/\/gdg\.example\/recruits\/apply\?part=ai#Intent;scheme=https;/)
+    expect(openOutsideHref('Mozilla/5.0 (iPhone) Instagram 312.0', url)).toBeNull()
   })
   it('보통 브라우저는 아니다', () => {
     expect(isInAppBrowser('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36')).toBe(false)
@@ -104,7 +131,7 @@ function fakeFetch(reply: (url: string, init: RequestInit) => { status: number; 
   return { fetcher, calls }
 }
 
-describe('로그인 API (VITE_DATA_SOURCE=http)', () => {
+describe('로그인 API (VITE_AUTH=google)', () => {
   it('Google ID 토큰을 POST /api/v1/auth/google 로, 쿠키를 주고받게 보낸다', async () => {
     const { fetcher, calls } = fakeFetch(() => ({ status: 200, body: okBody() }))
     const api = createHttpAuthApi('/api', fetcher, () => T0)
@@ -158,7 +185,7 @@ describe('예시 로그인 (백엔드 없이 보는 화면)', () => {
   })
   it('예시 운영진은 관리자 예시 데이터의 운영진A 와 같은 사람이다', () => {
     const admin = EXAMPLE_MEMBERS.find((m) => m.role === 'ADMIN')!
-    expect(admin.userId).toBe(EXAMPLE_ACCOUNTS[0].userId)
+    expect(admin.userId).toBe(EXAMPLE_ADMIN_ID)
     expect(ADMIN_ACCOUNT_SEED.find((u) => u.id === admin.userId)?.name).toBe(admin.name)
   })
   it('새로고침(refresh)해도 이어지고, 1시간이 지나면 끝난다 (연장 없음)', async () => {

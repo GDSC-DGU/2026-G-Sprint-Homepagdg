@@ -1,5 +1,5 @@
 {
-  "note": "주소별 검색 · 공유 문구. 빌드 뒤 scripts/route-html.mjs 가 dist/index.html 을 바탕으로 주소마다 <주소>.html 을 만든다 (title · description · og · canonical). title 은 화면의 usePageTitle 과 같아야 한다 (seo.test.ts). 주소를 더하면 public/sitemap.xml 에도 더한다.",
+  "note": "주소별 검색 · 공유 문구. 빌드 뒤 scripts/route-html.mjs 가 dist/index.html 을 바탕으로 주소마다 <주소>.html 을 만든다 (title · description · og · canonical). title 은 화면의 usePageTitle 과 같아야 한다 (seo.test.ts). 사이트맵도 여기서 만든다. live 가 있으면 그 환경변수가 live 인 빌드에만, productionLive 는 운영 빌드에서만 그렇게 만든다.",
   "origin": "https://gdgoc-dgu.com",
   "routes": [
     {
@@ -13,7 +13,7 @@
       "path": "/about",
       "place": "community",
       "title": "소개 · GDGoC DGU",
-      "description": "매주 화요일 18:00에 모입니다. 다가오는 일정과 기수마다 연 행사 기록을 볼 수 있습니다."
+      "description": "배운 것을 서비스로 만드는 동국대학교 개발 동아리입니다. 다가오는 일정과 기수별 활동을 볼 수 있습니다."
     },
     {
       "path": "/archive",
@@ -30,8 +30,15 @@
     {
       "path": "/teams",
       "place": "teams",
-      "title": "팀원 찾기 · GDGoC DGU",
+      "productionLive": "VITE_TEAMS",
+      "title": "커뮤니티 · GDGoC DGU",
       "description": "멤버끼리 스터디, 프로젝트, 공모전 팀원을 찾는 게시판입니다. 동아리 지원은 지원하기 페이지에서 합니다."
+    },
+    {
+      "path": "/news",
+      "live": "VITE_TEAMS",
+      "title": "소식 · GDGoC DGU",
+      "description": "GDGoC DGU의 공지와 세션, 행사 소식을 볼 수 있습니다."
     }
   ]
 }

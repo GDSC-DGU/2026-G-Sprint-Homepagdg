@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { PLACE_BY_ID } from '@/config/places'
 import { SITE } from '@/config/site'
-import { CHAPTER } from '@/content'
+import { CHAPTER, PROJECTS } from '@/content'
 import type { PlaceId } from '@/domain/types'
 import { pageTitle, SITE_TITLE } from '@/hooks/usePageTitle'
-import { routeFile, routeHtml, routeUrl, type SeoRoute } from '../../scripts/route-html.mjs'
+import { projectRoutes, routeFile, routeHtml, routeUrl, shownRoutes, sitemapXml, type SeoRoute } from '../../scripts/route-html.mjs'
 import INDEX from '../../index.html?raw'
 import ROBOTS from '../../public/robots.txt?raw'
-import SITEMAP from '../../public/sitemap.xml?raw'
+import { NEWS_TOP } from './news'
 import seo from './seo.json'
 
 const ROUTES = seo.routes as SeoRoute[]
@@ -22,13 +22,18 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
     expect(routeUrl('https://x.dev/', '/about')).toBe('https://x.dev/about')
   })
 
-  it('다섯 주소: 홈 · 소개 · 아카이브 · 지원하기 · 팀원 찾기', () => {
-    expect(ROUTES.map((r) => r.path)).toEqual(['/', '/about', '/archive', '/recruits', '/teams'])
+  it('다섯 주소: 홈 · 소개 · 아카이브 · 지원하기 · 팀원 찾기. 소식은 게시판 API 를 켠 빌드에만', () => {
+    const paths = (env: Record<string, string>) => shownRoutes(ROUTES, env).map((r) => r.path)
+    expect(paths({})).toEqual(['/', '/about', '/archive', '/recruits', '/teams'])
+    expect(paths({ VITE_TEAMS: 'live' })).toEqual([...paths({}), '/news'])
+    // 운영에서는 실제 게시판을 켜기 전까지 팀원 찾기도 없다 (config/openParts.ts)
+    expect(paths({ VERCEL_ENV: 'production' })).toEqual(['/', '/about', '/archive', '/recruits'])
+    expect(paths({ VERCEL_ENV: 'production', VITE_TEAMS: 'live' })).toEqual(paths({ VITE_TEAMS: 'live' }))
   })
 
   it('제목은 화면이 탭에 다는 제목(usePageTitle)과 같다', () => {
     for (const r of ROUTES) {
-      const expected = r.path === '/' ? SITE_TITLE : pageTitle(PLACE_BY_ID[r.place as PlaceId].label)
+      const expected = r.path === '/' ? SITE_TITLE : pageTitle(r.path === '/news' ? NEWS_TOP.title : PLACE_BY_ID[r.place as PlaceId].label)
       expect(r.title, r.path).toBe(expected)
     }
   })
@@ -56,6 +61,14 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
     }
   })
 
+  it('프로젝트 상세: 완성 프로젝트마다 하나, 제목은 화면과 같고 설명이 비지 않는다', () => {
+    const list = projectRoutes(PROJECTS)
+    expect(list).toHaveLength(PROJECTS.filter((p) => p.status === 'done').length)
+    expect(list.find((r) => r.path === '/archive/artrun')?.title).toBe(pageTitle('ArtRun'))
+    expect(routeFile('/archive/artrun')).toBe('archive/artrun.html')
+    for (const r of list) expect(r.description, r.path).toBeTruthy()
+  })
+
   it('글자 속 따옴표 · 꺾쇠는 HTML 로 바꿔 넣는다', () => {
     const html = routeHtml(INDEX, { path: '/x', title: 'A "B" <C>', description: 'd & e' }, seo.origin)
     expect(html).toContain('<title>A &quot;B&quot; &lt;C&gt;</title>')
@@ -68,9 +81,11 @@ describe('주소별 HTML (scripts/route-html.mjs)', () => {
 })
 
 describe('사이트맵 · robots · 구조화 데이터', () => {
-  it('sitemap.xml 의 주소는 seo.json 의 주소와 같다', () => {
-    const locs = [...SITEMAP.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
-    expect(locs).toEqual(ROUTES.map((r) => routeUrl(seo.origin, r.path)))
+  it('sitemap.xml 은 이 빌드에 있는 주소를 모두 싣는다', () => {
+    const shown = shownRoutes(ROUTES, { VERCEL_ENV: 'production' })
+    const xml = sitemapXml(shown, seo.origin)
+    expect([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual(['/', '/about', '/archive', '/recruits'].map((p) => `https://gdgoc-dgu.com${p}`))
+    expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
   })
 
   it('robots.txt 가 사이트맵을 알린다', () => {

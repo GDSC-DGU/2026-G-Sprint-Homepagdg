@@ -13,6 +13,4 @@ export function useMediaQuery(query: string): boolean {
   )
 }
 
-export const NARROW_QUERY = '(max-width: 900px)'
-export const useIsNarrow = () => useMediaQuery(NARROW_QUERY)
 export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')

@@ -1,0 +1,188 @@
+.values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 48px;
+}
+.value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: transform 0.5s var(--ease-out);
+}
+.icon {
+  flex: none;
+  display: block;
+  width: 160px;
+  height: 120px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--orange);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.value h3 {
+  margin: 24px 0 0;
+  font: 700 34px/46px var(--font-kr);
+  letter-spacing: -0.022em;
+}
+.value p {
+  margin-top: 6px;
+  font: 500 18px/29px var(--font-kr);
+  color: var(--ink-700);
+}
+.value p span {
+  display: block;
+}
+
+/* 그림의 부분들. 처음과 끝 모양이 같아 멈춰도 튀지 않는다 */
+.icon g,
+.icon circle {
+  transform-box: fill-box;
+}
+.trail,
+.spark,
+.step {
+  fill: var(--orange);
+  stroke: none;
+}
+.cloud,
+.cloudBack {
+  stroke-width: 1.8;
+  opacity: 0.6;
+}
+.ground {
+  stroke-width: 1.8;
+  opacity: 0.55;
+}
+.flame,
+.flameIn {
+  transform-origin: 50% 100%;
+}
+.flag {
+  transform-origin: 0 50%;
+}
+
+@media (max-width: 767px) {
+  .values {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+    margin-top: 32px;
+  }
+  .value {
+    flex-direction: row;
+    gap: 20px;
+    text-align: left;
+  }
+  .icon {
+    width: 96px;
+    height: 72px;
+  }
+  .value h3 {
+    margin-top: 0;
+    font-size: 22px;
+    line-height: 31px;
+  }
+  .value p {
+    margin-top: 2px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .value p span {
+    text-wrap: balance;
+  }
+}
+
+/* 움직임: 화면에 들어왔을 때(data-play) 한 번, 마우스를 올렸을 때 다시 */
+@media (prefers-reduced-motion: no-preference) {
+  .values[data-play] .plane {
+    animation: drift 2.4s ease-in-out 2;
+  }
+  .values[data-play] .cloud {
+    animation: float 4.6s ease-in-out;
+  }
+  .values[data-play] .cloudBack {
+    animation: float 4.8s ease-in-out reverse;
+  }
+  .values[data-play] :is(.trail, .step) {
+    animation: blink 1.8s ease-in-out 2;
+  }
+  .values[data-play] .flame {
+    animation: flicker 2.4s ease-in-out 2;
+  }
+  .values[data-play] .flameIn {
+    animation: flicker 1.6s ease-in-out 3 reverse;
+  }
+  .values[data-play] .spark {
+    animation: rise 1.6s ease-out 2;
+  }
+  .values[data-play] .flag {
+    animation: wave 2.4s ease-in-out 2;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .value:hover {
+    transform: translateY(-6px);
+  }
+  .value:hover .plane {
+    animation: drift 2.4s ease-in-out 2;
+  }
+  .value:hover .cloud {
+    animation: float 4.6s ease-in-out;
+  }
+  .value:hover .cloudBack {
+    animation: float 4.8s ease-in-out reverse;
+  }
+  .value:hover :is(.trail, .step) {
+    animation: blink 1.8s ease-in-out 2;
+  }
+  .value:hover .flame {
+    animation: flicker 2.4s ease-in-out 2;
+  }
+  .value:hover .flameIn {
+    animation: flicker 1.6s ease-in-out 3 reverse;
+  }
+  .value:hover .spark {
+    animation: rise 1.6s ease-out 2;
+  }
+  .value:hover .flag {
+    animation: wave 2.4s ease-in-out 2;
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translate(4px, -5px) rotate(-3deg);
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateX(4px);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes flicker {
+  50% {
+    transform: scale(0.96, 1.06);
+  }
+}
+@keyframes rise {
+  45% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  46% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes wave {
+  50% {
+    transform: scaleX(0.9) skewY(-6deg);
+  }
+}

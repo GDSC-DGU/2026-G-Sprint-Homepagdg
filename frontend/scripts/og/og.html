@@ -1,118 +1,99 @@
 <!doctype html>
 <!--
-  공유 카드(og:image) 원본: 1200×630. scripts/og/render.mjs 가 이 파일에 실제 홈 지도 캡처를 끼워 public/og.png 로 찍는다.
-  문구는 홈 첫 화면 소개 한 줄(src/content/story.ts HERO.pitch, 4기 Organizer 문구 2026-11-05) 그대로.
-  숫자 · 모집 상태 · 기수처럼 바뀌는 말은 넣지 않는다 (그림은 한번 퍼지면 고칠 수 없다).
-  로고는 public/brand/gdg-dgu-logo.png (render.mjs 가 끼운다). 구글 4색 점은 쓰지 않는다 (DESIGN 4장).
+  공유 카드(og:image) 원본: 1200×630. scripts/og/render.mjs 가 이 파일에 로고와 사진을 끼워 public/og.png 로 찍는다.
+  홈 첫 화면과 같은 차례(이름 · 한 문장 · 활동 사진)이고, 문구도 같다 (src/content/home.ts HOME_HERO.pitch).
+  숫자 · 모집 상태 · 지금 기수처럼 바뀌는 말은 넣지 않는다 (그림은 한번 퍼지면 고칠 수 없다).
+  사진은 공개 동의가 기록된 것만 (src/content/photos.json 의 2023-09-15-welcome-group), 기수와 날짜를 함께 적는다.
 -->
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..700&display=swap" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css" />
     <style>
-      :root {
-        --paper: #ffffff;
-        --ink-900: #191b1f;
-        --ink-700: #474c55;
-        --line: #e4e6e9;
-        --g-blue: #4285f4;
-        --g-red: #ea4335;
-        --g-yellow: #fbbc04;
-        --g-green: #34a853;
-        --font-kr: 'Pretendard Variable', Pretendard, sans-serif;
-        --font-num: 'Google Sans Flex', 'Pretendard Variable', Pretendard, sans-serif;
-      }
       html,
       body {
         margin: 0;
       }
       body {
         position: relative;
+        box-sizing: border-box;
         width: 1200px;
         height: 630px;
+        padding-top: 52px;
         overflow: hidden;
-        background: var(--paper);
-        color: var(--ink-900);
-        font-family: var(--font-kr);
+        background: #ffffff;
+        color: #111111;
+        font-family: 'Pretendard Variable', Pretendard, sans-serif;
+        text-align: center;
         word-break: keep-all;
         -webkit-font-smoothing: antialiased;
-      }
-      /* 실제 홈 지도 캡처. 오른쪽 · 아래로 흘려 보내고, 글자 쪽(왼쪽 · 위) 가장자리는 종이색으로 녹인다 */
-      .campus {
-        position: absolute;
-        left: var(--campus-x, 380px);
-        top: var(--campus-y, 262px);
-        width: var(--campus-w, 980px);
-        height: auto;
-        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 24%), linear-gradient(to bottom, transparent 0, #000 7%);
-        -webkit-mask-composite: source-in;
-        mask-image: linear-gradient(to right, transparent 0, #000 24%), linear-gradient(to bottom, transparent 0, #000 7%);
-        mask-composite: intersect;
-      }
-      .text {
-        position: absolute;
-        left: 72px;
-        top: 64px;
       }
       .brand {
         display: flex;
         align-items: center;
+        justify-content: center;
         gap: 14px;
-        font: 700 30px/1 var(--font-num);
+        font: 700 32px/1 'Google Sans Flex', 'Pretendard Variable', Pretendard, sans-serif;
         letter-spacing: -0.01em;
       }
-      .logo {
-        height: 40px;
+      .brand img {
         width: auto;
+        height: 40px;
       }
       h1 {
-        margin: 40px 0 0;
-        font: 700 60px/74px var(--font-kr);
+        margin: 26px 0 0;
+        font-size: 58px;
+        font-weight: 700;
+        line-height: 74px;
         letter-spacing: -0.03em;
       }
       h1 span {
         display: block;
         white-space: nowrap;
       }
-      /* 아래 왼쪽 두 줄: 지도 땅이 비치지 않게 종이색 받침 (오른쪽 · 위 끝은 녹인다) */
-      .sub {
+      /* 홈의 큰 사진처럼 둥근 판. 아래로 이어져 보이게 끝까지 채운다 */
+      .photo {
         position: absolute;
+        right: 72px;
+        bottom: 0;
         left: 72px;
-        bottom: 56px;
-        margin: 0;
-        font: 500 22px/32px var(--font-kr);
-        color: var(--ink-700);
+        height: 312px;
+        overflow: hidden;
+        border-radius: 32px 32px 0 0;
       }
-      .sub::before {
-        content: '';
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 58%;
+      }
+      .photo p {
         position: absolute;
-        z-index: -1;
-        inset: -72px -96px -56px -72px;
-        background: radial-gradient(ellipse 66% 74% at 36% 72%, var(--paper) 62%, rgba(255, 255, 255, 0) 100%);
-      }
-      .sub b {
-        display: block;
+        right: 20px;
+        bottom: 20px;
+        margin: 0;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background: #ffffff;
+        font-size: 20px;
         font-weight: 600;
-        color: var(--ink-900);
+        line-height: 26px;
       }
     </style>
   </head>
   <body>
-    <img class="campus" id="campus" src="campus.png" alt="" />
-    <div class="text">
-      <div class="brand">
-        <img class="logo" src="logo.png" alt="" />
-        <span lang="en">GDGoC DGU</span>
-      </div>
-      <h1>
-        <span>학생과 현업자 사이를 잇는</span>
-        <span>동국대학교 개발자 커뮤니티</span>
-      </h1>
+    <div class="brand">
+      <img src="logo.png" alt="" />
+      <span lang="en">GDGoC DGU</span>
     </div>
-    <p class="sub">
-      <b>동국대학교 Google Developer Groups on Campus</b>
-      전공과 학년에 상관없이 지원할 수 있습니다
-    </p>
+    <h1>
+      <span>학생과 현업자 사이를 잇는</span>
+      <span>동국대학교 개발자 커뮤니티</span>
+    </h1>
+    <div class="photo">
+      <img src="photo.webp" alt="" />
+      <p>1기 웰컴 세션, 2023.9.15</p>
+    </div>
   </body>
 </html>

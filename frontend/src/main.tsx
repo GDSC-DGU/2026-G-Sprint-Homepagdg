@@ -4,7 +4,6 @@ import { RouterProvider } from 'react-router-dom'
 import { router } from '@/app/router'
 import { RepositoryProvider } from '@/data/RepositoryProvider'
 import { AuthProvider } from '@/features/auth/AuthProvider'
-import { CampusProvider } from '@/state/CampusProvider'
 import '@/styles/global.css'
 
 /** 로그인 상태는 라우터 밖에서 공개 사이트 · 관리자 화면을 함께 감싼다. 주소 이동은 router 로 */
@@ -26,9 +25,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RepositoryProvider>
       <AuthProvider navigate={navigate} currentPath={currentPath} toHref={toHref}>
-        <CampusProvider>
-          <RouterProvider router={router} />
-        </CampusProvider>
+        <RouterProvider router={router} />
       </AuthProvider>
     </RepositoryProvider>
   </StrictMode>,

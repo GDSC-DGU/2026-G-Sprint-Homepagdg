@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import recruitingJson from './recruiting.json'
-import { lastWindowOf, recruitStatus, recruitingProblems, type RecruitingCurrent, type RecruitingSource } from './recruitingStatus'
+import {
+  APPLY_PATH,
+  applyTarget,
+  lastWindowOf,
+  recruitStatus,
+  recruitingProblems,
+  serverRecruitStatus,
+  type RecruitingCurrent,
+  type RecruitingSource,
+  type ServerRecruitment,
+} from './recruitingStatus'
 
 const CHANNEL = 'https://www.instagram.com/gdg.donggukuniv/'
 const HISTORY: RecruitingSource['history'] = [
@@ -75,6 +85,58 @@ describe('recruitStatus: 날짜로 정하는 모집 상태', () => {
     const reversed = recruitStatus('2027-08-25', data({ opensAt: '2027-08-20', deadline: '2027-08-01' }))
     expect(reversed).toMatchObject({ state: 'open', deadline: undefined })
     expect(recruitStatus('2027-08-25', data({ ...OPEN, applyUrl: 'forms.gle/x' })).applyUrl).toBeUndefined()
+  })
+})
+
+describe('serverRecruitStatus: 서버의 현재 모집(API-RCT-001)으로 정하는 상태 (VITE_APPLY_FORM=live)', () => {
+  const server = (cur: Partial<ServerRecruitment> = {}): ServerRecruitment => ({
+    cohort: 5,
+    applyState: 'OPEN',
+    applyStartAt: '2027-03-02T00:00:00+09:00',
+    applyEndAt: '2027-03-15T23:59:59+09:00',
+    ...cur,
+  })
+
+  it('상태는 서버 applyState 를 따른다: 기기 날짜가 기간 밖이어도 서버가 OPEN 이면 모집 중', () => {
+    const s = serverRecruitStatus(server(), '2027-02-20', data(OPEN))
+    expect(s).toMatchObject({ state: 'open', generation: 5, opensAt: '2027-03-02', deadline: '2027-03-15', daysLeft: 23 })
+    // recruiting.json 의 바깥 지원서 주소는 쓰지 않는다 (사이트 안 지원서)
+    expect(s.applyUrl).toBeUndefined()
+    expect(applyTarget(s, true)).toEqual({ href: APPLY_PATH, external: false })
+  })
+
+  it('기수는 서버의 cohort, 소식 채널 · 지난 모집은 recruiting.json', () => {
+    expect(serverRecruitStatus(server({ cohort: 6 }), '2027-03-05', data())).toMatchObject({ generation: 6, channelUrl: CHANNEL, lastGeneration: 4, lastWindow: '2026.08~09' })
+  })
+
+  it('BEFORE_START → soon (열리는 날까지 남은 날) · ENDED → ended', () => {
+    expect(serverRecruitStatus(server({ applyState: 'BEFORE_START' }), '2027-02-27', data())).toMatchObject({ state: 'soon', opensAt: '2027-03-02', daysLeft: 3 })
+    const ended = serverRecruitStatus(server({ applyState: 'ENDED' }), '2027-03-16', data())
+    expect(ended).toMatchObject({ state: 'ended', deadline: '2027-03-15' })
+    expect(ended.daysLeft).toBeUndefined()
+  })
+
+  it('CLOSED_MANUALLY → ended, 일찍 닫았으니 정해 둔 마감일은 비운다', () => {
+    const s = serverRecruitStatus(server({ applyState: 'CLOSED_MANUALLY' }), '2027-03-10', data())
+    expect(s.state).toBe('ended')
+    expect(s.deadline).toBeUndefined()
+  })
+
+  it('NOT_PUBLISHED · 모르는 값 · 회차 없음(null) → unscheduled (기간 외 문구)', () => {
+    expect(serverRecruitStatus(server({ applyState: 'NOT_PUBLISHED' }), '2027-03-05', data()).state).toBe('unscheduled')
+    expect(serverRecruitStatus(server({ applyState: 'PAUSED' }), '2027-03-05', data()).state).toBe('unscheduled')
+    expect(serverRecruitStatus(null, '2027-03-05', data())).toMatchObject({ state: 'unscheduled', generation: 5 })
+  })
+
+  it('열리는 날을 모르는 BEFORE_START 는 언제 열린다고 말하지 않는다', () => {
+    expect(serverRecruitStatus(server({ applyState: 'BEFORE_START', applyStartAt: null }), '2027-02-27', data()).state).toBe('unscheduled')
+  })
+
+  it('날짜는 한국 날짜로 읽고, 남은 날은 0 아래로 내려가지 않는다', () => {
+    // 2027-03-15T15:30Z = 한국 3월 16일 00:30
+    expect(serverRecruitStatus(server({ applyEndAt: '2027-03-15T15:30:00Z' }), '2027-03-10', data()).deadline).toBe('2027-03-16')
+    // 기기 날짜가 마감일보다 하루 늦어도(시계가 틀림) 서버가 OPEN 이면 D-day
+    expect(serverRecruitStatus(server(), '2027-03-16', data())).toMatchObject({ state: 'open', daysLeft: 0 })
   })
 })
 

@@ -1,192 +1,94 @@
-import { sampleOnly } from '../sample'
-import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import type { FinalPassedRow, RegisterResult } from '../data/recruit/types'
+import { useRef, useState } from 'react'
+import { useAction } from '../boards/useAction'
+import { errorMessage } from '../data/common/errors'
+import { REGISTER_STATUS_LABEL, type ApplicationRow, type RegisterResponse, type RegisterStatus } from '../data/recruit/applications'
+import { useAdminRepos } from '../data/useAdminData'
+import { ADMIN_APPLICANTS_LIVE, sampleOnly } from '../sample'
 import { adminPath } from '../screens'
-import { Dialog, StatusBadge, TextField } from '../ui'
-import { Button, DialogError, TableBox } from './badges'
-import { useAction } from './hooks'
-import s from './recruit.module.css'
+import { Button, ButtonLink, Callout, Dialog, StatusBadge, formatNumber, type BadgeTone } from '../ui'
+import s from './applicants.module.css'
 
-function PeopleTable({ caption, rows, note }: { caption: string; rows: FinalPassedRow[]; note?: (r: FinalPassedRow) => string }) {
-  return (
-    <TableBox label={caption}>
-      <table className={s.simpleTable}>
-        <caption className={s.tableCaption}>{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">이름</th>
-            <th scope="col">학번</th>
-            <th scope="col">학과</th>
-            <th scope="col">이메일</th>
-            {note && <th scope="col">비고</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.applicantId}>
-              <th scope="row">{r.name}</th>
-              <td className="num">{r.maskedStudentId}</td>
-              <td>{r.department}</td>
-              <td className={s.breakAll}>{r.email}</td>
-              {note && (
-                <td>
-                  <StatusBadge tone="muted">{note(r)}</StatusBadge>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableBox>
-  )
-}
+const TONE: Record<RegisterStatus, BadgeTone> = { CREATED: 'success', ALREADY_MEMBER: 'muted', INVITATION_FAILED: 'warning', FAILED: 'danger' }
 
 /**
- * 최종 합격자 사용자 등록 (P-ARC-09, Figma 07-5-5, F-ARC-036~038).
- * 최종 합격자를 등록 예정 / 이미 등록됨(같은 학번) 으로 나눠 보여 주고, [N명 등록]으로 학번을 아이디로 General 계정을 한 번에 만든다.
- * PIN 설정 안내 메일은 항상 보낸다 (흉내). 사용자 변경 이력 · 지원자별 처리 이력에 남는다. Core 지정은 사용자 관리에서 따로.
+ * 최종 합격자 회원 등록 (P-ARC-09, F-RCT-010, API-RCT-027): 최종 합격자 모두를 그 기수의 일반 회원으로 만들고 Google 계정 연결 초대 메일을 보낸다.
+ * 같은 학번이나 이메일의 회원이 있으면 건너뛰므로 다시 눌러도 안전하다. 초대 메일이 실패한 사람은 사용자 화면에서 다시 보낸다.
  */
-export function RegisterDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (r: RegisterResult) => void }) {
+export function RegisterDialog({ rid, cohort, people, onClose, onMail, onSaved }: { rid: string; cohort: number; people: readonly ApplicationRow[]; onClose: () => void; onMail: () => void; onSaved: () => Promise<unknown> }) {
   const repos = useAdminRepos()
-  const rows = useQuery({ queryKey: adminKeys.section('recruit', 'finalPassed'), queryFn: () => repos.recruit.finalPassed(), enabled: open })
-  const form = useQuery({ queryKey: adminKeys.section('recruit', 'form'), queryFn: () => repos.recruit.getForm(), enabled: open })
-  const [generation, setGeneration] = useState<string | null>(null)
-  const formGeneration = (form.data?.published ?? form.data?.draft)?.generation
-  const gen = generation ?? (formGeneration ? String(formGeneration) : '')
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const [result, setResult] = useState<RegisterResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [fieldError, setFieldError] = useState<string | null>(null)
-  const [result, setResult] = useState<RegisterResult | null>(null)
-  const register = useAction(repos.recruit.registerFinalPassed)
-  const resultRef = useRef<HTMLHeadingElement>(null)
-
-  useEffect(() => {
-    if (result) resultRef.current?.focus()
-  }, [result])
-
-  const all = rows.data ?? []
-  const ready = all.filter((r) => r.registrable)
-  const skipped = all.filter((r) => !r.registrable)
+  const run = useAction(async () => {
+    const r = await repos.recruit.registerMembers(rid, 'ALL_FINAL_PASS')
+    await onSaved()
+    return r
+  })
 
   const submit = async () => {
     setError(null)
-    const n = Number(gen)
-    if (!Number.isInteger(n) || n < 1 || n > 99) {
-      setFieldError('등록 기수를 1~99 사이 숫자로 입력해 주세요.')
-      return
-    }
-    setFieldError(null)
     try {
-      const r = await register.run({ applicantIds: all.map((x) => x.applicantId), generation: n })
-      setResult(r)
-      onDone(r)
+      setResult(await run.run())
+      requestAnimationFrame(() => closeRef.current?.focus())
     } catch (e) {
-      if (isAdminRepoError(e) && e.fields?.generation) setFieldError(e.fields.generation)
       setError(errorMessage(e))
     }
   }
 
-  if (result) {
-    const mailFailed = result.registered.filter((r) => r.mail === 'failed')
-    return (
-      <Dialog open={open} onClose={onClose} size="lg" title="최종 합격자 사용자 등록" footer={<Button onClick={onClose}>닫기</Button>}>
-        <h3 ref={resultRef} tabIndex={-1} className={s.batchHeading}>
-          {result.registered.length}명을 General 사용자로 등록했습니다
-        </h3>
-        <ul className={s.statTiles} aria-label="등록 결과">
-          <li>
-            <span className={s.statLabel}>등록</span>
-            <span className={`num ${s.statValue}`}>{result.registered.length}</span>
-          </li>
-          <li>
-            <span className={s.statLabel}>제외 (같은 학번)</span>
-            <span className={`num ${s.statValue}`}>{result.skipped.length}</span>
-          </li>
-          <li data-tone={result.failed.length ? 'danger' : undefined}>
-            <span className={s.statLabel}>실패</span>
-            <span className={`num ${s.statValue}`}>{result.failed.length}</span>
-          </li>
-        </ul>
-        <p className={s.muted}>등록한 사용자에게 PIN 설정 링크 메일을 보냈습니다{sampleOnly(' (예시: 실제로 보내지 않음)')}. PIN 설정 상태는 '대기'입니다.</p>
-        {mailFailed.length > 0 && (
-          <p className={s.warnLine}>
-            <StatusBadge tone="warning">메일 발송 실패 {mailFailed.length}명</StatusBadge> {mailFailed.map((m) => m.name).join(', ')} · 사용자 관리에서 [링크 재발송]으로 다시 보낼 수 있습니다.
-          </p>
-        )}
-        {result.failed.length > 0 && (
-          <div>
-            <h4 className={s.failTitle}>등록하지 못한 지원자</h4>
-            <ul className={s.planList}>
-              {result.failed.map((f) => (
-                <li key={f.applicantId}>
-                  {f.name} <span className={s.muted}>· {f.reason}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <p>
-          <Link to={adminPath.users}>사용자 관리에서 보기</Link> · Core 지정은 사용자 관리에서 따로 합니다.
-        </p>
-      </Dialog>
-    )
-  }
-
-  const blocked = all.length === 0 ? '최종 합격자가 없습니다.' : ready.length === 0 ? '등록할 최종 합격자가 없습니다. 모두 이미 등록되어 있습니다.' : undefined
-
+  const c = result?.counts
+  const added = c ? c.created + c.invitationFailed : 0
+  const statusOf = (aid: string) => result?.items.find((i) => i.aid === aid)
   return (
     <Dialog
-      open={open}
+      open
       onClose={onClose}
-      size="lg"
-      title="최종 합격자 사용자 등록"
-      description="전형 결과가 최종 합격인 지원자를 학번을 아이디로 하는 General 사용자로 한 번에 만듭니다. 지원서의 이름 · 학번 · 학과 · 이메일로 등록합니다."
-      onSubmit={() => void submit()}
+      size="md"
+      title={!c ? '최종 합격자를 회원으로 등록할까요?' : added ? `${formatNumber(added)}명을 회원으로 등록했습니다` : c.failed ? '회원으로 등록하지 못했습니다' : '이미 모두 회원입니다'}
+      description={
+        !c
+          ? `${cohort}기 일반 회원으로 등록하고 Google 계정 연결 초대 메일을 보냅니다. 이미 등록된 회원은 제외됩니다.${ADMIN_APPLICANTS_LIVE ? '' : sampleOnly(' 예시 화면이라 실제로 메일을 보내지는 않습니다.')}`
+          : [c.alreadyMember > 0 && added > 0 && `${c.alreadyMember}명은 이미 회원이라 제외했습니다.`, c.failed === 0 && '이제 최종 결과 메일을 보낼 수 있습니다.'].filter(Boolean).join(' ') || undefined
+      }
+      initialFocus={closeRef}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={register.pending}>
-            취소
+          <Button ref={closeRef} variant="ghost" disabled={run.pending} onClick={onClose}>
+            닫기
           </Button>
-          <Button type="submit" busy={register.pending} disabledReason={register.pending ? undefined : blocked}>
-            {ready.length}명 등록
-          </Button>
+          {c && c.failed === 0 ? (
+            <Button onClick={onMail}>최종 결과 메일 보내기</Button>
+          ) : (
+            <Button busy={run.pending} onClick={() => void submit()}>
+              {c ? '다시 등록하기' : `${formatNumber(people.length)}명 회원으로 등록하기`}
+            </Button>
+          )}
         </>
       }
     >
-      <div className={s.registerTop}>
-        <TextField
-          label="등록 기수"
-          required
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={99}
-          value={gen}
-          error={fieldError}
-          help="기본값은 지원폼의 모집 기수입니다."
-          onChange={(e) => setGeneration(e.target.value)}
-        />
-        <ul className={s.registerFacts}>
-          <li>관리 유형 General · PIN 설정 상태 '대기'</li>
-          <li>등록하면 PIN 설정 안내 메일을 항상 보냅니다</li>
-          <li>Core 지정은 사용자 관리에서 따로 합니다</li>
+      <div className={s.stack}>
+        {error && <Callout tone="danger">{error}</Callout>}
+        {!!c?.invitationFailed && (
+          <div className={s.callRow}>
+            <p>{c.invitationFailed}명에게 초대 메일을 보내지 못했습니다. 사용자 화면에서 다시 보내 주세요.</p>
+            <ButtonLink variant="secondary" size="xs" to={`${adminPath.users}?link=pending`}>
+              사용자 보기
+            </ButtonLink>
+          </div>
+        )}
+        <ul className={s.people} data-cols="">
+          {people.map((p) => {
+            const r = statusOf(p.aid)
+            return (
+              <li key={p.aid}>
+                <b>{p.name}</b>
+                <span>{p.maskedStudentId}</span>
+                <span>{r?.status === 'FAILED' && r.reason ? r.reason : p.major}</span>
+                {r && <StatusBadge tone={TONE[r.status]}>{REGISTER_STATUS_LABEL[r.status]}</StatusBadge>}
+              </li>
+            )
+          })}
         </ul>
       </div>
-      {rows.isError ? (
-        <DialogError message={errorMessage(rows.error)} />
-      ) : !rows.data ? (
-        <p role="status">최종 합격자를 불러오는 중입니다…</p>
-      ) : all.length === 0 ? (
-        <p className={s.emptyLine}>최종 합격자가 없습니다. 지원자 관리에서 결과를 최종 합격으로 바꾼 뒤 등록할 수 있습니다.</p>
-      ) : (
-        <>
-          {ready.length > 0 ? <PeopleTable caption={`등록 예정 ${ready.length}명`} rows={ready} /> : <p className={s.emptyLine}>등록 예정인 최종 합격자가 없습니다.</p>}
-          {skipped.length > 0 && <PeopleTable caption={`이미 등록됨 · 제외 ${skipped.length}명`} rows={skipped} note={() => '이미 등록됨 · 제외'} />}
-        </>
-      )}
-      <DialogError message={error} />
     </Dialog>
   )
 }

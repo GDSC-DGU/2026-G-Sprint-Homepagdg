@@ -13,6 +13,9 @@ import { APPLY_FORM_LIVE } from '@/config/site'
  *
  * 날짜가 틀린 모양이면(2026-13-01, deadline < opensAt) 그 칸은 없는 것으로 본다. content 테스트가 recruitingProblems 로 잡는다.
  * opensAt 없이 deadline 만 있으면 '이미 열려 있고 그날 마감' 으로 본다.
+ *
+ * 사이트 안 지원서가 실제로 지원을 받으면(VITE_APPLY_FORM=live) 위 날짜 대신 서버의 현재 모집(API-RCT-001)을 따른다:
+ * serverRecruitStatus · hooks/useRecruitStatus.ts. 화면은 useRecruitStatus 로 읽는다.
  */
 export type RecruitState = 'unscheduled' | 'soon' | 'open' | 'ended'
 
@@ -23,16 +26,22 @@ export interface RecruitStatus {
   /** 'YYYY-MM-DD' (맞는 모양일 때만) */
   opensAt?: string
   deadline?: string
+  /** 마감 시각 '23:59'. 서버가 알려 줄 때만 (recruiting.json 은 날짜만 적는다) */
+  deadlineTime?: string
   /** 지원서 주소 (https). 모집 중일 때 주 버튼 */
   applyUrl?: string
   /** 소식 채널 (인스타그램) */
   channelUrl: string
+  /** 관리자가 올린 모집 포스터 (https). 서버 모집에만 있다 */
+  posterUrl?: string
   /** 남은 날: soon 이면 열리는 날까지, open 이면 마감일까지 (마감일 당일 0) */
   daysLeft?: number
   /** 지난 모집 시기 '2026.08~09' (가장 최근 기수 기록, OT 제외) */
   lastWindow?: string
   /** 지난 모집 기수 (4) */
   lastGeneration?: number
+  /** 서버에 현재 모집을 묻는 중 (VITE_APPLY_FORM=live). 그동안 state 는 unscheduled 이고, 화면은 상태 문장을 아직 쓰지 않는다 */
+  checking?: boolean
 }
 
 /**
@@ -126,7 +135,69 @@ export function recruitStatus(today: Date | string = new Date(), data: Recruitin
   }
 }
 
-/** 사이트 안 지원서 주소 */
+/** API-RCT-001 현재 모집 안내 중 모집 상태에 쓰는 칸 (features/apply/data/types.ts CurrentRecruitment 와 같은 이름) */
+export interface ServerRecruitment {
+  cohort: number
+  /** NOT_PUBLISHED · BEFORE_START · OPEN · ENDED · CLOSED_MANUALLY */
+  applyState: string
+  /** ISO 8601 (KST +09:00) */
+  applyStartAt?: string | null
+  applyEndAt?: string | null
+  /** 관리자가 올린 모집 포스터 */
+  posterUrl?: string | null
+}
+
+/** '2027-03-02T00:00:00+09:00' → 한국 날짜 '2027-03-02'. 읽지 못하면 undefined */
+function kstDayOf(iso: string | null | undefined): string | undefined {
+  if (!iso) return undefined
+  const t = Date.parse(iso)
+  return Number.isNaN(t) ? undefined : kstToday(new Date(t))
+}
+
+/** '2027-03-05T23:59:59+09:00' → 한국 시각 '23:59' */
+function kstTimeOf(iso: string | null | undefined): string | undefined {
+  const t = iso ? Date.parse(iso) : NaN
+  return Number.isNaN(t) ? undefined : new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t))
+}
+
+/**
+ * 서버가 정한 모집 상태 (VITE_APPLY_FORM=live). F-RCT-001 규칙 2: 지원 기간 판단은 서버 시각 기준 (기기 시각은 보지 않는다).
+ *  - 상태는 서버의 applyState 그대로: BEFORE_START → soon · OPEN → open · ENDED → ended
+ *    CLOSED_MANUALLY(운영진이 일찍 닫음) → ended. 마감일은 비운다 (정해 둔 마감일에 마쳤다고 쓰지 않게)
+ *    NOT_PUBLISHED(지원폼 게시 전) · 모르는 값 → unscheduled (F-RCT-001 미정 1: 기간 외 문구를 그대로 씀)
+ *  - cur 가 null(모집 회차 없음 · 서버에 닿지 못함)이어도 unscheduled
+ *  - 기수는 서버의 cohort. 소식 채널 · 지난 모집 시기는 recruiting.json 그대로. 지원서는 사이트 안 지원서라 applyUrl 은 쓰지 않는다
+ *  - 남은 날(D-n)은 보여 주기용이라 오늘(KST) 기준으로 센다. 기기 시각이 어긋나도 0 아래로 내려가지 않는다
+ */
+export function serverRecruitStatus(cur: ServerRecruitment | null, today: Date | string = new Date(), data: RecruitingSource = recruitingJson as RecruitingSource): RecruitStatus {
+  const t = typeof today === 'string' ? today.slice(0, 10) : kstToday(today)
+  const last = lastWindowOf(data.history)
+  const base = {
+    generation: typeof cur?.cohort === 'number' ? cur.cohort : data.current.generation,
+    channelUrl: data.current.channel,
+    lastWindow: last.label,
+    lastGeneration: last.generation,
+    ...(isHttps(cur?.posterUrl) ? { posterUrl: cur.posterUrl } : {}),
+  }
+  const opensAt = kstDayOf(cur?.applyStartAt)
+  const deadline = kstDayOf(cur?.applyEndAt)
+  const left = (ymd: string | undefined) => (ymd ? Math.max(0, daysUntil(ymd, t)) : undefined)
+  switch (cur?.applyState) {
+    case 'BEFORE_START':
+      // 열리는 날을 모르면 '언제 열린다'고 말할 수 없다: 일정 미정으로
+      return opensAt ? { ...base, state: 'soon', opensAt, deadline, daysLeft: left(opensAt) } : { ...base, state: 'unscheduled' }
+    case 'OPEN':
+      return { ...base, state: 'open', opensAt, deadline, deadlineTime: kstTimeOf(cur?.applyEndAt), daysLeft: left(deadline) }
+    case 'ENDED':
+      return { ...base, state: 'ended', opensAt, deadline }
+    case 'CLOSED_MANUALLY':
+      return { ...base, state: 'ended', opensAt }
+    default:
+      return { ...base, state: 'unscheduled' }
+  }
+}
+
+/** 사이트 안 지원서 페이지 */
 export const APPLY_PATH = '/recruits/apply'
 
 /** '지원서 쓰기' 버튼이 갈 곳. external 이면 새 창 링크(<a>), 아니면 사이트 안 이동(<Link>) */

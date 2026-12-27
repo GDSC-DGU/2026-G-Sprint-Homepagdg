@@ -1,0 +1,440 @@
+/* 소개 (2026-12-23 새 디자인). 구역 · 제목 공통 모양은 styles/global.css 의 .page-top · .band */
+
+/* ── 1 첫 화면 사진 ── */
+.top {
+  padding-bottom: 104px;
+}
+.stage {
+  position: relative;
+  margin-top: 52px;
+  aspect-ratio: 128 / 55;
+  overflow: hidden;
+  border-radius: clamp(24px, 2.8vw, 40px);
+  background: var(--field);
+}
+
+/* ── 2 지금 기수의 일정: 가운데 880 단. 날짜 | 이름과 한 줄 ── */
+.schedule {
+  max-width: var(--w-list);
+  margin: 48px auto 0;
+}
+.schedule > [role='group'] {
+  justify-content: center;
+}
+/* 넓은 화면에서는 바로 위 제목이 말하므로 화면 읽기 프로그램에만 */
+.scheduleTitle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.days {
+  margin-top: 24px;
+  border-bottom: 1px solid var(--field-line);
+}
+.day {
+  display: flex;
+  align-items: baseline;
+  gap: 28px;
+  padding: 22px 0;
+  border-top: 1px solid var(--field-line);
+}
+.day > div {
+  min-width: 0;
+}
+.date {
+  flex: 0 0 208px;
+  font: 700 20px/33px var(--font-kr);
+  color: var(--orange-text);
+}
+.dayTitle {
+  margin: 0;
+  font: 700 24px/33px var(--font-kr);
+  letter-spacing: -0.018em;
+}
+.note {
+  margin-top: 2px;
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+}
+.empty {
+  margin-top: 40px;
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+  text-align: center;
+}
+.schedule :global(.band-more) {
+  margin-top: 40px;
+}
+
+/* ── 3 숫자 셋 ── */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 48px;
+}
+.number {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  text-align: center;
+}
+.value {
+  font: 700 clamp(44px, 5.3vw, 76px)/1.15 var(--font-num);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.value span {
+  margin-left: 4px;
+  font-family: var(--font-kr);
+  font-size: 0.42em;
+  letter-spacing: -0.02em;
+}
+.label {
+  font: 500 18px/28px var(--font-kr);
+  color: var(--ink-700);
+}
+.label span {
+  white-space: nowrap;
+}
+.challenge {
+  margin-top: 36px;
+  font: 500 21px/33px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+  text-align: center;
+}
+
+/* ── 지난 기수: 같은 폭 세 칸. 글 | 프로젝트 둘 (활동 사진이 있으면 두 칸짜리 사진 한 장) ── */
+.gens {
+  display: grid;
+  gap: 88px;
+  margin-top: 104px;
+}
+.gen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+.genName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  font: 700 46px/56px var(--font-kr);
+  letter-spacing: -0.03em;
+}
+.genName span {
+  font: 500 17px/1.4 var(--font-kr);
+  letter-spacing: 0;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+.genTitle {
+  margin: 10px 0 6px;
+  font: 700 clamp(20px, 1.8vw, 26px)/1.38 var(--font-kr);
+  letter-spacing: -0.02em;
+}
+.genBody {
+  font: 500 18px/29px var(--font-kr);
+  color: var(--ink-700);
+}
+.genBody span {
+  display: block;
+}
+.genMore {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-top: 8px;
+  font: 700 17px/1.4 var(--font-kr);
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.genMore i {
+  font-style: normal;
+}
+.genMore svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cells {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+.projectCell:nth-child(n + 3),
+.cells[data-photo] .projectCell {
+  display: none;
+}
+.photoCell {
+  grid-column: 1 / -1;
+}
+.photo {
+  position: relative;
+  aspect-ratio: 844 / 330;
+  min-height: 230px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--field);
+}
+.photoName {
+  display: none;
+}
+.tile {
+  display: block;
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.tile img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 22px;
+  outline: 1px solid var(--ink-a8);
+  outline-offset: -1px;
+}
+.tileName {
+  margin: 14px 0 0;
+  font: 700 20px/30px var(--font-kr);
+  letter-spacing: -0.015em;
+}
+.tileLine {
+  font: 500 17px/26px var(--font-kr);
+  color: var(--ink-700);
+}
+
+@media (hover: hover) {
+  .tile:hover .tileName,
+  .genMore:hover {
+    color: var(--orange-text);
+  }
+}
+
+/* 좁은 노트북 · 태블릿: 글을 위로 올리고 그림 두 칸은 그 아래에 */
+@media (max-width: 1023px) {
+  .gen {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .cells {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .top {
+    padding-bottom: 76px;
+  }
+  .top h1 {
+    font-size: clamp(33px, 9.2vw, 36px);
+  }
+  .stage {
+    margin-top: 36px;
+    aspect-ratio: 3 / 2;
+  }
+
+  .schedule {
+    margin-top: 42px;
+  }
+  .schedule > [role='group'] {
+    justify-content: flex-start;
+    margin-top: 14px;
+  }
+  .scheduleTitle {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font: 700 22px/31px var(--font-kr);
+    letter-spacing: -0.018em;
+  }
+  .days {
+    margin-top: 6px;
+    border-bottom: 0;
+  }
+  .day {
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px 0;
+    border-top: 0;
+  }
+  .date {
+    flex: none;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .dayTitle {
+    font-size: 20px;
+    line-height: 29px;
+  }
+  .note {
+    font-size: 16px;
+    line-height: 25px;
+  }
+  .empty {
+    margin-top: 24px;
+    font-size: 16px;
+    line-height: 25px;
+    text-align: left;
+  }
+  .schedule :global(.band-more) {
+    margin-top: 20px;
+  }
+
+  .numbers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    margin-top: 26px;
+  }
+  .number {
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 12px;
+    text-align: left;
+  }
+  .value {
+    font-size: 46px;
+  }
+  .label {
+    font-size: 17px;
+    line-height: 25px;
+  }
+  .challenge {
+    margin-top: 24px;
+    font-size: 18px;
+    line-height: 28px;
+    text-align: left;
+  }
+
+  .gens {
+    gap: 48px;
+    margin-top: 60px;
+  }
+  .gen {
+    gap: 14px;
+  }
+  .genText {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .genName {
+    flex-wrap: nowrap;
+    gap: 10px;
+    font-size: 29px;
+    line-height: 40px;
+    letter-spacing: -0.024em;
+    white-space: nowrap;
+  }
+  .genName span {
+    font-size: 16px;
+  }
+  .genMore {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0 -4px 0 0;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .genMore i,
+  .genBody span {
+    display: none;
+  }
+  .genTitle,
+  .genBody {
+    grid-column: 1 / -1;
+  }
+  .genTitle {
+    margin: 0;
+    font-size: 20px;
+    line-height: 29px;
+  }
+  .genBody {
+    margin-top: 2px;
+    font-size: 16px;
+    line-height: 25px;
+  }
+  /* 옆으로 미는 줄. 화면 가장자리까지 */
+  .cells {
+    display: flex;
+    gap: 12px;
+    margin-inline: calc(var(--side) * -1) calc(var(--side-r) * -1);
+    padding-inline: var(--side) var(--side-r);
+    overflow-x: auto;
+    scroll-padding-inline: var(--side);
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .cells::-webkit-scrollbar {
+    display: none;
+  }
+  .cells > li {
+    flex: 0 0 224px;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+  .cells[data-first] > li {
+    flex-basis: 296px;
+  }
+  .projectCell:nth-child(n + 3),
+  .cells[data-photo] .projectCell {
+    display: block;
+  }
+  .cells[data-photo] .projectCell:nth-child(n + 4) {
+    display: none;
+  }
+  .photo {
+    aspect-ratio: 16 / 9;
+    min-height: 0;
+    border-radius: 16px;
+  }
+  .photo > p {
+    display: none;
+  }
+  .photoName {
+    display: block;
+    margin-top: 10px;
+    font: 700 17px/26px var(--font-kr);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+  .tile img {
+    border-radius: 16px;
+  }
+  .tileName {
+    margin-top: 10px;
+    font-size: 17px;
+    line-height: 26px;
+  }
+  .tileLine {
+    display: none;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .cells[data-first] .tile img {
+    border-radius: 18px;
+  }
+  .cells[data-first] .tileName {
+    font-size: 18px;
+  }
+  .cells[data-first] .tileLine {
+    display: block;
+  }
+}

@@ -1,4 +1,5 @@
 import { resolvePath, type createBrowserRouter } from 'react-router-dom'
+import { SITE_MENU } from '@/config/menu'
 import { PLACES } from '@/config/places'
 import type { PlaceId } from '@/domain/types'
 
@@ -11,11 +12,10 @@ type AppRouter = ReturnType<typeof createBrowserRouter>
 const CLEAR_AFTER_MS = 2500
 
 /**
- * 좌우 밀기의 기준 순서 = 머리말에 보이는 왼쪽 → 오른쪽 순서
- * (홈 로고 · 소개 · 아카이브 · 팀원 찾기 · 지원 안내).
+ * 좌우 밀기의 기준 순서 = 머리말에 보이는 왼쪽 → 오른쪽 순서 (홈 로고, 그다음 config/menu.ts 의 메뉴 순서).
  * 오른쪽 메뉴로 가면 화면이 왼쪽으로 밀리고(forward), 왼쪽 메뉴로 가면 오른쪽으로 밀린다(back).
  */
-export const SLIDE_ORDER: readonly PlaceId[] = ['about', 'community', 'projects', 'teams', 'recruits']
+export const SLIDE_ORDER: readonly PlaceId[] = ['about', ...SITE_MENU.map((m) => m.id)]
 
 const isAdminPath = (path: string) => path === '/admin' || path.startsWith('/admin/')
 
@@ -30,7 +30,7 @@ export function placeOfPath(pathname: string): PlaceId | null {
  * 어떤 전환을 쓸지. 모든 메뉴 이동이 같은 규칙(좌우 밀기)을 따른다:
  * 머리말 순서에서 오른쪽으로 가면 'forward', 왼쪽으로 가면 'back', 장소가 아닌 주소가 끼면 'fade'.
  * 관리자 화면끼리(/admin/…)는 전환하지 않는다(null).
- * 주소 이름(pathname)이 같으면(?p= 로 자세히 보기 창만 여닫기 등) 전환하지 않는다(null).
+ * 주소 이름(pathname)이 같으면(?gen= 로 목록만 바꾸기 등) 전환하지 않는다(null).
  */
 export function transitionKind(from: string, to: string): 'forward' | 'back' | 'fade' | null {
   const a = from.replace(/\/+$/, '') || '/'

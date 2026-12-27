@@ -1,352 +1,88 @@
-/*
- * 첫 화면 (4기 Organizer 2026-11-16: 슈어소프트테크 첫 화면을 움직임까지 그대로).
- * 흰 바탕 (위 회색 음영 없음, 4기 Organizer 2026-11-17) → 가운데 큰 이름 → 한 줄 → 3D 원통 슬라이드 → 다가오는 일정 한 줄.
- * 값(원통 폭 · 높이 · 원근 · 옆 면 흑백 30% · 0.5초)은 그 사이트의 CSS 값이다.
- */
+/* 홈 첫 화면 (2026-12-23 새 디자인): 모두 가운데 */
 .hero {
-  position: relative;
-  /* 머리말(90) 아래까지 바탕이 올라가게 머리말 높이만큼 당기고, 위 여백은 슈어소프트테크처럼 150 (폰 100) */
-  margin-top: calc(-1 * var(--header-h));
-  padding-top: 150px;
-  padding-bottom: 24px;
-  background: var(--paper);
-}
-
-/* ── 처음 들어왔을 때 차례로 올라오기 (visualTitleFadeUp: 40px 아래 · 투명 → 제자리, 0.6초) ── */
-@keyframes heroIn {
-  from {
-    opacity: 0;
-    transform: translate3d(0, var(--hero-in-shift), 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.in1,
-.in2,
-.in3,
-.in4 {
-  opacity: 0;
-  animation: heroIn var(--dur-hero-in) var(--ease-reveal) forwards;
-}
-.in1 {
-  animation-delay: 100ms;
-}
-.in2 {
-  animation-delay: 350ms;
-}
-.in3 {
-  animation-delay: 550ms;
-}
-.in4 {
-  animation-delay: 750ms;
-}
-
-.top {
-  padding-bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 48px;
+  padding-bottom: 104px;
   text-align: center;
 }
 .title {
-  display: flex;
-  justify-content: center;
-  margin: 0;
-}
-.wordmark {
-  font: 700 75px/90px var(--font-num);
-  letter-spacing: var(--ls-hero);
-  color: var(--ink-900);
-  white-space: nowrap;
+  font: var(--h-96);
+  letter-spacing: var(--ls-96);
 }
 .lead {
-  max-width: 50rem;
-  margin: 20px auto 0;
-  font: 400 24px/36px var(--font-kr);
-  letter-spacing: -0.54px;
+  margin: 14px 0 28px;
+  font: 500 clamp(19px, 1.6vw, 23px)/1.5 var(--font-kr);
+  letter-spacing: -0.015em;
   color: var(--ink-700);
-  text-wrap: balance;
-}
-.leadLine {
-  display: inline;
 }
 
-/* ── 3D 원통 ── */
-.visual {
-  --face-w: 1050px;
-  --face-h: 520px;
+/* 사진: 아주 넓은 비율로 크게. 폰은 3:2 */
+.stage {
   position: relative;
-}
-.carousel {
-  height: var(--face-h);
-  overflow: hidden;
-  perspective: 500vw;
-  touch-action: pan-y;
-}
-.scene {
-  position: relative;
-  width: min(var(--face-w), 100%);
-  height: var(--face-h);
-  margin: 0 auto;
-  transform-style: preserve-3d;
-  transition: transform var(--dur-carousel) var(--ease-reveal);
-}
-.item {
   width: 100%;
-  height: var(--face-h);
-  padding: 0 20px;
-  backface-visibility: hidden;
-  filter: grayscale(1);
-  opacity: 0.3;
-  pointer-events: none;
-  transition:
-    filter var(--dur-carousel) var(--ease-reveal),
-    opacity var(--dur-carousel) var(--ease-reveal);
-}
-.item:not(:first-child) {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-.item[data-active] {
-  filter: none;
-  opacity: 1;
-  pointer-events: auto;
-}
-.card {
-  position: relative;
-  height: 100%;
+  margin-top: 44px;
+  aspect-ratio: 128 / 55;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: clamp(24px, 2.8vw, 40px);
   background: var(--field);
 }
-.img {
+.layer {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-reveal);
 }
-/* 글자가 사진 위에서도 읽히게 아래쪽만 먹색으로 어둡게 */
-.card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(0deg, color-mix(in srgb, var(--band-bg) 88%, transparent) 0%, color-mix(in srgb, var(--band-bg) 64%, transparent) 38%, color-mix(in srgb, var(--band-bg) 0%, transparent) 72%);
-  pointer-events: none;
+.layer[data-on] {
+  opacity: 1;
 }
-.text {
-  position: absolute;
-  left: 60px;
-  right: 60px;
-  bottom: 50px;
-  z-index: 1;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-}
-/* 슈어소프트테크 'NEW BRAND FILM': 18px 굵은 영문 */
-.cate {
-  margin: 0;
-  font: 700 18px/1.6 var(--font-num);
-  color: var(--ink-900);
-}
-.slideTitle {
-  margin: 0;
-  font: 700 50px/1.36 var(--font-kr);
-  letter-spacing: -1.5px;
-  color: var(--ink-900);
-  text-wrap: balance;
-}
-.slideBody {
-  max-width: 36rem;
-  margin: 0;
-  font: 400 20px/1.7 var(--font-kr);
-  letter-spacing: -0.6px;
-  color: var(--ink-700);
-  text-wrap: pretty;
-}
-.slideAction {
-  margin-top: 20px;
-}
-
-/* 양쪽 화살표: 가운데 면의 바깥 가장자리 (슈어소프트테크: 면 폭의 90% 줄 양 끝) */
-.arrows {
-  position: absolute;
-  top: calc(var(--face-h) / 2 - 24px);
-  left: 50%;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  width: min(calc(var(--face-w) + 40px), calc(100% - 16px));
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.arrow,
 .pause {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
   display: grid;
   place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: var(--r-pill);
-  cursor: pointer;
-  transition: transform var(--dur-press) var(--ease-out);
-}
-.arrow {
-  width: 48px;
-  height: 48px;
-  background: var(--white);
+  border-radius: 22px;
+  background: var(--paper);
   color: var(--ink-900);
-  box-shadow: var(--shadow-float);
-  pointer-events: auto;
+  cursor: pointer;
 }
-.arrow:active,
-.pause:active {
-  transform: scale(var(--press));
-}
-/* 멈춤 버튼: 가운데 면 오른쪽 아래 안쪽 */
-.pause {
-  position: absolute;
-  right: max(16px, calc((100% - var(--face-w)) / 2 + 40px));
-  bottom: 24px;
-  z-index: 2;
-  width: 40px;
-  height: 40px;
-  background: color-mix(in srgb, var(--band-bg) 56%, transparent);
-  color: var(--band-ink);
-}
-
-@media (hover: hover) {
-  .arrow:hover {
-    box-shadow: var(--shadow-lift);
-  }
-  .item[data-active] .img {
-    transition: transform var(--dur-media) var(--ease-out);
-  }
-  .item[data-active] .card:hover .img {
-    transform: scale(var(--media-zoom));
-  }
-}
-
-/* 슈어소프트테크와 같은 단계: 1500 이하 900 · 1300 이하 750 × 450 · 980 이하 · 680 이하 */
-@media (max-width: 1500px) {
-  .visual {
-    --face-w: 900px;
-  }
-}
-@media (max-width: 1300px) {
-  .visual {
-    --face-w: 750px;
-    --face-h: 450px;
-  }
-  .wordmark {
-    font-size: 65px;
-    line-height: 78px;
-  }
-  .slideTitle {
-    font-size: 40px;
-  }
-  .slideBody {
-    font-size: 18px;
-  }
-}
-@media (max-width: 980px) {
-  .visual {
-    --face-w: 620px;
-    --face-h: 400px;
-  }
-  .text {
-    left: 36px;
-    right: 36px;
-    bottom: 36px;
-  }
-  .wordmark {
-    font-size: 50px;
-    line-height: 60px;
-  }
-  .lead {
-    font-size: 20px;
-    line-height: 30px;
-  }
-  .slideTitle {
-    font-size: 32px;
-  }
-  .slideBody {
-    font-size: 16px;
-  }
+.pause svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 @media (max-width: 767px) {
   .hero {
-    padding-top: 100px;
-  }
-  .top {
-    padding-bottom: 28px;
-  }
-  /* 꺾쇠까지 390 폭 안에 들어오게 (예전 첫 화면과 같은 크기) */
-  .wordmark {
-    font-size: 44px;
+    padding-top: 44px;
+    padding-bottom: 76px;
   }
   .lead {
-    margin-top: 14px;
-    font: 400 15px/23px var(--font-kr);
+    font-size: 20px;
   }
-  .leadLine {
+  .lead span {
     display: block;
   }
-}
-
-@media (max-width: 680px) {
-  .visual {
-    --face-w: calc(100vw - 40px);
-    --face-h: 360px;
+  .cta {
+    width: 100%;
   }
-  .carousel {
-    perspective: 1000vw;
-  }
-  .item {
-    padding: 0 6px;
-  }
-  .card {
-    border-radius: 16px;
-  }
-  .text {
-    left: 20px;
-    right: 20px;
-    bottom: 24px;
-    gap: 8px;
-  }
-  .cate {
-    font-size: 14px;
-  }
-  .slideTitle {
-    font-size: 26px;
-    letter-spacing: -1px;
-  }
-  .slideBody {
-    font-size: 14px;
-  }
-  .slideAction {
-    margin-top: 10px;
-  }
-  /* 폰은 밀어서 넘긴다: 화살표는 숨기고 멈춤 버튼만 */
-  .arrows {
-    display: none;
-  }
-  .pause {
-    right: 28px;
-    bottom: 20px;
+  .stage {
+    aspect-ratio: 3 / 2;
+    border-radius: 24px;
   }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .in1,
-  .in2,
-  .in3,
-  .in4 {
-    opacity: 1;
-    animation: none;
-  }
-  .scene,
-  .item {
+  .layer {
     transition: none;
   }
 }

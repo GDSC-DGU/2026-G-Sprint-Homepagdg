@@ -29,7 +29,6 @@ export const GENERATIONS: Generation[] = generations.items
 export const FAQS: Faq[] = faqs.items
 /** 세미나 발표 기록 (오래된 순) */
 export const SEMINARS: Seminar[] = seminars.items
-export const SEMINARS_UPDATED_AT = seminarsJson.updatedAt
 export const CHAPTER = chapterJson
 /** 행사 사진 (공개 동의가 기록된 것만, 최근 순). 비어 있으면 사진 칸을 그리지 않는다 */
 export const PHOTOS: EventPhoto[] = [...photos.items].sort((a, b) => b.date.localeCompare(a.date))
@@ -38,8 +37,8 @@ export const PHOTOS: EventPhoto[] = [...photos.items].sort((a, b) => b.date.loca
 const PUBLIC_ORG = chapterJson.github.replace(/\/+$/, '').split('/').pop() ?? 'GDSC-DGU'
 const PUBLIC_REPO_PREFIX = `https://github.com/${PUBLIC_ORG}/`.toLowerCase()
 
-/** 챕터 GitHub 조직(GDSC-DGU)에 저장소가 있는 프로젝트인지. 개인 저장소 · 주소 없는 진행 중 프로젝트는 아니다 */
-export const isPublicProject = (p: Pick<Project, 'repo'>): boolean => Boolean(p.repo?.toLowerCase().startsWith(PUBLIC_REPO_PREFIX))
+/** 챕터 GitHub 조직(GDSC-DGU)에 저장소가 있거나 운영진이 관리자에서 공개한 프로젝트인지. 개인 저장소 · 주소 없는 진행 중 프로젝트는 아니다 */
+export const isPublicProject = (p: Pick<Project, 'repo' | 'registered'>): boolean => p.registered === true || Boolean(p.repo?.toLowerCase().startsWith(PUBLIC_REPO_PREFIX))
 
 /** '공개 프로젝트' 숫자는 이 목록으로 센다 (진행 중인 홈페이지 리뉴얼처럼 공개 저장소가 없는 줄은 빠진다) */
 export const PUBLIC_PROJECTS: Project[] = PROJECTS.filter(isPublicProject)

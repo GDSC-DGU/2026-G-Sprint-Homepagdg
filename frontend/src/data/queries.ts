@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import type { PreviewPlace } from './repositories'
+import type { Project } from '@/domain/types'
 import { useRepositories } from './useRepositories'
 
 /**
@@ -11,10 +11,8 @@ import { useRepositories } from './useRepositories'
 export const queryKeys = {
   schedule: ['schedule'] as const,
   projects: ['projects'] as const,
+  project: (id: string) => ['projects', id] as const,
   seminars: ['seminars'] as const,
-  stats: ['stats'] as const,
-  previews: (place: PreviewPlace, limit: number) => ['previews', place, limit] as const,
-  reviews: ['reviews'] as const,
 }
 
 export function useSchedule() {
@@ -27,26 +25,13 @@ export function useProjects() {
   return useQuery({ queryKey: queryKeys.projects, queryFn: () => repos.projects.list() })
 }
 
+/** 프로젝트 하나를 자세히 (관리자에서 등록한 것은 목록에 설명과 링크가 없다). card 는 받는 동안 보여 줄 목록의 값 */
+export function useProject(id: string, card?: Project) {
+  const repos = useRepositories()
+  return useQuery({ queryKey: queryKeys.project(id), queryFn: () => repos.projects.get(id), placeholderData: card })
+}
+
 export function useSeminars() {
   const repos = useRepositories()
   return useQuery({ queryKey: queryKeys.seminars, queryFn: () => repos.seminars.list() })
-}
-
-export function useStats() {
-  const repos = useRepositories()
-  return useQuery({ queryKey: queryKeys.stats, queryFn: () => repos.stats.list() })
-}
-
-export function usePreviews(place: PreviewPlace | null, limit: number) {
-  const repos = useRepositories()
-  return useQuery({
-    queryKey: queryKeys.previews(place ?? 'community', limit),
-    queryFn: () => repos.previews.latest(place ?? 'community', limit),
-    enabled: place !== null,
-  })
-}
-
-export function useReviews() {
-  const repos = useRepositories()
-  return useQuery({ queryKey: queryKeys.reviews, queryFn: () => repos.reviews.list() })
 }

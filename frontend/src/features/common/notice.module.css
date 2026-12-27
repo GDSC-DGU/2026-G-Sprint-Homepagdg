@@ -1,0 +1,84 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 92px;
+  text-align: center;
+}
+.title {
+  font: var(--h-64);
+  letter-spacing: var(--ls-64);
+}
+/* 화면이 바뀔 때 초점만 옮겨 오는 제목이라 테두리는 그리지 않는다 (전역 :focus-visible 보다 먼저 오도록 둘을 겹쳐 적는다) */
+.title:focus-visible {
+  outline: none;
+}
+.title span,
+.lead span {
+  display: block;
+}
+.lead {
+  max-width: 100%;
+  margin-top: 20px;
+  font: 500 21px/33px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 38px;
+}
+.failed {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 96px 20px;
+  font: 500 17px/27px var(--font-kr);
+  color: var(--ink-700);
+  text-align: center;
+}
+.failed[data-lined] {
+  padding-block: 72px;
+  border-block: 1px solid var(--line);
+}
+.failedTitle {
+  font: 700 24px/34px var(--font-kr);
+  letter-spacing: -0.018em;
+  color: var(--ink-900);
+}
+.failed > div {
+  margin-top: 12px;
+}
+@media (min-width: 768px) {
+  .notice[data-short] span {
+    display: inline;
+  }
+}
+@media (max-width: 767px) {
+  .notice {
+    padding-top: 36px;
+  }
+  .lead {
+    margin-top: 16px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .actions {
+    width: 100%;
+    margin-top: 30px;
+  }
+  .actions > * {
+    width: 100%;
+  }
+  .failed {
+    padding-block: 64px;
+  }
+  .failed[data-lined] {
+    padding-block: 52px;
+  }
+}

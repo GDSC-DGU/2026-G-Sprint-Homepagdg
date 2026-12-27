@@ -11,6 +11,8 @@ import type { FileRef } from './types'
  */
 export interface UploadRepository {
   upload(file: File, rule: FileRuleId): Promise<FileRef>
+  /** 올린 파일을 내려받을 주소. 서버 주소는 5분만 쓸 수 있어 누를 때마다 묻는다 (API-BRD-010) */
+  downloadUrl(file: FileRef): Promise<string>
 }
 
 export function createMockUploadRepository(ctx: MockContext): UploadRepository {
@@ -23,6 +25,11 @@ export function createMockUploadRepository(ctx: MockContext): UploadRepository {
         const ref: FileRef = { fileId: newId('file'), url: URL.createObjectURL(file), name: file.name, type: file.type, size: file.size }
         ctx.files.set(ref.fileId, ref)
         return ref
+      }),
+    downloadUrl: (file) =>
+      respond(() => {
+        if (!file.url) throw new AdminRepoError('NOT_FOUND', '파일을 찾을 수 없습니다.')
+        return file.url
       }),
   }
 }

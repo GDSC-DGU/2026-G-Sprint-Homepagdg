@@ -1,344 +1,317 @@
-import { useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { actorLabel, adminKeys, errorMessage, isAdminRepoError, useAdminRepos } from '../data'
-import { CRITERIA_TOTAL, criteriaTotal, scorableQuestions, validateCriteria, type CriteriaDraftItem } from '../data/recruit/rules'
-import type { Criteria, FormQuestion } from '../data/recruit/types'
-import { adminPath } from '../screens'
-import { Checkbox, EmptyState, PageHeader, Panel, StatusBadge, TextArea, TextField, deleteConfirm, focusFirstInvalid, formatDateTimeLong, useConfirm, useToast } from '../ui'
-import { IconErrorMark, IconInfo } from '../ui/icons'
-import { Button, FormTabs } from './badges'
-import { useAction, useAnnouncer, useLeaveGuard } from './hooks'
-import s from './recruit.module.css'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useAction } from '../boards/useAction'
+import { useLeaveGuard } from '../boards/useLeaveGuard'
+import { actorLabel } from '../data/common/accounts'
+import { errorMessage, isAdminRepoError } from '../data/common/errors'
+import { GUIDE_PART_MAX, guideErrors, joinGuide, splitGuide, type Guide } from '../data/recruit/criteriaGuide'
+import { CRITERIA_FULL, CRITERIA_ITEMS_MAX, CRITERIA_NAME_MAX, CRITERIA_WEIGHT_TOTAL, roundState, validateCriteriaItems, weightTotal, type RoundCriteria, type RoundQuestion } from '../data/recruit/rounds'
+import { useAdminRepos } from '../data/useAdminData'
+import { adminPath, screenById } from '../screens'
+import { Button, ButtonLink, CheckGroup, EmptyState, Facts, PageHeader, SaveBar, StatusBadge, TextArea, TextField, focusFirstInvalid, formatWhen, hasErrors, useConfirm, useToast } from '../ui'
+import { IconChevron, IconPlus } from '../ui/icons'
+import { RoundFrame, type RoundView } from './RoundFrame'
+import { RoundPicker } from './RoundPicker'
+import { StepLine } from './RoundSteps'
+import { withRid } from './useRound'
+import s from './setup.module.css'
 
-type EditItem = CriteriaDraftItem & { key: string }
+const screen = screenById('P-ARC-07')
+
+/** 화면의 평가 항목 하나. 배점은 쓰는 중이라 글자로, 가이드는 두 칸으로 */
+interface Item extends Guide {
+  itemId: string
+  name: string
+  weight: string
+  questionIds: string[]
+}
+type ItemErrors = Partial<Record<'name' | 'weight' | 'questionIds' | 'high' | 'low', string>>
 
 let seq = 0
-const newKey = () => `item-${++seq}`
-const fromCriteria = (c: Criteria): EditItem[] => c.items.map((it) => ({ key: newKey(), name: it.name, points: String(it.points), questionIds: [...it.questionIds], guide: it.guide }))
-const snapshot = (items: readonly EditItem[]) => JSON.stringify(items.map((it) => ({ name: it.name, points: String(it.points).trim(), questionIds: it.questionIds, guide: it.guide })))
+const newItemId = () => `item-${Date.now().toString(36)}-${++seq}`
+const fromCriteria = (c: RoundCriteria): Item[] => c.items.map((it) => ({ itemId: it.itemId, name: it.name, weight: String(it.weight), questionIds: [...it.questionIds], ...splitGuide(it.guide) }))
+const toInput = (it: Item) => ({ itemId: it.itemId, name: it.name.trim(), questionIds: it.questionIds, guide: joinGuide(it), weight: Number(it.weight) })
+const snapshot = (items: readonly Item[]) => JSON.stringify(items.map((it) => [it.name.trim(), it.weight, it.questionIds, it.high.trim(), it.low.trim()]))
+
+/** 항목마다의 오류. 배점 합계는 따로 (합계 줄에 보인다) */
+function validateItems(items: readonly Item[], questionIds: readonly string[]): Record<string, ItemErrors> {
+  const found = validateCriteriaItems(items.map(toInput), questionIds)
+  const out: Record<string, ItemErrors> = {}
+  items.forEach((it, i) => {
+    const pick = (k: string) => found[`items.${i}.${k}`]
+    const e: ItemErrors = { name: pick('name'), weight: pick('weight'), questionIds: pick('questionIds'), ...guideErrors(it) }
+    if (hasErrors(e)) out[it.itemId] = e
+  })
+  return out
+}
 
 /**
- * 평가 기준 설정 (P-ARC-07, Figma 07-4-1, F-ARC-031~034). 지원폼 작성의 '평가 기준' 탭.
- * 항목명 · 배점 · 평가할 질문(고정 질문 제외) · 평가 가이드. 배점 합계는 입력할 때마다 다시 계산하고, 100점일 때만 저장한다.
- * 처음에는 빈 상태 ('평가 항목을 추가해 주세요.'). '다시 산정'을 고르고 저장하면 이미 접수된 지원서도 새 기준으로 다시 채점한다.
+ * 평가 기준 (P-ARC-07, F-RCT-004, API-RCT-012 · 013). 위에서 모집 회차를 고른다.
+ * 항목 이름 · 배점 · 채점할 질문 · 높은 점수와 낮은 점수 기준. 배점 합계가 100점일 때만 저장한다 (항목 20개 · 항목마다 질문 10개까지).
+ * 채점할 질문은 가장 최근에 저장한 질문에서 고른다 (기본 정보는 AI 에 보내지 않으므로 고를 수 없다). 질문이 지워졌으면 빼고 다시 저장하게 한다.
+ * 저장하면 새 버전이 되고, 이전 기준으로 채점된 지원서 수(needsRescore)를 알려 준다. 마감한 회차는 보기만 한다.
  */
 export function RecruitCriteriaPage() {
+  return <RoundFrame screen={screen} empty="평가 기준은 회차마다 따로 정합니다. 모집 회차를 먼저 만들어 주세요.">{(view) => <CriteriaEditor key={view.round.rid} {...view} />}</RoundFrame>
+}
+
+function CriteriaEditor({ round, rounds, select, progress, now, refresh }: RoundView) {
+  const { form, criteria } = progress
   const repos = useAdminRepos()
   const toast = useToast()
   const confirm = useConfirm()
-  const criteria = useQuery({ queryKey: adminKeys.section('recruit', 'criteria'), queryFn: () => repos.recruit.getCriteria() })
-  const form = useQuery({ queryKey: adminKeys.section('recruit', 'form'), queryFn: () => repos.recruit.getForm() })
+  const navigate = useNavigate()
 
-  const [items, setItems] = useState<EditItem[] | null>(null)
-  const [baseline, setBaseline] = useState('')
-  const [version, setVersion] = useState<number | null>(null)
-  // 저장된 기준이 바뀌면(다른 화면 · 처음으로) 새로 불러온다. 편집 중인 내용은 같은 버전 안에서만 남긴다
-  if (criteria.data && version !== criteria.data.version) {
-    const next = fromCriteria(criteria.data)
-    setItems(next)
-    setBaseline(snapshot(next))
-    setVersion(criteria.data.version)
+  const readOnly = roundState(round, now) === 'CLOSED'
+  const questions = form.questions
+  const known = questions.map((q) => q.questionId)
+
+  const [items, setItems] = useState<Item[]>(() => fromCriteria(criteria))
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, ItemErrors>>({})
+  const saved = fromCriteria(criteria)
+  const edited = snapshot(items) !== snapshot(saved)
+
+  // 저장본이 바뀌면(저장함 · 다른 운영진이 고침 · 예시 데이터 초기화) 새로 채운다. 고치던 중이면 쓰던 내용은 남긴다
+  const [seen, setSeen] = useState(criteria.items)
+  if (seen !== criteria.items) {
+    const wasEdited = snapshot(items) !== snapshot(fromCriteria({ ...criteria, items: seen }))
+    setSeen(criteria.items)
+    if (!wasEdited) setItems(saved)
   }
-  const [rescore, setRescore] = useState(false)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  /** 질문이 삭제되어 채점할 수 없는 항목이 있다: 그 질문을 빼고 다시 저장해야 게시할 수 있다 */
+  const broken = !readOnly && items.some((it) => it.questionIds.some((id) => !known.includes(id)))
+  const shown = broken ? items.map((it) => ({ ...it, questionIds: it.questionIds.filter((id) => known.includes(id)) })) : items
+  const dirty = edited || broken
+  useLeaveGuard(edited, true)
+
   const rootRef = useRef<HTMLDivElement>(null)
-  const addRef = useRef<HTMLButtonElement>(null)
-  const announcer = useAnnouncer()
-  const save = useAction((input: { items: CriteriaDraftItem[]; rescore: boolean }) =>
-    repos.recruit.saveCriteria({ items: input.items.map((it) => ({ ...it, points: Number(it.points) })), rescore: input.rescore }),
-  )
-
-  const dirty = !!items && snapshot(items) !== baseline
-  useLeaveGuard(dirty)
-
-  const header = (
-    <PageHeader
-      title="평가 기준 설정"
-      description="자동 점수(AI 채점)에 쓰는 평가 항목과 배점을 정합니다. 배점 합계가 100점일 때만 저장할 수 있습니다."
-      meta={
-        criteria.data?.updated ? (
-          <>
-            기준 v{criteria.data.version} · 마지막 수정 {formatDateTimeLong(criteria.data.updated.at)} · {actorLabel(criteria.data.updated.by)}
-            {dirty && (
-              <span className={s.dirty}>
-                <span aria-hidden="true">●</span> 저장하지 않은 변경이 있습니다
-              </span>
-            )}
-          </>
-        ) : criteria.data ? (
-          '아직 저장한 평가 기준이 없습니다.'
-        ) : undefined
-      }
-    />
-  )
-
-  if (criteria.isError && !criteria.data) {
-    return (
-      <>
-        {header}
-        <FormTabs />
-        <EmptyState title="평가 기준을 불러오지 못했습니다." description={errorMessage(criteria.error)} action={<Button onClick={() => void criteria.refetch()}>다시 불러오기</Button>} />
-      </>
-    )
-  }
-  if (!items || !form.data) {
-    return (
-      <>
-        {header}
-        <FormTabs />
-        <p className={s.loading} role="status">
-          평가 기준을 불러오는 중입니다…
-        </p>
-      </>
-    )
-  }
-
-  const questions: FormQuestion[] = scorableQuestions((form.data.draft ?? form.data.published)?.questions ?? [])
-  const allQuestions = (form.data.draft ?? form.data.published)?.questions ?? []
-  const numberOf = (id: string) => allQuestions.findIndex((q) => q.id === id) + 1
-  const total = criteriaTotal(items)
-  const received = form.data.received
-
-  const patch = (key: string, next: Partial<CriteriaDraftItem>) => setItems(items.map((it) => (it.key === key ? { ...it, ...next } : it)))
+  const headRef = useRef<HTMLHeadingElement>(null)
   const focusLater = (selector: string) => requestAnimationFrame(() => rootRef.current?.querySelector<HTMLElement>(selector)?.focus())
-  const add = () => {
-    const it: EditItem = { key: newKey(), name: '', points: '', questionIds: [], guide: '' }
-    setItems([...items, it])
-    announcer.say(`평가 항목 ${items.length + 1}을 추가했습니다.`)
-    focusLater(`[data-item-name="${it.key}"]`)
+  const save = useAction(async (list: readonly Item[]) => {
+    const r = await repos.recruit.saveRoundCriteria(round.rid, list.map(toInput))
+    await refresh()
+    return r
+  })
+
+  const total = weightTotal(shown)
+  const gap = CRITERIA_WEIGHT_TOTAL - total
+
+  const patch = (id: string, next: Partial<Item>) => {
+    setItems(shown.map((it) => (it.itemId === id ? { ...it, ...next } : it)))
+    if (errors[id]) setErrors((e) => ({ ...e, [id]: Object.fromEntries(Object.entries(e[id] ?? {}).filter(([k]) => !(k in next))) }))
   }
-  const remove = async (it: EditItem, index: number) => {
-    if (!(await confirm(deleteConfirm('평가 항목', 1, `${it.name.trim() ? `'${it.name.trim()}' ` : ''}항목을 지웁니다. 저장하기 전에는 자동 점수에 반영되지 않습니다.`)))) return
-    const rest = items.filter((x) => x.key !== it.key)
+  const add = () => {
+    if (shown.length >= CRITERIA_ITEMS_MAX) return toast.info(CRITERIA_FULL)
+    const itemId = newItemId()
+    // 남은 배점을 미리 넣어 둔다
+    setItems([...shown, { itemId, name: '', weight: gap > 0 ? String(gap) : '', questionIds: [], high: '', low: '' }])
+    setOpenId(itemId)
+    focusLater(`[data-item-name="${itemId}"]`)
+  }
+  const remove = async (it: Item, index: number) => {
+    const ok = await confirm({
+      title: '평가 항목을 삭제할까요?',
+      body: '삭제한 뒤 배점 합계를 100점으로 다시 맞춰 주세요.',
+      items: [`${it.name.trim() || '새 항목'}, ${Number(it.weight) || 0}점`],
+      confirmLabel: '항목 삭제하기',
+      tone: 'danger',
+    })
+    if (!ok) return
+    const rest = shown.filter((x) => x.itemId !== it.itemId)
     setItems(rest)
-    setErrors({})
-    announcer.say(`평가 항목 ${index + 1}을 삭제했습니다. 배점 합계 ${criteriaTotal(rest)}점.`)
+    setOpenId(null)
+    toast.success('평가 항목을 삭제했습니다.', { label: '되돌리기', onClick: () => setItems((list) => [...list.slice(0, index), it, ...list.slice(index)]) })
     const next = rest[index] ?? rest[index - 1]
-    if (next) focusLater(`[data-item-name="${next.key}"]`)
-    else requestAnimationFrame(() => addRef.current?.focus())
+    focusLater(next ? `[data-item="${next.itemId}"]` : '[data-add]')
   }
 
   const onSave = async () => {
-    const fields = validateCriteria(items, allQuestions)
-    setErrors(fields)
-    if (Object.keys(fields).length) {
+    const found = validateItems(shown, known)
+    setErrors(found)
+    const bad = shown.find((it) => found[it.itemId])
+    if (bad) {
+      setOpenId(bad.itemId)
       requestAnimationFrame(() => focusFirstInvalid(rootRef.current))
-      if (fields.total && Object.keys(fields).length === 1) toast.error(fields.total)
       return
     }
-    if (rescore) {
-      const ok = await confirm({
-        title: `지원서 ${received}건의 점수를 다시 산정할까요?`,
-        body: "새 기준으로 지원서마다 채점 작업을 만듭니다. 끝날 때까지 지원자 목록에 '분석 중'으로 보이고, 전형 결과와 잠김 상태는 바뀌지 않습니다.",
-        confirmLabel: '저장 후 다시 산정',
-      })
-      if (!ok) return
-    }
+    if (gap !== 0 || shown.length === 0) return toast.info(shown.length ? `배점 합계가 ${total}점입니다. ${CRITERIA_WEIGHT_TOTAL}점으로 맞춘 뒤 저장해 주세요.` : '평가 항목을 하나 이상 추가해 주세요.')
     try {
-      const r = await save.run({ items, rescore })
-      const next = fromCriteria(r.criteria)
-      setItems(next)
-      setBaseline(snapshot(next))
-      setVersion(r.criteria.version)
-      setRescore(false)
-      toast.success(
-        r.rescoring > 0
-          ? `평가 기준을 저장했습니다 (v${r.criteria.version}). 지원서 ${r.rescoring}건의 점수를 다시 산정합니다. 지원자 관리에서 진행을 볼 수 있습니다.`
-          : `평가 기준을 저장했습니다 (v${r.criteria.version}). 이후 접수되는 지원서부터 새 기준으로 점수를 매기고, 기존 점수는 그대로 둡니다.`,
-      )
+      const r = await save.run(shown)
+      const text = '평가 기준을 저장했습니다.'
+      if (r.needsRescore > 0) toast.success(`${text} 이전 기준으로 채점한 지원서가 ${r.needsRescore}건 있습니다. 지원자 화면에서 다시 채점할 수 있습니다.`)
+      else if (round.status === 'DRAFT') toast.success(text, { label: next.label, onClick: () => navigate(next.to) })
+      else toast.success(`${text} 다음 채점부터 적용됩니다.`)
+      requestAnimationFrame(() => headRef.current?.focus({ preventScroll: true }))
     } catch (e) {
-      if (isAdminRepoError(e) && e.fields) setErrors(e.fields)
-      toast.error(errorMessage(e))
+      toast.error(isAdminRepoError(e) && e.fields ? (Object.values(e.fields)[0] ?? errorMessage(e)) : errorMessage(e))
     }
   }
 
-  const gap = CRITERIA_TOTAL - total
-  const totalState =
-    items.length === 0
-      ? null
-      : gap === 0
-        ? { tone: 'success' as const, text: '100점' }
-        : gap > 0
-          ? { tone: 'warning' as const, text: `${gap}점 모자람` }
-          : { tone: 'warning' as const, text: `${-gap}점 넘음` }
-  const saveBlocked =
-    items.length === 0 ? '평가 항목을 1개 이상 추가해 주세요.' : gap !== 0 ? `배점 합계가 100점이어야 저장할 수 있습니다 (지금 ${total}점).` : !dirty && !rescore ? '바뀐 내용이 없습니다.' : undefined
+  const next = form.status === 'PUBLISHED' ? { label: '모집 예약하러 가기', to: withRid(adminPath.recruitRounds, round.rid) } : { label: '지원서 게시하러 가기', to: withRid(adminPath.recruitForm, round.rid) }
+  const hasSaved = criteria.version > 0
+  const badge = broken && !edited ? <StatusBadge tone="warning">수정 필요</StatusBadge> : dirty ? <StatusBadge tone="warning">저장 전</StatusBadge> : hasSaved ? <StatusBadge tone="muted">저장 완료</StatusBadge> : null
+  const savedText = criteria.updated ? `${dirty ? '마지막 저장 ' : ''}${formatWhen(criteria.updated.at, now)}, ${actorLabel(criteria.updated.by)}` : hasSaved ? '' : '아직 저장한 평가 기준이 없습니다.'
 
   return (
     <div ref={rootRef}>
-      {header}
-      <FormTabs />
-
-      <div className={s.infoNote}>
-        <IconInfo className={s.noticeIcon} />
-        <p>
-          AI에는 항목명 · 배점 · 평가 가이드와 항목마다 고른 질문의 응답만 보냅니다. 이름 · 학번 · 학과 · 이메일은 보내지 않습니다. 점수는 운영진 검토용 참고 점수이며 합격 여부를 자동으로 정하지
-          않습니다.
-        </p>
+      <PageHeader title={screen.title} description={screen.summary} actions={!dirty && hasSaved && round.status === 'DRAFT' && <ButtonLink to={next.to}>{next.label}</ButtonLink>} />
+      <div className={s.roundBar}>
+        <RoundPicker rounds={rounds} current={round} onSelect={select} />
+        {badge}
+        {savedText && <span className={s.soft}>{savedText}</span>}
       </div>
+      <StepLine round={round} progress={progress} now={now} />
 
-      {questions.length === 0 && (
-        <div className={s.notice} role="note">
-          <IconInfo className={s.noticeIcon} />
-          <p>
-            평가할 질문이 없습니다. 고정 질문(이름 · 학번 · 학과 · 이메일)은 평가하지 않으니 먼저 <Link to={adminPath.recruitForm}>지원폼에 질문을 추가</Link>해 주세요.
+      <h2 ref={headRef} tabIndex={-1} className={`visually-hidden ${s.quiet}`}>
+        평가 항목 {shown.length}개
+      </h2>
+      {shown.length > 0 ? (
+        <div className={s.card}>
+          <p className={s.critHead} aria-hidden="true">
+            <span>평가 항목</span>
+            <span>배점</span>
           </p>
-        </div>
-      )}
-
-      {items.length === 0 ? (
-        <div className={s.emptyCriteria}>
-          <EmptyState
-            title="평가 항목을 추가해 주세요."
-            description="항목마다 이름 · 배점 · 평가할 질문 · 평가 가이드(높은 점수 / 낮은 점수 기준)를 정합니다. 배점 합계는 100점이어야 합니다."
-            action={
-              <Button ref={addRef} onClick={add} disabledReason={questions.length === 0 ? '평가할 질문이 없습니다. 먼저 지원폼에 질문을 추가해 주세요.' : undefined}>
-                + 평가 항목 추가
-              </Button>
-            }
-          />
-          {errors.items && (
-            <p className={s.fieldError}>
-              <IconErrorMark />
-              {errors.items}
-            </p>
-          )}
-        </div>
-      ) : (
-        <>
-          <h2 className={s.sectionHeading}>평가 항목 {items.length}개</h2>
-          <ol className={s.critList}>
-            {items.map((it, i) => (
-              <li key={it.key} className={s.qcard}>
-                <Panel
-                  headingLevel={3}
-                  title={
-                    <>
-                      평가 항목 {i + 1}
-                      {it.name.trim() && <span className={s.qcardMeta}>{it.name.trim()}</span>}
-                    </>
-                  }
-                  actions={
-                    <Button variant="secondary" size="xs" aria-label={`평가 항목 ${i + 1} 삭제`} onClick={() => void remove(it, i)}>
-                      삭제
-                    </Button>
-                  }
-                >
-                  <div className={s.critGrid}>
-                    <TextField
-                      label="항목명"
-                      required
-                      data-item-name={it.key}
-                      value={it.name}
-                      limit={30}
-                      placeholder="예: 협업 경험"
-                      error={errors[`items.${i}.name`]}
-                      onChange={(e) => patch(it.key, { name: e.target.value })}
-                    />
-                    <TextField
-                      label="배점"
-                      required
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      max={100}
-                      step={1}
-                      value={String(it.points)}
-                      help="1~100점"
-                      error={errors[`items.${i}.points`]}
-                      onChange={(e) => patch(it.key, { points: e.target.value })}
-                    />
-                  </div>
-                  <fieldset
-                    className={s.questionPick}
-                    aria-invalid={errors[`items.${i}.questionIds`] ? true : undefined}
-                    aria-describedby={errors[`items.${i}.questionIds`] ? `${it.key}-q-error` : `${it.key}-q-help`}
-                  >
-                    <legend className={s.optionsLegend}>
-                      평가할 질문
-                      <span className={s.req} aria-hidden="true">
-                        필수
-                      </span>
-                    </legend>
-                    <p id={`${it.key}-q-help`} className={s.help}>
-                      이 항목에서 AI가 읽을 응답입니다. 1개 이상 고릅니다 (고정 질문 제외).
-                    </p>
-                    <div className={s.questionChecks}>
-                      {questions.map((q) => (
-                        <Checkbox
-                          key={q.id}
-                          label={
-                            <>
-                              <span className="num">{numberOf(q.id)}.</span> {q.title || '(질문 내용 없음)'}
-                            </>
-                          }
-                          checked={it.questionIds.includes(q.id)}
-                          onChange={(e) => patch(it.key, { questionIds: e.target.checked ? [...it.questionIds, q.id] : it.questionIds.filter((x) => x !== q.id) })}
-                        />
-                      ))}
-                    </div>
-                    {errors[`items.${i}.questionIds`] && (
-                      <p id={`${it.key}-q-error`} className={s.fieldError}>
-                        <IconErrorMark />
-                        {errors[`items.${i}.questionIds`]}
-                      </p>
-                    )}
-                  </fieldset>
-                  <TextArea
-                    label="평가 가이드"
-                    required
-                    rows={3}
-                    limit={500}
-                    value={it.guide}
-                    placeholder="높은 점수: … / 낮은 점수: …"
-                    help="높은 점수 / 낮은 점수 기준을 문장으로 적어 주세요."
-                    error={errors[`items.${i}.guide`]}
-                    onChange={(e) => patch(it.key, { guide: e.target.value })}
-                  />
-                </Panel>
-              </li>
+          <ol className={s.items}>
+            {shown.map((it, i) => (
+              <CriteriaRow
+                key={it.itemId}
+                item={it}
+                questions={questions}
+                open={openId === it.itemId}
+                readOnly={readOnly}
+                errors={errors[it.itemId] ?? {}}
+                onToggle={() => {
+                  setOpenId(openId === it.itemId ? null : it.itemId)
+                  if (openId === it.itemId) focusLater(`[data-item="${it.itemId}"]`)
+                }}
+                onChange={(next) => patch(it.itemId, next)}
+                onRemove={() => void remove(it, i)}
+              />
             ))}
           </ol>
-          <Button ref={addRef} variant="secondary" className={s.addQuestion} onClick={add}>
-            + 평가 항목 추가
-          </Button>
-        </>
-      )}
-
-      <section className={s.saveBar} aria-label="저장">
-        <div className={s.totalBox}>
-          <p className={s.totalLine} aria-live="polite" aria-atomic="true">
-            배점 합계{' '}
-            <strong className="num" data-ok={gap === 0 || undefined}>
-              {total}
-            </strong>{' '}
-            / 100점
-            {totalState && <StatusBadge tone={totalState.tone}>{totalState.text}</StatusBadge>}
-          </p>
-          {errors.total && (
-            <p className={s.fieldError}>
-              <IconErrorMark />
-              {errors.total}
+          <div className={s.total} data-off={gap !== 0 || undefined}>
+            {readOnly ? (
+              <p className={s.soft}>마감한 회차라 수정할 수 없습니다.</p>
+            ) : (
+              <Button variant="secondary" data-add="" onClick={add}>
+                <IconPlus />
+                항목 추가하기
+              </Button>
+            )}
+            <p aria-live="polite" aria-atomic="true">
+              <span>{gap === 0 ? '합계' : `${gap > 0 ? `${gap}점이 부족합니다` : `${-gap}점을 초과했습니다`}. 합계를 100점으로 맞춰 주세요`}</span> <b>{total}점</b>
             </p>
+          </div>
+        </div>
+      ) : (
+        <div className={`${s.card} ${s.cardEmpty}`}>
+          {questions.length === 0 ? (
+            <EmptyState title="질문을 먼저 작성해 주세요" description="저장한 질문 중에서 채점할 질문을 선택해 만듭니다." action={<ButtonLink to={withRid(adminPath.recruitForm, round.rid)}>질문 작성하러 가기</ButtonLink>} />
+          ) : (
+            <EmptyState
+              title="아직 평가 항목이 없습니다"
+              description="채점에 사용할 항목을 추가해 주세요."
+              action={
+                !readOnly && (
+                  <Button data-add="" onClick={add}>
+                    첫 항목 추가하기
+                  </Button>
+                )
+              }
+            />
           )}
         </div>
-        <Checkbox
-          label={`기존 지원자 점수 다시 산정 (${received}건)`}
-          description={
-            received === 0
-              ? '아직 접수된 지원서가 없습니다. 저장한 기준은 첫 지원서부터 쓰입니다.'
-              : '체크하면 이미 접수된 지원서를 새 기준으로 다시 채점합니다. 체크하지 않으면 기존 점수는 그대로 두고, 이후 접수되는 지원서부터 새 기준을 씁니다.'
-          }
-          checked={rescore}
-          disabled={received === 0}
-          onChange={(e) => setRescore(e.target.checked)}
-        />
-        <Button busy={save.pending} disabledReason={save.pending ? undefined : saveBlocked} onClick={() => void onSave()}>
-          {rescore ? '저장 후 다시 산정' : '저장'}
-        </Button>
-      </section>
-      {announcer.node}
+      )}
+      <p className={s.footNote}>AI에는 여기에서 선택한 질문의 답변만 보내고 이름, 학번, 학과, 이메일, 연락처는 보내지 않습니다. 점수는 참고용이며 합격 여부는 운영진이 결정합니다.</p>
+
+      {dirty && (
+        <SaveBar message={broken && !edited ? '삭제된 질문을 채점 대상에서 뺐습니다. 평가 기준을 확인하고 저장해 주세요.' : undefined}>
+          <Button busy={save.pending} onClick={() => void onSave()}>
+            평가 기준 저장하기
+          </Button>
+        </SaveBar>
+      )}
     </div>
+  )
+}
+
+/** 평가 항목 한 줄: 이름과 채점할 질문 번호 | 배점. 누르면 아래로 펼쳐 고친다 */
+function CriteriaRow({ item, questions, open, readOnly, errors, onToggle, onChange, onRemove }: { item: Item; questions: readonly RoundQuestion[]; open: boolean; readOnly: boolean; errors: ItemErrors; onToggle: () => void; onChange: (next: Partial<Item>) => void; onRemove: () => void }) {
+  const id = useId()
+  const name = item.name.trim() || '새 항목'
+  const picked = questions.flatMap((q, i) => (item.questionIds.includes(q.questionId) ? [{ no: i + 1, title: q.title }] : []))
+  const label = (no: number, title: string): ReactNode => `${no}. ${title}`
+  return (
+    <li className={s.item}>
+      <div className={s.itemHead}>
+        <button type="button" className={s.itemToggle} aria-expanded={open} aria-controls={open ? id : undefined} data-item={item.itemId} onClick={onToggle}>
+          <span className={s.itemName}>
+            <span>{name}</span>
+            <span className={s.itemSub} data-missing={picked.length === 0 || undefined}>
+              {picked.length ? `질문 ${picked.map((q) => q.no).join(', ')}번 답변을 채점합니다` : '채점할 질문을 선택해 주세요.'}
+            </span>
+          </span>
+        </button>
+        {readOnly ? (
+          <b className={s.weight}>{item.weight}점</b>
+        ) : (
+          <span className={s.weight}>
+            <label htmlFor={`${id}-w`} className="visually-hidden">
+              {name} 배점
+            </label>
+            <input
+              id={`${id}-w`}
+              inputMode="numeric"
+              autoComplete="off"
+              value={item.weight}
+              aria-invalid={errors.weight ? true : undefined}
+              aria-describedby={errors.weight ? `${id}-w-error` : undefined}
+              onChange={(e) => onChange({ weight: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+            />
+            <span>점</span>
+          </span>
+        )}
+        <span className={s.chevron} data-open={open || undefined} aria-hidden="true" onClick={onToggle}>
+          <IconChevron dir="down" />
+        </span>
+      </div>
+      {errors.weight && (
+        <p id={`${id}-w-error`} className={`${s.error} ${s.weightError}`}>
+          {errors.weight}
+        </p>
+      )}
+      {open && (
+        <div id={id} className={s.itemBody}>
+          {readOnly ? (
+            <Facts
+              items={[
+                ['채점할 질문', <span key="q" className={s.pre}>{picked.map((q) => label(q.no, q.title)).join('\n') || '-'}</span>],
+                ['높은 점수 기준', <span key="h" className={s.pre}>{item.high || '-'}</span>],
+                ['낮은 점수 기준', <span key="l" className={s.pre}>{item.low || '-'}</span>],
+              ]}
+            />
+          ) : (
+            <div className={s.editor}>
+              <TextField label="항목 이름" required data-item-name={item.itemId} className={s.nameField} value={item.name} limit={CRITERIA_NAME_MAX} placeholder="예: 협업 경험" error={errors.name} onChange={(e) => onChange({ name: e.target.value })} />
+              <CheckGroup legend="채점할 질문" look="list" options={questions.map((q, i) => ({ value: q.questionId, label: label(i + 1, q.title) }))} values={item.questionIds} error={errors.questionIds} onChange={(questionIds) => onChange({ questionIds })} />
+              <div className={s.guides}>
+                <TextArea label="높은 점수 기준" required rows={3} limit={GUIDE_PART_MAX} value={item.high} error={errors.high} placeholder="예: 맡은 역할과 해결 과정이 드러남" onChange={(e) => onChange({ high: e.target.value })} />
+                <TextArea label="낮은 점수 기준" required rows={3} limit={GUIDE_PART_MAX} value={item.low} error={errors.low} placeholder="예: 결과만 있고 본인 역할이 드러나지 않음" onChange={(e) => onChange({ low: e.target.value })} />
+              </div>
+              <div className={s.itemFoot}>
+                <Button variant="dangerLine" size="xs" aria-label={`${name} 항목 삭제하기`} onClick={onRemove}>
+                  항목 삭제하기
+                </Button>
+                <Button variant="secondary" size="xs" aria-label={`${name} 항목 접기`} onClick={onToggle}>
+                  접기
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
   )
 }

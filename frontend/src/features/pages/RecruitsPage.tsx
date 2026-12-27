@@ -1,221 +1,99 @@
-import { Link } from 'react-router-dom'
+import { useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { PLACE_BY_ID } from '@/config/places'
-import { SITE, SPRINT } from '@/config/site'
-import { CHAPTER, FAQS, PUBLIC_PROJECTS, RECRUITING, SEMINARS } from '@/content'
-import { GLOSSARY } from '@/content/glossary'
-import { BAND } from '@/content/story'
-import { applyTarget, recruitStatus, type RecruitStatus } from '@/content/recruitingStatus'
-import { StorySection } from '@/features/common'
-import { DarkProgram, type DarkCard, type GlassStat } from '@/features/dcamp/DarkProgram'
-import { Process, type ProcessStep } from '@/features/dcamp/Process'
-import { ProgramHero, type InfoCard } from '@/features/dcamp/ProgramHero'
-import { StickyCta } from '@/features/dcamp/StickyCta'
+import { DEV_SWITCH, SITE } from '@/config/site'
+import { FAQS } from '@/content'
+import { RECRUIT_ACTIONS, RECRUIT_FAQ } from '@/content/recruits'
+import { PageEnd } from '@/features/common/PageEnd'
+import { fill } from '@/features/home/homeData'
+import { usePageTitle } from '@/hooks/usePageTitle'
+import { useRecruitStatus } from '@/hooks/useRecruitStatus'
 import { useToday } from '@/hooks/useToday'
 import { useHashScroll } from './community/useHashScroll'
-import { Section, StateLine } from './PageParts'
-import { PartApply } from './recruits/ApplyAction'
+import { Activities } from './recruits/Activities'
+import { ApplyBar } from './recruits/ApplyBar'
+import { DevSwitch } from './recruits/DevSwitch'
 import { FaqTabs } from './recruits/FaqTabs'
-import { Parts } from './recruits/Intro'
-import { ShareAction } from './recruits/ShareAction'
-import { statusView } from './recruits/status'
-import s from './pages.module.css'
-import r from './recruits.module.css'
-import { usePageTitle } from '@/hooks/usePageTitle'
+import { Guide } from './recruits/Guide'
+import { Parts } from './recruits/Parts'
+import { Process } from './recruits/Process'
+import { RecruitAction } from './recruits/RecruitAction'
+import { RecruitHero } from './recruits/RecruitHero'
+import { endContent, endText, heroText, recruitFaqs } from './recruits/status'
+import { Values } from './recruits/Values'
+import { formPlace, readSample, sampleStatus } from './recruits/view'
+import { Voices } from './recruits/Voices'
+import r from './recruits/recruits.module.css'
 
-const faqA = (id: string) => FAQS.find((f) => f.id === id)?.a
-const dot = (ymd: string) => ymd.replaceAll('-', '.')
-/** '2026.08.18~08.31' (같은 해면 뒤에서 해를 뺀다) */
-const span = (a: string, b?: string) => (b ? (a.slice(0, 4) === b.slice(0, 4) ? `${dot(a)}~${dot(b).slice(5)}` : `${dot(a)}~${dot(b)}`) : dot(a))
-
-/** 가장 최근 기수의 모집 단계 (recruiting.json history, 시작한 날 순서) */
-const LAST = [...RECRUITING.history].sort((a, b) => b.generation - a.generation)[0]
-const LAST_STEPS = LAST ? [...LAST.steps].sort((a, b) => a.start.localeCompare(b.start)) : []
-
-/** 검정 띠의 숫자 (저장소 자료에서 센다) */
-const SEMINAR_GENS = [...new Set(SEMINARS.map((x) => x.generation))].sort((a, b) => a - b)
-const genSpan = (ns: readonly number[]) => (ns.length > 1 ? `${ns[0]}~${ns[ns.length - 1]}` : String(ns[0] ?? ''))
-const PROJECT_GENS = [...new Set(PUBLIC_PROJECTS.map((x) => x.generation).filter((g): g is number => typeof g === 'number'))].sort((a, b) => a - b)
-const SPRINT_OK = CHAPTER.sprint?.verified ? CHAPTER.sprint : null
-const STATS: GlassStat[] = [
-  { label: `${genSpan(PROJECT_GENS)}기 누적`, value: <>공개 프로젝트 <span className="num">{PUBLIC_PROJECTS.length}</span>개</> },
-  { label: `${genSpan(SEMINAR_GENS)}기 멤버 세미나`, value: <>발표 <span className="num">{SEMINARS.length}</span>개</> },
-  ...(SPRINT_OK
-    ? [{ label: `${GLOSSARY['g-sprint'].term} 진행 중`, value: <><span className="num">{SPRINT_OK.teams}</span>팀 <span className="num">{SPRINT_OK.members}</span>명이 서비스를 만드는 중</> }]
-    : []),
+/** 개발 화면에서 바꿔 볼 모집 상태 */
+const DEV_STATES = [
+  { value: '', label: '실제 모집 상태' },
+  { value: 'closed', label: '일정 미정' },
+  { value: 'soon', label: '모집 시작 전 (예시)' },
+  { value: 'open', label: '모집 중 (예시)' },
+  { value: 'last', label: '마감하는 날 (예시)' },
+  { value: 'ended', label: '마감한 뒤 (예시)' },
 ]
 
-/** 주요 활동 (faq · glossary 에서) */
-const ACTIVITIES: DarkCard[] = [
-  { id: 'sessions', icon: 'calendar', title: '정기 세션', lines: [<>매주 화요일 <span className="num">18:00</span></>, '파트별로 같은 문제를 각자 풀고 비교하는 실습'] },
-  { id: 'parts', icon: 'monitor', title: '파트 세션', lines: ['Frontend, Backend, AI/ML, Product Design', '파트마다 코어 멤버가 세션을 이끕니다'] },
-  { id: 'sprint', icon: 'sprint', title: GLOSSARY['g-sprint'].term, lines: [GLOSSARY['g-sprint'].short, '아이디어부터 배포까지 서비스 하나', 'Google 기술을 하나 이상 씁니다'] },
-  { id: 'demo', icon: 'star', title: GLOSSARY['demo-day'].term, lines: [GLOSSARY['demo-day'].short, ...(SPRINT_OK ? [<>4기는 <span className="num">{dot(SPRINT.demoDay)}</span></>] : [])] },
-  { id: 'seminar', icon: 'mic', title: '멤버 세미나', lines: ['멤버가 주제를 정해 직접 발표합니다', <>{genSpan(SEMINAR_GENS)}기 발표 <span className="num">{SEMINARS.length}</span>개</>] },
-  { id: 'joint', icon: 'people', title: '연합 행사', lines: [`${GLOSSARY['dong-hong'].term}: ${GLOSSARY['dong-hong'].short}`, '동지톤'] },
-]
-
-/** 모집 과정 (지난 기수 실제 일정) */
-const STEPS: ProcessStep[] = LAST_STEPS.map((st) => ({ id: st.id, title: st.label, when: <span className="num">{span(st.start, st.end)}</span>, note: st.note }))
-
-/** 처음부터 펼쳐 둘 질문: 모집이 열리지 않은 동안 가장 먼저 묻는 것 */
-const OPEN_FAQ = ['when-recruit']
-
 /**
- * 머리 행동: 주 버튼 하나 + 두 번째 버튼 '친구에게 알려 주기'.
- * 버튼 이름은 사이트 전체에서 '5기 소식 받기'(인스타그램) · '지원서 쓰기'(모집 중) · '친구에게 알려 주기' 세 가지만 쓴다.
- * 소식 받기는 이 페이지에서 여기 한 번 (꼬리말에도 같은 이름의 링크가 있다). 폰에서는 두 버튼이 한 줄 가득.
- */
-function StatusActions({ st }: { st: RecruitStatus }) {
-  const handle = SITE.links.instagramHandle
-  return (
-    <span className={`btn-row ${r.actions}`}>
-      <PrimaryAction st={st} />
-      <ShareAction
-        className="btn-secondary"
-        title={`${SITE.shortName} 지원 안내`}
-        text={
-          st.state === 'open'
-            ? `${SITE.shortName} ${st.generation}기 모집 중입니다.`
-            : `${SITE.shortName} ${st.generation}기 모집 소식은 인스타그램 ${handle}에 올라옵니다.`
-        }
-      />
-    </span>
-  )
-}
-
-/** 주 버튼: 모집 중이고 갈 지원서가 있으면 '지원서 쓰기'(applyTarget), 아니면 '{gen}기 소식 받기' */
-function PrimaryAction({ st }: { st: RecruitStatus }) {
-  const target = applyTarget(st)
-  if (target?.external)
-    return (
-      <a className="btn-primary" href={target.href} target="_blank" rel="noreferrer">
-        지원서 쓰기
-        <span className="visually-hidden"> ({st.generation}기 지원서, 새 창)</span>
-      </a>
-    )
-  if (target)
-    return (
-      <Link className="btn-primary" to={target.href}>
-        지원서 쓰기
-      </Link>
-    )
-  return (
-    <a className="btn-primary" href={st.channelUrl} target="_blank" rel="noreferrer">
-      {st.generation}기 소식 받기
-      <span className="visually-hidden"> (인스타그램 {SITE.links.instagramHandle}, 새 창)</span>
-    </a>
-  )
-}
-
-/**
- * 지원 안내 (모집 랜딩, 시안 E).
- * 2026-11-12 정리 (BOAZ 리크루팅처럼 짧게): 멤버 회고(홈에 있음) · 달별 일정(소개에 있음)을 빼고,
- * 파트 판마다 '{파트} 지원하기'를 붙였다. 순서: 머리(모집 상태 · 기간 · 대상 · 방법) → 주요 활동 → 파트 · 지원하기 → 모집 과정 → 자주 묻는 질문.
- * 모집 상태(날짜로 계산: content/recruitingStatus.ts) + 주 버튼 · 두 번째 버튼 → 옅은 회색 '지원 자격'(주장 + 흰 판 셋)
- * → 들어오면 이런 한 해(참고, 달별 일정 하나) → '네 파트'(2 × 2 판 + 지난 프로젝트 아이콘) → 자주 묻는 질문(참고) + 출처 한 줄.
- * 면: 흰(머리) → 옅은 회색 → 흰 → 흰 → 흰 → 먹색 꼬리말. 페이지 끝 JoinStrip 은 넣지 않는다 (이 페이지 자체가 같은 내용).
- * 각주는 두 개까지(한 해의 계획 일정 · 파트 예의 기준), 출처 주소는 맨 끝 한 줄에만.
- * 연락처는 꼬리말과 '문의' 질문에 있어 따로 섹션을 두지 않는다.
+ * 지원하기 (/recruits). 2026-12-23 새 디자인 (뼈대는 4기 FE 박정은 안).
+ * 첫 화면 → 지원 안내 → 인재상 → 파트 → 활동 → 후기 → 모집 과정(모집 전이면 지난 모집 일정) → 자주 묻는 질문 → 마지막 권유.
+ * 모집 상태(useRecruitStatus)에 따라 문구 · 버튼 · 구역이 바뀐다: recruits/status.ts. 모집 중에는 폰 아래에 고정 줄이 나온다.
+ * 개발 화면(DEV_SWITCH)에서는 '개발' 상자로 모집 상태 다섯 가지를 예시 날짜로 바꿔 본다 (?preview=).
  */
 export function RecruitsPage() {
   usePageTitle(PLACE_BY_ID.recruits.label)
   const today = useToday()
-  const st = recruitStatus(today)
-  const view = statusView(st, today, SITE.links.instagramHandle)
-  const isOpen2 = st.state === 'open'
-  // 지금 활동 중인 기수 = 가장 최근에 모집한 기수 (recruiting.json history)
-  const semesterGen = LAST?.generation ?? st.generation - 1
+  const [params] = useSearchParams()
+  const real = useRecruitStatus(today)
+  const sample = readSample(params.get('preview'), DEV_SWITCH)
+  const st = sample ? sampleStatus(real, sample, today) : real
+  const place = formPlace(st, sample !== null)
+  const hero = heroText(st, place)
+  const end = endContent(st, place, SITE.links.instagramHandle)
+  // 지금 활동하는 기수 = 가장 최근에 모집한 기수 (recruiting.json history)
+  const last = st.lastGeneration ?? st.generation - 1
+  const open = st.state === 'open'
+  const top = useRef<HTMLAnchorElement>(null)
+  const bottom = useRef<HTMLAnchorElement>(null)
   useHashScroll(true)
-
-  const who = faqA('who')
-  const cards: InfoCard[] = [
-    {
-      id: 'period',
-      icon: 'calendar',
-      title: '모집 기간',
-      value: isOpen2 && st.opensAt && st.deadline ? <span className="num">{span(st.opensAt, st.deadline)}</span> : `${st.generation}기 일정은 정해지면 인스타그램 ${SITE.links.instagramHandle}에 공지합니다.`,
-      notes: !isOpen2 && LAST ? LAST_STEPS.filter((x) => x.end).map((x) => <>지난 {LAST.generation}기 {x.label}: <span className="num">{span(x.start, x.end)}</span></>) : undefined,
-    },
-    {
-      id: 'who',
-      icon: 'person',
-      title: '지원 대상',
-      value: who ? '동국대학교 서울캠퍼스 재학생, 휴학생, 수료생' : '모집 공지에서 알려 드립니다.',
-      notes: who ? ['전공과 학년 상관없음 (비전공자, 1학년도 지원 가능)', <>매주 화요일 <span className="num">18:00</span> 정기 모임에 나올 수 있는 분</>] : undefined,
-    },
-    { id: 'how', icon: 'doc', title: '지원 방법', value: faqA('how-to-apply') ?? '모집 공지에서 알려 드립니다.' },
-  ]
 
   return (
     <>
-      <ProgramHero
-        trail={[PLACE_BY_ID.recruits.label]}
-        title={
-          view.titleSub ? (
-            <>
-              {view.title}
-              <br />
-              <span className={r.titleSub}>{view.titleSub}</span>
-            </>
-          ) : (
-            view.title
-          )
+      <RecruitHero
+        title={hero.title}
+        lines={hero.lines}
+        action={
+          // 서버에 묻는 동안에는 자리만 잡아 둔다 (버튼이 바뀌며 화면이 움직이지 않게)
+          <span className={r.action} data-wait={hero.state === 'checking' || undefined}>
+            <RecruitAction ref={top} st={st} place={place} sample={sample !== null} />
+          </span>
         }
-        lead={
-          <>
-            {view.dday && (
-              <span className={r.dday}>
-                <span className="visually-hidden">{view.dday.what} </span>
-                <span className="num">{view.dday.label}</span>
-              </span>
-            )}
-            {view.lines.map((line) => (
-              <span key={line} className={r.leadLine}>
-                {line}
-              </span>
-            ))}
-          </>
-        }
-        actions={<StatusActions st={st} />}
-        cards={cards}
       />
-
-      <DarkProgram id="activities" title={<>{semesterGen}기는 {BAND.lines[0]}<br />{BAND.lines[1]}</>} stats={STATS} cardsTitle="주요 활동" cards={ACTIVITIES} />
-      <div className={`container ${s.page}`}>
-        {FAQS.some((f) => f.id === 'parts') && (
-          <StorySection id="parts" tone="field" className={r.flush} title="파트를 골라 지원합니다" sub="파트마다 같은 문제를 각자 풀고 비교합니다. 파트 세션은 코어 멤버가 이끕니다.">
-            <Parts action={(part) => <PartApply st={st} partId={part.id} partName={part.name} />} />
-          </StorySection>
-        )}
-      </div>
-
-      {STEPS.length > 0 && (
-        <Process
-          title="Process"
-          steps={STEPS}
-          note={`${LAST?.generation}기 모집 기준입니다. ${st.generation}기 일정은 정해지면 인스타그램 ${SITE.links.instagramHandle}에 공지합니다.`}
-        />
+      <Guide st={st} place={place} />
+      <Values />
+      <Parts last={last} today={today} />
+      <Activities last={last} today={today} />
+      <Voices shown={open ? 1 : 2} />
+      <Process st={st} steps={place === 'form' && st.state !== 'unscheduled'} />
+      <section id="faq" className="band" aria-labelledby="faq-title">
+        <div className="container">
+          <div className="band-head">
+            <h2 id="faq-title" className="band-title">
+              {RECRUIT_FAQ.title}
+            </h2>
+          </div>
+          <FaqTabs faqs={recruitFaqs(FAQS, st, place)} />
+        </div>
+      </section>
+      {open && place !== 'none' && (
+        <ApplyBar top={top} end={bottom} label={st.deadline ? fill(RECRUIT_ACTIONS.bar, { end: endText(st) }) : RECRUIT_ACTIONS.barNoDeadline}>
+          <RecruitAction st={st} place={place} sample={sample !== null} />
+        </ApplyBar>
       )}
-
-      <div className={`container ${s.page}`}>
-        <Section id="faq" title="자주 묻는 질문">
-          {FAQS.length === 0 ? (
-            <StateLine>답을 정리하고 있습니다. 그동안 궁금한 점은 {CHAPTER.email}로 물어봐 주세요.</StateLine>
-          ) : (
-            <FaqTabs faqs={FAQS} open={OPEN_FAQ} />
-          )}
-        </Section>
-      </div>
-
-      <StickyCta
-        label={
-          <>
-            {SITE.shortName} <span className="dark">{st.generation}기</span>
-          </>
-        }
-      >
-        <PrimaryAction st={st} />
-      </StickyCta>
+      {DEV_SWITCH && <DevSwitch value={sample ?? ''} options={DEV_STATES} />}
+      {/* 마지막 구역이 main 의 끝이어야 꼬리말과 한 면으로 이어진다 */}
+      <PageEnd title={end.title} body={end.body} action={<RecruitAction ref={bottom} className={r.wide} st={st} place={place} sample={sample !== null} />} />
     </>
   )
 }

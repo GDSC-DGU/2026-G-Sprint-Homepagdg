@@ -7,7 +7,7 @@ import { buildArchive, communityPreview, createSnapshotRepositories, projectsPre
 
 const ev = (id: string, date: string, extra: Partial<ScheduleEvent> = {}): ScheduleEvent => ({ id, date, title: id, kind: 'session', place: 'community', ...extra })
 
-describe('미리보기 (지도 패널의 최신 3개)', () => {
+describe('미리보기 (메뉴마다 최신 3개)', () => {
   it('커뮤니티: 다음 일정 하나 → 최근 지난 행사. 휴회와 다른 장소는 뺀다', () => {
     const events = [
       ev('old', '2026-09-22'),
@@ -96,10 +96,10 @@ describe('검색 아카이브', () => {
   })
 
   it('예시 글을 빼도 빈 묶음 · 빈 패널이 없다', async () => {
-    // 팀원 모집 게시판은 아직 글이 없어 검색 묶음에 나오지 않는다. 동지톤은 커뮤니티 행사로 찾는다
+    // 팀원 모집 게시판은 아직 글이 없어 검색 묶음에 나오지 않는다. 동홍동락은 커뮤니티 행사로 찾는다
     expect(docs.some((d) => d.place === 'teams')).toBe(false)
-    expect(docs.find((d) => d.id === 'event-4th-dongjithon')?.place).toBe('community')
-    // 지도 패널은 장소마다 한 줄 이상 (팀원 모집은 상태 줄)
+    expect(docs.find((d) => d.id === 'event-4th-dhdr-1')?.place).toBe('community')
+    // 미리보기는 메뉴마다 한 줄 이상 (팀원 모집은 상태 줄)
     const repos = createSnapshotRepositories({ today: () => '2026-10-17' })
     for (const place of ['community', 'projects', 'teams', 'recruits'] as const) {
       expect((await repos.previews.latest(place, 3)).length, place).toBeGreaterThan(0)
@@ -118,7 +118,7 @@ describe('검색 아카이브', () => {
 
   it('영어로 한글 제목을 찾는다', async () => {
     expect(await titles('demo day')).toContain('2기 데모데이')
-    expect(await titles('hackathon')).toContain('동지톤')
+    expect(await titles('hackathon')).toContain('해커톤, 실패에서 성공까지')
   })
 
   it('기술 이름으로 프로젝트를 찾는다', async () => {
@@ -139,7 +139,7 @@ describe('mock 구현 (테스트 · 화면 시안용)', () => {
     const teams = await repos.previews.latest('teams', 2)
     expect(teams).toHaveLength(2)
     expect(teams.some((t) => t.sample)).toBe(false)
-    expect((await repos.search.search('세미나')).length).toBeGreaterThan(0)
+    expect((await repos.search.search('교류전')).length).toBeGreaterThan(0)
     expect((await repos.search.search('팀원 모집')).some((h) => h.doc.sample)).toBe(false)
   })
 })

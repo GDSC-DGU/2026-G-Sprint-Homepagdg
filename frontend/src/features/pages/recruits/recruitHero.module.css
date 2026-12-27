@@ -1,0 +1,97 @@
+/*
+ * 지원하기 첫 화면. 검정 면은 사진 아래쪽 --rest 만큼 앞에서 끝난다 (사진이 흰 면으로 걸쳐 내려온다).
+ * 머리말 높이만큼 위로 끌어올려 머리말 뒤까지 검정이 닿는다.
+ */
+.hero {
+  --rest: 170px;
+  position: relative;
+  isolation: isolate;
+  margin-top: calc(-1 * (var(--header-h) + env(safe-area-inset-top, 0px)));
+  padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 64px);
+  color: var(--white);
+}
+.night {
+  position: absolute;
+  inset: 0 0 var(--rest);
+  z-index: -1;
+  overflow: hidden;
+  background: var(--band-bg);
+}
+.glow {
+  position: absolute;
+  top: 260px;
+  right: 8%;
+  left: 8%;
+  height: 760px;
+  background: radial-gradient(closest-side, var(--glow-hot), var(--glow-warm) 42%, transparent 100%);
+  pointer-events: none;
+  transition: transform 1.4s var(--ease-out);
+  will-change: transform;
+}
+.inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.title {
+  font: var(--h-76);
+  letter-spacing: var(--ls-76);
+}
+.title span,
+.lines span {
+  display: block;
+}
+.lines {
+  margin: 22px 0 30px;
+  font: 500 21px/33px var(--font-kr);
+  color: var(--band-ink-2);
+}
+.inner > :global(.btn-primary) {
+  --focus: var(--focus-dark);
+}
+.photo {
+  position: relative;
+  width: min(1120px, 100%);
+  aspect-ratio: 2 / 1;
+  margin: 64px 0 0;
+  overflow: hidden;
+  border-radius: 36px;
+  background: var(--field);
+  text-align: left;
+}
+
+@media (max-width: 767px) {
+  .hero {
+    --rest: 90px;
+    padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px) + 44px);
+  }
+  .title {
+    font-size: min(40px, 11.6vw);
+  }
+  .glow {
+    top: 290px;
+    right: 0;
+    left: 0;
+    height: 520px;
+    background: radial-gradient(80% 50% at 50% 50%, var(--glow-hot), var(--glow-warm) 42%, transparent 100%);
+  }
+  .lines {
+    margin: 16px 0 26px;
+    font-size: clamp(16px, 4.62vw, 18px);
+    line-height: 28px;
+  }
+  .inner > :global(.btn-primary) {
+    width: 100%;
+  }
+  .photo {
+    aspect-ratio: 4 / 3;
+    margin-top: 48px;
+    border-radius: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow {
+    transition: none;
+  }
+}

@@ -1,0 +1,5 @@
+.hit {
+  border-radius: 4px;
+  background: var(--orange-soft-hover);
+  color: inherit;
+}

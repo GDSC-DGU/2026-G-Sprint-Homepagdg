@@ -1,7 +1,7 @@
 import type { Project } from '@/domain/types'
 
 /**
- * 프로젝트 페이지 계산: 프로그램 · 연도별 묶기, 연도 거르기, 한 줄 정보, 걸 링크.
+ * 프로젝트를 프로그램 · 연도별로 묶기 (기수 묶음은 projects/generations.ts 가 이것으로 만든다).
  * projectGroups.test.ts 에 테스트.
  */
 
@@ -52,32 +52,4 @@ export function groupProjects(projects: readonly Project[]): ProjectGroup[] {
   if (singles.length === 0) return many
   singles.sort((a, b) => b.year - a.year || byName(a, b))
   return [...many, { key: 'other', program: OTHER_PROGRAMS, year: null, projects: singles }]
-}
-
-export const projectYears = (projects: readonly Project[]): number[] => [...new Set(projects.map((p) => p.year))].sort((a, b) => b - a)
-
-/**
- * 카드 한 줄 정보: '3기 · Solution Challenge 2025 · Flutter · Firebase'.
- * 묶음 제목이 이미 프로그램과 연도를 말하면(withProgram=false) 기수 · 기술만 쓴다. 연도는 한 번만 보이게.
- */
-export function projectMetaParts(p: Pick<Project, 'program' | 'year' | 'generation' | 'stack'>, withProgram = true): string[] {
-  const program = p.program.includes(String(p.year)) ? p.program : `${p.program} ${p.year}`
-  const stack = p.stack?.filter(Boolean) ?? []
-  return [p.generation ? `${p.generation}기` : null, withProgram ? program : null, ...stack].filter((x): x is string => Boolean(x))
-}
-
-export const projectMeta = (p: Pick<Project, 'program' | 'year' | 'generation' | 'stack'>, withProgram = true): string => projectMetaParts(p, withProgram).join(', ')
-
-export interface ProjectLinks {
-  /** 걸어도 되는 저장소 (공개 기준을 통과한 것만. 개인 저장소는 걸지 않는다) */
-  repo?: string
-  url?: string
-  /** 이름을 눌렀을 때 갈 곳: 서비스가 있으면 서비스, 없으면 저장소 */
-  primary?: string
-}
-
-/** isPublicRepo: 저장소가 공개 기준(챕터 GitHub 조직)에 드는지. src/content 의 isPublicProject */
-export function projectLinks(p: Pick<Project, 'url' | 'repo'>, isPublicRepo: (p: Pick<Project, 'repo'>) => boolean): ProjectLinks {
-  const repo = p.repo && isPublicRepo(p) ? p.repo : undefined
-  return { repo, url: p.url, primary: p.url ?? repo }
 }

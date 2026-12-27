@@ -1,0 +1,228 @@
+/* 홈 '하는 일' (2026-12-23 새 디자인): 옅은 회색 면, 왼쪽 활동 목록 | 오른쪽 그림. 고른 활동만 주황 */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 384fr) minmax(0, 832fr);
+  gap: clamp(32px, 4.45vw, 64px);
+  align-items: center;
+  margin-top: 56px;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: 700 clamp(27px, 2.22vw, 32px)/44px var(--font-kr);
+  letter-spacing: -0.022em;
+  color: var(--ink-500);
+  text-align: left;
+  cursor: pointer;
+}
+.name[aria-expanded='true'] {
+  color: var(--orange);
+}
+.name svg,
+.more svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.name svg {
+  width: 26px;
+  height: 26px;
+}
+.detail {
+  padding-bottom: 12px;
+}
+.body {
+  max-width: 400px;
+  min-height: 58px;
+  font: 500 18px/29px var(--font-kr);
+  color: var(--ink-700);
+}
+.body span {
+  display: block;
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  font: 700 17px/1.4 var(--font-kr);
+  color: var(--ink-900);
+  text-decoration: none;
+}
+.more svg {
+  width: 18px;
+  height: 18px;
+}
+
+.stage {
+  position: relative;
+  height: clamp(440px, 39vw, 560px);
+  overflow: hidden;
+  border-radius: clamp(24px, 2.8vw, 40px);
+  background: var(--paper);
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 420ms var(--ease-reveal);
+}
+.layer[data-on] {
+  opacity: 1;
+}
+
+/* 서비스 표지 여섯 장: 두 줄을 어긋나게 */
+.covers {
+  position: absolute;
+  inset: 0 36px;
+  display: flex;
+  gap: 18px;
+}
+.coverCol {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  transform: translateY(36px);
+}
+.coverCol + .coverCol {
+  transform: translateY(-72px);
+}
+.coverCol img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: 0% 50%;
+  border-radius: 20px;
+  outline: 1px solid var(--ink-a8);
+  outline-offset: -1px;
+}
+
+/* 큰 글자: 사진이 없는 연합 행사 */
+.words {
+  position: absolute;
+  inset: 0 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 64px;
+  text-align: center;
+}
+.word {
+  font: 700 clamp(46px, 5.3vw, 76px)/1.2 var(--font-kr);
+  letter-spacing: -0.035em;
+  color: var(--orange);
+}
+.wordBody {
+  margin-top: 10px;
+  font: 500 22px/34px var(--font-kr);
+  color: var(--ink-700);
+}
+.wordBody span {
+  display: block;
+}
+
+@media (hover: hover) {
+  .name:not([aria-expanded='true']):hover {
+    color: var(--ink-900);
+  }
+  .more:hover {
+    color: var(--orange-text);
+  }
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* 좁으면 그림이 위로 */
+  .stage {
+    order: -1;
+  }
+}
+@media (max-width: 767px) {
+  .section {
+    padding-bottom: 68px;
+  }
+  .grid {
+    gap: 18px;
+    margin-top: 28px;
+  }
+  /* 그림은 화면 끝에서 끝까지 */
+  .stage {
+    height: 352px;
+    margin-inline: calc(-1 * var(--side));
+    border-radius: 0;
+    background: none;
+  }
+  .name {
+    padding: 8px 0;
+    font-size: 26px;
+    line-height: 38px;
+  }
+  .name svg {
+    width: 22px;
+    height: 22px;
+  }
+  .detail {
+    padding-bottom: 8px;
+  }
+  .body {
+    min-height: 54px;
+    font-size: 17px;
+    line-height: 27px;
+  }
+  .covers {
+    inset: 0 0 0 20px;
+    gap: 10px;
+  }
+  .coverCol {
+    gap: 10px;
+    transform: translateY(-30px);
+  }
+  .coverCol + .coverCol {
+    transform: translateY(10px);
+  }
+  .coverCol:first-child {
+    flex: 0 0 216px;
+  }
+  .coverCol img {
+    height: 122px;
+    aspect-ratio: auto;
+    border-radius: 14px;
+  }
+  .coverCol + .coverCol img {
+    border-radius: 14px 0 0 14px;
+  }
+  .words {
+    inset: 0 20px;
+    gap: 34px;
+    text-align: left;
+  }
+  .word {
+    font-size: min(46px, 12vw);
+  }
+  .wordBody {
+    margin-top: 6px;
+    font-size: 17px;
+    line-height: 27px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer {
+    transition: none;
+  }
+}

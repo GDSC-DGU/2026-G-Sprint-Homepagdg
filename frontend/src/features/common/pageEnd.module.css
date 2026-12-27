@@ -1,0 +1,35 @@
+.end {
+  padding-bottom: 96px;
+  text-align: center;
+}
+.title {
+  font: var(--h-64);
+  letter-spacing: var(--ls-64);
+}
+.title span,
+.body span {
+  display: block;
+}
+.body {
+  margin: 20px 0 32px;
+  font: 500 21px/33px var(--font-kr);
+  letter-spacing: -0.01em;
+  color: var(--ink-700);
+}
+@media (max-width: 767px) {
+  .end {
+    padding-bottom: 60px;
+  }
+  .title {
+    font-size: 36px;
+    line-height: 1.3;
+  }
+  .body {
+    margin: 14px 0 26px;
+    font-size: 18px;
+    line-height: 28px;
+  }
+  .cta {
+    width: 100%;
+  }
+}

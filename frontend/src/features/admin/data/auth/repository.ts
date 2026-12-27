@@ -1,13 +1,14 @@
 import type { AdminMe } from '../common/accounts'
 
-/** 관리자 인증 (API-ACM-001~004). 주인: 기초(1단계) */
+/**
+ * 관리자 화면의 '나' (F-AUTH-007). 관리자 따로 로그인하지 않는다: 공개 사이트의 Google 로그인(features/auth)을 그대로 쓰고,
+ * 운영진(ADMIN)이면 관리자 화면에 들어온다. 서버가 생기면 access token 의 사용자가 곧 '나'라 이 창구는 http 구현에서 사라진다.
+ * 예시 저장소에서는 예시 데이터의 운영진 계정으로 '들어가' 처리자 기록 · 권한 판단이 예시 데이터 안에서 맞게 돈다.
+ */
 export interface AuthRepository {
-  /** API-ACM-001 POST /api/admin/auth/login { loginId, password }. 실패하면 AdminRepoError (INVALID_CREDENTIALS · INACTIVE · RATE_LIMITED · LOCKED) */
-  login(input: { loginId: string; password: string }): Promise<AdminMe>
-  /** API-ACM-002 PATCH /api/admin/auth/password { currentPassword, newPassword } */
-  changePassword(input: { currentPassword: string; newPassword: string }): Promise<AdminMe>
-  /** API-ACM-003 GET /api/admin/me. 로그인하지 않았으면 null (서버의 401) */
+  /** 예시 데이터의 이 사용자로 관리자 화면에 들어간다. 운영진이 아니거나 비활성이면 null */
+  enter(userId: string): Promise<AdminMe | null>
+  /** 지금 들어와 있는 운영진. 없으면 null */
   me(): Promise<AdminMe | null>
-  /** API-ACM-004 POST /api/admin/auth/logout */
   logout(): Promise<void>
 }
