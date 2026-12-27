@@ -113,6 +113,17 @@ class ApplicationSubmitControllerTest {
     }
 
     @Test
+    void 서류를_확정한_회차는_기간_안이어도_409_RECRUITMENT_CLOSED다() throws Exception {
+        saveRecruitment(2);
+        FirestoreFutures.await(firestore.collection("recruitments").document("rct_5")
+                .update(Map.of("stages.DOCUMENT.confirmed", true)));
+
+        submit(BODY).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RECRUITMENT_CLOSED"));
+        assertThat(FirestoreFutures.await(firestore.collection("applications").get()).isEmpty()).isTrue();
+    }
+
+    @Test
     void 없는_회차는_409_RECRUITMENT_CLOSED다() throws Exception {
         submit(BODY).andExpect(status().isConflict())
                 .andExpect(content().string("{\"success\":false,\"code\":\"RECRUITMENT_CLOSED\","

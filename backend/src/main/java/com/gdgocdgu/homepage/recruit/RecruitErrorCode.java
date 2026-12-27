@@ -22,8 +22,12 @@ public enum RecruitErrorCode implements ErrorCode {
     CRITERIA_QUESTION_MISMATCH(HttpStatus.CONFLICT, "평가 기준이 이 폼에 없는 문항을 참조합니다."),
     /** 현재 기준 버전으로 이미 채점 대기 · 진행 중이다(RCT-014). */
     SCORING_IN_PROGRESS(HttpStatus.CONFLICT, "채점이 진행 중입니다."),
-    /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). */
-    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다.");
+    /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). 결과 변경 · 확정 해제(RCT-019 · 020)는 메시지를 따로 준다. */
+    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다."),
+    /** 결과가 미정인 지원자가 있어 전형을 확정할 수 없다(RCT-020). */
+    RESULTS_INCOMPLETE(HttpStatus.CONFLICT, "결과가 정해지지 않은 지원자가 있습니다."),
+    /** 모집이 끝나지 않아 지원서가 더 들어올 수 있으므로 서류를 확정할 수 없다(RCT-020). */
+    RECRUITMENT_NOT_CLOSED(HttpStatus.CONFLICT, "모집이 끝난 뒤에 서류 결과를 확정할 수 있습니다.");
 
     private final String code;
     private final HttpStatus status;
