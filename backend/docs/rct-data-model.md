@@ -74,7 +74,7 @@ graph TD
 | `latestFormVersion` | number \| null | 가장 최근 폼 버전 (RCT-009 기본 조회) |
 | `publishedFormVersion` | number \| null | 게시된 폼 버전. `null`이면 `applyState: NOT_PUBLISHED` |
 | `currentCriteriaVersion` | number \| null | 현재 평가 기준 버전. `null`이면 게시 불가(`CRITERIA_NOT_READY`) |
-| `stages.DOCUMENT` · `stages.INTERVIEW` | map | `{ confirmed: boolean, confirmedAt, confirmedBy, unlockedReason }` — RCT-020 전형 확정 |
+| `stages.DOCUMENT` · `stages.INTERVIEW` | map | `{ confirmed: boolean, confirmedAt, confirmedBy, confirmedByName, unlockedReason }` — RCT-020 전형 확정. `confirmedBy`는 userId, `confirmedByName`은 응답의 `lockedBy`에 쓰는 이름 복사본(RCT-015 · 016 · 020) |
 | `membersRegistered` | boolean | RCT-027로 한 명이라도 등록했는지. `true`면 기수 변경 불가(`COHORT_LOCKED`) |
 | `createdAt` · `updatedAt` | timestamp | |
 | `createdBy` · `updatedBy` | string | userId |
@@ -146,7 +146,7 @@ graph TD
 | `submittedAt` | timestamp | |
 | `deleted` | boolean | 기본 `false` |
 | `deletedAt` · `deletedBy` · `deleteReason` | | RCT-033 |
-| `currentStage` | string | `DOCUMENT` · `INTERVIEW`. 목록 `stage` 필터용(서류 합격 후 `INTERVIEW`) |
+| `currentStage` | string | `DOCUMENT` · `INTERVIEW`. 재채점(RCT-014) 가능 판단에 씀(서류 합격 후 `INTERVIEW`). 목록의 `stage`는 이 값이 아니라 `stages.DOCUMENT.result`로 거름 |
 | `scoring` | map | 아래 표 |
 | `stages` | map | 아래 표 |
 | `member` | map \| null | RCT-027 결과 `{ status, userId, registeredAt, reason }` |
@@ -204,7 +204,7 @@ stages: {
 ```
 
 - `interview.endAt = startAt + durationMin`을 저장해 두면 겹침 검사(`SLOT_CONFLICT`)가 단순해집니다.
-- 목록의 `mailStatus`는 `currentStage`의 값을 돌려줍니다.
+- 목록(RCT-015)의 `result` · `resultFixed` · `mailStatus`는 요청한 `stage`(기본 `DOCUMENT`)의 값입니다. `INTERVIEW` 목록은 `stages.DOCUMENT.result == PASS`인 지원자만 담습니다.
 
 ### 3-6. `applications/{aid}/reviews/{userId}` — 검토 메모
 
@@ -291,6 +291,7 @@ stages: {
 
 - 이유 1: `keyword`(이름 · 학과 · 이메일 **부분** 검색)는 Firestore가 지원하지 않습니다.
 - 이유 2: `track` · `stage` · `result` · `scoringStatus` × `sort` 조합마다 복합 인덱스가 필요해집니다.
+- RCT-015는 `rid` · `deleted`가 같은 지원서를 필요한 필드만(`select`, 답변 · 채점 근거 제외) 읽습니다. 같음 조건만 있고 정렬을 메모리에서 하므로 복합 인덱스가 필요 없습니다.
 - 지원자가 수천 건으로 늘면 이 방식을 다시 검토합니다.
 
 `infra/firebase/firestore.indexes.json`의 복합 인덱스:
@@ -300,7 +301,6 @@ stages: {
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.requestedAt` ASC | RCT-031 멈춘 `PENDING` 찾기 | 반영됨 |
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.startedAt` ASC | RCT-031 멈춘 `RUNNING` 찾기 | 반영됨 |
 | `applications` | `rid` ASC, `deleted` ASC, `scoring.criteriaVersion` ASC | RCT-013 `needsRescore` count | 반영됨 |
-| `applications` | `rid` ASC, `deleted` ASC, `submittedAt` DESC | RCT-015 목록 기본 조회 | 초안 |
 | `applications` | `rid` ASC, `stages.INTERVIEW.interview.interviewerIds` CONTAINS | RCT-021 면접관 일정 겹침 | 초안 |
 
 - 에뮬레이터는 인덱스를 검사하지 않으므로, 인덱스를 바꾸면 dev · prod에 backend보다 **먼저** 배포한다. 없으면 해당 조회가 500으로 실패한다.

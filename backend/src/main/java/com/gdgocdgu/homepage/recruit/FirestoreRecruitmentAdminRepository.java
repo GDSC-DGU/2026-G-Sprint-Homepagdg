@@ -38,6 +38,7 @@ class FirestoreRecruitmentAdminRepository implements RecruitmentAdminRepository 
         stage.put("confirmed", false);
         stage.put("confirmedAt", null);
         stage.put("confirmedBy", null);
+        stage.put("confirmedByName", null);
         stage.put("unlockedReason", null);
 
         Map<String, Object> doc = new HashMap<>();

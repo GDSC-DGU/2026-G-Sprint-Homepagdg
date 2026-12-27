@@ -7226,7 +7226,12 @@ paths:
 
         **상세 규칙**
 
-        - 기본: 제출일 최신순, 10건. 삭제된 지원서(RCT-033)는 제외합니다.
+        - 기본: 서류 전형, 제출일 최신순, 10건. 삭제된 지원서(RCT-033)는 제외합니다.
+        - `stage`는 어느 전형의 결과로 볼지 고릅니다. `DOCUMENT`(기본)는 모든 지원자, `INTERVIEW`는 서류 합격자만 나옵니다. `result` · `resultFixed` · `mailStatus` · `summary` · `lock`은 고른 전형의 값입니다.
+        - `summary`는 다른 필터 · 검색과 상관없이 고른 전형 전체를 셉니다.
+        - `order`를 생략하면 `name`은 `asc`, 나머지는 `desc`입니다. `aiScore`가 없는 지원서는 정렬 방향과 상관없이 맨 뒤에 옵니다.
+        - `aiScore`는 채점이 끝난(`DONE`) 지원서만 값이 있습니다.
+        - `registered`는 합격자 등록(RCT-027)으로 회원이 있는지입니다(`CREATED` · `ALREADY_MEMBER` · `INVITATION_FAILED`).
         - 목록에서는 학번을 가립니다(`maskedStudentId`, AUTH-008과 같은 이름). 원본은 상세(RCT-016)에서만 봅니다.
       parameters:
         - name: rid
@@ -7361,6 +7366,9 @@ paths:
                                 - NOT_SENT
                                 - SENT
                                 - FAILED
+                            registered:
+                              type: boolean
+                              description: 회원으로 등록했는지(RCT-027)
                       pagination:
                         type: object
                         properties:
@@ -7383,6 +7391,20 @@ paths:
                             type: integer
                           pending:
                             type: integer
+                      lock:
+                        type: object
+                        description: 고른 전형의 확정 상태(RCT-020)
+                        properties:
+                          locked:
+                            type: boolean
+                          lockedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
+                          lockedBy:
+                            type: string
+                            description: 확정한 운영진 이름
+                            nullable: true
               example:
                 success: true
                 data:
@@ -7400,6 +7422,7 @@ paths:
                       resultFixed: false
                       interviewAt: null
                       mailStatus: NOT_SENT
+                      registered: false
                   pagination:
                     page: 1
                     pageSize: 10
@@ -7410,10 +7433,38 @@ paths:
                     pass: 40
                     fail: 10
                     pending: 70
+                  lock:
+                    locked: false
+                    lockedAt: null
+                    lockedBy: null
+        '400':
+          description: 조회 조건 오류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    success: false
+                    code: VALIDATION_FAILED
+                    message: 조회 조건을 확인해주세요.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 회차 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    code: NOT_FOUND
+                    message: 모집 회차가 없습니다.
   /api/v1/admin/applications/{aid}:
     get:
       tags:
@@ -7431,6 +7482,10 @@ paths:
 
         - 원본 개인정보는 검토 · 연락에 필요한 이름 · 학번 · 학과 · 이메일 · 전화번호만 반환합니다.
         - 점수 계산(backend): 항목 점수 = `level / 5 × weight`, 총점 = 항목 점수의 합. 둘 다 소수 1자리(총점 0.0~100.0)입니다. 항목 점수는 항상 0.2의 배수라 반올림 없이 정확하고, 항목 점수를 더하면 총점과 같습니다.
+        - `answers`는 지원자가 제출한 폼 버전의 문항 순서대로, 지원자의 트랙에 보인 문항만 담습니다. 답하지 않은 문항은 `value: null`이고, 복수 선택은 `value: null`과 `values`로 돌려줍니다.
+        - 채점 전 · 실패면 `totalScore` · `model` · `scoredAt`은 `null`, `items`는 빈 배열입니다. 실패 사유는 `scoring.error`의 코드로 줍니다. 재시도를 기다리는 `PENDING`에도 직전 오류 코드가 올 수 있으니 실패 여부는 `status`로 판단합니다.
+        - 면접 일정이 없으면 `interviewAt` · `durationMin` · `location`은 `null`, `interviewers`는 빈 배열입니다.
+        - `reviews`와 `history`는 최신순입니다.
       parameters:
         - name: aid
           in: path
@@ -7458,6 +7513,8 @@ paths:
                     type: object
                     properties:
                       aid:
+                        type: string
+                      rid:
                         type: string
                       applicant:
                         type: object
@@ -7490,6 +7547,12 @@ paths:
                               type: string
                             value:
                               type: string
+                              nullable: true
+                            values:
+                              type: array
+                              description: 복수 선택 문항에 답했을 때만
+                              items:
+                                type: string
                       scoring:
                         type: object
                         properties:
@@ -7500,6 +7563,7 @@ paths:
                           totalScore:
                             type: number
                             description: 항목 점수의 합. 소수 1자리(0.0~100.0)
+                            nullable: true
                           items:
                             type: array
                             items:
@@ -7520,9 +7584,18 @@ paths:
                                   type: string
                           model:
                             type: string
+                            nullable: true
                           scoredAt:
                             type: string
                             format: date-time
+                            nullable: true
+                          error:
+                            type: string
+                            description: 실패 사유 코드. 예 `AI_UNAVAILABLE`
+                            nullable: true
+                          instructionIgnored:
+                            type: boolean
+                            description: 답변에 AI에게 지시하는 문장이 있어 따르지 않고 채점했는지
                       stages:
                         type: object
                         properties:
@@ -7542,22 +7615,38 @@ paths:
                                 type: string
                               resultFixed:
                                 type: boolean
+                              mailStatus:
+                                type: string
                               interviewAt:
                                 type: string
                                 format: date-time
+                                nullable: true
+                              durationMin:
+                                type: integer
+                                nullable: true
                               location:
                                 type: string
+                                nullable: true
+                              interviewers:
+                                type: array
+                                description: 면접관 userId
+                                items:
+                                  type: string
                       reviews:
                         type: array
                         items:
                           type: object
                           properties:
+                            reviewerId:
+                              type: string
+                              description: 작성자 userId
                             reviewerName:
                               type: string
                             memo:
                               type: string
                             manualScore:
                               type: integer
+                              nullable: true
                             updatedAt:
                               type: string
                               format: date-time
@@ -7570,17 +7659,39 @@ paths:
                               type: string
                             before:
                               type: string
+                              nullable: true
                             after:
                               type: string
+                              nullable: true
                             actorName:
                               type: string
                             at:
                               type: string
                               format: date-time
+                      locks:
+                        type: object
+                        description: 전형별 확정 상태(RCT-020). 키는 `DOCUMENT` · `INTERVIEW`
+                        additionalProperties:
+                          type: object
+                          properties:
+                            locked:
+                              type: boolean
+                            lockedAt:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            lockedBy:
+                              type: string
+                              description: 확정한 운영진 이름
+                              nullable: true
+                      registered:
+                        type: boolean
+                        description: 회원으로 등록했는지(RCT-027)
               example:
                 success: true
                 data:
                   aid: a_7f3c
+                  rid: rct_5
                   applicant:
                     name: 홍길동
                     studentId: '2023123456'
@@ -7617,6 +7728,8 @@ paths:
                         reason: ...
                     model: gemini-flash
                     scoredAt: '2027-02-25T14:12:00+09:00'
+                    error: null
+                    instructionIgnored: false
                   stages:
                     DOCUMENT:
                       result: PASS
@@ -7625,10 +7738,15 @@ paths:
                     INTERVIEW:
                       result: PENDING
                       resultFixed: false
+                      mailStatus: NOT_SENT
                       interviewAt: '2027-03-10T14:00:00+09:00'
+                      durationMin: 30
                       location: 신공학관 3층
+                      interviewers:
+                        - usr_001
                   reviews:
-                    - reviewerName: 김운영
+                    - reviewerId: usr_001
+                      reviewerName: 김운영
                       memo: ...
                       manualScore: 80
                       updatedAt: '2027-02-26T10:00:00+09:00'
@@ -7638,6 +7756,16 @@ paths:
                       after: PASS
                       actorName: 김운영
                       at: '2027-03-01T20:00:00+09:00'
+                  locks:
+                    DOCUMENT:
+                      locked: true
+                      lockedAt: '2027-03-07T18:00:00+09:00'
+                      lockedBy: 김운영
+                    INTERVIEW:
+                      locked: false
+                      lockedAt: null
+                      lockedBy: null
+                  registered: false
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
