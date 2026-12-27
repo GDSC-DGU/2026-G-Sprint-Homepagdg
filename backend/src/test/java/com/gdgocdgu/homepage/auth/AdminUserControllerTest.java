@@ -1,28 +1,34 @@
 package com.gdgocdgu.homepage.auth;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.support.TestAuth;
 import com.google.cloud.firestore.Firestore;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest(properties = {TestAuth.USERS_PROPERTY, TestAuth.ACTIVE_PROPERTY, TestAuth.SECRET_PROPERTY})
@@ -44,6 +50,110 @@ class AdminUserControllerTest {
     UserRegistrationService service;
     @MockitoBean
     InvitationService invitations;
+    @MockitoBean
+    UserListRepository userList;
+
+    @Test
+    void 운영진은_기본_페이지에서_학번이_가려진_회원_목록을_받는다() throws Exception {
+        when(userList.findByRole(null)).thenReturn(List.of(
+                new UserListRepository.Member("usr_1", "홍길동", "2099000001", "member@example.com",
+                        null, "GENERAL", 5L, true, false)));
+
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {
+                          "success": true,
+                          "data": {
+                            "users": [{
+                              "userId": "usr_1", "name": "홍길동", "maskedStudentId": "2099****01",
+                              "email": "member@example.com", "googleEmail": null,
+                              "role": "GENERAL", "cohort": 5, "isActive": true, "googleConnected": false
+                            }],
+                            "pagination": {"page": 1, "pageSize": 20, "totalCount": 1, "totalPages": 1}
+                          }
+                        }
+                        """, JsonCompareMode.STRICT));
+    }
+
+    @Test
+    void 역할과_검색어를_적용하고_정렬한_결과에서_요청한_페이지를_반환한다() throws Exception {
+        when(userList.findByRole("GENERAL")).thenReturn(List.of(
+                new UserListRepository.Member("usr_2", "이회원", "2099000002", "b@example.com",
+                        "member2@example.com", "GENERAL", 4L, false, true),
+                new UserListRepository.Member("usr_1", "김회원", "2099000001", "a@example.com",
+                        "member1@example.com", "GENERAL", 5L, true, true),
+                new UserListRepository.Member("usr_3", "강회원", "2099000003", "c@example.com",
+                        null, "GENERAL", 5L, true, false)));
+
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN"))
+                        .param("role", "GENERAL").param("keyword", " MEMBER ")
+                        .param("page", "2").param("pageSize", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.users.length()").value(1))
+                .andExpect(jsonPath("$.data.users[0].userId").value("usr_2"))
+                .andExpect(jsonPath("$.data.users[0].isActive").value(false))
+                .andExpect(jsonPath("$.data.users[0].googleConnected").value(true))
+                .andExpect(jsonPath("$.data.users[0].googleEmail").value("member2@example.com"))
+                .andExpect(jsonPath("$.data.pagination.page").value(2))
+                .andExpect(jsonPath("$.data.pagination.pageSize").value(1))
+                .andExpect(jsonPath("$.data.pagination.totalCount").value(2))
+                .andExpect(jsonPath("$.data.pagination.totalPages").value(2));
+    }
+
+    @Test
+    void 검색_결과가_없어도_빈_배열과_페이지_정보를_반환한다() throws Exception {
+        when(userList.findByRole("ADMIN")).thenReturn(List.of());
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN"))
+                        .param("role", "ADMIN").param("keyword", "없는 이름"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.users").isEmpty())
+                .andExpect(jsonPath("$.data.pagination.totalCount").value(0))
+                .andExpect(jsonPath("$.data.pagination.totalPages").value(0));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"role,admin", "page,0", "page,abc", "pageSize,0", "pageSize,101", "pageSize,1.5"})
+    void 잘못된_조회_조건은_회원_목록을_읽기_전에_400으로_거절한다(String key, String value) throws Exception {
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN"))
+                        .param(key, value))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.message").value("요청 형식이 올바르지 않습니다."));
+        verifyNoInteractions(userList);
+    }
+
+    @Test
+    void 로그인_정보가_없거나_무효이면_회원_목록_조회에_401을_반환한다() throws Exception {
+        mockMvc.perform(get(URL))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, "Bearer invalid"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("AUTH_REQUIRED"));
+        verifyNoInteractions(userList);
+    }
+
+    @Test
+    void 일반_회원의_목록_조회는_403으로_거절한다() throws Exception {
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "GENERAL")))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        verifyNoInteractions(userList);
+    }
+
+    @Test
+    void 회원_조회_실패시_내부_오류_내용을_노출하지_않는다() throws Exception {
+        when(userList.findByRole(null)).thenThrow(new IllegalStateException("Firestore 조회 실패"));
+        mockMvc.perform(get(URL).header(HttpHeaders.AUTHORIZATION, TestAuth.stub(firestore, "ADMIN")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message").value("서버 오류가 발생했습니다."))
+                .andExpect(jsonPath("$.data").doesNotHaveJsonPath());
+    }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})

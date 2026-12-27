@@ -19,6 +19,12 @@ public final class IdentityNormalizer {
         return STUDENT_ID.matcher(normalized).matches() ? normalized : null;
     }
 
+    /** 유효한 학번의 앞 4자리와 뒤 2자리만 표시한다. */
+    public static String maskedStudentId(String raw) {
+        String id = studentId(raw);
+        return id == null ? null : id.substring(0, 4) + "****" + id.substring(8);
+    }
+
     /** 앞뒤 공백을 지우고 소문자로 바꾼 이메일. */
     public static String email(String raw) {
         String normalized = raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);
