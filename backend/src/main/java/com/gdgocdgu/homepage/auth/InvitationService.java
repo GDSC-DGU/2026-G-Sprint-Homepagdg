@@ -40,11 +40,11 @@ class InvitationService {
 
     Invitee verify(String invitationToken) {
         var member = repository.findInvitee(SecureTokens.hash(invitationToken), clock.instant());
-        String studentId = IdentityNormalizer.studentId(member.studentId());
-        if (studentId == null || member.name() == null || member.name().isBlank()) {
+        String maskedStudentId = IdentityNormalizer.maskedStudentId(member.studentId());
+        if (maskedStudentId == null || member.name() == null || member.name().isBlank()) {
             throw new IllegalStateException("초대 대상의 이름 또는 학번이 올바르지 않습니다.");
         }
-        return new Invitee(member.name(), studentId.substring(0, 4) + "****" + studentId.substring(8));
+        return new Invitee(member.name(), maskedStudentId);
     }
 
     record Invitee(String name, String maskedStudentId) {

@@ -23,4 +23,13 @@ record UserListQuery(String role, String keyword, int page, int pageSize) {
         String word = keyword == null || keyword.isBlank() ? null : keyword.strip().toLowerCase(Locale.ROOT);
         return new UserListQuery(role, word, pageNumber, size);
     }
+
+    boolean matches(UserListRepository.Member member) {
+        return keyword == null || contains(member.name()) || contains(member.studentId())
+                || contains(member.email()) || contains(member.googleEmail());
+    }
+
+    private boolean contains(String value) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(keyword);
+    }
 }
