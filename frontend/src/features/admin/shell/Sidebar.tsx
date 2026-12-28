@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { useMediaQuery } from '@/hooks/useMediaQuery'
-import { useAdminAuth, useAdminMe } from '../auth/authContext'
+import { useAdminAuth, useAdminMe, useMyName } from '../auth/authContext'
 import { ROLE_LABEL } from '../data/common/types'
 import { isGroup, visibleMenu, type MenuLink } from './menu'
 import { SampleData } from './SampleData'
@@ -49,6 +49,7 @@ function MenuLinks({ items }: { items: readonly MenuLink[] }) {
  */
 export function Sidebar() {
   const me = useAdminMe()
+  const name = useMyName()
   const auth = useAdminAuth()
   const { key } = useLocation()
   const narrow = useMediaQuery(ADMIN_NARROW_QUERY)
@@ -106,7 +107,7 @@ export function Sidebar() {
           <div className={s.foot}>
             {/* F-ACM-003 1) 이름과 관리 유형 */}
             <p className={s.name}>
-              {me.name}
+              {name}
               <span>{ROLE_LABEL[me.role]}</span>
             </p>
             <div className={s.footLinks}>
