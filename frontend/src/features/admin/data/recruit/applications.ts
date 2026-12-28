@@ -80,6 +80,8 @@ export interface HistoryEntry {
   action: string
   before: string | null
   after: string | null
+  /** 어느 전형의 일인지. 016 의 응답에 아직 없는 값이라, 없으면 전형을 적지 않는다 */
+  stage?: Stage | null
   actorName: string
   at: IsoTime
 }
@@ -209,6 +211,8 @@ export interface InterviewInput {
 export const INTERVIEW_DEFAULT_MIN = 30
 export const INTERVIEW_STEP_MIN = 10
 export const MEMO_MAX = 1000
+/** 확정 해제 사유 (API-RCT-020) */
+export const UNLOCK_REASON_MAX = 500
 export const RESULT_BATCH_MAX = 500
 
 /** 결과를 바꿀 수 있는지 (API-RCT-019 제외 사유). 되면 null */
