@@ -7812,6 +7812,7 @@ paths:
         **상세 규칙**
 
         - 삭제 상태가 되면 목록 · 집계 · 메일 발송 대상에서 빠지고, 대기 중인 채점 작업은 건너뜁니다.
+        - `reason`은 필수이고 500자까지입니다. 이력(`DELETED`)에 남습니다.
         - 중복 키(학번 · 이메일)도 풀려서 같은 사람이 다시 지원할 수 있습니다.
       parameters:
         - name: aid
@@ -7842,6 +7843,18 @@ paths:
               example:
                 success: true
                 data: null
+        '400':
+          description: 삭제 사유 없음 · 500자 초과
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    success: false
+                    code: VALIDATION_FAILED
+                    message: 삭제 사유를 입력해주세요.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -8295,12 +8308,18 @@ paths:
                 durationMin:
                   type: integer
                   default: 30
-                  description: 면접 시간(분). 생략하면 30
+                  minimum: 10
+                  maximum: 180
+                  multipleOf: 10
+                  description: 면접 시간(분). 10분 단위. 생략하면 30
                 location:
                   type: string
+                  maxLength: 100
+                  nullable: true
                 interviewers:
                   type: array
                   minItems: 1
+                  maxItems: 20
                   description: 면접관 userId. 활성 운영진(`ADMIN`)만, 1명 이상
                   items:
                     type: string
@@ -8317,11 +8336,13 @@ paths:
 
         **상세 규칙**
 
-        - `durationMin`을 생략하면 30분으로 봅니다.
+        - `durationMin`을 생략하면 30분으로 봅니다. 10~180분, 10분 단위만 허용합니다.
         - `startAt`은 10분 단위만 허용합니다. 아니면 `VALIDATION_FAILED`.
         - `interviewers`는 활성 운영진(`ADMIN`)만, 1명 이상이어야 합니다. 아니면 `VALIDATION_FAILED`.
-        - 겹침 검사: `startAt`부터 `startAt + durationMin`까지를 면접 시간으로 보고, 같은 면접관의 다른 면접 시간과 겹치면 `SLOT_CONFLICT`.
-        - 서류 합격 메일을 이미 보낸 지원자의 일정을 바꾸면 `noticeRequired: true`를 돌려줍니다. 변경 안내는 운영진이 따로 합니다.
+        - 겹침 검사: `startAt`부터 `startAt + durationMin`까지를 면접 시간으로 보고, 같은 면접관의 다른 면접 시간과 겹치면 `SLOT_CONFLICT`. 같은 회차의 삭제되지 않은 지원서끼리 비교하고, 한 면접이 끝나는 시각에 다음 면접이 시작하는 것은 괜찮습니다.
+        - 면접 결과 메일을 보낸 지원자(`resultFixed`)의 일정은 바꿀 수 없습니다(`RESULT_FIXED`).
+        - 저장할 때마다 이력(`INTERVIEW_SCHEDULED`)에 `2027-03-10 14:00 · 30분 · 신공학관 3층`처럼 남깁니다. 같은 일정이면 바꾸지 않습니다.
+        - 서류 합격 메일을 이미 보낸 지원자의 일정에서 시각이나 장소를 바꾸면 `noticeRequired: true`를 돌려줍니다. 변경 안내는 운영진이 따로 합니다.
       parameters:
         - name: aid
           in: path
@@ -8377,8 +8398,20 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 없음 · 삭제됨
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    code: NOT_FOUND
+                    message: 지원서를 찾을 수 없습니다.
         '409':
-          description: 서류 합격자 아님 / 면접관 시간 겹침
+          description: 서류 합격자 아님 / 면접 결과 고정 / 면접관 시간 겹침
           content:
             application/json:
               schema:
@@ -8389,6 +8422,11 @@ paths:
                     success: false
                     code: NOT_ELIGIBLE
                     message: 서류 합격자만 면접 일정을 지정할 수 있습니다.
+                RESULT_FIXED:
+                  value:
+                    success: false
+                    code: RESULT_FIXED
+                    message: 면접 결과 메일을 보내 일정을 바꿀 수 없습니다.
                 SLOT_CONFLICT:
                   value:
                     success: false
@@ -9347,7 +9385,9 @@ paths:
 
         **상세 규칙**
 
-        - 변경 전후 값은 이력에 남기되, 이력 응답에서는 이메일을 가립니다.
+        - 앞뒤 공백을 지우고 소문자로 바꿔 저장하며, 응답의 `email`도 바뀐 값입니다. 지금과 같은 이메일이면 바꾸지 않습니다.
+        - 변경 전후 값은 가린 이메일(`ho***@dgu.ac.kr`)로만 이력에 남깁니다.
+        - 중복 확인(RCT-003 · 005)에 쓰는 이메일 키도 함께 바꿉니다.
         - 수정 후 재발송(RCT-026)은 수정된 이메일로 보냅니다.
       parameters:
         - name: aid

@@ -6,9 +6,9 @@ import org.springframework.stereotype.Repository;
 
 /** recruitments/{rid}/applicationKeys 읽기. 구조는 backend/docs/rct-data-model.md 3-4와 같다. */
 @Repository
-class FirestoreApplicationKeyRepository implements ApplicationKeyRepository {
+public class FirestoreApplicationKeyRepository implements ApplicationKeyRepository {
 
-    static final String COLLECTION = "applicationKeys";
+    public static final String COLLECTION = "applicationKeys";
 
     private final Firestore firestore;
 

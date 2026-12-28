@@ -168,7 +168,7 @@ class FirestoreApplicantRepository implements ApplicantRepository {
         return stages;
     }
 
-    private static boolean registered(DocumentSnapshot doc) {
+    static boolean registered(DocumentSnapshot doc) {
         String status = doc.getString("member.status");
         return status != null && REGISTERED.contains(status);
     }

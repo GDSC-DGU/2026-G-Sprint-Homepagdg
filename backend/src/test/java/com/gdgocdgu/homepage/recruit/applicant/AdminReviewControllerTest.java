@@ -154,7 +154,7 @@ class AdminReviewControllerTest {
     void 면접_결과는_서류_합격자만_바꾸고_서류_합격을_거두면_면접도_비운다() throws Exception {
         saveRecruitment(false, false);
         Map<String, Object> passed = application("PASS", "PENDING");
-        stage(passed, "INTERVIEW").put("interview", Map.of("location", "신공학관",
+        stage(passed, "INTERVIEW").put("interview", Map.of("location", "신공학관", "durationMin", 30,
                 "startAt", Timestamp.parseTimestamp("2027-03-02T05:00:00Z")));
         save("a_1", passed);
         save("a_2", application("FAIL", "PENDING"));
@@ -173,7 +173,7 @@ class AdminReviewControllerTest {
                         tuple("RESULT_CHANGED", "INTERVIEW", "PENDING", "PASS", null),
                         tuple("RESULT_CHANGED", "DOCUMENT", "PASS", "FAIL", null),
                         tuple("RESULT_CHANGED", "INTERVIEW", "PASS", "PENDING", "서류 합격 취소"),
-                        tuple("INTERVIEW_SCHEDULED", "INTERVIEW", "2027-03-02T14:00:00+09:00", "삭제", "서류 합격 취소"));
+                        tuple("INTERVIEW_SCHEDULED", "INTERVIEW", "2027-03-02 14:00 · 30분 · 신공학관", "삭제", "서류 합격 취소"));
     }
 
     @Test
