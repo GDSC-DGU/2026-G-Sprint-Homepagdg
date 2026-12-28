@@ -49,6 +49,11 @@ describe('사용자 http 저장소 (VITE_ADMIN_USERS=live)', () => {
     expect(calls[1].path).toBe('/users?pageSize=20&page=1')
   })
 
+  it('DB 에 직접 넣은 계정의 빈 이메일과 학번은 빈 글자로, 빈 기수는 null 로 받는다', async () => {
+    const { repo } = server({ reply: () => ok({ users: [{ ...user(1), email: null, maskedStudentId: null, cohort: null }], pagination: { page: 1, pageSize: 20, totalCount: 1, totalPages: 1 } }) })
+    expect((await repo.list({})).items).toEqual([user(1, { email: '', maskedStudentId: '', cohort: null })])
+  })
+
   it('아무도 없으면 1쪽, 줄어든 목록의 뒤쪽을 열면 마지막 쪽을 다시 받는다', async () => {
     const empty = server()
     expect(await empty.repo.list({ page: 3 })).toMatchObject({ items: [], total: 0, page: 1, totalPages: 1 })
