@@ -23,7 +23,13 @@ public enum RecruitErrorCode implements ErrorCode {
     /** 현재 기준 버전으로 이미 채점 대기 · 진행 중이다(RCT-014). */
     SCORING_IN_PROGRESS(HttpStatus.CONFLICT, "채점이 진행 중입니다."),
     /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). */
-    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다.");
+    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다."),
+    /** 없는 변수이거나 그 템플릿에서 못 쓰는 변수다(RCT-023). 메시지에 변수를 넣어 던진다. */
+    UNKNOWN_VARIABLE(HttpStatus.BAD_REQUEST, "사용할 수 없는 변수가 있습니다."),
+    /** 테스트 메일을 보내지 못했거나 보냈는지 확인하지 못했다(RCT-034). */
+    MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."),
+    /** 동아리 Gmail 인증이 끊겨 다시 연결해야 한다(RCT-034). */
+    MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다.");
 
     private final String code;
     private final HttpStatus status;
