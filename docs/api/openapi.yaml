@@ -4438,6 +4438,8 @@ paths:
                               type: string
                             title:
                               type: string
+                            summary:
+                              type: string
                             cohort:
                               type: string
                             isPublic:
@@ -4465,6 +4467,7 @@ paths:
                     - projectId: 21
                       thumbnailUrl: https://cdn.example.com/projects/21/thumb.jpg
                       title: 동국 식단 알리미
+                      summary: 학식 메뉴를 알려 주는 서비스
                       cohort: '4'
                       isPublic: true
                       createdAt: '2026-11-01T21:00:00+09:00'

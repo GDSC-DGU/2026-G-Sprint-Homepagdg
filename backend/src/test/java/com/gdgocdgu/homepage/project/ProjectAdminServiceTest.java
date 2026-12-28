@@ -90,6 +90,7 @@ class ProjectAdminServiceTest {
         AdminProjectSummaryResponse item = service.list(null, null, null, null).content().getFirst();
 
         assertThat(item.isPublic()).isFalse();
+        assertThat(item.summary()).isEqualTo("요약");
         assertThat(item.thumbnailUrl()).isNull();
         assertThat(item.createdAt()).isEqualTo("2026-11-01T21:00:00+09:00");
         assertThat(item.updatedAt()).isEqualTo("2026-11-03T10:20:00+09:00");
