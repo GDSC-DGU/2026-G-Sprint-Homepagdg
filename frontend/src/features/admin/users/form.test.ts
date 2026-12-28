@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { bulkPlan, statusConfirm, statusDone, unlinkConfirm } from './display'
-import { digitsOnly, toUserInput, userChanged, userPatch, validateUserForm, type UserFormValues } from './form'
+import { bulkPlan, cohortText, statusConfirm, statusDone, unlinkConfirm } from './display'
+import { digitsOnly, fromUserRow, toUserInput, userChanged, userPatch, validateUserForm, type UserFormValues } from './form'
 
 const v = (over: Partial<UserFormValues> = {}): UserFormValues => ({ name: '예시 멤버 30', studentId: '2026000130', email: 'm30@example.com', role: 'GENERAL', cohort: '4', ...over })
 
@@ -30,6 +30,22 @@ describe('사용자 추가 · 수정 입력 확인 (P-AMB-02, F-AUTH-008)', () =
     expect(userChanged(v({ name: '예시 멤버 30 ' }), v())).toBe(false)
     expect(userPatch(v({ email: 'new@example.com', cohort: '5' }), v())).toEqual({ email: 'new@example.com', cohort: 5 })
     expect(userChanged(v({ role: 'ADMIN' }), v())).toBe(true)
+  })
+})
+
+describe('기수가 비어 있는 계정 (DB 에 직접 넣은 첫 운영진)', () => {
+  const row = { userId: 'usr_1', name: '예시 운영진', maskedStudentId: '', email: '', googleEmail: null, role: 'ADMIN' as const, cohort: null, isActive: true, googleConnected: true }
+
+  it('수정 판은 빈 칸으로 열리고, 저장하려면 기수와 이메일을 채워야 한다', () => {
+    const before = fromUserRow(row)
+    expect(before).toMatchObject({ email: '', cohort: '' })
+    expect(validateUserForm({ ...before, name: '새 이름' }, 'edit')).toMatchObject({ email: expect.any(String), cohort: '기수를 선택해 주세요.' })
+    expect(userPatch({ ...before, email: 'a@example.com', cohort: '4' }, before)).toEqual({ email: 'a@example.com', cohort: 4 })
+  })
+
+  it('목록에는 기수를 적지 않는다', () => {
+    expect(cohortText(row)).toBeNull()
+    expect(cohortText({ cohort: 4 })).toBe('4기')
   })
 })
 

@@ -245,7 +245,7 @@ export function UserPanel({ user, mail, onMail, onClose, onSaved }: Props) {
         )}
         {now && (
           <div>
-            <Facts items={[['학번', now && 'studentId' in now ? now.studentId : now.maskedStudentId], !now.googleConnected && ['Google 연결', linkText(now.isActive, mail)]]} />
+            <Facts items={[['학번', ('studentId' in now ? now.studentId : now.maskedStudentId) || '-'], !now.googleConnected && ['Google 연결', linkText(now.isActive, mail)]]} />
             <div className={s.statusRow}>
               <Facts
                 items={[

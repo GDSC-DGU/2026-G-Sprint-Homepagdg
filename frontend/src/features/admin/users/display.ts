@@ -39,6 +39,8 @@ export function statusConfirm(users: readonly Pick<UserRow, 'name'>[], isActive:
     tone: isActive ? 'default' : 'danger',
   }
 }
+/** '4기'. 기수가 비어 있는 계정이면 null */
+export const cohortText = (u: Pick<UserRow, 'cohort'>) => (u.cohort === null ? null : `${u.cohort}기`)
 /** '3명을 비활성화했습니다.' */
 export const statusDone = (users: readonly Pick<UserRow, 'name'>[], isActive: boolean) => `${whom(users)} ${isActive ? '다시 활성화' : '비활성화'}했습니다.`
 

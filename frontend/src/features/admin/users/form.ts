@@ -22,7 +22,7 @@ export const toUserInput = (v: UserFormValues): UserCreateInput => ({ name: v.na
 export const emptyUserForm = (): UserFormValues => ({ name: '', studentId: '', email: '', role: 'GENERAL', cohort: String(CURRENT_COHORT) })
 
 /** 학번은 바꿀 수 없어 비워 둔다 (목록에는 가린 학번만 있다) */
-export const fromUserRow = (u: UserRow): UserFormValues => ({ name: u.name, studentId: '', email: u.email, role: u.role, cohort: String(u.cohort) })
+export const fromUserRow = (u: UserRow): UserFormValues => ({ name: u.name, studentId: '', email: u.email, role: u.role, cohort: u.cohort === null ? '' : String(u.cohort) })
 
 export const userChanged = (v: UserFormValues, initial: UserFormValues) => (Object.keys(initial) as (keyof UserFormValues)[]).some((k) => v[k].trim() !== initial[k].trim())
 
