@@ -14,7 +14,7 @@ import org.springframework.stereotype.Repository;
  * 문서 ↔ {@link Recruitment} 변환은 이 클래스 안에서만 한다.
  */
 @Repository
-class FirestoreRecruitmentRepository implements RecruitmentRepository {
+public class FirestoreRecruitmentRepository implements RecruitmentRepository {
 
     static final String COLLECTION = "recruitments";
 
@@ -38,7 +38,8 @@ class FirestoreRecruitmentRepository implements RecruitmentRepository {
         return doc.exists() ? Optional.of(toRecruitment(doc)) : Optional.empty();
     }
 
-    static Recruitment toRecruitment(DocumentSnapshot doc) {
+    /** 다른 트랜잭션에서 이미 읽은 회차 문서를 바꿀 때도 쓴다. */
+    public static Recruitment toRecruitment(DocumentSnapshot doc) {
         return new Recruitment(
                 doc.getId(),
                 requireLong(doc, "cohort").intValue(),

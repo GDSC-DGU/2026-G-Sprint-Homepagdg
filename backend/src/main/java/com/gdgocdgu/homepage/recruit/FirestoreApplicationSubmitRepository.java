@@ -50,6 +50,10 @@ class FirestoreApplicationSubmitRepository implements ApplicationSubmitRepositor
             if (!recruitment.applyState(application.submittedAt()).canApply()) {
                 return new Rejected(RecruitErrorCode.RECRUITMENT_CLOSED);
             }
+            // 서류를 확정한 뒤 모집 기간을 늘려도, 확정된 전형에 결과가 미정인 지원서가 생기지 않게 한다(RCT-020).
+            if (Boolean.TRUE.equals(recruitmentDoc.getBoolean("stages.DOCUMENT.confirmed"))) {
+                return new Rejected(RecruitErrorCode.RECRUITMENT_CLOSED);
+            }
             if (!Integer.valueOf(application.submission().formVersion()).equals(recruitment.publishedFormVersion())) {
                 return new Rejected(RecruitErrorCode.FORM_CHANGED);
             }

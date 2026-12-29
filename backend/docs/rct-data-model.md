@@ -146,7 +146,7 @@ graph TD
 | `submittedAt` | timestamp | |
 | `deleted` | boolean | 기본 `false` |
 | `deletedAt` · `deletedBy` · `deleteReason` | | RCT-033 |
-| `currentStage` | string | `DOCUMENT` · `INTERVIEW`. 재채점(RCT-014) 가능 판단에 씀(서류 합격 후 `INTERVIEW`). 목록의 `stage`는 이 값이 아니라 `stages.DOCUMENT.result`로 거름 |
+| `currentStage` | string | `DOCUMENT` · `INTERVIEW`. 재채점(RCT-014) 가능 판단에 씀(RCT-020으로 서류를 확정할 때 합격자를 `INTERVIEW`로 바꾸고, 해제하면 결과가 고정되지 않은 합격자를 되돌림). 목록의 `stage`는 이 값이 아니라 `stages.DOCUMENT.result`로 거름 |
 | `scoring` | map | 아래 표 |
 | `stages` | map | 아래 표 |
 | `member` | map \| null | RCT-027 결과 `{ status, userId, registeredAt, reason }` |
@@ -221,10 +221,10 @@ stages: {
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `action` | string | `RESULT_CHANGED` · `STAGE_UNLOCKED` · `INTERVIEW_SCHEDULED` · `EMAIL_CHANGED` · `DELETED` · `RESCORE_REQUESTED` 등 |
+| `action` | string | `RESULT_CHANGED` · `STAGE_CONFIRMED` · `STAGE_UNLOCKED` · `INTERVIEW_SCHEDULED` · `EMAIL_CHANGED` · `DELETED` · `RESCORE_REQUESTED` 등 |
 | `stage` | string \| null | |
 | `before` · `after` | string \| null | `EMAIL_CHANGED`는 가린 값(`ho***@dgu.ac.kr`)만 저장 |
-| `reason` | string \| null | 확정 해제 · 삭제 사유 |
+| `reason` | string \| null | 확정 해제 · 삭제 사유. `after`가 없으면 RCT-016 응답의 `after`로 보여줌 |
 | `actorUserId` · `actorName` | string | |
 | `at` | timestamp | |
 
@@ -275,11 +275,13 @@ stages: {
 
 | API | 한 트랜잭션에서 하는 일 | 트랜잭션 밖 |
 |---|---|---|
-| RCT-005 제출 | 회차 읽기(접수 가능 · `publishedFormVersion == formVersion`) → 키 2개 확인 → 지원서 + 키 2개 생성 | 채점 작업 등록(Cloud Tasks). 실패해도 RCT-031이 다시 넣음 |
+| RCT-005 제출 | 회차 읽기(접수 가능 · 서류 전형 미확정 · `publishedFormVersion == formVersion`) → 키 2개 확인 → 지원서 + 키 2개 생성 | 채점 작업 등록(Cloud Tasks). 실패해도 RCT-031이 다시 넣음 |
 | RCT-010 초안 저장 | 회차 읽기 → 새 폼 버전 `DRAFT` 생성 → 회차 `latestFormVersion` 갱신 | |
 | RCT-011 게시 | 회차 · 폼 · 현재 기준 읽기 → 기준이 쓰는 문항 확인 → 폼 버전 `PUBLISHED` → 회차 `publishedFormVersion` 갱신. 이미 게시 중인 버전이면 바꾸지 않음 | |
 | RCT-013 기준 저장 | 회차 읽기 → 문항 검사용 폼 읽기 → 새 기준 버전 생성 → 회차 `currentCriteriaVersion` 갱신 | `needsRescore`는 저장 후 집계 |
-| RCT-019 일괄 결과 | 최대 500건이라 **배치 쓰기**를 나눠 실행. 건별로 지원서 갱신 + 이력 | 건별 성공 · 제외를 모아 응답 |
+| RCT-018 검토 메모 | 지원서가 있는지 확인 → 내 `reviews/{userId}` 전체 저장 | |
+| RCT-019 일괄 결과 | 회차의 전형 확정 여부 확인 → 지원서(최대 500건) 읽기 → 바꿀 수 있는 건만 결과 갱신 + 이력. 서류 합격을 거두면 면접 결과 · 일정도 비우고 이전 값을 이력에 남김. 한 트랜잭션이라 일부만 저장되지 않음(Firestore 제한은 문서 수가 아니라 요청 크기 10MiB) | `summary` 집계 |
+| RCT-020 전형 확정 · 해제 | 회차와 그 전형의 지원서 전부 읽기 → 모집이 끝났는지(서류 확정 때) · 미정이 없는지 확인 → 회차 `stages.{stage}` 갱신 + 지원서마다 이력 + 서류면 합격자의 `currentStage` 갱신. 저장 구조가 깨진 지원서가 있으면 실패 | |
 | RCT-027 회원 등록 | AUTH-010 공통 회원 등록 서비스에서 학번 · 정규화한 등록 이메일의 고유 키와 회원을 함께 생성 | 회원 등록 커밋 후 초대 메일 발송. 중복은 `ALREADY_MEMBER`, 회원 등록 성공 후 발송 실패 또는 수락 여부 불명은 `INVITATION_FAILED`로 처리. 초대 결과는 AUTH에서, 지원서의 `member` 처리 결과는 RCT에서 기록 |
 | RCT-028 채점 시작 | `PENDING`이면 `RUNNING` + 새 `runId` · `startedAt` 기록. 이미 `RUNNING`이면 건너뜀 | |
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
@@ -322,7 +324,7 @@ stages: {
 
 1. **중복 키 비밀값 등록**: HMAC-SHA256으로 결정. 배포 환경의 `RECRUIT_KEY_HMAC_SECRET`을 Secret Manager에 등록해야 함.
 2. **지원서 원본 개인정보 암호화**: 필드 단위 암호화까지 할지, Firestore 기본 암호화로 충분한지.
-3. **검토 메모**: "작성자별로 쌓인다"가 운영진 1명당 메모 1개인지, 여러 개인지. 이 초안은 1개로 봄.
+3. **검토 메모**: 운영진 1명당 1개로 결정(RCT-018).
 4. **메일 템플릿 범위**: 회차 공용(이 초안)인지, 회차별인지.
-5. **`currentStage` 전환 시점**: 서류 `PASS` 저장 때 바로 `INTERVIEW`로 바꿀지, 서류 전형 확정(RCT-020) 때 바꿀지.
+5. **회원으로 등록한 지원자의 결과 변경**: RCT-027 등록 뒤 면접 확정을 해제하면 결과를 바꿀 수 있음. 막을지 RCT-027을 구현할 때 정함.
 6. **이력 보존**: 지원서 삭제(OPS-011) 때 이력도 함께 지울지.

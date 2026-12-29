@@ -45,6 +45,9 @@ export const readableContent = (content: string) =>
     .replaceAll('GENERAL', '일반 회원')
     .replaceAll('ADMIN', '운영진')
 
+/** 서버 DB 에 직접 넣은 계정(첫 운영진)은 이메일 · 학번 · 기수가 비어 있을 수 있다. 수정 판이 빈 칸으로 열리게 글자는 빈 글자로 바꾼다 */
+const filled = (u: Omit<UserRow, 'email' | 'maskedStudentId'> & { email: string | null; maskedStudentId: string | null }): UserRow => ({ ...u, email: u.email ?? '', maskedStudentId: u.maskedStudentId ?? '' })
+
 export function createHttpUsersRepository({ onChange, ...options }: HttpUsersOptions): UsersRepository {
   const call = inOurWords(createAdminCall(options), KNOWN)
   const change = async <T>(run: Promise<T>): Promise<T> => {
@@ -67,7 +70,7 @@ export function createHttpUsersRepository({ onChange, ...options }: HttpUsersOpt
     return { items: items(d), total: totalCount, page: totalCount > 0 ? d.pagination.page : 1, pageSize, totalPages: Math.max(1, totalPages) }
   }
   const list: UsersRepository['list'] = ({ role, keyword, page = 1, pageSize = USERS_PAGE_SIZE }) =>
-    paged<{ users: UserRow[]; pagination: PaginationDto }, UserRow>('/users', page, { role, keyword: keyword?.trim(), pageSize: String(pageSize) }, (d) => d.users)
+    paged<{ users: UserRow[]; pagination: PaginationDto }, UserRow>('/users', page, { role, keyword: keyword?.trim(), pageSize: String(pageSize) }, (d) => d.users.map(filled))
 
   return {
     list,
