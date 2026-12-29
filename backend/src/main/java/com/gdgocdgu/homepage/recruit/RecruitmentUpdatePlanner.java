@@ -39,14 +39,14 @@ final class RecruitmentUpdatePlanner {
             rid = "rct_" + cohort;
         }
 
-        RecruitmentStatus status = current.status();
+        RecruitmentStatus status = statusForPeriod(current, start, end, now);
         boolean closedManually = current.closedManually();
         if (request.status() != null) {
             RecruitmentStatus target = targetStatus(request.status());
-            if (target != current.status()) {
+            if (target != status) {
                 switch (target) {
                     case SCHEDULED -> {
-                        if (current.status() != RecruitmentStatus.DRAFT) {
+                        if (status != RecruitmentStatus.DRAFT) {
                             throw invalidTransition();
                         }
                         if (current.publishedFormVersion() == null) {
@@ -54,13 +54,13 @@ final class RecruitmentUpdatePlanner {
                         }
                     }
                     case CLOSED -> {
-                        if (current.status() != RecruitmentStatus.SCHEDULED && current.status() != RecruitmentStatus.OPEN) {
+                        if (status != RecruitmentStatus.SCHEDULED && status != RecruitmentStatus.OPEN) {
                             throw invalidTransition();
                         }
                         closedManually = true;
                     }
                     case OPEN -> {
-                        if (current.status() != RecruitmentStatus.CLOSED || !current.closedManually()) {
+                        if (status != RecruitmentStatus.CLOSED || !current.closedManually()) {
                             throw invalidTransition();
                         }
                         if (now.isAfter(end)) {
@@ -76,6 +76,19 @@ final class RecruitmentUpdatePlanner {
         }
         return new Recruitment(rid, cohort, title, status, closedManually, start, end, tracks, notice,
                 current.publishedFormVersion(), current.posterFileId());
+    }
+
+    /**
+     * 기간이 끝나 자동으로 마감된(RCT-030) 회차의 종료 시각을 늦추면 접수가 다시 열리므로 저장된 상태도 되돌린다.
+     * 그대로 두면 접수 중인데 CLOSED라서 수동 마감을 할 수 없다.
+     */
+    private static RecruitmentStatus statusForPeriod(Recruitment current, Instant start, Instant end, Instant now) {
+        boolean extended = current.status() == RecruitmentStatus.CLOSED && !current.closedManually()
+                && now.isAfter(current.applyEndAt()) && !now.isAfter(end);
+        if (!extended) {
+            return current.status();
+        }
+        return now.isBefore(start) ? RecruitmentStatus.SCHEDULED : RecruitmentStatus.OPEN;
     }
 
     /** 요청으로 바꿀 수 있는 값은 SCHEDULED · OPEN · CLOSED뿐이다. DRAFT로 되돌리는 값은 형식 오류로 본다. */

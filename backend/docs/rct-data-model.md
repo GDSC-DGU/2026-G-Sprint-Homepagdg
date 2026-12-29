@@ -77,7 +77,7 @@ graph TD
 | `stages.DOCUMENT` · `stages.INTERVIEW` | map | `{ confirmed: boolean, confirmedAt, confirmedBy, confirmedByName, unlockedReason }` — RCT-020 전형 확정. `confirmedBy`는 userId, `confirmedByName`은 응답의 `lockedBy`에 쓰는 이름 복사본(RCT-015 · 016 · 020) |
 | `membersRegistered` | boolean | RCT-027로 한 명이라도 등록했는지. `true`면 기수 변경 불가(`COHORT_LOCKED`) |
 | `createdAt` · `updatedAt` | timestamp | |
-| `createdBy` · `updatedBy` | string | userId |
+| `createdBy` · `updatedBy` | string | userId. 일일 작업(RCT-030)이 바꾸면 `updatedBy`는 `system` |
 
 - `applyState`와 `canApply`는 **저장하지 않고** 매번 계산합니다(RCT-001 · 005 · 030이 같은 함수 사용).
 - 지원자 수(`applicationCount`, RCT-006)도 저장하지 않고 `count()` 집계로 구합니다(`rid` 같음 + `deleted == false`, 삭제된 지원서 제외). 회차가 적어 비용이 작습니다.
@@ -283,6 +283,7 @@ stages: {
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
 | RCT-031 멈춘 채점 | 지원서마다 따로: 여전히 멈춘 상태인지 다시 확인 → `PENDING` + `runId = null` + `requestedAt` 갱신. `RUNNING`에서 되돌리면 `attempts` +1(3회 초과면 `FAILED`) | 커밋 뒤 채점 작업 다시 등록. 등록 실패는 5분 뒤 다시 잡힘 |
 | RCT-029 메일 1건 | 수신자 `SENT` + 지원서 `stages.{stage}.mailStatus = SENT` · `resultFixed = true` | Gmail 호출은 트랜잭션 **밖**. 이미 `SENT`면 호출 안 함 |
+| RCT-030 일일 작업 | 회차마다 따로: 다시 읽어 기간에 맞는 `status` 계산 → 저장. 바꿀 회차만 쓴다 | 하나라도 실패하면 나머지를 저장한 뒤 500 → Scheduler 재시도 |
 | RCT-033 삭제 | 지원서 `deleted = true` + 키 2개 삭제 + 이력 | |
 
 ## 5. 조회 방식과 인덱스
