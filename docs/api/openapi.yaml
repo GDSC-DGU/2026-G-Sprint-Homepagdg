@@ -8409,7 +8409,7 @@ paths:
 
         **상세 규칙**
 
-        - 변수 키와 화면 표시 이름(`label`)은 F-RCT-009와 같습니다. `{{interviewAt}}` · `{{interviewLocation}}`은 DOC_PASS에서만 씁니다.
+        - 변수 키와 화면 표시 이름(`label`)은 F-RCT-009와 같습니다. 한 번도 저장하지 않은 템플릿은 `templates`에 들어 있지 않습니다. `{{interviewAt}}` · `{{interviewLocation}}`은 DOC_PASS에서만 씁니다.
         - `FINAL_PASS`에는 "초대 메일에서 Google 계정을 연결해 주세요" 안내를 넣습니다. 초대 링크는 AUTH 초대 메일로만 갑니다.
       security:
         - accessToken: []
@@ -8503,11 +8503,16 @@ paths:
           application/json:
             schema:
               type: object
+              required:
+                - subject
+                - bodyMarkdown
               properties:
                 subject:
                   type: string
+                  maxLength: 100
                 bodyMarkdown:
                   type: string
+                  maxLength: 5000
             example:
               subject: '[GDGoC DGU] {{name}}님 서류 전형 결과 안내'
               bodyMarkdown: '{{name}}님, ...'
@@ -8515,12 +8520,23 @@ paths:
         메일 템플릿 저장 (버전 관리)
 
         **API ID**: `API-RCT-023` · **사용처**: FE-BE · **권한**: 운영진 · **기능 명세서**: [F-RCT-009](https://app.notion.com/p/F-RCT-009-40b9f962b8af807e98abde193873be50?pvs=21)
+
+        **상세 규칙**
+
+        - 저장할 때마다 새 버전이 됩니다. 제목에는 줄바꿈을 넣을 수 없습니다.
+        - 서식은 `**굵게**`와 `- ` 목록만 메일에 반영됩니다. 다른 마크다운은 글자 그대로 나갑니다.
+        - 형식이 틀리면 `400 VALIDATION_FAILED`, 없는 `key`면 `404 NOT_FOUND`입니다.
       parameters:
         - name: key
           in: path
           required: true
           schema:
             type: string
+            enum:
+              - DOC_PASS
+              - DOC_FAIL
+              - FINAL_PASS
+              - FINAL_FAIL
       security:
         - accessToken: []
       responses:
@@ -8566,6 +8582,18 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 없는 템플릿 종류
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    code: NOT_FOUND
+                    message: 템플릿을 찾을 수 없습니다.
   /api/v1/admin/recruitments/{rid}/mails:
     post:
       tags:
@@ -9437,7 +9465,7 @@ paths:
       x-roles:
         - 운영진
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
@@ -9456,12 +9484,18 @@ paths:
 
         - 받는 주소는 요청한 운영진 계정의 이메일로 고정됩니다. 지원자에게는 가지 않습니다.
         - `sampleAid`가 없으면 예시 값으로 변수를 채웁니다. 발송 작업 · 집계 · 결과 고정에는 영향이 없습니다.
+        - 저장된 템플릿으로 보냅니다. 요청 본문은 생략할 수 있습니다.
       parameters:
         - name: key
           in: path
           required: true
           schema:
             type: string
+            enum:
+              - DOC_PASS
+              - DOC_FAIL
+              - FINAL_PASS
+              - FINAL_FAIL
       security:
         - accessToken: []
       responses:
@@ -9508,6 +9542,23 @@ paths:
                     success: false
                     code: NOT_FOUND
                     message: 템플릿을 찾을 수 없습니다.
+        '502':
+          description: 메일 발송 실패 또는 발송 여부 확인 불가 / 동아리 Gmail 재연결 필요
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                MAIL_SEND_FAILED:
+                  value:
+                    success: false
+                    code: MAIL_SEND_FAILED
+                    message: 메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요.
+                MAIL_AUTH_FAILED:
+                  value:
+                    success: false
+                    code: MAIL_AUTH_FAILED
+                    message: 동아리 Gmail 계정을 다시 연결해야 합니다.
   /api/v1/site-content:
     get:
       tags:

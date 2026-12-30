@@ -25,6 +25,16 @@ public final class IdentityNormalizer {
         return id == null ? null : id.substring(0, 4) + "****" + id.substring(8);
     }
 
+    /** 앞 두 글자와 도메인만 표시한다. 아이디가 두 글자 이하면 원문이 드러나므로 모두 가린다. */
+    public static String maskedEmail(String raw) {
+        String email = email(raw);
+        if (email == null) {
+            return null;
+        }
+        int at = email.indexOf('@');
+        return (at <= 2 ? "" : email.substring(0, 2)) + "***" + email.substring(at);
+    }
+
     /** 앞뒤 공백을 지우고 소문자로 바꾼 이메일. */
     public static String email(String raw) {
         String normalized = raw == null ? "" : raw.strip().toLowerCase(Locale.ROOT);
