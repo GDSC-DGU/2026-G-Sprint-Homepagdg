@@ -7,7 +7,7 @@ import type { Place, PlaceId } from '@/domain/types'
  */
 export const PLACES: readonly Place[] = [
   { id: 'about', label: 'GDGoC DGU', path: '/' },
-  // 소개: 안쪽 id 는 예전 이름인 community 그대로다. 지금의 메뉴 '커뮤니티'(id teams)와 다르다 (4기 Organizer 2026-11-05). 예전 /community 주소는 router 가 /about 으로 옮긴다
+  // 소개: 안쪽 id 는 예전 이름인 community 그대로다. 지금의 메뉴 '커뮤니티'(id teams)와 다르다 (4기 Organizer 2026-11-05). 주소 /community 는 router 가 메뉴의 커뮤니티(/teams)로 옮긴다
   { id: 'community', label: '소개', path: '/about' },
   // 아카이브: 프로젝트와 세미나를 한곳에 (4기 Organizer 2026-11-04)
   { id: 'projects', label: '아카이브', path: '/archive' },

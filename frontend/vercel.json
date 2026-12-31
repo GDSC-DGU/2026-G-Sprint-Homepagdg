@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "redirects": [
     { "source": "/projects", "destination": "/archive", "permanent": true },
-    { "source": "/community", "destination": "/about", "permanent": true }
+    { "source": "/community", "destination": "/teams", "permanent": true }
   ],
   "rewrites": [
     {

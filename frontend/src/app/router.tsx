@@ -16,7 +16,7 @@ const PAGE_ROUTES: RouteObject[] = [
   { path: 'projects', element: <MovedTo pathname="/archive" /> },
   // 소개: 예전 커뮤니티 (메뉴 '커뮤니티' 자리, 4기 Organizer 2026-11-05)
   { path: 'about', element: <CommunityPage /> },
-  { path: 'community', element: <MovedTo pathname="/about" /> },
+  { path: 'community', element: <MovedTo pathname="/teams" /> },
   { path: 'recruits', element: <RecruitsPage /> },
   // 지원서 (P-RCT-03): 지원하기 첫 화면의 '지원하기'로 온다. 백엔드 전에는 예시 지원서 (features/apply/data/applyRepo.ts 의 APPLY_SAMPLE)
   { path: 'recruits/apply', element: <ApplyPage /> },
