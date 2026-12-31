@@ -8034,7 +8034,7 @@ paths:
         - 서류 합격을 거두면 그 지원자의 면접 결과를 `PENDING`으로 되돌리고 면접 일정을 비웁니다. 지운 면접 결과와 일정의 이전 값도 이력에 남깁니다.
         - 면접 결과 메일까지 나간 지원자는 서류 결과도 `RESULT_FIXED`로 제외합니다.
         - `summary`는 바꾼 뒤 그 전형 전체의 수입니다(RCT-015와 같음).
-        - 제외 사유: `RESULT_FIXED`(이미 결과 메일 발송 성공), `NOT_ELIGIBLE`(서류 불합격자의 면접 결과), `NOT_FOUND`(없음 · 삭제됨).
+        - 제외 사유: `RESULT_FIXED`(이미 결과 메일 발송 성공, 또는 회원으로 등록함), `NOT_ELIGIBLE`(서류 불합격자의 면접 결과), `NOT_FOUND`(없음 · 삭제됨).
 
         **두 가지 잠금 (review-06)**
 
@@ -9020,7 +9020,16 @@ paths:
               type: object
               properties:
                 aids:
-                  type: string
+                  description: 최종 합격자 전체 또는 고른 지원자(1~500명)
+                  oneOf:
+                    - type: string
+                      enum:
+                        - ALL_FINAL_PASS
+                    - type: array
+                      minItems: 1
+                      maxItems: 500
+                      items:
+                        type: string
             example:
               aids: ALL_FINAL_PASS
       description: |-
@@ -9034,7 +9043,13 @@ paths:
         - 넘기는 값: 이름 · **학번** · 이메일, 관리 유형 `role: GENERAL`(고정, AUTH-010과 같은 값), 기수(회차의 `cohort`, 정수).
         - AUTH-010과 같은 이메일 정규화 · 중복 방지 로직을 재사용합니다. 같은 학번 또는 이메일의 회원이 이미 있으면 `ALREADY_MEMBER`로 건너뜁니다.
         - 회원은 만들어졌지만 초대 메일 발송에 실패하거나 수락 여부를 확인하지 못하면 `INVITATION_FAILED`입니다. 회원 등록은 유지되며 발송 상태를 AUTH의 초대 기록에 저장합니다. 초대 재발송은 AUTH-006으로 합니다.
-        - 같은 요청을 다시 보내도 안전합니다. 이미 등록된 사람은 `ALREADY_MEMBER`가 됩니다.
+        - 같은 요청을 다시 보내도 안전합니다. 이미 등록된 사람은 `ALREADY_MEMBER`가 되고, 초대 메일을 다시 보내지 않습니다.
+        - 학번이 같은 회원이 있어도 Google 연결 전이고 활성 초대가 없으면 `INVITATION_FAILED`로 알립니다(회원 저장 뒤 초대 전에 끊긴 경우 포함). 재발송하면 다음 요청부터 `ALREADY_MEMBER`입니다.
+        - 다른 회원과 이메일이 겹쳐 `ALREADY_MEMBER`가 된 지원자는 이메일을 고친(RCT-032) 뒤 다시 요청하면 등록됩니다.
+        - 한 명씩 처리하므로 일부가 실패해도 나머지는 등록하고 `200`을 돌려줍니다. `items`는 처리한 순서이고, `CREATED`가 아니면 `reason`에 사유가 있습니다.
+        - 지원서가 없거나(삭제 · 다른 회차 포함) 최종 합격자가 아니면 그 사람만 `FAILED`입니다.
+        - 80초가 지나면 남은 사람은 처리하지 않고 `FAILED`로 돌려줍니다. 다시 요청하면 이어서 등록합니다.
+        - 지원서마다 이력(`MEMBER_REGISTERED`)을 남깁니다. 등록한 지원자는 결과 변경(RCT-019)에서 `RESULT_FIXED`로 제외되고, 지원서를 삭제(RCT-033)할 수 없습니다.
       parameters:
         - name: rid
           in: path
@@ -9090,6 +9105,7 @@ paths:
                                 - FAILED
                             userId:
                               type: string
+                              nullable: true
                             reason:
                               type: string
                               nullable: true
@@ -9107,10 +9123,34 @@ paths:
                       status: CREATED
                       userId: usr_001
                       reason: null
+        '400':
+          description: 대상이 없거나 형식이 틀림
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                VALIDATION_FAILED:
+                  value:
+                    success: false
+                    code: VALIDATION_FAILED
+                    message: 등록할 지원자를 1~500명 선택해주세요.
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '404':
+          description: 회차 없음
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                NOT_FOUND:
+                  value:
+                    success: false
+                    code: NOT_FOUND
+                    message: 모집 회차가 없습니다.
         '409':
           description: 면접 전형 미확정
           content:

@@ -10,7 +10,7 @@ public record ResultChangeResponse(List<String> updated, List<Skipped> skipped,
     }
 
     public enum SkipReason {
-        /** 이미 결과 메일을 보내 고정됐다. */
+        /** 이미 결과 메일을 보냈거나 회원으로 등록해 고정됐다. */
         RESULT_FIXED,
         /** 서류 합격자가 아니라 면접 결과를 정할 수 없다. */
         NOT_ELIGIBLE,

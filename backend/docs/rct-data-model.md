@@ -149,7 +149,7 @@ graph TD
 | `currentStage` | string | `DOCUMENT` · `INTERVIEW`. 재채점(RCT-014) 가능 판단에 씀(RCT-020으로 서류를 확정할 때 합격자를 `INTERVIEW`로 바꾸고, 해제하면 결과가 고정되지 않은 합격자를 되돌림). 목록의 `stage`는 이 값이 아니라 `stages.DOCUMENT.result`로 거름 |
 | `scoring` | map | 아래 표 |
 | `stages` | map | 아래 표 |
-| `member` | map \| null | RCT-027 결과 `{ status, userId, registeredAt, reason }` |
+| `member` | map \| null | RCT-027 결과 `{ status, userId, registeredAt, reason }`. `CREATED` · `ALREADY_MEMBER` · `INVITATION_FAILED`만 저장하고, 등록하지 못하면 `null` 그대로 둠 |
 | `updatedAt` | timestamp | |
 
 - **RCT-005가 만드는 초기값**: `deleted: false`, `currentStage: DOCUMENT`, `stages.*`는 `result: PENDING` · `resultFixed: false` · `mailStatus: NOT_SENT`(`INTERVIEW.interview: null`), `member: null`, `scoring`은 `status: PENDING` · 회차의 `currentCriteriaVersion` · `runId: null` · `attempts: 0` · `requestedAt = submittedAt`. RCT-031은 `requestedAt`이 있어야 멈춘 `PENDING`을 찾습니다.
@@ -222,7 +222,7 @@ stages: {
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `action` | string | `RESULT_CHANGED` · `STAGE_CONFIRMED` · `STAGE_UNLOCKED` · `INTERVIEW_SCHEDULED` · `EMAIL_CHANGED` · `DELETED` · `RESCORE_REQUESTED` 등 |
+| `action` | string | `RESULT_CHANGED` · `STAGE_CONFIRMED` · `STAGE_UNLOCKED` · `INTERVIEW_SCHEDULED` · `EMAIL_CHANGED` · `DELETED` · `MEMBER_REGISTERED` · `RESCORE_REQUESTED` 등 |
 | `stage` | string \| null | |
 | `before` · `after` | string \| null | `EMAIL_CHANGED`는 가린 값(`ho***@dgu.ac.kr`)만 저장 |
 | `reason` | string \| null | 확정 해제 · 삭제 사유. `after`가 없으면 RCT-016 응답의 `after`로 보여줌 |
@@ -283,7 +283,7 @@ stages: {
 | RCT-018 검토 메모 | 지원서가 있는지 확인 → 내 `reviews/{userId}` 전체 저장 | |
 | RCT-019 일괄 결과 | 회차의 전형 확정 여부 확인 → 지원서(최대 500건) 읽기 → 바꿀 수 있는 건만 결과 갱신 + 이력. 서류 합격을 거두면 면접 결과 · 일정도 비우고 이전 값을 이력에 남김. 한 트랜잭션이라 일부만 저장되지 않음(Firestore 제한은 문서 수가 아니라 요청 크기 10MiB) | `summary` 집계 |
 | RCT-020 전형 확정 · 해제 | 회차와 그 전형의 지원서 전부 읽기 → 모집이 끝났는지(서류 확정 때) · 미정이 없는지 확인 → 회차 `stages.{stage}` 갱신 + 지원서마다 이력 + 서류면 합격자의 `currentStage` 갱신. 저장 구조가 깨진 지원서가 있으면 실패 | |
-| RCT-027 회원 등록 | AUTH-010 공통 회원 등록 서비스에서 학번 · 정규화한 등록 이메일의 고유 키와 회원을 함께 생성 | 회원 등록 커밋 후 초대 메일 발송. 중복은 `ALREADY_MEMBER`, 회원 등록 성공 후 발송 실패 또는 수락 여부 불명은 `INVITATION_FAILED`로 처리. 초대 결과는 AUTH에서, 지원서의 `member` 처리 결과는 RCT에서 기록 |
+| RCT-027 회원 등록 | AUTH-010 공통 회원 등록 서비스에서 학번 · 정규화한 등록 이메일의 고유 키와 회원을 함께 생성 | 회원 등록 커밋 후 초대 메일 발송. 중복은 `ALREADY_MEMBER`, 회원 등록 성공 후 발송 실패 또는 수락 여부 불명은 `INVITATION_FAILED`로 처리. 초대 결과는 AUTH에서, 지원서의 `member` · 이력과 회차의 `membersRegistered`는 RCT가 한 명마다 따로 기록. 기록 전에 끊기면 다시 요청할 때 기록되고, 초대를 받지 못한 회원은 `INVITATION_FAILED`로 알림. `CREATED`가 아닌 지원자는 요청할 때마다 다시 확인해 갱신 |
 | RCT-028 채점 시작 | `PENDING`이면 `RUNNING` + 새 `runId` · `startedAt` 기록. 이미 `RUNNING`이면 건너뜀 | |
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
 | RCT-031 멈춘 채점 | 지원서마다 따로: 여전히 멈춘 상태인지 다시 확인 → `PENDING` + `runId = null` + `requestedAt` 갱신. `RUNNING`에서 되돌리면 `attempts` +1(3회 초과면 `FAILED`) | 커밋 뒤 채점 작업 다시 등록. 등록 실패는 5분 뒤 다시 잡힘 |
@@ -329,5 +329,5 @@ stages: {
 2. **지원서 원본 개인정보 암호화**: 필드 단위 암호화까지 할지, Firestore 기본 암호화로 충분한지.
 3. **검토 메모**: 운영진 1명당 1개로 결정(RCT-018).
 4. **메일 템플릿 범위**: 회차 공용(이 초안)인지, 회차별인지.
-5. **회원으로 등록한 지원자의 결과 변경**: RCT-027 등록 뒤 면접 확정을 해제하면 결과를 바꿀 수 있음. 막을지 RCT-027을 구현할 때 정함.
+5. **회원으로 등록한 지원자의 결과 변경**: 막기로 결정(RCT-027). 확정을 해제해도 RCT-019가 `RESULT_FIXED`로 제외함.
 6. **이력 보존**: 지원서 삭제(OPS-011) 때 이력도 함께 지울지.

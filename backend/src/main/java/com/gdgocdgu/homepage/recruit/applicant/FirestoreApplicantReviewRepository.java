@@ -79,7 +79,8 @@ class FirestoreApplicantReviewRepository implements ApplicantReviewRepository {
                     return;
                 }
                 Map<Stage, StageState> stages = FirestoreApplicantRepository.stages(app);
-                SkipReason reason = skipReason(stages, stage);
+                SkipReason reason = FirestoreApplicantRepository.registered(app)
+                        ? SkipReason.RESULT_FIXED : skipReason(stages, stage);
                 if (reason != null) {
                     skipped.add(new Skipped(aid, reason));
                     return;
@@ -216,7 +217,7 @@ class FirestoreApplicantReviewRepository implements ApplicantReviewRepository {
         Map<String, DocumentSnapshot> apps = new HashMap<>();
         if (!refs.isEmpty()) {
             for (DocumentSnapshot app : tx.getAll(refs.toArray(DocumentReference[]::new),
-                    FieldMask.of("rid", "deleted", "stages")).get()) {
+                    FieldMask.of("rid", "deleted", "stages", "member")).get()) {
                 apps.put(app.getId(), app);
             }
         }

@@ -34,6 +34,8 @@ public enum RecruitErrorCode implements ErrorCode {
     MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."),
     /** 동아리 Gmail 인증이 끊겨 다시 연결해야 한다(RCT-034). */
     MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다."),
+    /** 면접 전형을 확정하지 않아 합격자를 회원으로 등록할 수 없다(RCT-027). */
+    STAGE_NOT_CONFIRMED(HttpStatus.CONFLICT, "면접 결과를 먼저 확정해주세요."),
     /** 서류 합격자가 아니다(RCT-021). */
     NOT_ELIGIBLE(HttpStatus.CONFLICT, "서류 합격자만 면접 일정을 지정할 수 있습니다."),
     /** 면접 결과 메일을 보내 일정을 바꿀 수 없다(RCT-021). */
