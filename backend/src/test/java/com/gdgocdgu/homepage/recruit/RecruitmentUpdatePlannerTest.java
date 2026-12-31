@@ -28,6 +28,10 @@ class RecruitmentUpdatePlannerTest {
         return new UpdateRecruitmentRequest(null, null, null, null, null, null, status);
     }
 
+    static UpdateRecruitmentRequest period(String start, String end) {
+        return new UpdateRecruitmentRequest(null, start, end, null, null, null, null);
+    }
+
     static Recruitment apply(Recruitment current, UpdateRecruitmentRequest request) {
         return RecruitmentUpdatePlanner.apply(current, false, request, DURING);
     }
@@ -88,6 +92,33 @@ class RecruitmentUpdatePlannerTest {
                 END.plusSeconds(1));
 
         assertThat(reopened.status()).isEqualTo(RecruitmentStatus.OPEN);
+    }
+
+    @Test
+    void 자동_마감된_회차의_종료를_늦추면_상태도_되돌아가_수동_마감할_수_있다() {
+        Recruitment ended = recruitment(RecruitmentStatus.CLOSED, false, 1);
+        Instant now = END.plusSeconds(1);
+
+        Recruitment extended = RecruitmentUpdatePlanner.apply(ended, false, period(null, "2027-03-20T23:59:59+09:00"), now);
+        assertThat(extended.status()).isEqualTo(RecruitmentStatus.OPEN);
+        assertThat(extended.applyState(now)).isEqualTo(ApplyState.OPEN);
+        assertThat(RecruitmentUpdatePlanner.apply(extended, false, status("CLOSED"), now).closedManually()).isTrue();
+
+        assertThat(RecruitmentUpdatePlanner.apply(ended, false,
+                period("2027-03-10T00:00:00+09:00", "2027-03-20T23:59:59+09:00"), now).status())
+                .isEqualTo(RecruitmentStatus.SCHEDULED);
+    }
+
+    @Test
+    void 종료를_늦추지_않거나_수동_마감이면_CLOSED_그대로다() {
+        Instant now = END.plusSeconds(60);
+
+        assertThat(RecruitmentUpdatePlanner.apply(recruitment(RecruitmentStatus.CLOSED, false, 1), false,
+                period(null, "2027-03-05T23:59:58+09:00"), now).status()).isEqualTo(RecruitmentStatus.CLOSED);
+        Recruitment manual = RecruitmentUpdatePlanner.apply(recruitment(RecruitmentStatus.CLOSED, true, 1), false,
+                period(null, "2027-03-20T23:59:59+09:00"), now);
+        assertThat(manual.status()).isEqualTo(RecruitmentStatus.CLOSED);
+        assertThat(manual.closedManually()).isTrue();
     }
 
     @ParameterizedTest

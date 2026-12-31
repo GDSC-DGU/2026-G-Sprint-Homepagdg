@@ -62,4 +62,25 @@ class RecruitmentTest {
         assertThat(r.applyState(START)).isEqualTo(ApplyState.CLOSED_MANUALLY);
         assertThat(r.applyState(START).canApply()).isFalse();
     }
+
+    @Test
+    void 저장할_상태는_시작하면_OPEN_끝나면_CLOSED다() {
+        Recruitment scheduled = recruitment(RecruitmentStatus.SCHEDULED, false, 3);
+        assertThat(scheduled.statusAt(START.minusSeconds(1))).isEqualTo(RecruitmentStatus.SCHEDULED);
+        assertThat(scheduled.statusAt(START)).isEqualTo(RecruitmentStatus.OPEN);
+        assertThat(scheduled.statusAt(END.plusSeconds(1))).isEqualTo(RecruitmentStatus.CLOSED);
+
+        Recruitment open = recruitment(RecruitmentStatus.OPEN, false, 3);
+        assertThat(open.statusAt(END)).isEqualTo(RecruitmentStatus.OPEN);
+        assertThat(open.statusAt(END.plusSeconds(1))).isEqualTo(RecruitmentStatus.CLOSED);
+    }
+
+    @Test
+    void 준비_중이거나_마감된_회차의_저장할_상태는_그대로다() {
+        for (Instant now : List.of(START.minusSeconds(1), START, END.plusSeconds(1))) {
+            assertThat(recruitment(RecruitmentStatus.DRAFT, false, 3).statusAt(now)).isEqualTo(RecruitmentStatus.DRAFT);
+            assertThat(recruitment(RecruitmentStatus.CLOSED, true, 3).statusAt(now)).isEqualTo(RecruitmentStatus.CLOSED);
+            assertThat(recruitment(RecruitmentStatus.CLOSED, false, 3).statusAt(now)).isEqualTo(RecruitmentStatus.CLOSED);
+        }
+    }
 }
