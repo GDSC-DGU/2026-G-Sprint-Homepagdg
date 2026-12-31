@@ -84,8 +84,34 @@ describe('처리 이력 문장', () => {
     expect(historyText({ action: '결과 변경', before: '미정', after: '서류 합격' })).toBe('결과 변경: 미정에서 서류 합격으로')
     expect(historyText({ action: 'RESULT_CHANGED', before: 'PENDING', after: 'PASS' })).toBe('결과 변경: 미정에서 합격으로')
     expect(historyText({ action: 'STAGE_UNLOCKED', before: null, after: null })).toBe('결과 확정 해제')
+    expect(historyText({ action: 'STAGE_UNLOCKED', before: null, after: '합격 인원 조정' })).toBe('결과 확정 해제: 합격 인원 조정')
     expect(historyText({ action: '채점', before: null, after: '76점' })).toBe('채점: 76점')
     expect(historyText({ action: '지원서 제출', before: null, after: null })).toBe('지원서 제출')
+  })
+})
+
+describe('처리 이력의 면접 시각과 전형', () => {
+  it('면접 시각은 화면의 다른 날짜와 같은 모양으로', () => {
+    const [a, b] = ['2027-03-05T10:00:00+09:00', '2027-03-06T14:30:00+09:00']
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: a })).toBe('면접 일정: 2027.3.5(금) 10:00')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: b })).toBe('면접 일정: 2027.3.5(금) 10:00에서 2027.3.6(토) 14:30으로')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: '삭제' })).toBe('면접 일정 삭제: 2027.3.5(금) 10:00')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: '삭제' })).toBe('면접 일정 삭제')
+  })
+
+  it('길이와 장소까지 적힌 한 줄(021)도 같은 모양으로', () => {
+    const [a, b] = ['2027-03-05 10:30 · 30분 · 신공학관 회의실', '2027-03-05 14:00 · 30분']
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: a })).toBe('면접 일정: 2027.3.5(금) 10:30, 30분, 신공학관 회의실')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: b })).toBe('면접 일정: 2027.3.5(금) 10:30, 30분, 신공학관 회의실에서 2027.3.5(금) 14:00, 30분으로')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: '삭제' })).toBe('면접 일정 삭제: 2027.3.5(금) 10:30, 30분, 신공학관 회의실')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: '면접관 변경' })).toBe('면접 일정: 면접관 변경')
+  })
+
+  it('서버가 전형을 주면 서류와 면접을 가려 적고, 없으면 적지 않는다', () => {
+    expect(historyText({ action: 'RESULT_CHANGED', before: 'PASS', after: 'FAIL', stage: 'DOCUMENT' })).toBe('서류 결과 변경: 합격에서 불합격으로')
+    expect(historyText({ action: 'STAGE_CONFIRMED', before: null, after: null, stage: 'INTERVIEW' })).toBe('면접 결과 확정')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: '삭제', stage: 'INTERVIEW' })).toBe('면접 일정 삭제')
+    expect(historyText({ action: 'RESULT_CHANGED', before: 'PASS', after: 'PENDING', stage: null })).toBe('결과 변경: 합격에서 미정으로')
   })
 })
 

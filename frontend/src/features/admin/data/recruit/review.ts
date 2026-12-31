@@ -1,5 +1,5 @@
 import { directionParticle } from '../../ui/confirmText'
-import { formatWhen } from '../../ui/format'
+import { formatDateTimeLong, formatWhen } from '../../ui/format'
 import { isAdminRepoError } from '../common/errors'
 import { serverCodeOf } from '../common/http'
 import { STAGE_LABEL, type ApplicationRow, type HistoryEntry, type Review, type Stage } from './applications'
@@ -124,11 +124,27 @@ const HISTORY_ACTION: Record<string, string> = {
   DELETED: '삭제',
 }
 const HISTORY_VALUE: Record<string, string> = { PENDING: '미정', PASS: '합격', FAIL: '불합격' }
+/** 서류와 면접에 모두 있는 일. 전형을 알면 앞에 붙인다: '서류 결과 변경' */
+const PER_STAGE = new Set(['RESULT_CHANGED', 'STAGE_CONFIRMED', 'STAGE_UNLOCKED'])
+/** 서버가 이력에 적는 면접 시각: '2027-03-05T10:00:00+09:00' */
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+/** 021 부터는 길이와 장소까지 한 줄로: '2027-03-10 14:00 · 30분 · 신공학관 3층' (한국 시각, 장소는 없을 수 있다) */
+const INTERVIEW_LINE = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}) · (\d+분)(?: · (.+))?$/
 
-/** 처리 이력 한 줄: '결과 변경: 미정에서 서류 합격으로' · '채점: 76점'. 서버가 코드로 주는 값(016 예)은 우리말로 */
-export function historyText({ action, before, after }: Pick<HistoryEntry, 'action' | 'before' | 'after'>): string {
-  const name = HISTORY_ACTION[action] ?? action
-  const word = (v: string) => HISTORY_VALUE[v] ?? v
+function historyValue(v: string): string {
+  if (ISO_TIME.test(v)) return formatDateTimeLong(v)
+  const line = INTERVIEW_LINE.exec(v)
+  if (!line) return HISTORY_VALUE[v] ?? v
+  const [, day, time, length, place] = line
+  return [formatDateTimeLong(`${day}T${time}:00+09:00`), length, place].filter(Boolean).join(', ')
+}
+
+/** 처리 이력 한 줄: '결과 변경: 미정에서 서류 합격으로' · '채점: 76점'. 서버가 코드로 주는 값(016 예)과 시각은 우리말로 */
+export function historyText({ action, before, after, stage }: Pick<HistoryEntry, 'action' | 'before' | 'after' | 'stage'>): string {
+  const name = `${stage && PER_STAGE.has(action) ? `${STAGE_LABEL[stage]} ` : ''}${HISTORY_ACTION[action] ?? action}`
+  const word = historyValue
+  // 서류 합격을 취소하면 면접 일정이 함께 지워진다 (019). 이때 after 는 '삭제'
+  if (action === 'INTERVIEW_SCHEDULED' && after === '삭제') return before ? `${name} 삭제: ${word(before)}` : `${name} 삭제`
   if (before && after) return `${name}: ${word(before)}에서 ${word(after)}${directionParticle(word(after))}`
   return after ? `${name}: ${word(after)}` : name
 }

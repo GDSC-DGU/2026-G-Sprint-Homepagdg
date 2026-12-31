@@ -11,4 +11,9 @@ public enum ApplyState {
     public boolean canApply() {
         return this == OPEN;
     }
+
+    /** 모집이 끝났는지. 아직 시작하지 않은 회차는 끝난 것이 아니다. */
+    public boolean isClosed() {
+        return this == ENDED || this == CLOSED_MANUALLY;
+    }
 }

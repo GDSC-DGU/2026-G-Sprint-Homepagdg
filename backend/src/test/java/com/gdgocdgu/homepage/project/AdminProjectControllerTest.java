@@ -62,10 +62,10 @@ class AdminProjectControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string("{\"success\":true,\"data\":{\"content\":["
                         + "{\"projectId\":\"prj_private\",\"thumbnailUrl\":null,\"title\":\"비공개 식단 실험\","
-                        + "\"cohort\":\"4\",\"isPublic\":false,\"createdAt\":\"2026-11-02T21:00:00+09:00\","
+                        + "\"summary\":\"요약\",\"cohort\":\"4\",\"isPublic\":false,\"createdAt\":\"2026-11-02T21:00:00+09:00\","
                         + "\"updatedAt\":\"2026-11-03T10:20:00+09:00\",\"updatedBy\":\"usr_admin02\"},"
                         + "{\"projectId\":\"prj_public\",\"thumbnailUrl\":null,\"title\":\"동국 식단 알리미\","
-                        + "\"cohort\":\"4\",\"isPublic\":true,\"createdAt\":\"2026-11-01T21:00:00+09:00\","
+                        + "\"summary\":\"요약\",\"cohort\":\"4\",\"isPublic\":true,\"createdAt\":\"2026-11-01T21:00:00+09:00\","
                         + "\"updatedAt\":\"2026-11-03T10:20:00+09:00\",\"updatedBy\":\"usr_admin02\"}],"
                         + "\"page\":0,\"size\":20,\"totalElements\":2,\"totalPages\":1}}"));
     }

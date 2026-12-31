@@ -22,8 +22,25 @@ public enum RecruitErrorCode implements ErrorCode {
     CRITERIA_QUESTION_MISMATCH(HttpStatus.CONFLICT, "평가 기준이 이 폼에 없는 문항을 참조합니다."),
     /** 현재 기준 버전으로 이미 채점 대기 · 진행 중이다(RCT-014). */
     SCORING_IN_PROGRESS(HttpStatus.CONFLICT, "채점이 진행 중입니다."),
-    /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). */
-    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다.");
+    /** 서류 전형이 확정되어 점수를 바꿀 수 없다(RCT-014). 결과 변경 · 확정 해제(RCT-019 · 020)는 메시지를 따로 준다. */
+    STAGE_CONFIRMED(HttpStatus.CONFLICT, "서류 전형이 확정되어 재채점할 수 없습니다."),
+    /** 결과가 미정인 지원자가 있어 전형을 확정할 수 없다(RCT-020). */
+    RESULTS_INCOMPLETE(HttpStatus.CONFLICT, "결과가 정해지지 않은 지원자가 있습니다."),
+    /** 모집이 끝나지 않아 지원서가 더 들어올 수 있으므로 서류를 확정할 수 없다(RCT-020). */
+    RECRUITMENT_NOT_CLOSED(HttpStatus.CONFLICT, "모집이 끝난 뒤에 서류 결과를 확정할 수 있습니다."),
+    /** 없는 변수이거나 그 템플릿에서 못 쓰는 변수다(RCT-023). 메시지에 변수를 넣어 던진다. */
+    UNKNOWN_VARIABLE(HttpStatus.BAD_REQUEST, "사용할 수 없는 변수가 있습니다."),
+    /** 테스트 메일을 보내지 못했거나 보냈는지 확인하지 못했다(RCT-034). */
+    MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."),
+    /** 동아리 Gmail 인증이 끊겨 다시 연결해야 한다(RCT-034). */
+    MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다."),
+    /** 서류 합격자가 아니다(RCT-021). */
+    NOT_ELIGIBLE(HttpStatus.CONFLICT, "서류 합격자만 면접 일정을 지정할 수 있습니다."),
+    /** 면접 결과 메일을 보내 일정을 바꿀 수 없다(RCT-021). */
+    RESULT_FIXED(HttpStatus.CONFLICT, "면접 결과 메일을 보내 일정을 바꿀 수 없습니다."),
+    SLOT_CONFLICT(HttpStatus.CONFLICT, "같은 시간에 면접관 일정이 겹칩니다."),
+    /** 회원으로 등록한 합격자의 지원서는 삭제할 수 없다(RCT-033). */
+    ALREADY_REGISTERED(HttpStatus.CONFLICT, "회원으로 등록된 합격자의 지원서는 삭제할 수 없습니다.");
 
     private final String code;
     private final HttpStatus status;

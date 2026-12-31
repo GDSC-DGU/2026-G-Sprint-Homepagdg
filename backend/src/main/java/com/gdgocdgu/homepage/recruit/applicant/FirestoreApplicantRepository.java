@@ -30,11 +30,11 @@ class FirestoreApplicantRepository implements ApplicantRepository {
 
     private static final Logger log = LoggerFactory.getLogger(FirestoreApplicantRepository.class);
 
-    private static final String APPLICATIONS = "applications";
-    private static final String RECRUITMENTS = "recruitments";
+    static final String APPLICATIONS = "applications";
+    static final String RECRUITMENTS = "recruitments";
 
     /** 목록은 답변과 채점 근거처럼 큰 필드를 빼고 읽는다. */
-    private static final String[] SUMMARY_FIELDS = {
+    static final String[] SUMMARY_FIELDS = {
             "applicant", "track", "submittedAt", "scoring.status", "scoring.totalScore", "stages", "member"
     };
 
@@ -53,6 +53,10 @@ class FirestoreApplicantRepository implements ApplicantRepository {
         if (!doc.exists()) {
             return Optional.empty();
         }
+        return Optional.of(locks(doc));
+    }
+
+    static Map<Stage, StageLock> locks(DocumentSnapshot doc) {
         Map<Stage, StageLock> locks = new EnumMap<>(Stage.class);
         for (Stage stage : Stage.values()) {
             String path = "stages." + stage;
@@ -61,7 +65,7 @@ class FirestoreApplicantRepository implements ApplicantRepository {
                             instant(doc.getTimestamp(path + ".confirmedAt")))
                     : StageLock.UNLOCKED);
         }
-        return Optional.of(locks);
+        return locks;
     }
 
     /** 같음 조건만 있어 복합 인덱스가 필요 없다. 정렬은 service가 메모리에서 한다. */
@@ -117,7 +121,8 @@ class FirestoreApplicantRepository implements ApplicantRepository {
                         .map(entry -> new ApplicationRecord.History(
                                 entry.getString("action"),
                                 entry.getString("before"),
-                                entry.getString("after"),
+                                // 확정 해제 · 삭제처럼 바뀐 값 대신 사유가 있는 이력은 사유를 보여준다.
+                                entry.getString("after") == null ? entry.getString("reason") : entry.getString("after"),
                                 entry.getString("actorName"),
                                 instant(entry.getTimestamp("at"))))
                         .toList()));
@@ -134,7 +139,7 @@ class FirestoreApplicantRepository implements ApplicantRepository {
         }
     }
 
-    private static ApplicantSummary toSummary(DocumentSnapshot doc) {
+    static ApplicantSummary toSummary(DocumentSnapshot doc) {
         String scoringStatus = require(doc, "scoring.status", doc.getString("scoring.status"));
         return new ApplicantSummary(
                 doc.getId(),
@@ -151,7 +156,7 @@ class FirestoreApplicantRepository implements ApplicantRepository {
                 registered(doc));
     }
 
-    private static Map<Stage, StageState> stages(DocumentSnapshot doc) {
+    static Map<Stage, StageState> stages(DocumentSnapshot doc) {
         Map<Stage, StageState> stages = new EnumMap<>(Stage.class);
         for (Stage stage : Stage.values()) {
             String path = "stages." + stage;
@@ -163,7 +168,7 @@ class FirestoreApplicantRepository implements ApplicantRepository {
         return stages;
     }
 
-    private static boolean registered(DocumentSnapshot doc) {
+    static boolean registered(DocumentSnapshot doc) {
         String status = doc.getString("member.status");
         return status != null && REGISTERED.contains(status);
     }

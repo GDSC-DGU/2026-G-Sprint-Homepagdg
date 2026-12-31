@@ -20,12 +20,12 @@ public class ApplicationKeyGenerator {
     }
 
     /** @param normalizedStudentId 정규화된 학번. 예외 메시지와 로그에 넣지 않는다. */
-    String studentIdKey(String normalizedStudentId) {
+    public String studentIdKey(String normalizedStudentId) {
         return "sid_" + hmac.digest(normalizedStudentId);
     }
 
     /** @param normalizedEmail 정규화된 이메일. 예외 메시지와 로그에 넣지 않는다. */
-    String emailKey(String normalizedEmail) {
+    public String emailKey(String normalizedEmail) {
         return "email_" + hmac.digest(normalizedEmail);
     }
 }

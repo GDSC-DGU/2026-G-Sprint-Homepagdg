@@ -47,7 +47,7 @@ const Privacy = lazyPage(PRIVACY_PAGE, (m) => m.PrivacyPage)
 
 /**
  * 옮긴 주소로 그대로 넘긴다 (?gen= · #upcoming 같은 뒤쪽은 그대로). 공유된 링크가 끊기지 않게.
- * 예전 /projects → /archive (2026-11-04), 예전 /community → /about (2026-11-05)
+ * 예전 /projects → /archive (2026-11-04), /community → 메뉴의 커뮤니티 /teams (2026-12-31. 그 전에는 소개로 보냈다)
  */
 export function MovedTo({ pathname }: { pathname: string }) {
   const { search, hash } = useLocation()

@@ -53,6 +53,13 @@ export function useMyUserId(): string {
   return ADMIN_USERS_LIVE ? (site?.userId ?? '') : id
 }
 
+/** 메뉴에 보이는 내 이름. 실제로 로그인한 사람은 예시 데이터에 없으므로(운영진A 로 들어온다) 로그인한 이름을 보인다 */
+export function useMyName(): string {
+  const { id, name } = useAdminMe()
+  const site = useAuth().user
+  return site && site.userId !== id ? site.name : name
+}
+
 /** 지원자 의견에서 '내 의견'을 가리는 나. 지원자가 실제 서버의 것이면 공개 사이트에 로그인한 사람이다 */
 export function useReviewer(): { id: string; name: string } {
   const { id, name } = useAdminMe()

@@ -80,6 +80,8 @@ export interface HistoryEntry {
   action: string
   before: string | null
   after: string | null
+  /** 어느 전형의 일인지. 016 의 응답에 아직 없는 값이라, 없으면 전형을 적지 않는다 */
+  stage?: Stage | null
   actorName: string
   at: IsoTime
 }
@@ -209,6 +211,10 @@ export interface InterviewInput {
 export const INTERVIEW_DEFAULT_MIN = 30
 export const INTERVIEW_STEP_MIN = 10
 export const MEMO_MAX = 1000
+/** 확정 해제 사유 (API-RCT-020) · 지원서 삭제 사유 (API-RCT-033) */
+export const REASON_MAX = 500
+/** 면접 장소 (API-RCT-021) */
+export const INTERVIEW_PLACE_MAX = 100
 export const RESULT_BATCH_MAX = 500
 
 /** 결과를 바꿀 수 있는지 (API-RCT-019 제외 사유). 되면 null */
@@ -238,6 +244,7 @@ export function validateInterview(input: InterviewInput, activeAdminIds: readonl
   else if (Math.round(t / 60_000) % INTERVIEW_STEP_MIN !== 0) e.startAt = '10분 단위로 선택해 주세요. 예: 14:10'
   const d = input.durationMin ?? INTERVIEW_DEFAULT_MIN
   if (!(Number.isInteger(d) && d >= 10 && d <= 180 && d % INTERVIEW_STEP_MIN === 0)) e.durationMin = '10분부터 180분 사이에서 10분 단위로 선택해 주세요.'
+  if (input.location.length > INTERVIEW_PLACE_MAX) e.location = `${INTERVIEW_PLACE_MAX}자 이내로 입력해 주세요.`
   if (input.interviewers.length === 0) e.interviewers = '면접관을 한 명 이상 선택해 주세요.'
   else if (input.interviewers.some((id) => !activeAdminIds.includes(id))) e.interviewers = '비활성 운영진은 면접관으로 선택할 수 없습니다.'
   return e

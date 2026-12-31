@@ -15,7 +15,7 @@ import type { UserListQuery, UserRow } from '../data/users/types'
 import { adminPath, screenById } from '../screens'
 import { BulkBar, Button, ButtonLink, DataTable, EmptyState, Facts, FilterTabs, PageHeader, PhoneRow, RowTitle, SearchBox, StatusBadge, TablePager, Tabs, Toolbar, formatNumber, useConfirm, useToast, type Column } from '../ui'
 import { IconChevron } from '../ui/icons'
-import { ROLE_GUIDE, bulkPlan, statusConfirm, statusDone } from './display'
+import { ROLE_GUIDE, bulkPlan, cohortText, statusConfirm, statusDone } from './display'
 import { useFocusKeeper, useMailState, type MailState } from './hooks'
 import { UserPanel } from './UserPanel'
 import s from './users.module.css'
@@ -130,7 +130,7 @@ export function UsersPage() {
       header: '이름과 이메일',
       rowHeader: true,
       cell: (u) => (
-        <RowTitle sub={`${u.email}${narrow ? `, ${u.cohort}기` : ''}`}>
+        <RowTitle sub={[u.email, narrow && cohortText(u)].filter(Boolean).join(', ')}>
           {name(u)}
           {tight && !u.isActive && (
             <span className={s.inlineBadge}>
@@ -143,8 +143,8 @@ export function UsersPage() {
     ...(narrow
       ? []
       : ([
-          { key: 'studentId', header: '학번', width: '118px', nowrap: true, cell: (u) => u.maskedStudentId },
-          { key: 'cohort', header: '기수', width: '56px', nowrap: true, cell: (u) => `${u.cohort}기` },
+          { key: 'studentId', header: '학번', width: '118px', nowrap: true, cell: (u) => u.maskedStudentId || '-' },
+          { key: 'cohort', header: '기수', width: '56px', nowrap: true, cell: (u) => cohortText(u) ?? '-' },
         ] satisfies Column<UserRow>[])),
     { key: 'role', header: '유형', width: '86px', nowrap: true, cell: (u) => ROLE_LABEL[u.role] },
     ...(tight ? [] : ([{ key: 'status', header: '상태', width: '86px', nowrap: true, cell: (u) => (u.isActive ? '활성' : <StatusBadge tone="muted">비활성</StatusBadge>) }] satisfies Column<UserRow>[])),
@@ -253,7 +253,7 @@ export function UsersPage() {
             <div data-focus-key={u.userId}>
               <PhoneRow
                 title={name(u)}
-                sub={`${ROLE_LABEL[u.role]}, ${u.cohort}기, ${u.email}`}
+                sub={[ROLE_LABEL[u.role], cohortText(u), u.email].filter(Boolean).join(', ')}
                 end={!u.isActive ? <StatusBadge tone="muted">비활성</StatusBadge> : !u.googleConnected && <LinkState user={u} mail={mail[u.userId]} />}
                 actions={mailAction(u)}
                 onOpen={() => edit(u)}

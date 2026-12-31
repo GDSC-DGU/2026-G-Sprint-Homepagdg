@@ -37,7 +37,8 @@ export interface UserRow {
   /** 연결 대기면 null */
   googleEmail: string | null
   role: Role
-  cohort: number
+  /** 서버 DB 에 직접 넣은 계정(첫 운영진)은 비어 있을 수 있다 */
+  cohort: number | null
   isActive: boolean
   googleConnected: boolean
 }

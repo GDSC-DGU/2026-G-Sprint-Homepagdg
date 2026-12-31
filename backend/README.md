@@ -119,6 +119,12 @@ npx firebase-tools@15.36.0 emulators:start --only firestore,storage --project de
 - `PENDING`(`requestedAt`) 5분 초과, `RUNNING`(`startedAt`) 10분 초과 지원서를 상태별로 최대 100건씩 찾아, 트랜잭션에서 여전히 멈춘 상태인지 확인한 뒤 `PENDING`으로 되돌리고 큐에 다시 등록합니다. `RUNNING`에서 되돌리면 시도 1회로 세고, 3회를 넘으면 `FAILED`(`SCORING_TIMEOUT`)로 저장하고 등록하지 않습니다. 삭제된 지원서(`deleted=true`)는 조회에서 제외하고, `scoring.criteriaVersion`이 없으면 `CRITERIA_NOT_FOUND`, 숫자가 아니면 `APPLICATION_INVALID`로 `FAILED` 저장해 다음 조회 묶음을 계속 차지하지 않게 합니다.
 - 두 조회에 복합 색인이 필요합니다(`infra/firebase/firestore.indexes.json`). **에뮬레이터는 색인을 검사하지 않으므로 dev 배포 전에 색인을 먼저 배포해야 합니다.** 색인이 없으면 dev에서 이 API가 500을 돌려줍니다.
 
+### 일일 작업 (API-RCT-030)
+
+- `POST /internal/jobs/daily`는 Cloud Scheduler가 매일 0시(KST)에 호출합니다(`/internal/**` OIDC 인증, 본문 없음). 응답은 `{"success":true,"data":{"opened":N,"closed":N}}`입니다.
+- 기간에 따라 회차의 `status`를 `SCHEDULED → OPEN`, `OPEN → CLOSED`로 저장합니다. 지원 접수는 매 요청 시각으로 판단하므로 이 작업이 늦어도 지원에는 영향이 없습니다.
+- 저장하지 못한 회차가 있으면 500을 돌려줍니다. 다음 실행이 하루 뒤이므로 Scheduler 작업에 재시도를 설정합니다. 여러 번 호출해도 결과는 같습니다.
+
 ### 평가 기준 · 재채점 (API-RCT-012 · 013 · 014)
 
 - 세 API 모두 운영진 전용(`@AdminOnly`)입니다. 토큰이 없으면 401, 일반 회원이면 403입니다.
