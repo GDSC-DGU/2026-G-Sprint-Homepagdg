@@ -39,7 +39,7 @@ export function createHttpMailMethods(call: AdminCall, { change }: { change: <T>
     sendMailTemplateTest: (key) =>
       knowing({
         NOT_FOUND: { message: NO_TEMPLATE },
-        MAIL_SEND_FAILED: { message: '테스트 메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.' },
+        // MAIL_SEND_FAILED 는 서버 문장 그대로: 발송 실패인지, 내 계정에 등록된 이메일이 없는지를 문장으로만 알려 준다
         MAIL_AUTH_FAILED: { message: MAIL_OFF },
       })<TestMailSent>('POST', `/mail-templates/${key}/test`, {}),
 
