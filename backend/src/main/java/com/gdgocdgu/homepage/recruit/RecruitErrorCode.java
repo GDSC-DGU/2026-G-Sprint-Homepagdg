@@ -33,7 +33,14 @@ public enum RecruitErrorCode implements ErrorCode {
     /** 테스트 메일을 보내지 못했거나 보냈는지 확인하지 못했다(RCT-034). */
     MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."),
     /** 동아리 Gmail 인증이 끊겨 다시 연결해야 한다(RCT-034). */
-    MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다.");
+    MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다."),
+    /** 서류 합격자가 아니다(RCT-021). */
+    NOT_ELIGIBLE(HttpStatus.CONFLICT, "서류 합격자만 면접 일정을 지정할 수 있습니다."),
+    /** 면접 결과 메일을 보내 일정을 바꿀 수 없다(RCT-021). */
+    RESULT_FIXED(HttpStatus.CONFLICT, "면접 결과 메일을 보내 일정을 바꿀 수 없습니다."),
+    SLOT_CONFLICT(HttpStatus.CONFLICT, "같은 시간에 면접관 일정이 겹칩니다."),
+    /** 회원으로 등록한 합격자의 지원서는 삭제할 수 없다(RCT-033). */
+    ALREADY_REGISTERED(HttpStatus.CONFLICT, "회원으로 등록된 합격자의 지원서는 삭제할 수 없습니다.");
 
     private final String code;
     private final HttpStatus status;

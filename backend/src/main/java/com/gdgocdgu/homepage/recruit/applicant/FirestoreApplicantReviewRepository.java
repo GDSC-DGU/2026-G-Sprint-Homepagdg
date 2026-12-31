@@ -1,10 +1,15 @@
 package com.gdgocdgu.homepage.recruit.applicant;
 
+import static com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments.AID;
+import static com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments.addHistory;
+import static com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments.interviewText;
+import static com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments.isActive;
+import static com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments.timestamp;
+
 import com.gdgocdgu.homepage.auth.AuthenticatedMember;
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
 import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
-import com.gdgocdgu.homepage.common.time.KstTime;
 import com.gdgocdgu.homepage.recruit.FirestoreRecruitmentRepository;
 import com.gdgocdgu.homepage.recruit.RecruitErrorCode;
 import com.gdgocdgu.homepage.recruit.applicant.ResultChangeResponse.SkipReason;
@@ -21,7 +26,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -30,9 +34,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 class FirestoreApplicantReviewRepository implements ApplicantReviewRepository {
-
-    /** 서버가 만드는 지원서 ID 모양. 경로 구분자 같은 문자가 문서 경로에 들어가지 않게 한다. */
-    private static final Pattern AID = Pattern.compile("a_[A-Za-z0-9]{1,40}");
 
     private static final String INTERVIEW_CLEARED = "서류 합격 취소";
 
@@ -114,10 +115,7 @@ class FirestoreApplicantReviewRepository implements ApplicantReviewRepository {
                     StageResult.PENDING.name(), INTERVIEW_CLEARED, actor, at);
         }
         if (app.get("stages.INTERVIEW.interview") != null) {
-            Timestamp startAt = app.getTimestamp("stages.INTERVIEW.interview.startAt");
-            addHistory(tx, app.getReference(), "INTERVIEW_SCHEDULED", Stage.INTERVIEW,
-                    startAt == null ? null
-                            : KstTime.format(Instant.ofEpochSecond(startAt.getSeconds(), startAt.getNanos())),
+            addHistory(tx, app.getReference(), "INTERVIEW_SCHEDULED", Stage.INTERVIEW, interviewText(app),
                     "삭제", INTERVIEW_CLEARED, actor, at);
         }
     }
@@ -252,33 +250,11 @@ class FirestoreApplicantReviewRepository implements ApplicantReviewRepository {
         return fields;
     }
 
-    private static void addHistory(Transaction tx, DocumentReference application, String action, Stage stage,
-            String before, String after, String reason, AuthenticatedMember actor, Timestamp at) {
-        Map<String, Object> entry = new HashMap<>();
-        entry.put("action", action);
-        entry.put("stage", stage.name());
-        entry.put("before", before);
-        entry.put("after", after);
-        entry.put("reason", reason);
-        entry.put("actorUserId", actor.userId());
-        entry.put("actorName", actor.name());
-        entry.put("at", at);
-        tx.create(application.collection("history").document(), entry);
-    }
-
-    private static boolean isActive(DocumentSnapshot app) {
-        return app.exists() && !Boolean.TRUE.equals(app.getBoolean("deleted"));
-    }
-
     private DocumentReference recruitmentRef(String rid) {
         return firestore.collection(FirestoreApplicantRepository.RECRUITMENTS).document(rid);
     }
 
     private DocumentReference applicationRef(String aid) {
         return firestore.collection(FirestoreApplicantRepository.APPLICATIONS).document(aid);
-    }
-
-    private static Timestamp timestamp(Instant instant) {
-        return Timestamp.ofTimeSecondsAndNanos(instant.getEpochSecond(), instant.getNano());
     }
 }

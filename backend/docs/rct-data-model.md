@@ -203,6 +203,7 @@ stages: {
 }
 ```
 
+- `interview.location`은 정하지 않았으면 `null`입니다.
 - `interview.endAt = startAt + durationMin`을 저장해 두면 겹침 검사(`SLOT_CONFLICT`)가 단순해집니다.
 - 목록(RCT-015)의 `result` · `resultFixed` · `mailStatus`는 요청한 `stage`(기본 `DOCUMENT`)의 값입니다. `INTERVIEW` 목록은 `stages.DOCUMENT.result == PASS`인 지원자만 담습니다.
 
@@ -287,8 +288,10 @@ stages: {
 | RCT-028 채점 결과 | 지원서를 다시 읽어 `criteriaVersion` · `runId`가 같을 때만 결과 저장. AI 일시 실패면 `PENDING` + `attempts` +1 + `requestedAt` 갱신(3회 초과면 `FAILED`) | AI 호출은 트랜잭션 **밖**(재시도 때 중복 호출 방지) |
 | RCT-031 멈춘 채점 | 지원서마다 따로: 여전히 멈춘 상태인지 다시 확인 → `PENDING` + `runId = null` + `requestedAt` 갱신. `RUNNING`에서 되돌리면 `attempts` +1(3회 초과면 `FAILED`) | 커밋 뒤 채점 작업 다시 등록. 등록 실패는 5분 뒤 다시 잡힘 |
 | RCT-029 메일 1건 | 수신자 `SENT` + 지원서 `stages.{stage}.mailStatus = SENT` · `resultFixed = true` | Gmail 호출은 트랜잭션 **밖**. 이미 `SENT`면 호출 안 함 |
+| RCT-021 면접 일정 | 지원서 읽기(서류 합격 · 면접 결과 미고정) → 면접관이 활성 운영진인지 `users` 확인 → 회차의 다른 면접과 겹침 확인 → `interview` 저장 + 이력 | 회차의 지원서를 트랜잭션에서 읽어 동시 저장도 한쪽만 성공 |
 | RCT-030 일일 작업 | 회차마다 따로: 다시 읽어 기간에 맞는 `status` 계산 → 저장. 바꿀 회차만 쓴다 | 하나라도 실패하면 나머지를 저장한 뒤 500 → Scheduler 재시도 |
-| RCT-033 삭제 | 지원서 `deleted = true` + 키 2개 삭제 + 이력 | |
+| RCT-032 이메일 수정 | 새 이메일 키 확인 → 지원서 이메일 + 이전 키 삭제 + 새 키 생성 + 이력(가린 값) | |
+| RCT-033 삭제 | 회원 등록 여부 확인 → 지원서 `deleted = true` + 자기 키 2개 삭제 + 이력 | |
 
 ## 5. 조회 방식과 인덱스
 
@@ -306,7 +309,6 @@ stages: {
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.requestedAt` ASC | RCT-031 멈춘 `PENDING` 찾기 | 반영됨 |
 | `applications` | `scoring.status` ASC, `deleted` ASC, `scoring.startedAt` ASC | RCT-031 멈춘 `RUNNING` 찾기 | 반영됨 |
 | `applications` | `rid` ASC, `deleted` ASC, `scoring.criteriaVersion` ASC | RCT-013 `needsRescore` count | 반영됨 |
-| `applications` | `rid` ASC, `stages.INTERVIEW.interview.interviewerIds` CONTAINS | RCT-021 면접관 일정 겹침 | 초안 |
 
 - 에뮬레이터는 인덱스를 검사하지 않으므로, 인덱스를 바꾸면 dev · prod에 backend보다 **먼저** 배포한다. 없으면 해당 조회가 500으로 실패한다.
 
