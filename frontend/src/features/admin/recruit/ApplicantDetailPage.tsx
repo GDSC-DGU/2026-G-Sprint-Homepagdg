@@ -7,7 +7,7 @@ import { useAction } from '../boards/useAction'
 import { useNow } from '../dashboard/useNow'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
-import { RESULT_LABEL, type ApplicationDetail, type ApplicationRow, type Stage } from '../data/recruit/applications'
+import { REASON_MAX, RESULT_LABEL, type ApplicationDetail, type ApplicationRow, type Stage } from '../data/recruit/applications'
 import type { RoundProgress } from '../data/recruit/progress'
 import { historyText, nextPending } from '../data/recruit/review'
 import { useAdminRepos } from '../data/useAdminData'
@@ -273,6 +273,7 @@ function Detail({ a, link, order, waiting, progress, refresh, refreshList }: { a
           placeholder="예: 같은 사람이 두 번 제출함"
           empty="삭제 사유를 입력해 주세요."
           confirmLabel="지원서 삭제하기"
+          limit={REASON_MAX}
           danger
           onClose={() => setOpen(null)}
           onSubmit={async (reason) => {

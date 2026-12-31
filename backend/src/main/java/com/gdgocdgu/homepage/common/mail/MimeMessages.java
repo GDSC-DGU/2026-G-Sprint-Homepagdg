@@ -5,7 +5,9 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.Session;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeBodyPart;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeMultipart;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
 
@@ -26,9 +28,22 @@ final class MimeMessages {
         message.setReplyTo(new InternetAddress[]{from});
         message.setRecipient(Message.RecipientType.TO, singleAddress(mail.recipient()));
         message.setSubject(mail.subject(), StandardCharsets.UTF_8.name());
-        message.setText(mail.body(), StandardCharsets.UTF_8.name());
+        if (mail.htmlBody() == null) {
+            message.setText(mail.body(), StandardCharsets.UTF_8.name());
+        } else {
+            message.setContent(alternative(mail));
+        }
         message.saveChanges();
         return message;
+    }
+
+    /** 메일 앱은 읽을 수 있는 마지막 형식을 보여주므로 HTML을 뒤에 둔다. */
+    private static MimeMultipart alternative(MailMessage mail) throws MessagingException {
+        MimeBodyPart text = new MimeBodyPart();
+        text.setText(mail.body(), StandardCharsets.UTF_8.name());
+        MimeBodyPart html = new MimeBodyPart();
+        html.setText(mail.htmlBody(), StandardCharsets.UTF_8.name(), "html");
+        return new MimeMultipart("alternative", text, html);
     }
 
     private static InternetAddress singleAddress(String address) throws AddressException {

@@ -28,6 +28,12 @@ public enum RecruitErrorCode implements ErrorCode {
     RESULTS_INCOMPLETE(HttpStatus.CONFLICT, "결과가 정해지지 않은 지원자가 있습니다."),
     /** 모집이 끝나지 않아 지원서가 더 들어올 수 있으므로 서류를 확정할 수 없다(RCT-020). */
     RECRUITMENT_NOT_CLOSED(HttpStatus.CONFLICT, "모집이 끝난 뒤에 서류 결과를 확정할 수 있습니다."),
+    /** 없는 변수이거나 그 템플릿에서 못 쓰는 변수다(RCT-023). 메시지에 변수를 넣어 던진다. */
+    UNKNOWN_VARIABLE(HttpStatus.BAD_REQUEST, "사용할 수 없는 변수가 있습니다."),
+    /** 테스트 메일을 보내지 못했거나 보냈는지 확인하지 못했다(RCT-034). */
+    MAIL_SEND_FAILED(HttpStatus.BAD_GATEWAY, "메일을 보내지 못했습니다. 잠시 후 다시 시도해주세요."),
+    /** 동아리 Gmail 인증이 끊겨 다시 연결해야 한다(RCT-034). */
+    MAIL_AUTH_FAILED(HttpStatus.BAD_GATEWAY, "동아리 Gmail 계정을 다시 연결해야 합니다."),
     /** 서류 합격자가 아니다(RCT-021). */
     NOT_ELIGIBLE(HttpStatus.CONFLICT, "서류 합격자만 면접 일정을 지정할 수 있습니다."),
     /** 면접 결과 메일을 보내 일정을 바꿀 수 없다(RCT-021). */

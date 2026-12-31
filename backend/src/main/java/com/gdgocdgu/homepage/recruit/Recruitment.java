@@ -47,6 +47,25 @@ public record Recruitment(
         return ApplyState.OPEN;
     }
 
+    Recruitment withStatus(RecruitmentStatus newStatus) {
+        return new Recruitment(rid, cohort, title, newStatus, closedManually, applyStartAt, applyEndAt, tracks,
+                noticeMarkdown, publishedFormVersion, posterFileId);
+    }
+
+    /**
+     * 기간에 따라 저장할 상태(RCT-030). 시작했으면 OPEN, 끝났으면 CLOSED이고 그 밖에는 지금 상태 그대로다.
+     * 작업이 며칠 빠져 시작과 종료가 모두 지났으면 SCHEDULED에서 바로 CLOSED가 된다.
+     */
+    public RecruitmentStatus statusAt(Instant now) {
+        boolean waiting = status == RecruitmentStatus.SCHEDULED;
+        boolean open = status == RecruitmentStatus.OPEN;
+        return switch (applyState(now)) {
+            case OPEN -> waiting ? RecruitmentStatus.OPEN : status;
+            case ENDED -> waiting || open ? RecruitmentStatus.CLOSED : status;
+            default -> status;
+        };
+    }
+
     /** 공개 화면에 보여 줄 수 있는 회차인지. DRAFT는 운영진만 본다. */
     public boolean isPublic() {
         return status != RecruitmentStatus.DRAFT;

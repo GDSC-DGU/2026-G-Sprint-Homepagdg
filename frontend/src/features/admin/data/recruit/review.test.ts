@@ -99,6 +99,14 @@ describe('처리 이력의 면접 시각과 전형', () => {
     expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: '삭제' })).toBe('면접 일정 삭제')
   })
 
+  it('길이와 장소까지 적힌 한 줄(021)도 같은 모양으로', () => {
+    const [a, b] = ['2027-03-05 10:30 · 30분 · 신공학관 회의실', '2027-03-05 14:00 · 30분']
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: a })).toBe('면접 일정: 2027.3.5(금) 10:30, 30분, 신공학관 회의실')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: b })).toBe('면접 일정: 2027.3.5(금) 10:30, 30분, 신공학관 회의실에서 2027.3.5(금) 14:00, 30분으로')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: a, after: '삭제' })).toBe('면접 일정 삭제: 2027.3.5(금) 10:30, 30분, 신공학관 회의실')
+    expect(historyText({ action: 'INTERVIEW_SCHEDULED', before: null, after: '면접관 변경' })).toBe('면접 일정: 면접관 변경')
+  })
+
   it('서버가 전형을 주면 서류와 면접을 가려 적고, 없으면 적지 않는다', () => {
     expect(historyText({ action: 'RESULT_CHANGED', before: 'PASS', after: 'FAIL', stage: 'DOCUMENT' })).toBe('서류 결과 변경: 합격에서 불합격으로')
     expect(historyText({ action: 'STAGE_CONFIRMED', before: null, after: null, stage: 'INTERVIEW' })).toBe('면접 결과 확정')
