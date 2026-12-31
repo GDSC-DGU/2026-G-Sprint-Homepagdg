@@ -1,7 +1,7 @@
 # GDGoC DGU 홈페이지 프론트엔드
 
 Google Developer Groups on Campus Dongguk University 홈페이지의 프론트엔드입니다 (Vite + React + TypeScript).
-팀 레포 [GDGoC-DGU-Homepage](https://github.com/GDSC-DGU/GDGoC-DGU-Homepage)의 `frontend/` 폴더이고, 2026-11 에 개인 레포(monggu03/gdghomepage)에서 커밋 기록째 옮겨 왔습니다.
+팀 레포 [2026-G-Sprint-Homepagdg](https://github.com/GDSC-DGU/2026-G-Sprint-Homepagdg)의 `frontend/` 폴더이고, 2026-11 에 개인 레포(monggu03/gdghomepage)에서 커밋 기록째 옮겨 왔습니다.
 폴더 구조와 패턴은 프론트 파트(이도윤 · 박정은)가 정합니다.
 
 - 메뉴: 소개 · 아카이브 · 커뮤니티 · 지원하기 (`src/config/menu.ts`). 주소는 영어 그대로 (/about, /archive …)
@@ -40,9 +40,9 @@ npm run sync:events  # gdg.community.dev 행사 목록을 src/content/events.jso
 | `/news/<id>` | 소식 글: 분류, 제목, 게시일, 일시, 본문(https:// 주소는 링크), 첨부, 다음 소식과 이전 소식. 조각은 커뮤니티와 같이 쓴다(`teams/PostBody` · `Files` · `parts`) |
 | `/search?q=…` | 검색: 추천 검색어와 바로 가기, 종류별 결과(페이지, 프로젝트, 세미나, 행사, 자주 묻는 질문). 머리말 돋보기나 `⌘K` / `Ctrl+K` 로 온다. 문구와 추천 검색어는 `content/search.ts`, 같은 뜻 낱말은 `services/search/synonyms.ts` |
 | `/login` | 로그인 (P-COM-010): 회원 · 운영진 모두 Google 계정. `?next=` 로 보던 페이지로 돌아간다. 상황에 따라 제목과 안내가 바뀐다(`auth/session.ts` 의 `loginView`): 1시간이 지남, 연결 안 된 계정, 비활성화된 계정, 새 탭에서 로그인함, 앱 안 브라우저. 문구는 `content/login.ts`. 로그인 방식이 example(`VITE_AUTH`, 없으면 `VITE_DATA_SOURCE` 를 따름)이면 예시 운영진 · 예시 회원 버튼. 개발 화면에서는 왼쪽 아래 '개발' 상자로 상황을 바꿔 본다 |
-| `/invite#invitationToken=…` | 초대 링크로 Google 계정 연결 (P-COM-006 · 007, F-AUTH-003): 초대 메일의 링크로만 들어온다. 링크 확인(API-AUTH-004) → 이름과 가려진 학번 → Google 계정 고르기 → 연결하고 로그인(API-AUTH-005). 토큰은 메모리에만 두고 주소창에서 바로 지운다(앱 안 브라우저 제외). 두 API 는 백엔드가 만드는 중이고, 예시 로그인에서는 `/invite#invitationToken=example` 로 볼 수 있다. 문구는 `content/invite.ts`, 상황 계산은 `auth/invite.ts` |
+| `/invite#invitationToken=…` | 초대 링크로 Google 계정 연결 (P-COM-006 · 007, F-AUTH-003): 초대 메일의 링크로만 들어온다. 링크 확인(API-AUTH-004) → 이름과 가려진 학번 → Google 계정 고르기 → 연결하고 로그인(API-AUTH-005). 토큰은 메모리에만 두고 주소창에서 바로 지운다(앱 안 브라우저 제외). 예시 로그인에서는 `/invite#invitationToken=example` 로 볼 수 있다. 문구는 `content/invite.ts`, 상황 계산은 `auth/invite.ts` |
 | `/privacy` | 개인정보 처리방침 (P-COM-008): 시행일 · 목차 · 조항(`/privacy#ai` 처럼 조항으로 바로 갈 수 있음). 꼬리말 · 로그인 화면 · 지원서 동의란에서 링크하고, Google 로그인 동의 화면에 이 주소를 등록함. 내용은 `src/content/privacy.ts` |
-| `/admin` | 관리자 화면 (예시 데이터). 운영진(ADMIN)만, 머리말의 '관리자 페이지' 버튼으로 (docs/ADMIN.md) |
+| `/admin` | 관리자 화면. 구역마다 실제 서버와 예시 데이터를 스위치로 고른다. 운영진(ADMIN)만, 머리말의 '관리자 페이지' 버튼으로 (docs/ADMIN.md) |
 | 그 밖의 주소 | 404 (`features/pages/NotFoundPage.tsx`): 홈으로 가기와 메뉴에 있는 페이지 목록. 화면을 그리거나 받다가 오류가 나면 `ErrorPage.tsx`: 새로 고침 · 홈 · 이메일, 인터넷이 끊겼으면 연결되는 대로 스스로 다시 연다. 문구는 `content/errors.ts` |
 
 공개 페이지는 모두 옅은 회색 꼬리말(링크 한 줄, 주소 한 줄)로 끝납니다. 홈, 소개, 지원하기는 그 앞에 마지막 권유를 둡니다(소개와 지원하기는 `features/common/PageEnd.tsx`).
@@ -117,7 +117,7 @@ docs/WORKFLOW.md          큰 변경의 순서 (스펙 → 일감 → 만들기 
 | 메뉴 이름 · 순서 | `src/config/places.ts` · `src/config/menu.ts` |
 | 링크 · 주소 | `src/config/site.ts` (null 이면 화면에서 숨김) |
 | Spring Boot API 붙이기 | `.env.local` 에 `VITE_DATA_SOURCE=http` → 주소는 `data/http/httpRepositories.ts`, 응답 모양 차이는 `data/http/adapters.ts` 에서 맞춤 |
-| 운영(gdgoc-dgu.com)에서 로그인 · 커뮤니티 · 관리자 열기 | Vercel **Production** 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID`(로그인 · 초대 · 관리자), `VITE_TEAMS=live`(커뮤니티 · 소식). 운영 백엔드가 배포된 뒤에 함께 켠다. 그 전에는 예시 화면이라 메뉴, 검색, 사이트맵에서 빠지고 주소는 404 (`config/openParts.ts`). 로컬에서 운영처럼 보려면 `VERCEL_ENV=production npm run build` |
+| 운영(gdgoc-dgu.com)에서 로그인 · 커뮤니티 · 관리자 열기 | Vercel **Production** 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID`(로그인 · 초대 · 관리자), `VITE_TEAMS=live`(커뮤니티 · 소식). 2026-12-31 에 켰다. 끄면 예시 화면이라 메뉴, 검색, 사이트맵에서 빠지고 주소는 404 (`config/openParts.ts`). 로컬에서 운영처럼 보려면 `VERCEL_ENV=production npm run build` |
 | 로그인만 실제로 켜기 | Vercel 환경변수 `VITE_AUTH=google` + `VITE_GOOGLE_CLIENT_ID` (공개 데이터는 예시 그대로). 배포본의 `/api` 는 `vercel.json` 이 Cloud Run 으로 넘긴다: gdgoc-dgu.com → prod `backend`, 그 밖(dev.gdgoc-dgu.com · PR 미리보기) → dev `backend` |
 | 새 페이지 만들기 | `features/pages/` 에 페이지 → `app/pageModules.ts` · `app/lazyPages.tsx` · `app/router.tsx` 에 한 줄씩 → 메뉴에 넣으려면 `config/places.ts` · `config/menu.ts` → `content/seo.json` |
 

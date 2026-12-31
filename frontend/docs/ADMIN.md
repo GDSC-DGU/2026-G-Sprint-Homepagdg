@@ -3,9 +3,9 @@
 > 2026-11-01 1단계(기초). 기준: 팀 명세서 v1.2 (화면 P-ACM · ABD · APJ · ACT · AMB · ARC, 기능 F-ACM~F-ARC, API-ACM~API-ARC).
 > 만들 때 쓰는 쪽지(부품 사용 예 · 폴더 약속): [`src/features/admin/README.md`](../src/features/admin/README.md).
 
-관리자 화면은 **서버 없이 예시 데이터로만 동작하는 예시 화면**입니다. 공개 사이트(gdgoc-dgu.com/admin)에서도 열리므로 모든 화면에 '예시 화면 · 예시 데이터'가 보입니다.
+관리자 화면은 **구역마다 실제 서버와 예시 데이터를 골라 켭니다** (3절의 스위치). 2026-12-31 부터 공개 사이트(gdgoc-dgu.com/admin)는 게시판 · 모집 · 지원자 · 사용자를 실제 서버에 저장합니다. 스위치를 켜지 않은 구역과 로컬(`npm run dev`)은 예시 데이터로 움직입니다.
 로그인은 따로 없습니다 (2026-11-18: 기능 명세 F-AUTH-001, 관리자 로그인 F-AUTH-004 는 삭제): 공개 사이트 로그인(`/login`, `src/features/auth`)으로 들어온 **운영진(ADMIN)** 만 관리자 화면을 씁니다.
-나중에 서버가 생기면 화면은 그대로 두고 데이터 창구(Repository)만 http 구현으로 바꿉니다.
+화면은 그대로 두고 데이터 창구(Repository)만 예시 구현과 http 구현 가운데 하나를 끼웁니다.
 
 ## 1. 구조
 
@@ -151,7 +151,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 - 최근 게시글 · 댓글 5개: 게시판 구역 store 를 그대로 읽습니다 (게시판 관리에서 지우면 바로 빠짐). 댓글은 API 대로 게시판 + 내용만(작성자 · 글 제목 없음). 누르면 그 게시판 관리로 (`?post=` · `?comment=`). [전체 보기] → Teams 게시판 관리. `VITE_ADMIN_BOARDS=live` 면 서버의 최신 글 · 댓글(게시판마다 50개)에서 읽습니다.
 - 다가오는 일정 4개 (F-HOM-004 기준): 실제 일정 `src/content/events.json`(휴회 제외) + 관리자가 쓴 Community 세션 · 행사 글의 기간 + 게시한 지원폼의 지원 마감. [캘린더 보기] → 홈 `#now`.
 
-## 3. 나중에 API 붙이는 법
+## 3. API 붙이는 법
 
 1. `data/<구역>/repository.ts` 의 인터페이스가 명세 API 와 한 줄씩 맞습니다 (주석에 API ID · 주소). 같은 모양으로 `data/<구역>/httpRepository.ts` 를 만듭니다.
    - 서버를 부르는 것은 `data/common/http.ts` 의 `createAdminCall` 로 합니다: access token 붙이기, `data` 만 꺼내기, 실패를 `AdminRepoError` 로 바꾸기
@@ -161,7 +161,19 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 4. '예시 화면 · 예시 데이터' 표시 · 예시 계정 버튼 · '예시 데이터 초기화'는 http 일 때 숨깁니다 (`SampleData`, `LoginPage`).
 5. 권한은 서버가 최종 판단합니다. 화면의 `permissions.ts` 는 버튼 · 메뉴를 미리 막는 용도로 그대로 둡니다.
 
-**지금 붙인 구역: 모집** (`VITE_ADMIN_RECRUIT=live`, 2026-12-22)
+지금 상태입니다 (2026-12-31). 스위치는 Vercel 환경변수입니다.
+
+| 구역 | 스위치 | dev | 운영 |
+|---|---|---|---|
+| 모집 (회차 · 질문 · 평가 기준) | `VITE_ADMIN_RECRUIT` | 켬 | 켬 |
+| 지원자 | `VITE_ADMIN_APPLICANTS` | 켬 | 켬 |
+| 게시판 | `VITE_ADMIN_BOARDS` | 켬 | 켬 |
+| 사용자 | `VITE_ADMIN_USERS` | 켬 | 켬 |
+| 메일 | `VITE_ADMIN_MAILS` | 끔 | 끔 |
+| 프로젝트 | `VITE_PROJECTS` | 끔 | 끔 |
+| 사진과 포스터 · 활동 후기 | 아직 없음 | 끔 | 끔 |
+
+**모집** (`VITE_ADMIN_RECRUIT=live`, 2026-12-22)
 
 - `data/recruit/httpRepository.ts`: 서버에 있는 API 만 부릅니다 (회차 006~008 · 지원폼 009~011 · 평가 기준 012 · 013). 지원자와 메일은 아래처럼 따로 켭니다. 켜지 않은 것은 `NOT_READY`.
 - 인증은 쿠키가 아니라 공개 사이트 로그인의 access token(`Authorization: Bearer`, `useAuth().getAccessToken`)입니다. 운영진으로 Google 로그인해야 합니다.
@@ -169,7 +181,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
 - 서버 응답에 없는 화면용 값은 저장소가 채웁니다: 009 · 012 의 404(아직 저장 전) → 빈 폼 · 빈 기준(version 0), 회차의 `closedManually` 는 `applyState`, `created` · `updated` 는 null. 006 목록에는 `tracks` · `noticeMarkdown` 이 없어 008 로 받은 값을 쓰고, 없으면 빈 값입니다 (서버에 006 응답 추가 요청 필요). 그동안 회차 수정 창은 비어 보이는 이유를 알리고, 건드리지 않은 파트 · 안내문은 보내지 않습니다 (`roundDetailsHidden`).
 - 왼쪽 메뉴의 예시 안내는 '모집 회차, 지원서 질문, 평가 기준만 실제 서버에 저장됩니다'로 바뀝니다 (`SampleData`, 켠 구역은 `sample.ts` 의 `LIVE_PARTS`): 예시인 줄 알고 실제 모집을 바꾸지 않게.
 
-**미리 만들어 둔 구역: 지원자** (`VITE_ADMIN_APPLICANTS=live`, 2026-12-25. 백엔드에 RCT-015 · 016 · 018~021 · 027 · 032 · 033 이 배포되면 켭니다)
+**지원자** (`VITE_ADMIN_APPLICANTS=live`, 2026-12-31 운영에 켬. 합격자 등록 RCT-027 은 백엔드가 만드는 중)
 
 - `data/recruit/httpApplications.ts`: 목록 · 상세 · 재채점 · 의견 · 결과 · 확정 · 면접 일정 · 이메일 · 삭제 · 합격자 등록. 모집 저장소가 섞어 씁니다.
 - 회차는 모집에서, 면접관과 '내 의견'은 사용자에서 오므로 `VITE_ADMIN_RECRUIT` · `VITE_ADMIN_USERS` 도 켜야 켜집니다 (`ADMIN_APPLICANTS_LIVE`). 끄면 지원자 화면은 '준비하고 있습니다'로 보입니다.
@@ -199,7 +211,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
   - 024 `previews[].body` 는 변수만 채운 문구 그대로인지 (HTML 이면 태그가 글자로 보입니다). 화면은 `**굵게**` 와 `- 목록` 을 바꿔 보여 줍니다.
   - 024 `counts` 에 `FINAL_PASS` · `FINAL_FAIL` 도 오는지 (명세의 표에는 서류 둘만 있습니다).
 
-**미리 만들어 둔 구역: 게시판** (`VITE_ADMIN_BOARDS=live`, 2026-12-25. 백엔드에 BRD-011~017 이 배포되면 공개 `VITE_TEAMS=live` 와 함께 켭니다)
+**게시판** (`VITE_ADMIN_BOARDS=live`, 2026-12-31 운영에 켬. 공개 `VITE_TEAMS=live` 와 함께 켭니다)
 
 - `data/boards/httpRepository.ts`: 글 · 댓글 목록과 삭제, 글 조회, 소식 쓰기 · 수정. 분류 · 파트 · 모집 상태를 화면 말로 바꾸고, 100개가 넘는 '모두 선택하기'와 삭제는 나눠 부릅니다.
 - 목록 한 줄과 글 하나의 응답 모양이 같습니다 (`PostRow`). `posted` · `edited` 는 게시 · 수정한 운영진의 이름과 시각이고, 회원 글은 둘 다 null 입니다.
@@ -218,7 +230,7 @@ API-OPS-009 한 번으로 불러옵니다 (2026-12-14).
   - 이미지 주소가 오래 열려 있는지. 목록을 5분 동안 다시 받지 않으므로, 잠깐만 열리는 서명 주소면 그림이 깨집니다.
 - 백엔드에 요청할 것: 관리자 목록 응답(003)에 한 줄 설명 `summary`. `createdBy` · `updatedBy` 를 userId 대신 이름으로 (게시판 011 과 같게). 그동안 화면은 설명을 비우고, 등록 · 수정 기록에 시각만 적습니다.
 
-**미리 만들어 둔 구역: 사용자** (`VITE_ADMIN_USERS=live`, 2026-12-25. 백엔드에 AUTH-006~013 이 모두 배포되면 켭니다)
+**사용자** (`VITE_ADMIN_USERS=live`, 2026-12-31 운영에 켬. 수정 · 상태 · 연결 해제 · 변경 이력 AUTH-009 · 011~013 은 백엔드에 아직 없음)
 
 - `data/users/httpRepository.ts`: 사용자 목록 · 상세 · 추가 · 수정 · 상태 · 재발송 · 연결 해제 · 변경 이력. 서버를 부르는 부분은 모집과 같이 `data/common/http.ts` 를 씁니다. 새 구역도 이것을 쓰세요.
 - 서버의 실패 문장은 '이미 등록된 학번'처럼 짧은 말이라 아는 오류 코드는 화면 문장으로 바꿉니다 (`KNOWN`, `inOurWords`). 학번 · 이메일 중복은 그 칸 아래에 보입니다.
