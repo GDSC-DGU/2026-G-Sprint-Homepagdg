@@ -8,7 +8,7 @@ import { useAction } from '../boards/useAction'
 import { useListParams } from '../boards/useListParams'
 import { errorMessage } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
-import { RESULT_BATCH_MAX, RESULT_LABEL, STAGE_LABEL, UNLOCK_REASON_MAX, type ApplicationRow, type Stage, type StageResult } from '../data/recruit/applications'
+import { REASON_MAX, RESULT_BATCH_MAX, RESULT_LABEL, STAGE_LABEL, type ApplicationRow, type Stage, type StageResult } from '../data/recruit/applications'
 import type { StageSnapshot } from '../data/recruit/progress'
 import { membersRegistered, reviewFlow, withoutMail, withoutSchedule, type FlowAct } from '../data/recruit/review'
 import { roundState } from '../data/recruit/rounds'
@@ -519,7 +519,7 @@ function StageView({ round, now, refresh, stage, doc, interview }: RoundView & {
           placeholder="예: 결과를 잘못 입력해 다시 정함"
           empty="해제 사유를 입력해 주세요."
           confirmLabel="확정 해제하기"
-          limit={UNLOCK_REASON_MAX}
+          limit={REASON_MAX}
           onClose={() => setOpen(null)}
           onSubmit={async (reason) => {
             await lock.run(false, reason)

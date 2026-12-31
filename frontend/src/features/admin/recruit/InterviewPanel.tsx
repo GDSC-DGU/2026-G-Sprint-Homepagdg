@@ -6,7 +6,7 @@ import { leaveConfirm } from '../boards/useLeaveGuard'
 import { useNow } from '../dashboard/useNow'
 import { errorMessage, isAdminRepoError } from '../data/common/errors'
 import { adminKeys } from '../data/queryKeys'
-import { INTERVIEW_DEFAULT_MIN, INTERVIEW_STEP_MIN, validateInterview, type ApplicationDetail, type InterviewInput } from '../data/recruit/applications'
+import { INTERVIEW_DEFAULT_MIN, INTERVIEW_PLACE_MAX, INTERVIEW_STEP_MIN, validateInterview, type ApplicationDetail, type InterviewInput } from '../data/recruit/applications'
 import { fromKstInput, toKstInput } from '../data/recruit/rounds'
 import { useAdminRepos } from '../data/useAdminData'
 import { Button, Callout, CheckGroup, DateTimeField, Dialog, SelectField, TextField, focusFirstInvalid, formatDateTimeLong, hasErrors, useConfirm, useToast } from '../ui'
@@ -21,7 +21,7 @@ interface Draft {
   place: string
   ids: string[]
 }
-type Errors = Partial<Record<'date' | 'time' | 'minutes' | 'ids', string>>
+type Errors = Partial<Record<'date' | 'time' | 'minutes' | 'place' | 'ids', string>>
 
 const clock = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 /** 09:00~21:50 을 10분마다 + 지금 값 */
@@ -108,7 +108,7 @@ function Editor({ a, onClose, onSaved }: { a: ApplicationDetail; onClose: () => 
     setFormError(null)
     const input: InterviewInput = { startAt, durationMin: Number(draft.minutes), location: draft.place.trim(), interviewers: draft.ids }
     const e = validateInterview({ ...input, startAt: startAt || '2027-01-01T00:00:00+09:00' }, admins.active.map((u) => u.userId))
-    const found: Errors = { ...(!draft.date && { date: '면접 날짜를 선택해 주세요.' }), ...(!draft.time ? { time: '시작 시각을 선택해 주세요.' } : e.startAt && { time: e.startAt }), ...(e.durationMin && { minutes: e.durationMin }), ...(e.interviewers && { ids: e.interviewers }) }
+    const found: Errors = { ...(!draft.date && { date: '면접 날짜를 선택해 주세요.' }), ...(!draft.time ? { time: '시작 시각을 선택해 주세요.' } : e.startAt && { time: e.startAt }), ...(e.durationMin && { minutes: e.durationMin }), ...(e.location && { place: e.location }), ...(e.interviewers && { ids: e.interviewers }) }
     if (hasErrors(found)) return showErrors(found)
     try {
       const r = await save.run(input)
@@ -151,7 +151,7 @@ function Editor({ a, onClose, onSaved }: { a: ApplicationDetail; onClose: () => 
           <SelectField label="소요 시간" options={LENGTHS} value={draft.minutes} error={errors.minutes} onChange={(e) => set({ minutes: e.target.value })} />
         </div>
         {past && <Callout>이미 지난 시각입니다. 날짜가 맞는지 확인해 주세요.</Callout>}
-        <TextField label="장소" optional autoComplete="off" value={draft.place} placeholder="예: 신공학관 회의실" onChange={(e) => set({ place: e.target.value })} />
+        <TextField label="장소" optional autoComplete="off" limit={INTERVIEW_PLACE_MAX} value={draft.place} error={errors.place} placeholder="예: 신공학관 회의실" onChange={(e) => set({ place: e.target.value })} />
         {admins.error ? (
           <Callout tone="danger">운영진 목록을 불러오지 못했습니다. {errorMessage(admins.error)}</Callout>
         ) : (
