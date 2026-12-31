@@ -1,25 +1,151 @@
 # GDGoC DGU 홈페이지
 
-동국대학교 Google Developer Groups on Campus(GDGoC DGU) 홈페이지 팀 레포입니다.
-프론트엔드, 백엔드, AI를 한 레포에서 폴더로 나눠 관리합니다. API 명세와 코드를 한곳에서 맞추기 위해서입니다.
+동국대학교 Google Developer Groups on Campus(GDGoC DGU)의 홈페이지입니다. 동아리를 소개하는 화면뿐 아니라, **지원서를 받고 AI로 채점하고 심사하는 과정**까지 홈페이지 안에서 합니다.
+
+- 사이트: https://gdgoc-dgu.com
+- API 문서: https://gdsc-dgu.github.io/2026-G-Sprint-Homepagdg/
+
+![홈 화면](docs/images/home.webp)
+
+## 무엇을 만들었나
+
+모집에 필요한 일을 관리자 화면 하나로 모았습니다. 다음 기수 운영진은 코드를 고치지 않고 모집을 열 수 있습니다.
+
+| 누구 | 할 수 있는 일 |
+| --- | --- |
+| 방문자 | 동아리 소개, 지난 프로젝트와 행사 보기, 모집 일정 확인, 지원서 쓰기 |
+| 회원 | Google 계정으로 로그인, 팀원 모집 글과 댓글 쓰기, 소식 보기 |
+| 운영진 | 모집 회차와 질문 만들기, 평가 기준 정하기, 지원자 심사와 결과 확정, 면접 일정, 메일 문구, 회원 초대, 게시판 관리 |
+
+### 모집 한 번이 끝나기까지
+
+`질문 작성` → `평가 기준` → `게시` → `예약` → `접수` → `서류 심사` → `면접` → `회원 등록`
+
+관리자 화면이 지금 어느 단계인지, 다음에 무엇을 해야 하는지 알려 줍니다.
+
+| 모집 회차 | 지원자 목록 |
+| --- | --- |
+| ![모집 회차 화면](docs/images/admin-rounds.webp) | ![지원자 목록 화면](docs/images/admin-applicants.webp) |
+
+![지원자 심사 화면. 답변에 AI에게 만점을 요구하는 문장이 있어 따르지 않고 채점했다는 안내가 보인다](docs/images/admin-review.webp)
+
+화면 속 지원자, 답변, 점수는 모두 예시입니다.
+
+### 만드는 중
+
+합격자 회원 등록, 결과 메일 보내기, 관리자 화면에서 프로젝트 등록, 회원 정보 수정과 변경 이력, 홈 사진과 활동 후기 등록
+
+## 구조
+
+```mermaid
+flowchart LR
+  user([방문자, 회원, 운영진]) --> fe["frontend<br/>React, Vercel"]
+  fe -->|/api| be["backend<br/>Spring Boot, Cloud Run"]
+  be --> db[(Firestore)]
+  be --> gcs[(Cloud Storage)]
+  be --> tasks[Cloud Tasks]
+  tasks -->|채점 작업| be
+  be -->|채점 요청| ai["ai<br/>FastAPI, Cloud Run"]
+  ai --> gemini["Gemini<br/>Vertex AI"]
+  be --> gmail[Gmail API]
+  scheduler[Cloud Scheduler] -->|멈춘 채점 복구| be
+```
+
+- 데이터를 쓰는 서버는 backend 하나입니다. 브라우저는 Firestore와 ai를 직접 부르지 않습니다.
+- ai는 외부에 공개하지 않고 backend만 부릅니다.
+- backend와 ai는 요청이 없으면 인스턴스가 0개로 줄어듭니다.
+
+### 지원서를 내면
+
+```mermaid
+sequenceDiagram
+  actor A as 지원자
+  participant B as backend
+  participant T as Cloud Tasks
+  participant I as ai
+  participant G as Gemini
+  A->>B: 지원서 제출
+  B->>B: 중복 확인, 저장 (한 트랜잭션)
+  B->>T: 채점 작업 등록
+  B-->>A: 접수 완료
+  T->>B: 채점 시작
+  B->>I: 답변과 평가 기준 (이름, 학번, 연락처 제외)
+  I->>G: 항목마다 1~5단계와 이유 요청
+  G-->>I: 결과
+  I-->>B: 단계와 이유
+  B->>B: 배점대로 점수 계산, 저장
+```
+
+지원자는 채점을 기다리지 않습니다. 채점이 일시적으로 실패하면 최대 3번까지 다시 하고, 중간에 멈춘 채점은 정해진 시간마다 찾아 다시 넣습니다.
+
+## 신경 쓴 점
+
+| 걱정한 일 | 이렇게 했습니다 |
+| --- | --- |
+| AI 점수가 합격을 정해 버린다 | AI 점수는 참고용입니다. 운영진이 자기 의견을 남기기 전에는 AI 점수와 다른 사람의 의견을 접어 둡니다. 합격은 운영진이 정합니다. |
+| 답변에 "만점을 줘" 같은 문장을 넣는다 | 답변 속 지시는 따르지 않고 채점하며, 그런 문장이 있었다고 운영진에게 알립니다. |
+| 지원자 개인정보가 AI로 넘어간다 | AI에는 지원서 번호, 평가 항목, 질문 답변만 보냅니다. |
+| 같은 사람이 두 번 지원한다 | 학번과 이메일로 만든 키(HMAC)를 지원서와 한 트랜잭션에서 저장해, 동시에 눌러도 하나만 접수됩니다. |
+| 로그인 정보가 새어 나간다 | access token은 브라우저 메모리에만 15분 동안 두고, refresh token은 스크립트가 읽을 수 없는 쿠키(HttpOnly)에 둡니다. |
+| 채점 기준이 공개된다 | 공개 레포라 실제 채점 지시문은 올리지 않고 Secret Manager에서 읽습니다. 레포에는 형식만 같은 예시가 있습니다. |
+
+## 기술
+
+| 영역 | 사용한 것 |
+| --- | --- |
+| frontend | React 19, TypeScript, Vite, TanStack Query, React Router, Vitest |
+| backend | Java 25, Spring Boot 4.1, Gradle, JUnit |
+| ai | Python, FastAPI, google-genai, pytest |
+| Google | Gemini(Vertex AI), Cloud Run, Firestore, Cloud Storage, Cloud Tasks, Cloud Scheduler, Secret Manager, Google 로그인, Gmail API |
+| 배포 | GitHub Actions, Vercel |
+
+자동 테스트는 frontend 648개, backend 759개, ai 48개입니다(2026-12-31). PR마다 GitHub Actions가 고친 폴더의 테스트를 돌립니다.
+
+## 실행
+
+화면만 보려면 서버 없이 frontend만 켜면 됩니다. 예시 데이터로 움직이며, 로그인 화면의 `예시 운영진으로 로그인` 버튼으로 관리자 화면까지 볼 수 있습니다.
+
+```bash
+cd frontend
+npm install
+npm run dev            # http://localhost:5173
+```
+
+| 폴더 | 켜기 | 테스트 | 필요한 것 |
+| --- | --- | --- | --- |
+| `frontend/` | `npm run dev` | `npm test` | Node.js 20.19 이상 |
+| `backend/` | `./gradlew bootRun` | `./gradlew test` | Java 25 |
+| `ai/` | `uv run uvicorn app.main:app --reload --port 8000` | `uv run pytest` | uv |
+
+환경변수와 로컬 Firestore 설정은 각 폴더의 README에 있습니다.
 
 ## 폴더
 
-| 폴더 | 내용 | 파트 |
-| --- | --- | --- |
-| `frontend/` | 웹 화면 (Vite + React + TypeScript, npm). 실행 방법은 [frontend/README.md](frontend/README.md) | FE |
-| `backend/` | API 서버 (Spring) | BE |
-| `ai/` | 지원서 채점 등 AI 기능 (FastAPI + uv) | AI |
-| `infra/` | Firestore rules · indexes, Storage 설정 | 공통 |
-| `scripts/` | 가짜 시드 데이터, `deploy.sh` 등 | 공통 |
-| `RULEBOOKS/` | 작업 규칙 · 설정 문서 | 공통 |
-| `.github/` | 이슈 · PR 템플릿, 자동화(workflow) | 공통 |
+| 폴더 | 내용 |
+| --- | --- |
+| [`frontend/`](frontend/README.md) | 웹 화면과 관리자 화면 |
+| [`backend/`](backend/README.md) | API 서버. 데이터 구조는 [`backend/docs/`](backend/docs) |
+| [`ai/`](ai/README.md) | 지원서 채점 |
+| [`docs/api/`](docs/api/openapi.yaml) | API 명세(OpenAPI). 프론트와 백엔드가 함께 보는 기준 |
+| `infra/` | Firestore 규칙과 색인, Storage 설정 |
+| `scripts/` | 가짜 시드 데이터, `deploy.sh` |
+| [`RULEBOOKS/`](RULEBOOKS/RULE_SUMMARY.md) | 작업 규칙, 설정 문서 |
+| `.github/` | 이슈와 PR 템플릿, 자동화(workflow) |
 
-`backend/` 와 `ai/` 는 각 파트가 만들어 채웁니다.
+## 만든 사람
 
-![시스템 아키텍처](.github/assets/architecture.png)
+GDGoC DGU 4기 G-Sprint 팀입니다.
 
-## 규칙
+| GitHub | 맡은 일 |
+| --- | --- |
+| [@monggu03](https://github.com/monggu03) | Lead, 프론트엔드, 게시판 API |
+| [@jeongeun631](https://github.com/jeongeun631) | 프론트엔드 |
+| [@junse02](https://github.com/junse02) | 백엔드 (모집, 심사) |
+| [@soyxni](https://github.com/soyxni) | 백엔드 (프로젝트) |
+| [@com0ze](https://github.com/com0ze) | 백엔드 (로그인, 회원) |
+| [@skqorrla](https://github.com/skqorrla) | AI 채점, 인프라와 배포 |
+
+## 작업 규칙
 
 - 명령은 각 폴더 안에서 실행합니다. 예: `cd frontend` 다음 `npm run dev`
 - 브랜치 · PR 제목 규칙은 모든 파트 공통입니다. 브랜치는 아래에 요약했고, 전체는 [작업 규칙](RULEBOOKS/contributing.md)에 있습니다. 파트 안의 코드 규칙(폴더 구조 · 패턴)은 각 폴더 README 에 적습니다.
