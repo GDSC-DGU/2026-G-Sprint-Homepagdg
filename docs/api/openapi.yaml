@@ -7140,6 +7140,8 @@ paths:
         **상세 규칙**
 
         - 채점 결과는 요청 시점의 `criteriaVersion`과 함께 저장합니다. 늦게 끝난 이전 버전 작업의 결과는 버립니다(RCT-028).
+        - 채점해도 반드시 실패할 지원서는 기존 점수를 그대로 두고 `409`로 거절합니다. 지원서를 낸 지원폼에 현재 평가 기준의 문항이 없으면 `CRITERIA_QUESTION_MISMATCH`, 그 밖(답이 AI 한도보다 김 · 문서 오류)은 `RESCORE_NOT_POSSIBLE`입니다.
+        - 요청한 운영진을 처리 이력(`RESCORE_REQUESTED`)에 남깁니다.
       parameters:
         - name: aid
           in: path
@@ -7195,7 +7197,7 @@ paths:
                     code: NOT_FOUND
                     message: 지원서를 찾을 수 없습니다.
         '409':
-          description: 채점 중 / 서류 전형 확정 후 / 평가 기준 미저장
+          description: 채점 중 / 서류 전형 확정 후 / 평가 기준 미저장 / 채점할 수 없는 지원서
           content:
             application/json:
               schema:
@@ -7216,6 +7218,16 @@ paths:
                     success: false
                     code: CRITERIA_NOT_READY
                     message: 평가 기준을 먼저 저장해주세요.
+                CRITERIA_QUESTION_MISMATCH:
+                  value:
+                    success: false
+                    code: CRITERIA_QUESTION_MISMATCH
+                    message: 지원서를 낸 지원폼에 현재 평가 기준의 문항이 없어 재채점할 수 없습니다.
+                RESCORE_NOT_POSSIBLE:
+                  value:
+                    success: false
+                    code: RESCORE_NOT_POSSIBLE
+                    message: 현재 평가 기준으로 채점할 수 없는 지원서입니다.
   /api/v1/admin/recruitments/{rid}/applications:
     get:
       tags:

@@ -1,16 +1,22 @@
 package com.gdgocdgu.homepage.recruit.rescore;
 
+import com.gdgocdgu.homepage.auth.AuthenticatedMember;
 import com.gdgocdgu.homepage.common.error.ApiException;
 import com.gdgocdgu.homepage.common.error.CommonErrorCode;
 import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
 import com.gdgocdgu.homepage.recruit.RecruitErrorCode;
+import com.gdgocdgu.homepage.recruit.applicant.ApplicationDocuments;
+import com.gdgocdgu.homepage.recruit.applicant.Stage;
 import com.gdgocdgu.homepage.recruit.scoring.ScoringPendingFields;
+import com.gdgocdgu.homepage.recruit.scoring.ScoringPrecheck;
 import com.google.cloud.Timestamp;
 import com.google.cloud.firestore.DocumentReference;
 import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.Firestore;
 import java.util.Map;
 import java.util.function.Function;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Repository;
 
@@ -18,11 +24,13 @@ import org.springframework.stereotype.Repository;
  * {@link RescoreRepository}의 Firestore 구현. 경로와 필드는 backend/docs/rct-data-model.md 3-1 · 3-5와 같다
  * ({@code applications/{aid}.rid · deleted · currentStage · stages.DOCUMENT.resultFixed · scoring},
  * {@code recruitments/{rid}.currentCriteriaVersion · stages.DOCUMENT.confirmed}).
- * 읽는 문서는 지원서 1개와 회차 1개뿐이다(서류 전형 확정 여부도 회차 문서에 있다).
+ * 읽는 문서는 지원서, 회차(서류 전형 확정 여부 포함), 현재 평가 기준, 지원서의 폼 4개다.
  * 문서 내용은 예외 메시지에 싣지 않고 경로와 필드 이름만 남긴다.
  */
 @Repository
 class FirestoreRescoreRepository implements RescoreRepository {
+
+    private static final Logger log = LoggerFactory.getLogger(FirestoreRescoreRepository.class);
 
     private static final String APPLICATIONS = "applications";
     private static final String RECRUITMENTS = "recruitments";
@@ -34,7 +42,7 @@ class FirestoreRescoreRepository implements RescoreRepository {
     }
 
     @Override
-    public int requestRescore(String aid) {
+    public int requestRescore(String aid, AuthenticatedMember actor) {
         return FirestoreFutures.runTransaction(firestore, tx -> {
             DocumentReference appRef = firestore.collection(APPLICATIONS).document(aid);
             DocumentSnapshot app = tx.get(appRef).get();
@@ -71,6 +79,16 @@ class FirestoreRescoreRepository implements RescoreRepository {
                 throw new ApiException(RecruitErrorCode.SCORING_IN_PROGRESS);
             }
 
+            // 채점해도 반드시 실패하면 기존 점수를 지우지 않고 거절한다.
+            String error = ScoringPrecheck.findError(firestore, tx, app, current.intValue()).orElse(null);
+            if (error != null) {
+                log.warn("재채점할 수 없는 지원서: aid={}, criteriaVersion={}, error={}", aid, current, error);
+                throw ScoringPrecheck.FORM_QUESTION_NOT_FOUND.equals(error)
+                        ? new ApiException(RecruitErrorCode.CRITERIA_QUESTION_MISMATCH,
+                                "지원서를 낸 지원폼에 현재 평가 기준의 문항이 없어 재채점할 수 없습니다.")
+                        : new ApiException(RecruitErrorCode.RESCORE_NOT_POSSIBLE);
+            }
+
             // PENDING 진입은 RCT-031 · 채점 재시도와 같은 필드(ScoringPendingFields)를 쓴다. 새 runId는 RCT-028이 시작할 때
             // 기록하므로 runId는 비워 두고, 이전 실행의 결과는 버전과 runId 두 가지로 버려진다. 이전 버전의 점수가
             // 새 버전 점수처럼 보이지 않도록 이전 결과도 비운다.
@@ -82,8 +100,8 @@ class FirestoreRescoreRepository implements RescoreRepository {
             fields.put("scoring.attempts", 0);
             fields.put("scoring.error", null);
             fields.put("updatedAt", now);
-            // TODO: 요청자(actor)와 history(RESCORE_REQUESTED)는 공통 인증(AuthenticatedMember) 머지 후 함께 기록한다.
             tx.update(appRef, fields);
+            ApplicationDocuments.addHistory(tx, appRef, "RESCORE_REQUESTED", Stage.DOCUMENT, null, null, null, actor, now);
             return current.intValue();
         });
     }

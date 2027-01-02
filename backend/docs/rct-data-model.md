@@ -183,7 +183,7 @@ PENDING ──(028 시작: runId · startedAt 기록)──▶ RUNNING ──(�
  └──────┘
 ```
 
-- **RCT-014 재채점**은 `scoring`을 새 기준 버전의 `PENDING`으로 되돌리면서 `runId` · `startedAt` · `error` · 이전 결과를 비우고(`items`는 제출 때와 같은 `[]`, `totalScore` · `model` · `promptVersion` · `instructionIgnored` · `scoredAt`은 `null`) `attempts`를 0으로 하고 지원서의 `updatedAt`을 갱신합니다(이전 버전 점수가 새 버전 점수처럼 남지 않게). 현재 버전으로 이미 `PENDING` · `RUNNING`이면 `SCORING_IN_PROGRESS`, 회차 `stages.DOCUMENT.confirmed` · 지원서 `stages.DOCUMENT.resultFixed` · `currentStage = INTERVIEW`이면 `STAGE_CONFIRMED`입니다.
+- **RCT-014 재채점**은 `scoring`을 새 기준 버전의 `PENDING`으로 되돌리면서 `runId` · `startedAt` · `error` · 이전 결과를 비우고(`items`는 제출 때와 같은 `[]`, `totalScore` · `model` · `promptVersion` · `instructionIgnored` · `scoredAt`은 `null`) `attempts`를 0으로 하고 지원서의 `updatedAt`을 갱신합니다(이전 버전 점수가 새 버전 점수처럼 남지 않게). 현재 버전으로 이미 `PENDING` · `RUNNING`이면 `SCORING_IN_PROGRESS`, 회차 `stages.DOCUMENT.confirmed` · 지원서 `stages.DOCUMENT.resultFixed` · `currentStage = INTERVIEW`이면 `STAGE_CONFIRMED`입니다. 지우기 전에 RCT-028과 같은 코드로 입력을 미리 검사해, 채점해도 반드시 실패할 지원서는 아무것도 바꾸지 않고 `CRITERIA_QUESTION_MISMATCH`(지원서의 폼에 현재 기준의 문항이 없음) · `RESCORE_NOT_POSSIBLE`(그 밖)로 거절합니다. 이력 `RESCORE_REQUESTED`를 함께 남깁니다.
 - `RUNNING`을 그대로 다시 넣으면 RCT-028이 "이미 RUNNING"으로 건너뛰므로, 다시 넣을 때는 항상 `PENDING`으로 바꾼다.
 - `PENDING`으로 되돌릴 때는 `runId = null`, `requestedAt = 지금`으로 바꾼다. 늦게 끝난 이전 실행의 결과는 `runId`가 달라 버려진다.
 - 실패 코드: `attempts`는 두 경우가 함께 쓰는 하나의 값이다. 3을 넘게 만든 것이 RCT-028 일시 실패면 `AI_UNAVAILABLE`, RCT-031의 `RUNNING` 복구면 `SCORING_TIMEOUT`.

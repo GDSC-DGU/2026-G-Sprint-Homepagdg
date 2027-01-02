@@ -130,6 +130,7 @@ npx firebase-tools@15.36.0 emulators:start --only firestore,storage --project de
 - 세 API 모두 운영진 전용(`@AdminOnly`)입니다. 토큰이 없으면 401, 일반 회원이면 403입니다.
 - 013은 저장할 때마다 새 기준 버전을 만들고, 같은 트랜잭션에서 회차의 `currentCriteriaVersion`을 올립니다. 항목이 참조하는 문항은 `publishedFormVersion`의 폼(게시 전이면 `latestFormVersion`의 폼)에 있어야 하고, 길이 · 개수 제한은 AI `/grading` 요청과 같습니다(`GradingLimits`).
 - 013 응답의 `needsRescore`는 `count()` 집계라 복합 색인 `applications (rid, deleted, scoring.criteriaVersion)`이 필요합니다. 색인이 없으면 저장은 성공하고 `needsRescore`만 `null`이 됩니다.
+- 014는 먼저 채점할 수 있는 지원서인지 검사해, 반드시 실패할 지원서(예: 현재 기준의 문항이 없는 예전 지원폼으로 낸 지원서)는 기존 점수를 두고 409로 거절합니다.
 - 014는 지원서를 현재 기준 버전의 `PENDING`으로 되돌리고 이전 결과를 비운 뒤(`items: []`, 나머지 `null`) 채점 작업을 등록하고 202를 돌려줍니다. 늦게 도착한 이전 버전 작업은 RCT-028이 `SKIPPED_STALE`로 버립니다.
 - 409 조건 등 세부 규칙: [RCT 데이터 모델](./docs/rct-data-model.md)
 
