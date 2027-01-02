@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /** applications 문서를 쓰는 repository가 함께 쓰는 도우미. 필드는 backend/docs/rct-data-model.md 3-5 · 3-7과 같다. */
-final class ApplicationDocuments {
+public final class ApplicationDocuments {
 
     private static final DateTimeFormatter INTERVIEW_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone(KstTime.ZONE);
@@ -29,7 +29,7 @@ final class ApplicationDocuments {
     }
 
     /** @param stage 전형과 상관없는 이력이면 null */
-    static void addHistory(Transaction tx, DocumentReference application, String action, Stage stage,
+    public static void addHistory(Transaction tx, DocumentReference application, String action, Stage stage,
             String before, String after, String reason, AuthenticatedMember actor, Timestamp at) {
         Map<String, Object> entry = new HashMap<>();
         entry.put("action", action);

@@ -3,6 +3,7 @@ package com.gdgocdgu.homepage.recruit.scoring;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.gdgocdgu.homepage.auth.AuthenticatedMember;
 import com.gdgocdgu.homepage.common.firestore.FirestoreFutures;
 import com.gdgocdgu.homepage.common.firestore.FirestoreProperties;
 import com.gdgocdgu.homepage.recruit.rescore.RescoreService;
@@ -30,6 +31,9 @@ class RescoreScoringInteractionTest {
 
     private static final ScoredResult RESULT = new ScoredResult(
             List.of(new ScoredItem("a", "항목A", 4, 100, 80.0, "사유")), 80.0, "m", "p1", false);
+
+    private static final AuthenticatedMember ACTOR =
+            new AuthenticatedMember("usr_admin", "운영진", "ADMIN");
 
     @Autowired
     RescoreService rescoreService;
@@ -72,7 +76,7 @@ class RescoreScoringInteractionTest {
         // 이전 버전(1)으로 RUNNING 중
         assertThat(scoringRepository.start("a_1", 1, "old-run")).isInstanceOf(Started.class);
 
-        assertThat(rescoreService.rescore("a_1").criteriaVersion()).isEqualTo(2);
+        assertThat(rescoreService.rescore("a_1", ACTOR).criteriaVersion()).isEqualTo(2);
 
         // 늦게 끝난 이전 작업: 결과 · 실패 · 재시도 모두 버려지고 문서는 그대로 PENDING(v2)
         assertThat(scoringRepository.saveDone("a_1", 1, "old-run", RESULT)).isFalse();
@@ -96,7 +100,7 @@ class RescoreScoringInteractionTest {
     @Test
     void 큐에_아무것도_등록되지_않아_PENDING으로_남은_재채점_지원서는_RCT_031이_다시_잡는다() throws Exception {
         // 테스트 환경의 큐는 로그만 남기는 구현이라 실제로 아무 작업도 등록하지 않는다.
-        rescoreService.rescore("a_1");
+        rescoreService.rescore("a_1", ACTOR);
         Instant later = Instant.now().plusSeconds(6 * 60);
 
         assertThat(scoringRepository.findStuck(StuckKind.PENDING, later, 100))

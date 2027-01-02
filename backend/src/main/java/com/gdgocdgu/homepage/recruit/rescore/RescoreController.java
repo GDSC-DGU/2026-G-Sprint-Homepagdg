@@ -1,6 +1,7 @@
 package com.gdgocdgu.homepage.recruit.rescore;
 
 import com.gdgocdgu.homepage.auth.AdminOnly;
+import com.gdgocdgu.homepage.auth.AuthenticatedMember;
 import com.gdgocdgu.homepage.common.response.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +25,7 @@ public class RescoreController {
     /** API-RCT-014 재채점 요청 */
     @PostMapping("/{aid}/rescore")
     @ResponseStatus(HttpStatus.ACCEPTED)
-    public ApiResponse<RescoreResponse> rescore(@PathVariable String aid) {
-        return ApiResponse.ok(rescoreService.rescore(aid));
+    public ApiResponse<RescoreResponse> rescore(@PathVariable String aid, AuthenticatedMember member) {
+        return ApiResponse.ok(rescoreService.rescore(aid, member));
     }
 }

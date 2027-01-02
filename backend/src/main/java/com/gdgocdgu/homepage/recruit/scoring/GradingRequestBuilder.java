@@ -37,7 +37,7 @@ final class GradingRequestBuilder {
         for (String questionId : questionIds) {
             String title = input.questionTitles().get(questionId);
             if (title == null || title.isBlank()) {
-                throw new InvalidScoringInputException("FORM_QUESTION_NOT_FOUND");
+                throw new InvalidScoringInputException(ScoringPrecheck.FORM_QUESTION_NOT_FOUND);
             }
             answers.add(new GradingRequest.Answer(questionId, title, text(answersById.get(questionId))));
         }

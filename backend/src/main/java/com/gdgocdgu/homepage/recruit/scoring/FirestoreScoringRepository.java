@@ -91,31 +91,10 @@ class FirestoreScoringRepository implements ScoringRepository {
             // 읽기는 모두 쓰기보다 먼저 해야 한다. 입력 문서가 잘못됐으면 같은 트랜잭션에서 FAILED로 바꾼다.
             String errorCode = null;
             ScoringInput input = null;
-            String rid = app.getString("rid");
-            Long formVersion = null;
             try {
-                formVersion = readLong(app, "formVersion");
-            } catch (MalformedDocumentException e) {
-                errorCode = e.errorCode;
-            }
-            if (errorCode != null) {
-                // formVersion 타입 오류. 아래에서 FAILED로 저장한다.
-            } else if (rid == null || rid.isBlank() || formVersion == null) {
-                errorCode = "APPLICATION_INVALID";
-            } else {
-                DocumentSnapshot criteria = tx.get(versionRef(rid, "criteriaVersions", criteriaVersion)).get();
-                DocumentSnapshot form = tx.get(versionRef(rid, "formVersions", formVersion)).get();
-                if (!criteria.exists()) {
-                    errorCode = "CRITERIA_NOT_FOUND";
-                } else if (!form.exists()) {
-                    errorCode = "FORM_NOT_FOUND";
-                } else {
-                    try {
-                        input = new ScoringInput(readItems(criteria), readAnswers(app), readQuestionTitles(form));
-                    } catch (MalformedDocumentException e) {
-                        errorCode = e.errorCode;
-                    }
-                }
+                input = readInput(firestore, tx, app, criteriaVersion);
+            } catch (InvalidScoringInputException e) {
+                errorCode = e.errorCode();
             }
 
             if (errorCode != null) {
@@ -312,7 +291,34 @@ class FirestoreScoringRepository implements ScoringRepository {
         return fields;
     }
 
-    private DocumentReference versionRef(String rid, String collection, long version) {
+    /**
+     * 지원서를 그 기준 버전으로 채점할 입력을 읽는다. 재채점 사전 검사({@link ScoringPrecheck})도 같은 규칙을 쓴다.
+     *
+     * @throws InvalidScoringInputException 문서가 없거나 형식이 맞지 않아 다시 시도해도 채점할 수 없다
+     */
+    static ScoringInput readInput(Firestore firestore, Transaction tx, DocumentSnapshot app, int criteriaVersion)
+            throws InterruptedException, ExecutionException {
+        try {
+            String rid = app.getString("rid");
+            Long formVersion = readLong(app, "formVersion");
+            if (rid == null || rid.isBlank() || formVersion == null) {
+                throw new InvalidScoringInputException("APPLICATION_INVALID");
+            }
+            DocumentSnapshot criteria = tx.get(versionRef(firestore, rid, "criteriaVersions", criteriaVersion)).get();
+            DocumentSnapshot form = tx.get(versionRef(firestore, rid, "formVersions", formVersion)).get();
+            if (!criteria.exists()) {
+                throw new InvalidScoringInputException("CRITERIA_NOT_FOUND");
+            }
+            if (!form.exists()) {
+                throw new InvalidScoringInputException("FORM_NOT_FOUND");
+            }
+            return new ScoringInput(readItems(criteria), readAnswers(app), readQuestionTitles(form));
+        } catch (MalformedDocumentException e) {
+            throw new InvalidScoringInputException(e.errorCode);
+        }
+    }
+
+    private static DocumentReference versionRef(Firestore firestore, String rid, String collection, long version) {
         return firestore.collection(RECRUITMENTS).document(rid).collection(collection).document(String.valueOf(version));
     }
 
